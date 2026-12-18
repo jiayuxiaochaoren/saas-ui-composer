@@ -1,0 +1,40 @@
+/* A row inside an already padded card. Extend the hit area only into known
+   free space. Preserve the host's flex/grid, typography and block sizing. */
+[data-orbit] button[data-inset-row] {
+  --row-space: var(--row-inset, 12px);
+  --row-out: clamp(0px, var(--row-extend, 0px), var(--row-space));
+  position: relative;
+  box-sizing: border-box;
+  width: calc(100% + 2 * var(--row-out));
+  margin-inline: calc(-1 * var(--row-out));
+  padding-inline: var(--row-space);
+  background: transparent;
+  border: 0;
+  border-radius: 9px;
+  box-shadow: none;
+}
+[data-orbit] button[data-inset-row]:is(:hover, :focus-visible):enabled {
+  background: var(--orbit-hover, color-mix(in srgb, currentColor 7%, transparent));
+}
+[data-orbit] button[data-inset-row]:is(:active, [aria-pressed="true"]):enabled {
+  background: var(--orbit-row-hover, color-mix(in srgb, currentColor 10%, transparent));
+}
+[data-orbit] button[data-inset-row]:focus-visible {
+  outline: 2px solid var(--accent, currentColor);
+  outline-offset: -2px;
+}
+/* Keep dividers on the content axis. Remove only the hairlines that touch a
+   highlighted row, without changing its box or the positions of its siblings. */
+[data-orbit] button[data-inset-row="divided"] + button[data-inset-row="divided"]::before {
+  content: "";
+  position: absolute;
+  inset-inline: var(--row-space);
+  inset-block-start: 0;
+  height: 1px;
+  background: var(--hair, currentColor);
+  pointer-events: none;
+}
+[data-orbit] button[data-inset-row="divided"]:is(:hover, :focus-visible, :active, [aria-pressed="true"])::before,
+[data-orbit] button[data-inset-row="divided"]:is(:hover, :focus-visible, :active, [aria-pressed="true"]) + button[data-inset-row="divided"]::before {
+  opacity: 0;
+}

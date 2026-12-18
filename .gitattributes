@@ -1,0 +1,7 @@
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+saas-ui-composer/assets/*.html linguist-generated=true
+demo/scene-previews.js linguist-generated=true
+demo/orbit-symbols.js linguist-generated=true
+demo/phosphor.json linguist-vendored=true

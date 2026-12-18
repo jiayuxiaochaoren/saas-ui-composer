@@ -1,0 +1,339 @@
+/* Use the same tokenized field, panel and focus styles as the workspace. */
+.access-demo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.04fr);
+  gap: var(--gap);
+  --ax-padding: clamp(18px, 1.5cqw, 26px);
+}
+.access-demo .lib-panel {
+  padding: var(--ax-padding);
+  display: flex;
+  flex-direction: column;
+}
+.ax-top,
+#catalog .ax-top h3,
+.ax-form-part > div,
+.ax-tag,
+.ax-rule label,
+.ax-feedback,
+.ax-rule b,
+.ax-identity i,
+#ax-stream i {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.ax-top,
+.ax-form-part > div,
+.ax-rule label {
+  justify-content: space-between;
+}
+.ax-top {
+  margin-bottom: 12px;
+  min-height: 34px;
+  flex-wrap: wrap;
+}
+.ax-top h3 svg,
+.ax-form-part button.plain {
+  color: var(--accent);
+}
+.ax-top .ax-tag {
+  color: var(--accent);
+  background: var(--tint);
+  padding: 4px 9px;
+  border-radius: 6px;
+  font-weight: 550;
+}
+.ax-login {
+  background: linear-gradient(
+    151deg,
+    color-mix(in srgb, var(--accent) 6%, var(--surface)) 0%,
+    var(--surface) 42%
+  );
+}
+.ax-login > :is(form, #ax-signed) {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 6px 0 2px;
+}
+.ax-form-part {
+  display: grid;
+  gap: 7px;
+  font-size: 13px;
+  font-weight: 550;
+}
+.ax-form-part button.plain {
+  min-height: 26px;
+  padding-inline: 4px;
+  margin-block: -3px;
+}
+.ax-form-part .ax-identity {
+  border: 1px solid var(--hair);
+  border-radius: 9px;
+  padding: 10px 12px;
+  background: var(--soft);
+  gap: 10px;
+}
+.ax-identity i,
+#ax-stream i {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--tint);
+  color: var(--accent);
+  flex: none;
+  justify-content: center;
+  font-style: normal;
+}
+.ax-identity > span {
+  min-width: 0;
+  flex: 1;
+  display: grid;
+}
+.ax-identity > svg,
+.ax-rule b svg {
+  color: var(--muted);
+}
+.ax-input {
+  position: relative;
+}
+.ax-input input {
+  width: 100%;
+  height: 42px;
+  padding-inline: 12px 50px;
+}
+.ax-input input[aria-invalid="true"] {
+  border-color: var(--danger);
+}
+.ax-input .icon-btn {
+  position: absolute;
+  inset-inline-end: 4px;
+  width: 36px;
+  height: 34px;
+  color: var(--muted);
+}
+.ax-input .icon-btn:hover:enabled {
+  color: var(--accent);
+  background: var(--soft);
+}
+#ax-error:empty {
+  display: none;
+}
+#ax-error,
+.ax-feedback small {
+  color: var(--danger-ink);
+}
+#ax-logout,
+#ax-login-form button.primary {
+  min-height: 42px;
+  width: 100%;
+}
+.ax-result {
+  flex: 1;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 7px;
+  text-align: center;
+}
+.ax-result strong {
+  font-size: 17px;
+}
+.ax-result svg {
+  color: var(--success-ink);
+}
+#ax-failure {
+  font-size: 12px;
+  min-height: 32px;
+  gap: 6px;
+  padding: 5px 10px;
+}
+#ax-failure[aria-pressed="true"] {
+  color: var(--warning-ink);
+  border-color: var(--warning-ink);
+  background: var(--orbit-warn-bg);
+}
+#ax-next {
+  margin-bottom: 8px;
+  color: var(--warning-ink);
+}
+.ax-rule {
+  flex: 1;
+  display: flex;
+  align-items: stretch;
+  flex-direction: column;
+  justify-content: center;
+  margin-inline: -12px;
+  min-width: 0;
+  border-radius: 9px;
+}
+.ax-rule label {
+  flex: 1;
+  cursor: pointer;
+  padding: 12px;
+  min-height: 62px;
+}
+.ax-rule:has(input:disabled) label {
+  cursor: not-allowed;
+}
+.ax-rule:has(input[aria-busy]) label {
+  cursor: progress;
+}
+.ax-rule:has(input:enabled):is(:hover, :focus-within),
+#ax-stream summary:is(:hover, :focus-visible) {
+  background: var(--orbit-row-hover);
+}
+.ax-rule label > span {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+.ax-rule b {
+  font-size: 14px;
+  gap: 6px;
+  font-weight: 550;
+}
+.ax-rule .ui-switch {
+  margin-inline-start: auto;
+}
+.ax-feedback {
+  margin: 0 12px;
+  padding-bottom: 9px;
+  flex-wrap: wrap;
+}
+.ax-feedback button.plain {
+  font-size: 12px;
+  min-height: 26px;
+  padding: 3px 6px;
+  color: var(--accent);
+}
+#ax-stream {
+  margin-block: 2px 16px;
+  margin-inline: -12px;
+}
+#ax-stream details {
+  position: relative;
+}
+#ax-stream details:not([hidden]) ~ details:not([hidden])::before {
+  content: "";
+  position: absolute;
+  inset: 0 12px auto;
+  height: 1px;
+  background: var(--hair);
+}
+#ax-stream summary {
+  display: flex;
+  align-items: center;
+  list-style: none;
+  cursor: pointer;
+  gap: 10px;
+  min-height: 63px;
+  border-radius: 9px;
+  padding: 12px;
+}
+#ax-stream summary::-webkit-details-marker {
+  display: none;
+}
+#ax-stream time,
+#ax-stream summary > svg {
+  color: var(--muted);
+  font-size: 12px;
+  flex: none;
+}
+#ax-stream b {
+  font-size: 13px;
+  font-weight: 550;
+  min-width: 0;
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+#ax-stream i {
+  border-radius: 9px;
+}
+#ax-stream [data-notice="security"] i {
+  background: var(--orbit-good-bg);
+  color: var(--success-ink);
+}
+#ax-stream [data-notice="export"] i {
+  color: var(--orbit-blue-ink);
+  background: color-mix(in srgb, var(--orbit-blue) 11%, var(--surface));
+}
+#ax-stream [open] summary > svg {
+  transform: rotate(180deg);
+}
+#ax-stream p {
+  font-size: 13px;
+  color: var(--muted);
+  margin: 0 12px 12px 56px;
+}
+.ax-preview > small {
+  margin-top: auto;
+}
+@container surface (min-width:1750px) {
+  .access-demo {
+    grid-template-columns: minmax(0, 0.82fr) 1.18fr 1fr;
+  }
+  .access-demo small,
+  #ax-stream time {
+    font-size: 13px;
+  }
+  .ax-rule b,
+  #ax-stream b {
+    font-size: 15px;
+  }
+  #ax-stream summary {
+    min-height: 76px;
+  }
+  .access-demo .ax-rules {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 36px;
+    grid-template-rows: auto 1fr 1fr;
+  }
+  .ax-rules:has(#ax-next:not([hidden])) {
+    grid-template-rows: auto auto 1fr 1fr;
+  }
+  .ax-rules .ax-top,
+  .ax-rules #ax-next {
+    grid-column: 1/-1;
+  }
+}
+@container surface (max-width:1050px) {
+  .access-demo {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ax-preview {
+    grid-column: 1/-1;
+  }
+  #ax-stream {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px 8px;
+  }
+}
+@container surface (min-width:690px) and (max-width:1050px) {
+  #ax-stream details:nth-child(2 of details:not([hidden]))::before {
+    display: none;
+  }
+}
+@container surface (max-width:689px) {
+  .access-demo,
+  #ax-stream {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .access-demo .ax-top {
+    gap: 6px;
+  }
+  #ax-stream summary {
+    gap: 8px;
+  }
+}
+@media (pointer: coarse) {
+  #ax-failure,
+  .ax-form-part button.plain {
+    min-height: 40px;
+  }
+}

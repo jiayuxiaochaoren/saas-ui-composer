@@ -1,0 +1,613 @@
+// Reference views compose the same data and actions as the live templates.
+const orbitCatalog = (() => {
+  const link = (key, label) =>
+    `<button class="plain link" data-view="${key}">${label}${icon("ArrowUpRight", 14)}</button>`;
+  const panel = (title, body, action = "") =>
+    `<section class="lib-panel"><div class="lib-between"><h3>${title}</h3>${action}</div>${body}</section>`;
+  const layoutSeeds = () =>
+    new Map(
+      [
+        ...Object.values(scenarios).map((s) => s.brief),
+        ...examples.map((e) => e[1]),
+        ...Object.values(SaaSComposer.templates),
+      ].map((b) => [compose(b).layout, b]),
+    );
+  function lineChart(data) {
+    const max = Math.max(...data),
+      min = Math.min(...data);
+    const scale = Math.max(1, max - min);
+    const points = data
+      .map((y, i) => [(i * 320) / (data.length - 1), 76 - ((y - min) / scale) * 61].join(" "))
+      .join(" L");
+    return `<svg viewBox="0 0 320 100" preserveAspectRatio="none" aria-hidden="true" class="lib-line">
+      <path d="M0 15H320 M0 45H320 M0 75H320" fill="none" stroke="var(--line)" stroke-dasharray="3 5"/>
+      <path d="M${points} V100 H0 Z" fill="url(#lib-fill)"/>
+      <defs><linearGradient id="lib-fill" x1="0" y1="0" x2="0" y2="1"><stop stop-color="var(--accent)" stop-opacity=".22"/><stop offset="1" stop-color="var(--accent)" stop-opacity=".015"/></linearGradient></defs>
+      <path d="M${points}" stroke="var(--accent)" stroke-width="2.3" fill="none" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    </svg>`;
+  }
+  function distribution(rows) {
+    const overall = sumAmounts(rows);
+    return plans.map((p, i) => {
+      const amount = sumAmounts(rows.filter((r) => r.plan === i));
+      const fraction = amount / overall;
+      return { ...p, amount, fraction, share: (fraction * 100).toFixed(1) + "%" };
+    });
+  }
+  function bars(parts) {
+    return `<div class="lib-bars">${parts.map((p) => `<div><span>${p.name}</span><div><i style="background:${p.color};width:${p.share}"></i></div><b>${currency(p.amount)}</b></div>`).join("")}</div>`;
+  }
+  function summary() {
+    const values = dailyAmounts.slice(-30);
+    const pts = values.map((v, i) => `${(320 * i) / 29},${105 - (v / 19000) * 90}`).join(" ");
+    return `<button class="live-income" data-lib="income" title="查看当月回款明细">
+     <span>${icon("Wallet", 17)}本月实收 ${icon("ArrowUpRight", 18)}</span>
+     <strong>${currency(values.reduce((s, v) => s + v, 0))}</strong>
+     <span>${icon("TrendingUp", 16)}${percentChange(sumAmounts(receipts.filter((r) => r.day > -30)), sumAmounts(receipts.filter((r) => r.day <= -30)))}较上期</span>
+     <svg viewBox="0 0 320 100" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="income-fill" x2="0" y2="1"><stop stop-color="currentColor" stop-opacity=".25"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs>
+     <polygon points="0,101 ${pts} 320,101" fill="url(#income-fill)"/><polyline points="${pts}" stroke="currentColor" fill="none" stroke-width="2.3" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>
+    </button>`;
+  }
+  let chosenEvent;
+  function eventPanel() {
+    const e = orbitSchedule.sample(chosenEvent);
+    chosenEvent = e.id;
+    return `<div class="lib-between"><span>${icon("CalendarDays", 16)}日程详情</span><button class="icon-btn" data-sc="details" data-id="${e.id}" aria-label="打开日程详情">${icon("Expand", 16)}</button></div>${orbitDetails.scheduleBody(e)}
+   <div class="lib-event-bottom">${link("schedule", "查看日程")}<button data-sc="edit" data-id="${e.id}">${icon("Pencil", 15)}编辑日程</button></div>`;
+  }
+  function opportunity() {
+    const l = leads[3];
+    return `<button data-lead="${l.id}" class="lib-opportunity">
+   <span class="lib-between"><span class="client">${clientName(l.client)}</span>${icon("ArrowUpRight", 16)}</span>
+   <strong>${currency(l.amount)}<small>${esc(l.topic)}</small></strong>
+   <span class="lib-steps">${stages.map((v, i) => `<span class="${i <= l.stage ? "filled" : ""}"><i></i>${v}</span>`).join("")}</span></button>`;
+  }
+  function calendar() {
+    const values = dailyAmounts.slice(-30),
+      max = Math.max(...values);
+    return `<div class="lib-between"><h3>回款热力图</h3><small>2026 年 11 月</small></div>
+  <div class="lib-heat">${Array.from("一二三四五六日", (d) => `<small>${d}</small>`).join("")}
+  ${values
+    .map((n, i) => {
+      const pct = n / max;
+      const depth = pct > 0.91 ? 100 : pct > 0.78 ? 34 : pct > 0.65 ? 22 : pct > 0.5 ? 12 : 5;
+      return `<button data-range="30" data-lib-date="${i - 29}" aria-label="11 月 ${i + 1} 日 · ${currency(n)}" title="${currency(n)}" style="--depth:${depth}%" data-intensity="${depth}">${i + 1}</button>`;
+    })
+    .join("")}</div>
+  <div class="heat-key"><span>低</span>${[5, 12, 22, 34, 100].map((p) => `<i style="--depth:${p}%"></i>`).join("")}<span>高</span></div>`;
+  }
+  function activity() {
+    const list = orbitSchedule.appointments(),
+      pos = list.findIndex((e) => e.id === chosenEvent);
+    const start = Math.max(0, Math.min(pos - 1, list.length - 4));
+    const events = list.slice(start, start + 4);
+    return `<div class="lib-between"><h3>回访时间线</h3><button data-sc="new" class="icon-btn" aria-label="新建日程">${icon("Plus", 17)}</button></div><div class="live-stream">${events
+      .map(
+        (e) => `<button data-lib-jump="${e.id}" aria-pressed="${chosenEvent === e.id}">
+    <span><b>${e.period.slice(0, 5)}</b><small>${dateLabel(e.date)}</small></span>
+    <i style="--dot:${["var(--orbit-blue)", "var(--chart-2)", "var(--chart-3)", "var(--orbit-violet)"][e.kind]}">${icon(e.glyph, 15)}</i>
+    <span><b>${clients[e.client]}</b><small>${esc(e.title)}</small></span>${avatarFor(e.ownerName)}
+   </button>`,
+      )
+      .join("")}</div>`;
+  }
+  function updateAppointments() {
+    if (!$("#catalog")) return;
+    $("#live-event").innerHTML = eventPanel();
+    $("#live-timeline").innerHTML = activity();
+    $("#live-lists").innerHTML = widgets();
+  }
+  function updateDeal() {
+    if (!$("#catalog")) return;
+    $("#live-deal").innerHTML = opportunity();
+    $("#live-lists").innerHTML = widgets();
+  }
+  const entry = (left, label, sub, right, attr) =>
+    `<button class="lib-entry" ${attr}>${left}<span><b>${esc(label)}</b><small>${esc(sub)}</small></span>${right}${icon("ChevronRight", 14)}</button>`;
+  function payments(rows) {
+    return rows
+      .map((r) =>
+        entry(
+          mark(r.client),
+          clients[r.client],
+          r.id + " · " + plans[r.plan].name,
+          `<span class="type ${r.type}">${r.type}</span><b>${currency(r.amount)}</b>`,
+          `data-receipt="${r.id}"`,
+        ),
+      )
+      .join("");
+  }
+  function fieldsDemo() {
+    return `<div class="lib-demo">
+      <form id="lib-filter">
+        <label class="find">${icon("Search", 16)}<input name="term" type="search" aria-label="查找客户或单号" placeholder="查找客户或单号" maxlength="48"></label>
+        <select aria-label="筛选订阅套餐" name="plan"><option value="all">全部套餐</option>${options(plans.map((p) => p.name))}</select>
+        <label class="lib-check"><input type="checkbox" name="fresh">仅新购</label>
+        <button type="reset">重置</button>
+        <button type="submit" class="primary">${icon("Download", 15)}导出结果</button>
+      </form>
+      <div id="lib-matches"></div></div>`;
+  }
+  function bindFields() {
+    const form = $("#lib-filter");
+    let result,
+      page = 0;
+    function draw() {
+      const input = Object.fromEntries(new FormData(form));
+      result = receipts.filter(
+        (r) =>
+          r.day > -30 &&
+          matches(r, input.term) &&
+          (input.plan === "all" || r.plan === Number(input.plan)) &&
+          (!input.fresh || r.type === "新购"),
+      );
+      const pages = Math.ceil(result.length / 5);
+      form.querySelector("[type=submit]").disabled = !result.length;
+      $("#lib-matches").innerHTML =
+        `<div class="lib-between"><h3>近 30 天回款</h3><small aria-live="polite">${result.length} 笔 · ${currency(sumAmounts(result))}</small></div>` +
+        (result.length
+          ? payments(result.slice(page * 5, page * 5 + 5)) +
+            `
+          <div class="lib-pages">
+            <button aria-label="上一页" ${!page ? "disabled" : ""}>${icon("ChevronLeft", 15)}</button>${page + 1} / ${pages}
+            <button aria-label="下一页" ${page === pages - 1 ? "disabled" : ""}>${icon("ChevronRight", 15)}</button>
+          </div>`
+          : `<div class="lib-empty">${icon("Search", 22)}没有匹配的回款记录<button type="reset" form="lib-filter">清空筛选</button></div>`);
+      document.querySelectorAll(".lib-pages button").forEach(
+        (b, i) =>
+          (b.onclick = () => {
+            page += i ? 1 : -1;
+            draw();
+          }),
+      );
+    }
+    form.oninput = () => {
+      page = 0;
+      draw();
+    };
+    form.onreset = (event) => {
+      event.preventDefault();
+      form.elements.term.value = "";
+      form.elements.plan.value = "all";
+      form.elements.fresh.checked = false;
+      form.oninput();
+    };
+    form.onsubmit = (e) => {
+      e.preventDefault();
+      if (!result.length) return;
+      const csv = [
+        "回款单号,客户,套餐,类型,入账日期,实收金额",
+        ...result.map((r) =>
+          [r.id, clients[r.client], plans[r.plan].name, r.type, r.date, r.amount].join(","),
+        ),
+      ].join("\r\n");
+      download("\ufeff" + csv, "回款筛选结果.csv", "text/csv;charset=utf-8");
+    };
+    draw();
+  }
+  function widgets() {
+    const first = leads
+      .slice()
+      .sort((a, b) => b.amount - a.amount)
+      .slice(0, 3);
+    const visits = orbitSchedule.upcoming().slice(0, 3);
+    return `<div class="lib-pairs">
+      ${panel("商机排行", first.map((l) => entry(avatarFor(l.owner), clients[l.client], l.owner + " · " + stages[l.stage], `<b>${currency(l.amount)}</b>`, `data-lib-lead="${l.id}"`)).join(""), link("pipeline", "销售管道"))}
+      ${panel(
+        "到期队列",
+        renewals
+          .slice(0, 3)
+          .map((r, i) =>
+            entry(
+              mark(r.client),
+              clients[r.client],
+              r.name + " · " + dateLabel(dayKey(r.days)) + " 到期",
+              `<span class="type ${r.note ? "续费" : "新购"}">${r.note ? "已跟进" : "待跟进"}</span>`,
+              `data-lib-ticket="${i}"`,
+            ),
+          )
+          .join(""),
+        link("renewal", "续费跟进"),
+      )}
+      ${panel("最近回款", payments(receipts.slice(0, 3)), link("ledger", "回款明细"))}
+      ${panel("近期回访", visits.map((e) => entry(`<span class="lib-date">${dateLabel(dayKey(e.day))}</span>`, e.title, clients[e.client], `<small>${e.time}</small>`, `data-lib-visit="${e.id}"`)).join("") || '<div class="lib-empty">暂无回访安排</div>', link("schedule", "跟进日程"))}
+    </div>`;
+  }
+  function charts(n = 14) {
+    const rows = receipts.filter((r) => r.day > -n);
+    const amounts = dailyAmounts.slice(-n);
+    const parts = distribution(rows);
+    const highest = Math.max(...amounts);
+    const gap =
+      sumAmounts(rows) - sumAmounts(receipts.filter((r) => r.day <= -n && r.day > -2 * n));
+    const angle = parts[0].fraction * 360;
+    const second = angle + parts[1].fraction * 360;
+    return `<div class="lib-range"><div class="segmented">${[7, 14, 30].map((k) => `<button data-lib-days="${k}" aria-pressed="${k === n}">近 ${k} 天</button>`).join("")}</div></div>
+      <div class="lib-pairs">
+      ${panel(
+        "实收趋势",
+        `<div class="lib-kpi"><b>${currency(sumAmounts(rows))}</b><small>较上期 ${gap >= 0 ? "+" : ""}${currency(gap)}</small></div>${lineChart(amounts)}
+        <div class="lib-between"><small>${dateLabel(dayKey(1 - n))}</small><small>${dateLabel(dayKey(0))}</small></div>`,
+      )}
+      ${panel("套餐回款占比", `<div class="lib-share"><div class="lib-ring" style="--lib-angle:${angle}deg;--lib-stop:${second}deg"><b>${rows.length} 笔</b></div><div>${parts.map((p, i) => `<button data-lib-plan="${i}" data-range="${n}"><i style="background:${p.color}"></i>${p.name}<b>${p.share}</b>${icon("ChevronRight", 13)}</button>`).join("")}</div></div>`)}
+      ${panel(
+        "每日入账",
+        `<div class="lib-columns">${amounts.map((a, i) => `<button data-lib-date="${1 - n + i}" data-range="${n}" aria-label="${dayKey(1 - n + i)} · ${currency(a)}" title="${dateLabel(dayKey(1 - n + i))} · ${currency(a)}"><i style="height:${(a / highest) * 100}%"></i></button>`).join("")}</div>
+        <div class="lib-between"><small>${dateLabel(dayKey(1 - n))}</small><small>${dateLabel(dayKey(0))}</small></div>`,
+        `<small>最高 ${currency(highest)}</small>`,
+      )}
+      ${panel("套餐贡献", bars(parts), link("overview", "回款概览"))}
+      </div>`;
+  }
+  function feedback() {
+    return `<div class="lib-pairs">
+      ${panel("空结果", `<div id="lib-zero"><div class="lib-empty">${icon("Inbox", 25)}没有匹配的回款记录<button data-lib="clear">清空筛选</button></div></div>`, '<small id="lib-scope">客户 · 星河网络</small>')}
+      ${panel("请求失败与重试", `<div id="lib-fail" role="status"><div class="lib-empty">${icon("CircleAlert", 25)}暂时无法加载最近回款<button data-lib="retry">${icon("RefreshCw", 15)}重新加载</button></div></div>`, "<small>本地模拟</small>")}
+      ${panel(
+        "字段校验",
+        `<label class="lib-verify">回款单号<input id="lib-receipt" maxlength="16" value="RC-" aria-describedby="lib-message" autocomplete="off"></label>
+        <div id="lib-message" role="status"></div>`,
+        `<button class="plain link" data-lib="fill">填入示例</button>`,
+      )}
+      ${panel(
+        "只读权限",
+        `<label class="lib-verify">订阅套餐<select disabled><option>企业版</option></select></label>
+        <small class="lib-info">${icon("UserRound", 14)}当前岗位仅可查看套餐</small>`,
+        `<button class="plain link" data-lib-form>编排权限页 ${icon("ArrowRight", 14)}</button>`,
+      )}
+    </div>`;
+  }
+  function validate() {
+    const input = $("#lib-receipt");
+    const record = receipts.find((r) => r.id === input.value.trim().toUpperCase());
+    input.setAttribute("aria-invalid", String(!record));
+    $("#lib-message").innerHTML = record
+      ? `<button class="plain link" data-receipt="${record.id}">${icon("CircleCheck", 15)}${clients[record.client]} · ${currency(record.amount)}${icon("ArrowRight", 14)}</button>`
+      : `<small class="lib-info lib-red">${icon("CircleAlert", 14)}${/^RC-\d{5}$/i.test(input.value.trim()) ? "未找到对应单号" : "请输入 RC- 和 5 位数字"}</small>`;
+  }
+  const groups = {
+    featured: "业务卡片",
+    actions: "按钮与标签",
+    loading: "加载与进度",
+    fields: "表单与筛选",
+    batch: "批量处理",
+    imports: "文件导入",
+    charts: "数据图表",
+    access: "登录与开关",
+    widgets: "业务列表",
+    feedback: "反馈状态",
+    icons: "业务图标",
+    templates: "业务模板",
+    layouts: "布局选择",
+  };
+  // Index the actual interactions by their names and common search terms.
+  const directory = {
+    featured: ["cards", "回款、小型趋势图、日程、商机、回访时间线和热力图", "卡片 日历"],
+    actions: [
+      "stamp",
+      "主次按钮、拆分菜单、报价审批、徽标、收藏和客户标签",
+      "危险 次要 禁用 图标 状态 头像 撤销 chip badge tag buttons",
+    ],
+    loading: [
+      "clock-countdown",
+      "骨架屏、列表刷新、加载图标和报表进度环",
+      "等待 动效 转圈 进度条 重置 暂停 skeleton spinner loading progress",
+    ],
+    fields: ["funnel", "搜索、下拉选择、筛选、分页和业务状态", "异常 导出 表单 select"],
+    batch: [
+      "list-checks",
+      "全选、半选、排序、列显隐、批量复核和撤销",
+      "复选框 表格 多选 table checkbox",
+    ],
+    imports: [
+      "file-text",
+      "拖放上传 CSV、步骤条、字段映射和异常校验",
+      "文件 批量导入 导出模板 拖拽 步进器 upload stepper",
+    ],
+    charts: [
+      "chart-bar",
+      "趋势、占比、分布、对比与明细",
+      "柱状图 折线图 环形图 直方图 目标进度 瀑布图",
+    ],
+    access: ["lock-key", "登录、密码显隐、通知偏好和开关", "保存重试 只读 switch"],
+    widgets: ["rows", "客户与回款明细、商机、日程", "列表 看板"],
+    feedback: ["warning-circle", "空结果、失败重试、字段校验和只读权限", "反馈 error empty"],
+    icons: ["shapes", "Phosphor 图标、线性与双色、下载 SVG", "图标库"],
+    templates: [
+      "buildings",
+      "生产、电商、招聘、视频解说、操作记录和角色权限",
+      "模板 时间轴 音乐库 设备 配音 片段 Orbit Studio",
+    ],
+    layouts: ["layout", "按业务任务切换布局和编排简报", "布局 自定义"],
+  };
+  function searchComponents() {
+    dialog(
+      "查找组件",
+      `<div class="lib-find-body">
+      <label class="find">${icon("Search", 17)}<input type="search" autofocus placeholder="搜索骨架屏、标签、步骤条…" aria-label="搜索组件" maxlength="48" autocomplete="off"></label>
+      <div class="lib-found" aria-label="匹配的组件"></div>
+      </div>`,
+      "lib-finder",
+    );
+    const box = sheet.querySelector(".lib-find-body"),
+      input = box.querySelector("input"),
+      found = box.querySelector(".lib-found");
+    function match() {
+      const terms = input.value.trim().toLowerCase().split(/\s+/);
+      const results = Object.entries(groups).filter(([key, label]) =>
+        terms.every((t) =>
+          [key, label, ...directory[key].slice(1)].join(" ").toLowerCase().includes(t),
+        ),
+      );
+      found.innerHTML =
+        results
+          .map(([key, label]) => {
+            const [glyph, hint] = directory[key];
+            return `<button type="button" data-lib-found="${key}">${Scene.icon(glyph, 19, "duotone")}<span><b>${label}</b><small>${hint}</small></span>${icon("ArrowRight", 15)}</button>`;
+          })
+          .join("") || '<p role="status">未找到组件，试试「加载」或「按钮」。</p>';
+      found.scrollTop = 0;
+    }
+    input.oninput = match;
+    found.onclick = (e) => {
+      const b = e.target.closest("[data-lib-found]");
+      if (!b) return;
+      sheet.close();
+      const target = $('[data-lib-tab="' + b.dataset.libFound + '"]');
+      target.focus({ preventScroll: true });
+      target.click();
+    };
+    box.onkeydown = (e) => {
+      if (e.isComposing) return;
+      if (e.key === "Enter" && e.target === input) {
+        e.preventDefault();
+        found.querySelector("button")?.click();
+      } else if (["ArrowDown", "ArrowUp"].includes(e.key)) {
+        e.preventDefault();
+        const list = [input, ...found.querySelectorAll("button")];
+        list[
+          (list.indexOf(e.target) + (e.key === "ArrowUp" ? -1 : 1) + list.length) % list.length
+        ].focus();
+      }
+    };
+    match();
+  }
+  function templateCards() {
+    return `<div class="domain-grid">${Object.keys(SaaSComposer.templates)
+      .map((key) => {
+        const [name, glyph, , , summary] = Scene.profiles[key];
+        const url = Scene.url(key);
+        return `<article><a href="${url}">
+        <img src="${scenePreviews[key]}" alt="${name}首屏">
+        <span>${Scene.icon(glyph, 21, "duotone")}<b>${name}</b>${icon("ArrowUpRight", 17)}</span>
+        <small>${summary}</small></a>
+        <div class="module-options" role="group" aria-label="${name}模块预览">
+          ${Object.entries(SaaSComposer.moduleNames[key])
+            .map(
+              ([id, label], idx) =>
+                `<button data-demo-module="${key}#${id}" aria-pressed="${idx === 0}">${label}</button>`,
+            )
+            .join("")}
+        </div>
+        <div class="domain-links" role="group" aria-label="${name}工作区">
+          <a href="${url}#log" aria-label="${name} · 操作记录">${Scene.icon("clock", 16)}操作记录${icon("ArrowUpRight", 14)}</a>
+          <a href="${url}#access" aria-label="${name} · 角色与权限">${Scene.icon("identification-card", 16)}角色与权限${icon("ArrowUpRight", 14)}</a>
+        </div>
+        <button class="plain" data-layout-choice="${key}">${icon("SlidersHorizontal", 15)}调整业务编排</button>
+      </article>`;
+      })
+      .join("")}</div>`;
+  }
+  function signals() {
+    return `<section class="lib-panel lib-signals">
+      <div class="lib-between"><h3>业务状态</h3><label>仅看异常<input role="switch" type="checkbox" id="lib-switch"></label></div>
+      ${[
+        ["danger", "CircleAlert", "告警", "合同审批超时"],
+        ["warning", "Clock3", "警告", "订阅即将到期"],
+        ["success", "CircleCheck", "成功", "款项已入账"],
+        ["info", "Lightbulb", "提示", "有一条新的日程邀请"],
+      ]
+        .map(
+          ([
+            id,
+            ic,
+            tag,
+            description,
+          ]) => `<div class="lib-signal" data-status="${id}" style="--signal:var(--${id});--readable:var(--${id}-ink)">
+        <div>${icon(ic, 18)}<b>${tag}</b><small>${OrbitThemes.signals[id]}</small></div>
+        <span>${description}</span></div>`,
+        )
+        .join("")}
+      <button class="plain link" data-lib="tokens">导出主题与功能色 ${icon("Download", 15)}</button>
+    </section>`;
+  }
+  let bottomTab, disposeLoading;
+  function alignIndex() {
+    const bar = $("#catalog .lib-index"),
+      active = bar?.querySelector("[aria-current]");
+    if (!active) return;
+    const rect = active.getBoundingClientRect(),
+      bounds = bar.getBoundingClientRect();
+    if (rect.left < bounds.left + 10 || rect.right > bounds.right - 10)
+      bar.scrollLeft += rect.left - bounds.left - (bar.clientWidth - rect.width) / 2;
+    fadeIndex();
+  }
+  function fadeIndex() {
+    const bar = $("#catalog .lib-index");
+    if (!bar) return;
+    bar.toggleAttribute("data-before", bar.scrollLeft > 2);
+    bar.toggleAttribute("data-after", bar.scrollWidth - bar.scrollLeft - bar.clientWidth > 2);
+  }
+  const barResize = new ResizeObserver(alignIndex);
+  function render() {
+    bottomTab = null;
+    const seeds = layoutSeeds();
+    const names = Object.entries(groups);
+    const section = (k, content) =>
+      `<section class="lib-group" id="jump-${k}"><h2>${groups[k]}</h2>${content}</section>`;
+    $("#main").innerHTML = `<div class="page-head"><h1>组件参考</h1>${orbitLook.quick()}</div>
+    <div id="content"><div id="catalog">
+    <div class="lib-directory" role="navigation" aria-label="组件目录">
+      <button class="lib-find plain" data-lib-find title="查找组件 ⌘ K" aria-label="查找组件" aria-haspopup="dialog">${icon("Search", 17)}<span>查找组件</span></button>
+      <div class="lib-index">${names.map(([k, name]) => `<button data-lib-tab="${k}">${name}</button>`).join("")}</div>
+      <button data-lib="tokens" class="plain lib-token" title="导出主题 CSS" aria-label="导出主题 CSS">${icon("Download", 16)}<span>导出主题 CSS</span></button>
+    </div>
+    <section class="live-deck" id="jump-featured">
+    <div class="live-stack">${summary()}<div id="live-deal">${opportunity()}</div></div>
+    <section id="live-event" class="lib-panel">${eventPanel()}</section>
+    <section id="live-timeline" class="lib-panel">${activity()}</section>
+    <section class="lib-panel live-calendar">${calendar()}</section>
+    </section>
+    ${section("actions", orbitActions.render())}
+    ${section("loading", orbitLoading.render())}
+    ${section("fields", `<div class="lib-forms">${fieldsDemo()}${signals()}</div>`)}
+    ${section("batch", orbitBatch.render())}
+    ${section("imports", orbitImport.render())}
+    ${section("charts", `<div id="lib-charts">${charts()}</div>${orbitCharts.render()}`)}
+    ${section("access", orbitAccess.render())}
+    ${section("widgets", `<div id="live-lists">${widgets()}</div>`)}
+    ${section("feedback", feedback())}
+    ${section("icons", iconGallery())}
+    ${section("templates", templateCards())}
+    ${section(
+      "layouts",
+      `<div class="lib-recipes">${Object.entries(SaaSComposer.layouts)
+        .filter(([k]) => !Object.hasOwn(SaaSComposer.templates, k))
+        .map(
+          ([id, [name]]) =>
+            `<button data-layout-choice="${id}"><span><b>${name}</b><small>${esc(seeds.get(id).entity)}</small></span>${icon("ArrowUpRight", 15)}</button>`,
+        )
+        .join("")}</div>`,
+    )}
+    </div></div>`;
+    bindFields();
+    const index = $("#catalog .lib-index");
+    index.onscroll = fadeIndex;
+    barResize.observe(index);
+    disposeLoading = orbitLoading.bind();
+    orbitActions.bind();
+    orbitBatch.bind();
+    orbitImport.bind();
+    orbitCharts.bind();
+    orbitAccess.bind();
+    $("#lib-receipt").oninput = validate;
+    validate();
+    syncMenu();
+  }
+  function syncMenu() {
+    if (!state.catalog || !$("#catalog")) return;
+    // Multiple headings can share the final scroll position on large displays.
+    const atEnd = window.scrollY + innerHeight >= document.documentElement.scrollHeight - 1;
+    if (!atEnd) bottomTab = null;
+    const active =
+      (atEnd && (bottomTab || "layouts")) ||
+      Object.keys(groups)
+        .filter((k) => $("#jump-" + k).getBoundingClientRect().top < 100)
+        .pop() ||
+      "featured";
+    if ($("#catalog [data-lib-tab][aria-current]")?.dataset.libTab === active) return;
+    document.querySelectorAll("[data-lib-tab]").forEach((b) => {
+      if (b.dataset.libTab === active) b.setAttribute("aria-current", "location");
+      else b.removeAttribute("aria-current");
+    });
+    alignIndex();
+  }
+  window.addEventListener("scroll", syncMenu, { passive: true });
+  document.addEventListener("click", catalogClick);
+  function catalogClick(e) {
+    const b = e.target.closest("#catalog button");
+    if (!b) return;
+    const d = b.dataset;
+    if ("libFind" in d) return searchComponents();
+    if (d.demoModule) {
+      const [key, id] = d.demoModule.split("#");
+      const article = b.closest("article");
+      for (const btn of article.querySelectorAll("[data-demo-module]"))
+        btn.setAttribute("aria-pressed", String(btn === b));
+      const link = article.querySelector(":scope > a");
+      const label = SaaSComposer.moduleNames[key][id];
+      link.href = Scene.url(key) + "#" + id;
+      link.querySelector("img").src = scenePreviews[d.demoModule];
+      link.querySelector("img").alt = label + "界面";
+      link.querySelector("b").textContent = Scene.profiles[key][0] + " · " + label;
+      return;
+    }
+    if (d.libTab) {
+      bottomTab = d.libTab;
+      if (d.libTab === "featured") window.scrollTo(0, 0);
+      else $("#jump-" + d.libTab).scrollIntoView({ block: "start" });
+      syncMenu();
+      return;
+    }
+    if (d.libJump) {
+      chosenEvent = Number(d.libJump);
+      updateAppointments();
+      if (window.innerWidth < 980) $("#live-event").scrollIntoView({ block: "center" });
+      $(`[data-lib-jump="${chosenEvent}"]`)?.focus({ preventScroll: true });
+    }
+    if (b.hasAttribute("data-lib-form")) planner(layoutSeeds().get("form"));
+    if (d.layoutChoice) planner(layoutSeeds().get(d.layoutChoice));
+    if (d.libLead) {
+      openLead(Number(d.libLead));
+    }
+    if (d.libTicket) {
+      const i = Number(d.libTicket);
+      Object.assign(renewUI, { query: "", within: "all" });
+      Object.assign(state, { renewTab: renewals[i].note ? "done" : "todo", selected: i });
+      go("renewal");
+      openTicket(i);
+    }
+    if (d.libVisit) {
+      go("schedule");
+      orbitSchedule.open(Number(d.libVisit));
+    }
+    if (d.libDays) {
+      $("#lib-charts").innerHTML = charts(Number(d.libDays));
+      document.querySelector(`[data-lib-days="${d.libDays}"]`).focus({ preventScroll: true });
+    }
+    if (d.range) {
+      state.days = Number(d.range);
+      drill(d.libPlan ? { plan: d.libPlan } : { day: Number(d.libDate) });
+    }
+    switch (d.lib) {
+      case "income":
+        state.days = 30;
+        drill({});
+        break;
+      case "clear":
+        $("#lib-zero").innerHTML = payments(receipts.slice(0, 2));
+        $("#lib-scope").textContent = "全部客户";
+        break;
+      case "retry": {
+        const mount = $("#lib-fail");
+        mount.setAttribute("aria-busy", "true");
+        mount.innerHTML =
+          '<div class="lib-empty">' + orbitLoading.spinner(23, "spokes") + "正在重新加载…</div>";
+        setTimeout(() => {
+          if (mount.isConnected) {
+            mount.innerHTML = payments(receipts.slice(0, 2));
+            mount.setAttribute("aria-busy", "false");
+          }
+        }, 1200);
+        break;
+      }
+      case "fill":
+        $("#lib-receipt").value = receipts[0].id;
+        validate();
+        break;
+    }
+  }
+  function dispose() {
+    barResize.disconnect();
+    disposeLoading?.();
+    disposeLoading = undefined;
+  }
+  return {
+    render,
+    updateDeal,
+    updateAppointments,
+    dispose,
+    searchComponents,
+    hasGroup: (key) => Object.hasOwn(groups, key),
+  };
+})();

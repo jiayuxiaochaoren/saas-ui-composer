@@ -1,0 +1,512 @@
+/* The event, object, actor and timestamp stay in the same row at all widths. */
+#admin-work .al-panel {
+  overflow: clip;
+  scroll-margin: 64px;
+  font-variant-numeric: tabular-nums;
+}
+.al-top,
+.al-kinds,
+.al-filters,
+.al-status,
+.al-foot,
+.al-note,
+.al-pager,
+.al-more td > div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.al-top,
+.al-filters,
+.al-foot,
+.al-note,
+.al-status {
+  padding-inline: var(--aw-pad);
+}
+.al-top {
+  justify-content: space-between;
+  border-bottom: 1px solid var(--aw-line);
+}
+.al-kinds {
+  gap: clamp(12px, 2cqw, 36px);
+}
+#admin-work .al-kinds button {
+  min-height: 62px;
+  white-space: nowrap;
+  position: relative;
+  font-weight: 550;
+  color: var(--aw-muted);
+  padding: 0 3px;
+}
+#admin-work .al-kinds button:hover {
+  color: var(--aw-ink);
+}
+#admin-work .al-kinds button[aria-pressed="true"] {
+  color: var(--aw-accent);
+}
+.al-kinds button[aria-pressed="true"]::after {
+  content: "";
+  position: absolute;
+  bottom: -1px;
+  left: 0;
+  right: 0;
+  border-bottom: 3px solid;
+  border-radius: 3px;
+}
+.al-kinds span {
+  padding: 1px 6px;
+  font-size: 0.85em;
+  border-radius: 6px;
+  background: var(--aw-soft);
+  font-weight: 570;
+}
+.al-kinds [aria-pressed="true"] span {
+  background: var(--aw-tint);
+}
+.al-filters {
+  padding-block: 18px;
+  flex-wrap: wrap;
+}
+.al-filters .aw-field {
+  flex: 1;
+  max-width: clamp(220px, 26cqw, 460px);
+}
+.al-filters .aw-tabs {
+  margin-left: auto;
+}
+.al-status {
+  color: var(--aw-muted);
+  font-size: 0.93em;
+  gap: 6px;
+}
+#admin-work .al-status:not(:empty) {
+  padding-bottom: 14px;
+}
+#admin-work .al-status button {
+  color: var(--aw-accent);
+  margin-left: auto;
+}
+.al-table {
+  width: 100%;
+  table-layout: fixed;
+  text-align: left;
+  border-spacing: 0;
+  border-collapse: separate;
+}
+.al-table :is(td, th) {
+  padding: 11px 10px;
+  text-align: left;
+  font-weight: 430;
+  vertical-align: middle;
+  border-bottom: 1px solid var(--aw-line);
+}
+.al-table tr > :first-child {
+  padding-left: var(--aw-pad);
+}
+.al-table tr > :last-child {
+  padding-right: var(--aw-pad);
+}
+.al-table thead th {
+  font-size: 0.92em;
+  background: var(--aw-soft);
+  color: var(--aw-muted);
+  border-top: 1px solid var(--aw-line);
+  font-weight: 500;
+  height: 44px;
+}
+.al-table thead th:nth-child(2) {
+  width: 17%;
+}
+.al-table thead th:nth-child(3) {
+  width: 14%;
+}
+.al-table thead th:nth-child(4) {
+  width: max(18%, 174px);
+}
+.al-table thead th:nth-child(5) {
+  width: 12%;
+}
+.al-table thead th:nth-child(6) {
+  width: calc(26px + var(--aw-pad));
+}
+#admin-work [data-al-sort]:hover {
+  color: var(--aw-ink);
+}
+.al-by-time[aria-sort="ascending"] svg {
+  transform: rotate(180deg);
+}
+.aw-activity {
+  cursor: pointer;
+}
+.aw-activity:hover,
+.aw-activity:focus-within {
+  background: var(--aw-soft);
+}
+.aw-activity[data-open="true"],
+.al-more {
+  background: var(--aw-tint);
+}
+.aw-activity[data-open="true"] :is(th, td) {
+  border-bottom-color: transparent;
+}
+.aw-activity :is(td, th) {
+  height: clamp(62px, 4.7cqw, 82px);
+}
+#admin-work [data-al-expand] {
+  display: flex;
+  width: 100%;
+  justify-content: flex-start;
+  gap: 12px;
+  line-height: 1.47;
+  text-align: left;
+  border-radius: 6px;
+}
+.al-table [data-al-expand] :is(b, small) {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.al-table [data-al-expand] b {
+  font-weight: 560;
+}
+.al-table [data-al-expand] small {
+  color: var(--aw-muted);
+  font-size: 0.9em;
+  margin-top: 2px;
+}
+[data-al-expand] span {
+  min-width: 0;
+}
+[data-al-expand] i {
+  display: grid;
+  place-items: center;
+  background: var(--aw-soft);
+  color: var(--aw-muted);
+  width: 34px;
+  aspect-ratio: 1;
+  border-radius: 10px;
+  flex: none;
+}
+[data-al-kind="change"] [data-al-expand] i {
+  color: var(--aw-accent);
+  background: var(--aw-tint);
+}
+[data-al-kind="export"] [data-al-expand] i {
+  color: var(--aw-warn);
+  background: color-mix(in srgb, currentColor 10%, transparent);
+}
+.al-person span,
+.al-module span,
+.al-origin span {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.al-module svg,
+.al-arrow,
+.al-time span,
+.al-origin {
+  color: var(--aw-muted);
+}
+.al-person .aw-avatar {
+  width: 28px;
+  font-size: 0.91em;
+  color: var(--aw-success);
+  background: color-mix(in srgb, currentColor 13%, transparent);
+}
+.al-person .aw-avatar[data-tone="1"] {
+  color: var(--aw-warn);
+}
+.al-person .aw-avatar[data-tone="2"] {
+  color: var(--aw-accent);
+}
+.al-person .aw-avatar[data-tone="3"] {
+  color: var(--aw-muted);
+}
+.al-time {
+  font-size: 0.95em;
+}
+.al-time span {
+  white-space: nowrap;
+}
+.al-origin {
+  font-size: 0.9em;
+}
+[data-al-origin="session"] .al-origin span {
+  color: var(--aw-success);
+}
+[data-al-origin="session"] .al-origin span:before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  background: currentColor;
+  border-radius: 50%;
+}
+.al-arrow svg {
+  display: block;
+}
+[data-open="true"] .al-arrow svg {
+  transform: rotate(90deg);
+  color: var(--aw-accent);
+}
+.al-more td > div {
+  padding-block: 16px;
+  gap: 24px;
+  border-top: 1px dashed var(--aw-line);
+}
+.al-more dl {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(90px, 18%) minmax(160px, 25%) 1fr;
+  gap: 16px;
+  overflow-wrap: anywhere;
+}
+.al-more dt {
+  font-size: 0.9em;
+  color: var(--aw-muted);
+  margin-bottom: 5px;
+}
+.al-none {
+  display: grid;
+  place-items: center;
+  gap: 12px;
+  color: var(--aw-muted);
+  padding-block: 60px;
+  border-bottom: 1px solid var(--aw-line);
+}
+.al-foot {
+  padding-block: 16px;
+  color: var(--aw-muted);
+  font-size: 0.96em;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.al-foot select {
+  margin-left: auto;
+}
+.al-pager {
+  color: var(--aw-ink);
+}
+.al-pager span {
+  min-width: 42px;
+  text-align: center;
+}
+#admin-work .al-pager button {
+  padding-inline: 9px;
+}
+.al-note {
+  align-items: flex-start;
+  font-size: 0.88em;
+  color: var(--aw-muted);
+  gap: 6px;
+  padding-bottom: 16px;
+}
+.al-note svg {
+  flex: none;
+  margin-top: 2px;
+}
+@container workspace (max-width:980px) {
+  .al-table thead th:nth-child(4) {
+    width: 128px;
+  }
+  .al-time span {
+    display: block;
+  }
+  .al-module svg {
+    display: none;
+  }
+  .al-filters .aw-field {
+    max-width: none;
+  }
+  #admin-work .al-filters .aw-tabs button {
+    padding-inline: 9px;
+  }
+}
+@container workspace (max-width:820px) {
+  .al-filters {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .al-filters select {
+    min-width: 0;
+    width: 100%;
+  }
+  .al-filters .aw-tabs,
+  .al-filters .aw-field {
+    grid-column: 1/-1;
+    width: 100%;
+  }
+  .al-filters .aw-tabs button {
+    flex: 1;
+  }
+  .al-person .aw-avatar {
+    display: none;
+  }
+  .al-table thead th:nth-child(3) {
+    width: 11%;
+  }
+  .al-table thead th:nth-child(5) {
+    width: 100px;
+  }
+}
+@container workspace (max-width:705px) {
+  .al-table,
+  .al-table tbody,
+  .al-table .al-more,
+  .al-table .al-more td {
+    display: block;
+    width: 100%;
+  }
+  .al-table thead tr,
+  .al-table thead {
+    display: block;
+  }
+  .al-table thead tr {
+    display: flex;
+    justify-content: space-between;
+    background: var(--aw-soft);
+    padding-inline: var(--aw-pad);
+  }
+  .al-table thead th:nth-child(n) {
+    width: auto;
+    height: auto;
+    padding: 9px 0;
+    border: 0;
+    background: none;
+  }
+  .al-table thead th:not(:first-child, .al-by-time) {
+    display: none;
+  }
+  .al-table tr.aw-activity {
+    display: grid;
+    grid-template-columns: auto 1fr auto auto;
+    grid-template-areas: "name name name arrow" "person module time time" "origin origin time time";
+    align-items: center;
+    column-gap: 9px;
+    row-gap: 4px;
+    padding: 14px var(--aw-pad);
+    border-bottom: 1px solid var(--aw-line);
+  }
+  .al-table .aw-activity :is(td, th) {
+    padding: 0;
+    border: 0;
+    height: auto;
+    min-width: 0;
+  }
+  .al-table .aw-activity th {
+    grid-area: name;
+    margin-bottom: 4px;
+  }
+  .al-person {
+    grid-area: person;
+  }
+  .al-module {
+    grid-area: module;
+  }
+  .al-origin {
+    grid-area: origin;
+  }
+  .al-time {
+    grid-area: time;
+    text-align: right !important;
+  }
+  .al-table .al-arrow {
+    grid-area: arrow;
+  }
+  .al-table .aw-activity :is(.al-person, .al-module, .al-time, .al-origin) {
+    font-size: 0.9em;
+    color: var(--aw-muted);
+  }
+  .al-more td > div {
+    display: grid;
+    gap: 14px;
+    border: 0;
+    padding-block: 6px;
+  }
+  .al-more dl {
+    grid-template-columns: 1fr 1.6fr;
+    gap: 10px;
+  }
+  .al-more dl div:last-child {
+    grid-column: 1/-1;
+  }
+  .al-more dd {
+    white-space: normal;
+  }
+  .al-foot {
+    gap: 10px;
+  }
+}
+@container workspace (max-width:560px) {
+  .al-top,
+  .al-foot {
+    display: contents;
+  }
+  .al-panel {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    --aw-pad: 13px;
+  }
+  .al-panel :is(.al-kinds, .al-filters, .al-status, .al-table, .al-none, .al-note) {
+    grid-column: 1/-1;
+  }
+  .al-top .al-kinds {
+    width: auto;
+    margin: 0 var(--aw-pad);
+    border-bottom: 1px solid var(--aw-line);
+  }
+  .al-kinds {
+    width: 100%;
+    justify-content: space-between;
+    gap: 0;
+  }
+  #admin-work .al-kinds button {
+    min-height: 50px;
+    font-size: 13px;
+    gap: 3px;
+    padding: 0;
+  }
+  .al-kinds span {
+    padding: 1px 3px;
+  }
+  #admin-work .al-panel [data-al-download] {
+    grid-column: 1;
+    grid-row: 7;
+    justify-self: start;
+    margin: 0 0 13px var(--aw-pad);
+  }
+  .al-filters {
+    padding-block: 13px;
+  }
+  .al-foot [data-al-count] {
+    grid-column: 1;
+    grid-row: 6;
+    padding-left: var(--aw-pad);
+    align-self: center;
+    font-size: 12px;
+    color: var(--aw-muted);
+  }
+  .al-foot select {
+    grid-column: 2;
+    grid-row: 6;
+    margin: 13px var(--aw-pad) 13px auto;
+  }
+  .al-pager {
+    grid-column: 2;
+    grid-row: 7;
+    margin: 0 var(--aw-pad) 13px 0;
+  }
+  .al-note {
+    grid-row: 8;
+  }
+  .al-note {
+    padding-bottom: 13px;
+    font-size: 12px;
+    min-height: 49px;
+  }
+  #admin-work .al-panel .aw-tabs button {
+    padding-inline: 4px;
+  }
+}

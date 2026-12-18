@@ -1,0 +1,415 @@
+html[data-template] {
+  --ad-width: 224px;
+  --ad-side: #111;
+  --ad-ink: #fafaf9;
+  --ad-muted: #aaa9a7;
+  --ad-link: #cfcecb;
+  --ad-rule: #ffffff17;
+  --ad-hover: #ffffff0b;
+  --ad-current: #262625;
+  --ad-panel: #1a1a19;
+  --ad-border: #ffffff20;
+  --ad-focus: var(--accent);
+  --ad-tile: #373714;
+  --ad-avatar: #493727;
+  --ad-shine: #f5c68c;
+}
+html[data-template="studio"] {
+  --ad-side: var(--sidebar-bg);
+  --ad-panel: #1b3062;
+  --ad-tile: #24468c;
+  --ad-muted: var(--sidebar-muted);
+  --ad-link: var(--sidebar-text);
+  --ad-current: var(--brand);
+  --ad-focus: #c1daff;
+  --ad-avatar: var(--brand-soft);
+  --ad-shine: var(--ink);
+}
+html[data-template="studio"][data-admin-compact] {
+  --ad-width: 68px;
+}
+html[data-template="studio"] #admin-side button[aria-current] {
+  color: #fff;
+}
+html[data-template="production"] {
+  --ad-side: #061f23;
+  --ad-ink: #eff9fa;
+  --ad-muted: #9bb6bc;
+  --ad-link: #c0d4d7;
+  --ad-rule: #b5d0d525;
+  --ad-panel: #0c3236;
+  --ad-border: #c4e0e12b;
+  --ad-current: #163c3b;
+  --ad-hover: #b6e2e214;
+  --ad-tile: #24403a;
+  --ad-avatar: #264e56;
+  --ad-shine: #bdedf7;
+}
+html[data-template="hiring"] {
+  --ad-side: #f0f4ef;
+  --ad-ink: #182b1f;
+  --ad-muted: #506354;
+  --ad-link: #344a3b;
+  --ad-rule: #183b201a;
+  --ad-current: #fff;
+  --ad-panel: #fff;
+  --ad-border: #183b2021;
+  --ad-hover: #1841200d;
+  --ad-focus: #184120;
+  --ad-tile: #d7edcc;
+  --ad-avatar: #edddc7;
+  --ad-shine: #683810;
+}
+@media (min-width: 1600px) {
+  html[data-template] {
+    --ad-width: 238px;
+  }
+}
+@media (min-width: 1920px) {
+  html[data-template] {
+    --ad-width: 252px;
+  }
+}
+html[data-admin-compact] {
+  --ad-width: 64px;
+}
+@media (min-width: 1000px) {
+  #scene[data-workspace] {
+    margin-left: var(--ad-width);
+    min-width: 0;
+  }
+}
+#scene[data-workspace]:focus {
+  outline: none;
+}
+#admin-side,
+#admin-mobile,
+#admin-modal,
+#admin-drawer {
+  background: var(--ad-side);
+  color: var(--ad-ink);
+  font:
+    14px/1.46 -apple-system,
+    BlinkMacSystemFont,
+    "PingFang SC",
+    "Microsoft YaHei",
+    sans-serif;
+  letter-spacing: normal;
+}
+:is(#admin-side, #admin-mobile, #admin-modal) button {
+  border: 1px solid transparent;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  box-shadow: none;
+  justify-content: flex-start;
+  padding: 9px 12px;
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border-radius: 10px;
+  cursor: pointer;
+  min-width: 0;
+}
+:is(#admin-side, #admin-mobile, #admin-modal) button:is(:hover, :focus-visible) {
+  background: var(--ad-hover);
+}
+:is(#admin-side, #admin-mobile, #admin-modal) button:focus-visible {
+  outline: 2px solid var(--ad-focus);
+  outline-offset: -2px;
+}
+#admin-side {
+  position: fixed;
+  inset: 0 auto 0 0;
+  width: var(--ad-width);
+  height: 100dvh;
+  overflow: auto;
+  scrollbar-width: thin;
+  z-index: 25;
+  display: flex;
+  flex-direction: column;
+  padding: 20px 14px 14px;
+  border-right: 1px solid var(--ad-rule);
+}
+#admin-side > * {
+  flex-shrink: 0;
+}
+#admin-side button {
+  width: 100%;
+  min-height: 40px;
+}
+#admin-side button span,
+#admin-modal button span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+#admin-side small,
+#admin-modal small {
+  display: block;
+  font-weight: 400;
+  font-size: 12px;
+  color: var(--ad-muted);
+  line-height: 1.45;
+}
+.ad-brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-left: 7px;
+  margin-bottom: 22px;
+}
+.ad-logo {
+  width: 29px;
+  height: 29px;
+  color: var(--ad-focus);
+  flex: none;
+}
+.ad-brand strong {
+  font-size: 23px;
+  font-weight: 690;
+  letter-spacing: -1px;
+  line-height: 30px;
+}
+#admin-side .ad-brand button,
+#admin-mobile button,
+#admin-modal header button {
+  color: var(--ad-muted);
+  width: 34px;
+  height: 34px;
+  min-height: 34px;
+  display: grid;
+  place-content: center;
+  padding: 0;
+  flex: none;
+  margin-left: auto;
+}
+#admin-side [data-scene-menu] {
+  border-color: var(--ad-border);
+  background: var(--ad-panel);
+  font-weight: 590;
+  letter-spacing: normal;
+  min-height: 62px;
+  padding: 9px 11px;
+  border-radius: 12px;
+  box-shadow: 0 1px 3px #00000008;
+}
+#admin-side [data-scene-menu]:hover {
+  border-color: var(--ad-muted);
+}
+#admin-side [data-scene-menu] svg:last-child {
+  color: var(--ad-muted);
+  opacity: 1;
+}
+#admin-side i,
+#admin-modal .ad-identity i {
+  display: grid;
+  place-items: center;
+  background: var(--ad-avatar);
+  color: var(--ad-shine);
+  font-style: normal;
+  font-weight: 620;
+  font-size: 14px;
+  width: 32px;
+  height: 32px;
+  flex: none;
+  border-radius: 50%;
+}
+#admin-side .ad-workspace {
+  border-radius: 8px;
+  background: var(--ad-tile);
+  color: var(--ad-focus);
+}
+#admin-side .ad-workspace svg:last-child {
+  color: inherit;
+}
+#admin-side [data-admin-search] {
+  margin: 12px 0 0;
+  min-height: 38px;
+  padding: 7px 11px;
+  border: 1px solid var(--ad-border);
+  background: var(--ad-hover);
+  color: var(--ad-muted);
+  font-size: 13px;
+}
+#admin-side [data-admin-search]:hover {
+  border-color: var(--ad-muted);
+  color: var(--ad-ink);
+}
+#admin-side kbd {
+  font:
+    500 11px/18px -apple-system,
+    sans-serif;
+  background: var(--ad-hover);
+  border: 1px solid var(--ad-rule);
+  border-radius: 5px;
+  padding-inline: 5px;
+}
+#admin-side .ad-label {
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--ad-muted);
+  margin: 26px 0 8px;
+  padding-left: 12px;
+}
+#admin-side nav {
+  padding-bottom: 22px;
+  color: var(--ad-link);
+}
+#admin-side nav button {
+  margin: 3px 0;
+  gap: 11px;
+  font-weight: 480;
+}
+#admin-side nav button[aria-current] {
+  background: var(--ad-current);
+  border-color: var(--ad-rule);
+  font-weight: 620;
+  color: var(--ad-ink);
+  box-shadow: 0 1px 4px #00000008;
+}
+#admin-side nav button[aria-current] svg {
+  color: var(--ad-focus);
+}
+#admin-side .ad-count {
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+  font-weight: 500;
+  padding: 1px 5px;
+  border-radius: 6px;
+  min-width: 21px;
+  text-align: center;
+  color: var(--ad-link);
+  background: var(--ad-hover);
+}
+#admin-side [hidden],
+#admin-mobile {
+  display: none;
+}
+#admin-side .ad-user {
+  margin-top: auto;
+  border-top: 1px solid var(--ad-rule);
+}
+#admin-side .ad-user > small {
+  padding: 12px 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+#admin-side .ad-user > small i {
+  display: block;
+  width: 6px;
+  height: 6px;
+  background: var(--ad-muted);
+}
+#admin-side [data-admin-user] {
+  padding-inline: 9px;
+  font-weight: 550;
+  border-radius: 9px;
+  padding-block: 10px;
+}
+#admin-side [data-admin-user]:hover {
+  border-radius: 9px;
+}
+#admin-side [data-admin-user] svg {
+  color: var(--ad-muted);
+}
+@media (min-width: 1000px) {
+  html[data-admin-compact] #admin-side {
+    padding: 16px 9px;
+  }
+  html[data-admin-compact] #admin-side :is(span, kbd, small, strong, .ad-logo) {
+    display: none;
+  }
+  html[data-admin-compact] #admin-side .ad-brand {
+    padding: 0;
+    margin-bottom: 16px;
+  }
+  html[data-admin-compact] #admin-side .ad-label {
+    height: 1px;
+    background: var(--ad-rule);
+    font-size: 0;
+    margin: 16px 4px;
+  }
+  html[data-admin-compact] #admin-side button {
+    display: flex;
+    justify-content: center;
+    min-height: 42px;
+    padding: 4px;
+    margin-inline: auto;
+    border-radius: 10px;
+  }
+  html[data-admin-compact] #admin-side :is([data-admin-user], [data-scene-menu]) > svg {
+    display: none;
+  }
+  html[data-admin-compact] #admin-side [data-scene-menu] {
+    background: transparent;
+    border-color: transparent;
+  }
+}
+@media (min-width: 1900px) {
+  #admin-side {
+    font-size: 15px;
+    padding-inline: 17px;
+  }
+  #admin-side nav button {
+    min-height: 45px;
+  }
+}
+#admin-drawer,
+#admin-modal {
+  border: 0;
+  padding: 0;
+  box-shadow: 0 16px 60px #0003;
+}
+#admin-drawer {
+  position: fixed;
+  inset: 0 auto 0 0;
+  margin: 0;
+  width: min(288px, 90vw);
+  height: 100dvh;
+  max-height: 100dvh;
+}
+#admin-drawer #admin-side {
+  position: relative;
+  width: 100%;
+}
+@media (max-width: 999px) {
+  #admin-mobile {
+    height: 46px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 10px;
+    border-bottom: 1px solid var(--ad-rule);
+    font-size: 13px;
+  }
+  #admin-mobile [data-admin-toggle] {
+    margin: 0;
+  }
+  #admin-mobile .ad-logo {
+    width: 22px;
+    height: 22px;
+  }
+  #admin-mobile :is(kbd, button span) {
+    display: none;
+  }
+  #admin-mobile b {
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    overflow: hidden;
+  }
+}
+:is(#admin-modal, #admin-drawer)::backdrop {
+  background: #06131169;
+  backdrop-filter: blur(4px);
+}
+body:has(:is(#admin-modal, #admin-drawer)[open]) {
+  overflow: hidden;
+}
+html[data-still] * {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}

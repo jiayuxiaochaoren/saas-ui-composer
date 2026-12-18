@@ -1,0 +1,418 @@
+/* Quote list, action bar and editable tags share the surrounding product controls. */
+.qa-demo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.04fr);
+  gap: var(--gap);
+  --qa-pad: clamp(17px, 1.55cqw, 25px);
+}
+.qa-demo .lib-panel {
+  display: flex;
+  flex-direction: column;
+  padding: var(--qa-pad);
+}
+.qa-demo :is(button, input),
+#qa-menu {
+  scroll-margin-block: 70px 10px;
+}
+.qa-head,
+.qa-head h3,
+.qa-meta,
+.qa-actions,
+.qa-team,
+.qa-team > span,
+.qa-cost,
+.qa-chips,
+.qa-badge,
+#qa-count {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.qa-head,
+.qa-meta {
+  justify-content: space-between;
+}
+.qa-head {
+  min-height: 34px;
+  margin-bottom: 13px;
+}
+.qa-head h3 svg {
+  color: var(--accent);
+}
+.qa-meta {
+  color: var(--orbit-secondary);
+  font-size: 13px;
+}
+.qa-meta b {
+  font-weight: 530;
+  color: var(--ink);
+}
+.qa-demo .plain {
+  font-size: 13px;
+  min-height: 34px;
+  padding-inline: 9px;
+  border-radius: 8px;
+}
+#catalog .qa-demo [data-qa="reset"] {
+  color: var(--accent);
+}
+.qa-demo .qa-labels .qa-head,
+.qa-demo .qa-summary .qa-head {
+  margin-inline-end: -6px;
+}
+#catalog .qa-demo [data-qa="reset"]:hover {
+  background: var(--tint);
+}
+#qa-count b {
+  background: var(--tint);
+  color: var(--accent);
+  padding: 1px 6px;
+  border-radius: 6px;
+  font-weight: 600;
+}
+.qa-list {
+  display: grid;
+  flex: 1;
+  gap: 3px;
+  margin-inline: -11px;
+  margin-bottom: -7px;
+}
+#catalog button[data-qa-row] {
+  padding: 9px 11px;
+  gap: 11px;
+  text-align: left;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  justify-content: start;
+  background: none;
+  box-shadow: none;
+}
+#catalog button[data-qa-row]:hover {
+  background: var(--orbit-row-hover);
+}
+#catalog button[data-qa-row][aria-pressed="true"] {
+  background: var(--tint);
+  border-color: color-mix(in srgb, var(--accent) 19%, transparent);
+}
+.qa-list b {
+  font-size: 14px;
+  font-weight: 550;
+}
+.qa-list small {
+  display: block;
+  font-size: 12px;
+  line-height: 1.4;
+}
+.qa-list .mark {
+  width: 33px;
+  height: 33px;
+}
+.qa-badge {
+  margin-inline-start: auto;
+  gap: 5px;
+  padding: 4px 9px;
+  color: var(--orbit-secondary);
+  background: var(--soft);
+  border-radius: 20px;
+  line-height: 1.4;
+  font-size: 12px;
+}
+.qa-badge[data-state="draft"] {
+  background: var(--surface);
+  color: var(--orbit-blue-ink);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.qa-badge[data-state="pending"] {
+  background: var(--orbit-warn-bg);
+  color: var(--warning-ink);
+}
+.qa-badge[data-state="approved"] {
+  background: var(--orbit-good-bg);
+  color: var(--success-ink);
+}
+.qa-badge[data-state="returned"] {
+  background: var(--orbit-alert-bg);
+  color: var(--danger-ink);
+}
+.qa-demo .qa-summary {
+  background: linear-gradient(
+    148deg,
+    color-mix(in srgb, var(--accent) 6%, var(--surface)),
+    var(--surface) 50%
+  );
+}
+.qa-demo [data-qa="save"] {
+  position: relative;
+  color: var(--muted);
+  width: 34px;
+  height: 34px;
+}
+#catalog [data-qa="save"][aria-pressed="true"] {
+  color: var(--accent);
+}
+.qa-demo [data-tip]:is(:hover, :focus-visible)::after {
+  content: attr(data-tip);
+  position: absolute;
+  z-index: 2;
+  top: calc(100% + 4px);
+  right: 0;
+  pointer-events: none;
+  border-radius: 7px;
+  font-size: 12px;
+  padding: 6px 10px;
+  background: var(--orbit-overlay);
+  color: var(--orbit-overlay-text);
+  box-shadow: var(--shadow);
+}
+#qa-detail {
+  display: flex;
+  flex: auto;
+  flex-direction: column;
+  justify-content: center;
+  gap: 9px;
+  padding: 4px 0 18px;
+}
+#qa-detail strong {
+  font-size: clamp(27px, 2.3cqw, 36px);
+  line-height: 1.25;
+  letter-spacing: -0.03em;
+}
+.qa-team,
+.qa-cost {
+  color: var(--muted);
+  min-height: 32px;
+  font-size: 13px;
+}
+.qa-team > span {
+  gap: 0;
+  padding-left: 6px;
+}
+.qa-team .avatar {
+  width: 30px;
+  height: 30px;
+  border: 2px solid var(--surface);
+  margin-left: -6px;
+  font-size: 12px;
+}
+.qa-actions {
+  border-top: 1px solid var(--hair);
+  padding-top: 18px;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+.qa-split {
+  display: flex;
+  position: relative;
+}
+#catalog [data-qa="submit"] {
+  min-width: 105px;
+}
+#catalog [data-qa="submit"]:has(+ [data-qa="menu"]:not([hidden])) {
+  border-radius: 8px 0 0 8px;
+}
+#catalog [data-qa="menu"] {
+  padding: 0;
+  width: 36px;
+  border-radius: 0 8px 8px 0;
+  position: relative;
+}
+#catalog [data-qa="menu"]::before {
+  content: "";
+  position: absolute;
+  inset: 6px auto 6px -1px;
+  width: 1px;
+  background: color-mix(in srgb, var(--on-primary) 23%, transparent);
+}
+#catalog .qa-split [aria-busy="true"],
+#catalog .qa-split:has([aria-busy="true"]) [data-qa="menu"] {
+  opacity: 0.86;
+  cursor: progress;
+}
+#catalog #qa-menu {
+  display: grid;
+  position: absolute;
+  z-index: 3;
+  top: calc(100% + 7px);
+  left: 0;
+  background: var(--surface);
+  box-shadow: 0 5px 22px #0002;
+  border-radius: 11px;
+  padding: 5px;
+  border: 1px solid var(--line);
+  min-width: 100%;
+}
+#catalog #qa-menu[data-above] {
+  top: auto;
+  bottom: calc(100% + 7px);
+}
+#qa-menu button {
+  background: none;
+  box-shadow: none;
+  border: none;
+  justify-content: flex-start;
+  padding: 9px 12px;
+}
+#qa-menu button:is(:hover, :focus-visible) {
+  background: var(--orbit-row-hover);
+  color: var(--accent);
+}
+#qa-menu button:focus-visible {
+  outline-offset: -1px;
+}
+#catalog [data-qa="cancel"] {
+  color: var(--danger-ink);
+}
+#catalog [data-qa="cancel"]:hover:enabled {
+  color: var(--danger-ink);
+  background: var(--orbit-alert-bg);
+}
+#catalog [data-qa="cancel"].qa-undo {
+  color: var(--accent);
+}
+#catalog [data-qa="cancel"].qa-undo:hover {
+  background: var(--tint);
+}
+#qa-message {
+  margin-top: 12px;
+}
+#qa-limit {
+  font-variant-numeric: tabular-nums;
+}
+.qa-chips {
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+.qa-chips button {
+  font-size: 13px;
+  min-height: 30px;
+  line-height: 18px;
+  padding: 6px 10px;
+  gap: 7px;
+  border-radius: 8px;
+  box-shadow: none;
+}
+#qa-tags button[data-qa-remove] {
+  background: var(--tint);
+  border-color: transparent;
+  color: var(--accent);
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+#qa-tags button[data-qa-remove]:hover {
+  border-color: var(--accent);
+}
+#catalog [data-qa="new"] {
+  border-style: dashed;
+  color: var(--orbit-secondary);
+  gap: 4px;
+}
+#qa-add {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+}
+#qa-add input {
+  height: 36px;
+}
+#qa-add input[aria-invalid="true"] {
+  border-color: var(--danger-ink);
+}
+#qa-error {
+  grid-column: 1/-1;
+  color: var(--danger-ink);
+}
+#qa-error:empty {
+  display: none;
+}
+.qa-recommended {
+  padding-top: 14px;
+  border-top: 1px solid var(--hair);
+  margin-top: 18px;
+}
+#qa-choices button {
+  gap: 5px;
+  color: var(--orbit-secondary);
+  border-radius: 18px;
+  padding-inline: 10px;
+}
+#qa-choices button[aria-pressed="true"] {
+  color: var(--accent);
+  background: var(--orbit-row-hover);
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
+}
+#qa-choices button:hover:enabled {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+@container surface (min-width:1670px) {
+  .qa-demo .qa-head {
+    margin-bottom: 17px;
+  }
+  #catalog .qa-list button {
+    padding-block: 11px;
+  }
+  .qa-demo small,
+  .qa-list small,
+  .qa-badge {
+    font-size: 13px;
+  }
+  .qa-list b,
+  .qa-demo .qa-meta {
+    font-size: 15px;
+  }
+  .qa-demo .qa-chips button {
+    min-height: 35px;
+    font-size: 14px;
+  }
+  .qa-demo .qa-actions button {
+    min-height: 39px;
+    font-size: 14px;
+  }
+  .qa-recommended {
+    margin-top: 24px;
+    padding-top: 21px;
+  }
+}
+@container surface (max-width:996px) {
+  .qa-demo {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .qa-demo .qa-labels {
+    grid-column: 1/-1;
+  }
+}
+@container surface (max-width:656px) {
+  .qa-demo {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .qa-demo .qa-actions {
+    gap: 6px;
+  }
+  .qa-demo .qa-chips button,
+  .qa-demo .plain {
+    min-height: 36px;
+  }
+  #catalog .qa-demo .qa-split > button,
+  #catalog [data-qa="details"] {
+    min-height: 38px;
+  }
+  #catalog [data-qa="submit"] {
+    min-width: 99px;
+    padding-inline: 9px;
+    gap: 6px;
+  }
+  #catalog [data-qa="details"],
+  #catalog [data-qa="cancel"] {
+    padding-inline: 9px;
+  }
+  .qa-demo .qa-head {
+    margin-bottom: 10px;
+  }
+  .qa-demo .qa-labels .qa-head {
+    margin-bottom: 8px;
+  }
+}

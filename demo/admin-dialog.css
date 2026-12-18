@@ -1,0 +1,269 @@
+/* Match Orbit detail sheets. Pick up the workspace surface, even with a dark sidebar. */
+#admin-modal {
+  --ad-space: clamp(18px, 4.6vw, 24px);
+  --ad-muted: var(--aw-muted);
+  --ad-focus: var(--aw-accent);
+  --ad-hover: var(--aw-tint);
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(468px, calc(100vw - 24px));
+  max-width: calc(100vw - 24px);
+  max-height: calc(100dvh - 32px);
+  padding: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  color: var(--aw-ink);
+  background: var(--aw-surface);
+  border: 1px solid var(--aw-line);
+  border-radius: 17px;
+  box-shadow:
+    0 20px 70px rgb(0 0 0 / 21%),
+    0 2px 8px rgb(0 0 0 / 6%);
+}
+#admin-modal[open] {
+  display: flex;
+  flex-direction: column;
+}
+#admin-modal header,
+#admin-modal footer {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-inline: var(--ad-space);
+}
+#admin-modal header {
+  padding-block: 13px 8px;
+}
+#admin-modal h2 {
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.45;
+  font-weight: 620;
+}
+#admin-modal header button {
+  margin-inline-end: -8px;
+  width: 36px;
+  height: 36px;
+}
+#admin-modal footer {
+  color: var(--aw-muted);
+  border-top: 1px solid var(--aw-line);
+  background: color-mix(in srgb, var(--aw-soft) 55%, var(--aw-surface));
+  padding-block: 10px;
+  font-size: 12px;
+}
+#admin-modal .ad-account {
+  padding: 6px var(--ad-space) 12px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
+}
+#admin-modal .ad-identity,
+#admin-modal .ad-prefs label {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+}
+#admin-modal .ad-identity {
+  padding: 16px;
+  background: var(--aw-soft);
+  border-radius: 12px;
+}
+#admin-modal .ad-identity i {
+  width: 46px;
+  height: 46px;
+  color: var(--aw-on);
+  background: var(--aw-accent);
+  font-size: 18px;
+}
+#admin-modal .ad-name {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px 10px;
+}
+#admin-modal .ad-name strong {
+  font-size: 18px;
+  font-weight: 610;
+}
+#admin-modal .ad-name span {
+  padding: 3px 8px;
+  color: var(--aw-accent);
+  background: var(--aw-tint);
+  border-radius: 7px;
+  font-size: 12px;
+  font-weight: 550;
+}
+#admin-modal .ad-account small {
+  margin-top: 3px;
+  font-size: 13px;
+}
+#admin-modal .ad-prefs {
+  padding-top: 10px;
+  margin-inline: -12px;
+}
+#admin-modal .ad-prefs label {
+  position: relative;
+  padding: 15px 12px;
+  cursor: pointer;
+  border-radius: 10px;
+}
+#admin-modal .ad-prefs label + label::before {
+  content: "";
+  position: absolute;
+  inset: 0 12px auto 45px;
+  border-top: 1px solid var(--aw-line);
+}
+#admin-modal .ad-prefs label:is(:hover, :focus-within) {
+  background: var(--aw-soft);
+}
+#admin-modal .ad-prefs svg {
+  color: var(--aw-muted);
+}
+#admin-modal .ad-prefs b {
+  font-weight: 560;
+}
+#admin-modal .ad-prefs .ui-switch {
+  --accent: var(--aw-accent);
+  --on-accent: var(--aw-on);
+  --line: var(--aw-line);
+  --muted: var(--aw-muted);
+  --surface: var(--aw-surface);
+  margin-inline-start: auto;
+}
+#admin-modal .ad-pref-foot button {
+  margin-inline-end: -10px;
+  padding: 8px 10px;
+  color: var(--aw-accent);
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 550;
+}
+
+/* Keep the query in place as filtering changes the number of results. */
+#admin-modal:has(#admin-query) {
+  --ad-top: clamp(16px, 11dvh, 122px);
+  width: min(560px, calc(100vw - 24px));
+  max-height: calc(100dvh - var(--ad-top) - 16px);
+  inset: var(--ad-top) 0 auto;
+  margin: 0 auto;
+}
+#admin-modal .ad-input {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 4px var(--ad-space) 10px;
+  border: 1px solid var(--aw-line);
+  background: var(--aw-soft);
+  border-radius: 10px;
+  color: var(--aw-muted);
+  padding-inline: 12px;
+  flex: none;
+}
+#admin-modal .ad-input:focus-within {
+  border-color: var(--aw-accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--aw-accent) 13%, transparent);
+}
+#admin-modal #admin-query {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  height: 42px;
+  font-size: 15px;
+  background: none;
+  color: var(--aw-ink);
+  border: 0;
+  outline: none;
+  box-shadow: none;
+}
+#admin-query::placeholder {
+  color: var(--aw-muted);
+  opacity: 1;
+}
+#admin-results {
+  overflow: auto;
+  max-height: 51dvh;
+  overscroll-behavior: contain;
+  padding: 0 calc(var(--ad-space) - 12px) 12px;
+}
+#admin-results > small {
+  padding: 9px 12px 4px;
+}
+#admin-results button {
+  width: 100%;
+  gap: 12px;
+  padding: 10px 11px;
+  font-weight: 530;
+}
+#admin-results button > svg:first-child {
+  color: var(--aw-accent);
+}
+#admin-results button > svg:last-child {
+  color: var(--aw-muted);
+}
+#admin-results button small {
+  margin-top: 2px;
+}
+#admin-results [role="status"] {
+  margin: 0;
+  padding: 36px 14px;
+  text-align: center;
+  color: var(--aw-muted);
+}
+#admin-modal .ad-keys {
+  justify-content: flex-start;
+  gap: 18px;
+}
+#admin-modal .ad-keys kbd {
+  display: inline-grid;
+  place-content: center;
+  min-width: 21px;
+  min-height: 22px;
+  margin-inline-end: 2px;
+  padding-inline: 5px;
+  border: 1px solid var(--aw-line);
+  border-radius: 5px;
+  background: var(--aw-surface);
+  font: inherit;
+}
+@media (max-width: 520px), (pointer: coarse) {
+  #admin-modal header button {
+    width: 44px;
+    height: 44px;
+    margin-inline-end: -12px;
+  }
+  #admin-modal header {
+    padding-block: 7px 4px;
+  }
+  #admin-modal .ad-input #admin-query {
+    font-size: 16px;
+  }
+  #admin-modal .ad-pref-foot button {
+    min-height: 44px;
+  }
+  #admin-modal .ad-keys {
+    display: none;
+  }
+}
+@media (max-width: 380px) {
+  #admin-query::placeholder {
+    font-size: 14px;
+  }
+  #admin-modal .ad-identity {
+    padding: 12px;
+  }
+  #admin-modal .ad-account small {
+    font-size: 12px;
+  }
+}
+@media (max-height: 380px) {
+  #admin-modal:has(#admin-query) {
+    --ad-top: 12px;
+  }
+  #admin-modal .ad-keys {
+    display: none;
+  }
+}

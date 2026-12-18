@@ -1,0 +1,86 @@
+/* Opt-in native switch. Pair with a labelled row ≥44px tall, an explicit
+   save status and rollback. The host owns state and async cancellation. */
+input[type="checkbox"][role="switch"].ui-switch {
+  -webkit-appearance: none;
+  appearance: none;
+  box-sizing: border-box;
+  display: inline-flex;
+  flex: none;
+  position: relative;
+  align-items: center;
+  vertical-align: middle;
+  cursor: pointer;
+  margin: 0;
+  padding: 0;
+  width: 40px;
+  height: 24px;
+  border: 1px solid var(--muted, #606975);
+  border-radius: 24px;
+  background: var(--line, #dfe4ea);
+  background: color-mix(in srgb, var(--line, #dfe4ea) 55%, var(--surface, white));
+  color: var(--muted, #606975);
+  box-shadow: none;
+  transition:
+    background-color 0.15s,
+    border-color 0.15s;
+}
+input[type="checkbox"][role="switch"].ui-switch::before {
+  content: "";
+  display: block;
+  box-sizing: border-box;
+  width: 16px;
+  height: 16px;
+  margin-inline-start: 3px;
+  border-radius: 50%;
+  background: currentColor;
+  transition: margin-inline-start 0.15s;
+}
+input[type="checkbox"][role="switch"].ui-switch:checked {
+  border-color: var(--accent, #345cf0);
+  background: var(--accent, #345cf0);
+  color: var(--on-accent, var(--surface, white));
+}
+input[type="checkbox"][role="switch"].ui-switch:checked::before {
+  margin-inline-start: 19px;
+}
+input[type="checkbox"][role="switch"].ui-switch:focus-visible {
+  outline: 2px solid var(--accent, #345cf0);
+  outline-offset: 3px;
+}
+input[type="checkbox"][role="switch"].ui-switch:is(:disabled, [aria-disabled="true"]) {
+  opacity: 0.54;
+  cursor: not-allowed;
+}
+input[type="checkbox"][role="switch"].ui-switch[aria-busy="true"] {
+  opacity: 1;
+  cursor: progress;
+}
+input[type="checkbox"][role="switch"].ui-switch[aria-busy="true"]::before {
+  background: none;
+  border: 2px solid currentColor;
+  border-inline-end-color: transparent;
+  animation: ui-switch-spin 0.65s linear infinite;
+}
+@keyframes ui-switch-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  input[type="checkbox"][role="switch"].ui-switch,
+  input[type="checkbox"][role="switch"].ui-switch::before,
+  input[type="checkbox"][role="switch"].ui-switch[aria-busy="true"]::before {
+    animation: none;
+    transition: none;
+  }
+}
+@media (forced-colors: active) {
+  input[type="checkbox"][role="switch"].ui-switch {
+    appearance: auto;
+    width: 24px;
+    accent-color: auto;
+  }
+  input[type="checkbox"][role="switch"].ui-switch::before {
+    content: none;
+  }
+}

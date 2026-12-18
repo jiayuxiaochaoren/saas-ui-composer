@@ -1,0 +1,158 @@
+/* Reusable, decorative indicators. Each consumer supplies the live status text.
+   Determinate progress uses a measured value on the host progressbar. */
+.ui-spin,
+.ui-dots,
+.ui-spokes,
+.ui-wait-line,
+.ui-skeleton {
+  box-sizing: border-box;
+  display: inline-block;
+  position: relative;
+  flex: none;
+  vertical-align: middle;
+  pointer-events: none;
+}
+.ui-spin,
+.ui-spokes {
+  width: var(--ui-size, 1em);
+  height: var(--ui-size, 1em);
+  color: inherit;
+}
+.ui-spin {
+  overflow: clip;
+}
+.ui-spin::before,
+.ui-spin::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: var(--ui-stroke, 2px) solid currentColor;
+}
+.ui-spin::before {
+  opacity: 0.22;
+}
+.ui-spin::after {
+  border-inline-start-color: transparent;
+  border-bottom-color: transparent;
+  animation: orbit-spin 0.78s linear infinite;
+}
+.ui-spokes {
+  animation: orbit-spin 1s steps(10) infinite;
+}
+.ui-spokes > i {
+  position: absolute;
+  top: 0;
+  left: 44.5%;
+  height: 26%;
+  width: 11%;
+  border-radius: 99px;
+  background: currentColor;
+  transform: rotate(calc(var(--i) * 36deg));
+  transform-origin: center 192.3077%;
+  opacity: calc(0.19 + var(--i) * 0.09);
+}
+.ui-dots {
+  width: 1.65em;
+  display: inline-flex;
+  gap: 0.2em;
+  align-items: center;
+  justify-content: center;
+  height: 1em;
+}
+.ui-dots i {
+  width: 0.4em;
+  height: 0.4em;
+  border-radius: 50%;
+  background: currentColor;
+  animation: orbit-dot 1.1s ease-in-out infinite;
+  animation-delay: calc(var(--i) * 0.14s - 0.4s);
+}
+.ui-wait-line,
+.ui-skeleton {
+  overflow: hidden;
+  border-radius: var(--ui-corner, 5px);
+}
+.ui-wait-line {
+  display: block;
+  width: 100%;
+  height: 4px;
+  background: color-mix(in srgb, currentColor 16%, transparent);
+}
+.ui-skeleton {
+  width: 100%;
+  height: 0.85em;
+  background: var(
+    --ui-placeholder,
+    color-mix(in srgb, var(--ink, #192034) 10%, var(--surface, white))
+  );
+}
+.ui-skeleton::before,
+.ui-wait-line::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  transform: translateX(-100%);
+  animation: orbit-sweep 1.8s ease-in-out infinite;
+}
+.ui-skeleton::before {
+  background: linear-gradient(
+    100deg,
+    transparent,
+    color-mix(in srgb, var(--surface, white) 62%, transparent),
+    transparent
+  );
+}
+.ui-wait-line::before {
+  width: 44%;
+  background: currentColor;
+  transform: translateX(0);
+  animation: orbit-slide 1.1s ease-in-out infinite alternate;
+}
+@keyframes orbit-spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+@keyframes orbit-dot {
+  0%,
+  65%,
+  100% {
+    opacity: 0.3;
+    transform: translateY(0);
+  }
+  32% {
+    opacity: 1;
+    transform: translateY(-0.22em);
+  }
+}
+@keyframes orbit-sweep {
+  to {
+    transform: translateX(100%);
+  }
+}
+@keyframes orbit-slide {
+  to {
+    transform: translateX(127%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ui-spin::after,
+  .ui-spokes,
+  .ui-dots i,
+  .ui-wait-line::before,
+  .ui-skeleton::before {
+    animation: none;
+  }
+  .ui-wait-line::before {
+    transform: translateX(64%);
+  }
+}
+@media (forced-colors: active) {
+  .ui-skeleton,
+  .ui-wait-line {
+    outline: 1px solid GrayText;
+    outline-offset: -1px;
+  }
+}

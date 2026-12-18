@@ -1,0 +1,276 @@
+/* Internal workspace surfaces use the product content palette, independent of navigation. */
+:root {
+  --aw-bg: var(--canvas);
+  --aw-surface: #181818;
+  --aw-ink: var(--ink);
+  --aw-muted: var(--muted);
+  --aw-line: var(--line);
+  --aw-accent: var(--accent);
+  --aw-on: #162000;
+  --aw-success: #73d9b0;
+  --aw-warn: #ffbe80;
+  --aw-soft: color-mix(in srgb, var(--aw-ink) 4%, var(--aw-surface));
+  --aw-tint: color-mix(in srgb, var(--aw-accent) 10%, var(--aw-surface));
+  --aw-focus: color-mix(in srgb, var(--aw-accent) 55%, var(--aw-surface));
+  --aw-radius: 14px;
+  --aw-pad: clamp(16px, 1.45vw, 24px);
+  --aw-gap: clamp(14px, 1.25vw, 24px);
+  --aw-shadow: 0 1px 3px #00000008;
+}
+html[data-template="production"] {
+  --aw-bg: var(--pf-bg);
+  --aw-surface: var(--pf-card);
+  --aw-ink: var(--pf-light);
+  --aw-line: var(--pf-line);
+  --aw-muted: #a4bdc2;
+}
+html[data-template="hiring"] {
+  --aw-bg: #f6f8f6;
+  --aw-surface: #fff;
+  --aw-on: #fff;
+  --aw-warn: #994e15;
+  --aw-success: #167448;
+  --aw-soft: #f4f7f4;
+  --aw-tint: #e5f2e5;
+}
+html[data-template="studio"] {
+  --aw-bg: var(--canvas);
+  --aw-surface: var(--surface);
+  --aw-accent: var(--brand);
+  --aw-on: #fff;
+  --aw-warn: var(--amber);
+  --aw-success: var(--green);
+  --aw-soft: #f5f8fe;
+  --aw-tint: var(--brand-soft);
+  --aw-shadow: var(--shadow);
+  --aw-radius: var(--radius);
+}
+#scene[hidden],
+#admin-work[hidden],
+#admin-work [hidden] {
+  display: none !important;
+}
+#admin-work {
+  padding: clamp(20px, 2.1vw, 44px);
+  min-width: 0;
+  container: workspace / inline-size;
+  outline: none;
+  background: var(--aw-bg);
+  color: var(--aw-ink);
+  font-size: clamp(14px, 0.8vw, 17px);
+  line-height: 1.5;
+  --field-bg: var(--aw-surface);
+}
+@media (min-width: 1000px) {
+  #admin-work {
+    margin-left: var(--ad-width);
+  }
+}
+#admin-work :where(h1, h2, h3, p, dl, dd) {
+  margin: 0;
+}
+#admin-work :where(button) {
+  background: none;
+  border: 0;
+  color: inherit;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  transition:
+    background-color 0.14s,
+    color 0.14s,
+    border-color 0.14s,
+    box-shadow 0.14s;
+}
+#admin-work :where(button, select):disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+#admin-work :focus-visible {
+  outline: 2px solid var(--aw-accent);
+  outline-offset: 2px;
+}
+.aw-head,
+.aw-head p,
+.aw-account {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.aw-head {
+  justify-content: space-between;
+  margin-bottom: clamp(18px, 1.55vw, 32px);
+}
+.aw-head h1 {
+  font-size: clamp(24px, 1.75vw, 32px);
+  line-height: 1.35;
+  letter-spacing: -0.025em;
+  font-weight: 640;
+}
+.aw-head p {
+  color: var(--aw-muted);
+  margin-top: 6px !important;
+  gap: 7px;
+  font-size: 0.95em;
+}
+.aw-head p span {
+  opacity: 0.6;
+}
+.aw-account {
+  font-weight: 580;
+  flex: none;
+}
+.aw-account small {
+  display: block;
+  font-size: 0.88em;
+  color: var(--aw-muted);
+  font-weight: 420;
+}
+.aw-avatar {
+  display: inline-grid;
+  place-items: center;
+  width: 34px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  flex: none;
+  font-weight: 560;
+  font-style: normal;
+  color: var(--aw-accent);
+  background: var(--aw-tint);
+}
+.aw-account .aw-avatar {
+  width: 39px;
+  box-shadow: inset 0 0 0 1px var(--aw-line);
+  font-size: 1.08em;
+}
+.aw-panel {
+  background: var(--aw-surface);
+  border-radius: var(--aw-radius);
+  border: 1px solid var(--aw-line);
+  box-shadow: var(--aw-shadow);
+  min-width: 0;
+}
+#admin-work :where(.aw-field, .aw-btn, select) {
+  min-height: 36px;
+  font-size: 0.94em;
+  line-height: 20px;
+  border: 1px solid var(--aw-line);
+  border-radius: 8px;
+  color: var(--aw-ink);
+  background-color: var(--aw-surface);
+}
+#admin-work .aw-btn {
+  padding: 7px 12px;
+  white-space: nowrap;
+  font-weight: 530;
+}
+#admin-work .aw-btn:hover:enabled,
+#admin-work select:hover:enabled {
+  background-color: var(--aw-soft);
+  border-color: color-mix(in srgb, var(--aw-muted) 50%, transparent);
+}
+#admin-work .aw-btn.aw-solid {
+  background: var(--aw-accent);
+  color: var(--aw-on);
+  border-color: transparent;
+}
+#admin-work .aw-solid:enabled:hover {
+  background: color-mix(in srgb, var(--aw-accent) 90%, var(--aw-on));
+}
+#admin-work .aw-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-inline: 11px;
+  min-width: 0;
+  color: var(--aw-muted);
+}
+#admin-work .aw-field input {
+  width: 100%;
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  padding: 0;
+  background: none;
+  outline: 0;
+  box-shadow: none;
+  color: var(--aw-ink);
+  font: inherit;
+  min-height: 32px;
+}
+#admin-work .aw-field input::placeholder {
+  color: var(--aw-muted);
+}
+#admin-work .aw-field:focus-within,
+#admin-work select:focus-visible {
+  border-color: var(--aw-focus);
+  box-shadow: 0 0 0 3px var(--aw-tint);
+  outline: 0;
+}
+.aw-tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--aw-line);
+  border-radius: 10px;
+  background: var(--aw-soft);
+  font-size: 0.94em;
+}
+#admin-work .aw-tabs button {
+  min-height: 28px;
+  padding: 4px 12px;
+  border-radius: 7px;
+  color: var(--aw-muted);
+  white-space: nowrap;
+  font-weight: 500;
+}
+#admin-work .aw-tabs button:hover {
+  color: var(--aw-ink);
+}
+#admin-work .aw-tabs button[aria-pressed="true"] {
+  background: var(--aw-surface);
+  color: var(--aw-ink);
+  box-shadow:
+    0 1px 4px #0001,
+    0 0 0 1px var(--aw-line);
+}
+.aw-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  font-size: 0.88em;
+  white-space: nowrap;
+  background: var(--aw-tint);
+  color: var(--aw-accent);
+  border-radius: 6px;
+}
+@media (max-width: 700px) {
+  #admin-work {
+    padding: 18px 14px;
+  }
+}
+@container workspace (max-width:550px) {
+  .aw-account {
+    display: none;
+  }
+  .aw-head p {
+    font-size: 13px;
+  }
+  .aw-head h1 {
+    font-size: 22px;
+  }
+  #admin-work .aw-tabs button {
+    min-height: 32px;
+  }
+}
+@media (forced-colors: none) {
+  html:is([data-template="production"], [data-template="commerce"])
+    #admin-work
+    select:not([multiple]):not([size]) {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23afbdc2' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
+  }
+}

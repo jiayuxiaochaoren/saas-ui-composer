@@ -1,0 +1,426 @@
+/* Detail surfaces use a single title, a primary fact and a quiet action bar.
+   The body can also live in a narrower component gallery without the dialog. */
+.od-dialog {
+  --od-space: clamp(17px, 4.6vw, 25px);
+  width: min(476px, 94vw);
+  background: var(--surface, #fff);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 17px;
+}
+.od-dialog .sheet-head,
+.od-dialog footer {
+  padding: 14px var(--od-space);
+  background: var(--surface, #fff);
+  border-color: var(--line);
+}
+.od-dialog .sheet-head {
+  border: 0;
+  padding-bottom: 6px;
+}
+.od-dialog .sheet-head h2 {
+  color: var(--muted);
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 14px;
+  font-weight: 500;
+  outline: 0;
+}
+.od-dialog .sheet-head > button {
+  margin-right: -6px;
+  color: var(--muted);
+}
+.od-browse {
+  flex: none;
+  display: flex;
+  gap: 3px;
+  align-items: center;
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 12px;
+  padding-right: 7px;
+  position: relative;
+}
+.od-browse button {
+  color: inherit;
+}
+.od-browse span {
+  min-width: 3.5em;
+  text-align: center;
+}
+.od-browse::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  height: 16px;
+  border-right: 1px solid var(--line);
+}
+.od-dialog .od-body {
+  padding: 9px var(--od-space) 22px;
+}
+.od-body {
+  container: od / inline-size;
+  color: var(--ink);
+  font-size: 14px;
+}
+.od-subject,
+.od-kind,
+.od-appointment,
+.od-client,
+.od-who,
+.od-facts dt,
+.od-facts dd,
+.od-plan,
+.od-appointment small {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+.od-body h3 {
+  display: block;
+  margin: 0;
+  font-size: 20px;
+  font-weight: 610;
+  letter-spacing: -0.4px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.od-subject {
+  gap: 9px 14px;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+}
+.od-subject h3 {
+  flex: 1 1 10em;
+}
+.od-kind {
+  --od-kind: var(--accent);
+  font-size: 12px;
+  font-weight: 540;
+  gap: 6px;
+  padding: 4px 8px;
+  border-radius: 7px;
+  color: var(--od-kind);
+  background: color-mix(in srgb, var(--od-kind) 9%, var(--surface, #fff));
+}
+.od-kind[data-kind="1"] {
+  --od-kind: var(--success-ink, #10735f);
+}
+.od-kind[data-kind="2"] {
+  --od-kind: var(--warning-ink, #a3511e);
+}
+.od-kind[data-kind="3"] {
+  --od-kind: var(--orbit-violet-ink, var(--accent));
+}
+.od-appointment {
+  margin-top: 19px;
+  gap: 15px;
+}
+.od-page {
+  width: 64px;
+  flex: none;
+  display: grid;
+  align-items: center;
+  text-align: center;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  background: var(--surface, #fff);
+  color: var(--ink);
+  box-shadow: var(--shadow);
+}
+.od-page span {
+  background: var(--tint);
+  color: var(--accent);
+  font-size: 11px;
+  letter-spacing: 0.15px;
+  font-weight: 600;
+  line-height: 21px;
+}
+.od-page b {
+  font-size: 21px;
+  letter-spacing: -0.5px;
+  font-weight: 620;
+  line-height: 34px;
+}
+.od-appointment strong {
+  font-size: 16px;
+  font-weight: 570;
+  line-height: 1.35;
+  letter-spacing: -0.4px;
+}
+.od-appointment small {
+  gap: 8px;
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.od-appointment small i {
+  width: 3px;
+  height: 3px;
+  border-radius: 100%;
+  background: currentColor;
+  opacity: 0.65;
+}
+.od-body .od-facts {
+  margin: 22px 0 0;
+  border-top: 1px solid var(--hair);
+  background: none;
+  border-radius: 0;
+  padding: 18px 0 0;
+  gap: 15px;
+}
+.od-facts > div {
+  display: grid;
+  grid-template-columns: 28% minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.od-facts dt {
+  color: var(--muted);
+  gap: 8px;
+  font-size: 13px;
+}
+.od-facts dd {
+  gap: 8px;
+  color: var(--ink);
+  font-weight: 500;
+  flex-wrap: wrap;
+}
+.od-facts svg {
+  flex: none;
+}
+.od-who {
+  gap: 9px;
+}
+.od-who .avatar,
+.od-who .mark {
+  width: 26px;
+  height: 26px;
+  font-size: 12px;
+}
+.od-who .mark {
+  border-radius: 7px;
+}
+.od-who .mark svg {
+  width: 16px;
+  height: 16px;
+}
+.od-client {
+  gap: 12px;
+}
+.od-client > .mark {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+}
+.od-client > .mark svg {
+  width: 25px;
+  height: 25px;
+}
+.od-client > div {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.od-client small {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.od-amount {
+  margin-left: auto;
+  text-align: right;
+  flex: none;
+}
+.od-amount strong {
+  line-height: 1.35;
+  font-weight: 625;
+  font-size: 22px;
+  letter-spacing: -0.55px;
+}
+.od-progress {
+  --od-color: var(--accent);
+  margin: 23px 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 5px;
+}
+.od-progress li {
+  display: grid;
+  gap: 7px;
+  text-align: center;
+  font-size: 12px;
+  color: var(--muted);
+}
+.od-progress li::before {
+  content: "";
+  height: 5px;
+  border-radius: 2px;
+  background: var(--line);
+}
+.od-progress .od-filled::before {
+  background: color-mix(in srgb, var(--od-color) 45%, var(--surface, #fff));
+}
+.od-progress [aria-current] {
+  color: var(--od-color);
+  font-weight: 600;
+}
+.od-progress [aria-current]::before {
+  background: var(--od-color);
+}
+.od-progress.od-won {
+  --od-color: var(--success-ink, #10735f);
+}
+.od-status {
+  font-size: 12px;
+  font-weight: 500;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: color-mix(in srgb, currentColor 10%, var(--surface, #fff));
+}
+.od-late {
+  color: var(--danger-ink, #b2373f);
+}
+.od-soon {
+  color: var(--warning-ink, #965400);
+}
+.od-plan {
+  gap: 7px;
+}
+.od-plan:before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 3px;
+  background: var(--od-dot);
+}
+.od-id {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.3px;
+}
+.od-facts button.icon-btn {
+  min-width: 28px;
+  min-height: 28px;
+  padding: 5px;
+  color: var(--muted);
+}
+.od-body textarea {
+  margin-top: 15px;
+  color: var(--ink);
+  background: var(--surface, #fff);
+}
+.od-dialog footer {
+  align-items: center;
+  gap: 10px;
+  padding-block: 16px;
+}
+.od-dialog footer small {
+  margin-right: auto;
+  color: var(--muted);
+}
+.od-dialog footer :is(label, .plain) {
+  color: var(--muted);
+  font-size: 13px;
+  white-space: nowrap;
+}
+.od-dialog footer > .plain {
+  min-height: 32px;
+  padding-inline: 3px;
+}
+.od-dialog .od-copied {
+  color: var(--success-ink, #10735f);
+}
+.od-dialog footer select {
+  flex: 1;
+  min-width: 0;
+  max-width: 180px;
+  margin-right: auto;
+}
+.od-dialog footer .primary {
+  flex: none;
+}
+@container od (max-width:344px) {
+  .od-body h3 {
+    font-size: 18px;
+  }
+  .od-subject h3 {
+    flex-basis: 8em;
+  }
+  .od-kind {
+    font-size: 12px;
+  }
+  .od-client {
+    gap: 9px;
+    flex-wrap: wrap;
+  }
+  .od-client > .mark {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+  }
+  .od-client > .mark svg {
+    width: 21px;
+    height: 21px;
+  }
+  .od-client > div:nth-child(2) {
+    flex: 1 1 94px;
+  }
+  .od-client .od-amount {
+    margin-left: 0;
+    text-align: left;
+  }
+  .od-amount strong {
+    font-size: 18px;
+  }
+  .od-page {
+    width: 58px;
+  }
+  .od-appointment {
+    gap: 11px;
+  }
+  .od-appointment small {
+    font-size: 12px;
+    gap: 6px;
+  }
+  .od-facts > div {
+    grid-template-columns: 82px minmax(0, 1fr);
+    gap: 9px;
+  }
+  .od-facts dt {
+    gap: 6px;
+  }
+  .od-facts dd {
+    gap: 6px;
+    font-size: 13px;
+  }
+}
+@media (max-width: 380px) {
+  .od-browse {
+    padding-right: 4px;
+    gap: 0;
+  }
+  .od-dialog .sheet-head {
+    gap: 4px;
+  }
+  .od-dialog .sheet-head button {
+    min-width: 30px;
+  }
+  .od-dialog footer {
+    gap: 7px;
+  }
+  .od-dialog footer label {
+    font-size: 12px;
+  }
+  .od-dialog footer .primary {
+    padding-inline: 10px;
+    gap: 6px;
+  }
+}

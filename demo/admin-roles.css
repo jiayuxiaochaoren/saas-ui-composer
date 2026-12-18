@@ -1,0 +1,438 @@
+/* One matrix in all four workspaces. Break on the space available to the
+   comparison surface, not the viewport or width of the application's rail. */
+#admin-work .ar-layout {
+  --ar-cell: clamp(14px, 1.45cqw, 26px);
+  display: grid;
+  grid-template-columns: clamp(226px, 22%, 340px) minmax(0, 1fr);
+  gap: var(--aw-gap);
+  align-items: start;
+}
+#admin-work .ar-layout :is(h2, p) {
+  margin: 0;
+}
+#admin-work .ar-layout h2 {
+  font-weight: 610;
+  font-size: clamp(16px, 1.25cqw, 20px);
+  line-height: 1.4;
+}
+#admin-work .ar-layout small {
+  font-size: 13px;
+  color: var(--aw-muted);
+}
+#admin-work .ar-side {
+  display: grid;
+  min-width: 0;
+  gap: var(--aw-gap);
+}
+#admin-work .ar-summary {
+  padding: var(--aw-pad);
+  background: linear-gradient(125deg, var(--aw-tint), transparent 92%), var(--aw-surface);
+}
+#admin-work .ar-who,
+#admin-work .ar-meter-label,
+#admin-work .ar-picker button,
+#admin-work .ar-group div,
+#admin-work .ar-group button,
+#admin-work .ar-title,
+#admin-work .ar-foot {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+#admin-work .ar-symbol {
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  width: 44px;
+  height: 44px;
+  color: var(--aw-on);
+  background: var(--aw-accent);
+}
+#admin-work .ar-summary p,
+#admin-work .ar-foot {
+  line-height: 1.65;
+  color: var(--aw-muted);
+  font-size: 13px;
+}
+#admin-work .ar-summary p {
+  margin-block: 14px 19px;
+}
+#admin-work .ar-meter-label {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  row-gap: 2px;
+  color: var(--aw-muted);
+  font-size: 13px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+#admin-work .ar-meter-label b {
+  font-size: 17px;
+  color: var(--aw-ink);
+  font-weight: 610;
+}
+#admin-work .ar-meter {
+  display: flex;
+  gap: 4px;
+  margin-top: 7px;
+}
+#admin-work .ar-meter span {
+  height: 6px;
+  border-radius: 2px;
+  background: var(--aw-line);
+  flex: 1;
+}
+#admin-work .ar-meter .is-on {
+  background: var(--aw-accent);
+}
+#admin-work .ar-picker {
+  padding: 12px;
+}
+#admin-work .ar-picker h2 {
+  font-size: 13px;
+  color: var(--aw-muted);
+  padding: 6px 12px 12px;
+}
+#admin-work .ar-picker [role="group"] {
+  display: grid;
+  gap: 4px;
+}
+#admin-work .ar-picker button,
+#admin-work .ar-group button {
+  border: none;
+  background: none;
+  box-shadow: none;
+  color: var(--aw-ink);
+  border-radius: 8px;
+  padding: 8px 12px;
+  min-height: 42px;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+#admin-work .ar-picker button {
+  justify-content: flex-start;
+}
+#admin-work .ar-picker button small {
+  margin-inline-start: auto;
+  font-variant-numeric: tabular-nums;
+}
+#admin-work .ar-picker button:hover,
+#admin-work .ar-picker button:focus-visible {
+  background: var(--aw-soft);
+}
+#admin-work .ar-picker button[aria-pressed="true"],
+#admin-work .ar-group button:is(:hover, :focus-visible) {
+  background: var(--aw-tint);
+  color: var(--aw-accent);
+}
+#admin-work .ar-picker button[aria-pressed="true"] {
+  font-weight: 610;
+}
+#admin-work .ar-picker button[aria-pressed="true"] small {
+  color: inherit;
+}
+
+#admin-work .ar-main {
+  min-width: 0;
+  container: role-table / inline-size;
+  padding: 0;
+}
+#admin-work .ar-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  padding: var(--ar-cell);
+}
+#admin-work .ar-title {
+  flex-wrap: wrap;
+  margin-inline-end: auto;
+}
+#admin-work .ar-count {
+  font-variant-numeric: tabular-nums;
+}
+#admin-work .ar-find {
+  width: clamp(190px, 28cqw, 320px);
+  min-width: 0;
+}
+#admin-work .ar-find input {
+  min-width: 0;
+  flex: 1;
+}
+#admin-work .ar-matrix {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  text-align: start;
+  font-size: clamp(14px, 1.25cqw, 16px);
+}
+#admin-work .ar-matrix :is(th, td) {
+  line-height: 1.5;
+  padding: 12px var(--ar-cell);
+  white-space: normal;
+  vertical-align: middle;
+  text-align: start;
+  border: 0;
+  border-top: 1px solid var(--aw-line);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+#admin-work .ar-matrix thead th {
+  color: var(--aw-muted);
+  font-size: clamp(13px, 1.11cqw, 15px);
+  font-weight: 500;
+  background: var(--aw-soft);
+}
+#admin-work .ar-matrix th[scope="row"] {
+  font-weight: 520;
+}
+#admin-work .ar-matrix th[scope="row"] small {
+  display: none;
+}
+#admin-work .ar-matrix .ar-note {
+  width: 40%;
+  color: var(--aw-muted);
+  font-size: clamp(13px, 1.17cqw, 15px);
+}
+#admin-work .ar-matrix .ar-role {
+  width: 18%;
+  text-align: center;
+  white-space: nowrap;
+  padding-inline: 10px;
+}
+#admin-work .ar-matrix .ar-role[aria-current] {
+  color: var(--aw-accent);
+  background: var(--aw-tint);
+  font-weight: 600;
+}
+#admin-work .ar-now {
+  display: inline-block;
+  margin-inline-start: 6px;
+  padding: 2px 6px;
+  color: var(--aw-on);
+  background: var(--aw-accent);
+  border-radius: 5px;
+  font-size: 11px;
+  line-height: 1.45;
+  font-weight: 570;
+  vertical-align: 1px;
+}
+#admin-work .ar-matrix .ar-group {
+  padding-block: 5px;
+  color: var(--aw-ink);
+  background: color-mix(in srgb, var(--aw-soft) 53%, var(--aw-surface));
+  font-weight: 610;
+}
+#admin-work .ar-group div > svg {
+  color: var(--aw-accent);
+}
+#admin-work .ar-group button {
+  font-size: 13px;
+  min-height: 32px;
+  gap: 6px;
+  margin-inline-start: auto;
+  padding: 6px 10px;
+  color: var(--aw-muted);
+}
+#admin-work .ar-matrix .ar-mine {
+  background: color-mix(in srgb, var(--aw-tint) 31%, var(--aw-surface));
+}
+#admin-work .ar-matrix [data-ar-row]:hover > * {
+  background: var(--aw-soft);
+}
+#admin-work .ar-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--aw-muted);
+  font-size: clamp(13px, 1.14cqw, 15px);
+  vertical-align: middle;
+}
+#admin-work .ar-state.is-allowed {
+  color: var(--aw-success);
+}
+#admin-work .ar-empty {
+  padding: 44px 18px;
+  display: grid;
+  justify-items: center;
+  color: var(--aw-muted);
+  gap: 12px;
+  border-top: 1px solid var(--aw-line);
+}
+#admin-work .ar-foot {
+  padding: 14px var(--ar-cell);
+  border-top: 1px solid var(--aw-line);
+  align-items: flex-start;
+  gap: 8px;
+}
+#admin-work .ar-foot svg {
+  margin-top: 2px;
+}
+@container workspace (max-width:935px) {
+  #admin-work .ar-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #admin-work .ar-summary {
+    display: grid;
+    grid-template-columns: 1fr minmax(120px, 28%);
+    align-items: center;
+    gap: 0 16px;
+  }
+  #admin-work .ar-summary p {
+    grid-column: 1/-1;
+    margin-block: 12px 0;
+  }
+  #admin-work .ar-summary .ar-who {
+    grid-column: 1;
+    grid-row: 1/3;
+  }
+  #admin-work .ar-meter-label {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  #admin-work .ar-meter {
+    grid-column: 2;
+    grid-row: 2;
+  }
+  #admin-work .ar-picker h2 {
+    display: none;
+  }
+  #admin-work .ar-picker [role="group"] {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  #admin-work .ar-picker button {
+    width: auto;
+    flex: 1;
+    white-space: nowrap;
+  }
+}
+@container workspace (max-width:690px) {
+  #admin-work .ar-meter-caption {
+    display: none;
+  }
+  #admin-work .ar-side {
+    gap: 10px;
+  }
+  #admin-work .ar-picker {
+    padding: 6px;
+  }
+  #admin-work .ar-picker button {
+    justify-content: center;
+    gap: 5px;
+    padding: 6px 8px;
+    min-height: 40px;
+    font-size: 13px;
+  }
+  #admin-work .ar-picker button small {
+    margin: 0;
+    font-size: 12px;
+  }
+  #admin-work .ar-picker button svg {
+    display: none;
+  }
+}
+@container workspace (max-width:480px) {
+  #admin-work .ar-picker [role="group"]:has(> :nth-child(5)) button {
+    flex-basis: calc(33.3% - 4px);
+  }
+}
+@container workspace (max-width:410px) {
+  #admin-work .ar-picker [role="group"]:has(> :first-child:nth-last-child(4)) button {
+    flex-basis: calc(50% - 4px);
+  }
+  #admin-work .ar-summary {
+    grid-template-columns: 1fr 112px;
+    gap: 0 8px;
+    padding: 14px;
+  }
+  #admin-work .ar-summary p {
+    margin-top: 9px;
+  }
+  #admin-work .ar-symbol {
+    width: 34px;
+    height: 34px;
+    border-radius: 9px;
+  }
+  #admin-work .ar-meter {
+    gap: 2px;
+  }
+  #admin-work .ar-who {
+    gap: 7px;
+  }
+  #admin-work .ar-who small,
+  #admin-work .ar-meter-label {
+    font-size: 12px;
+  }
+  #admin-work .ar-current-role {
+    font-size: 15px;
+  }
+}
+@container role-table (max-width:700px) {
+  #admin-work .ar-matrix .ar-note {
+    display: none;
+  }
+  #admin-work .ar-matrix th[scope="row"] small {
+    display: block;
+    font-weight: 400;
+    margin-top: 3px;
+  }
+  #admin-work .ar-matrix .ar-role {
+    width: 24%;
+  }
+  #admin-work .ar-tools {
+    gap: 10px;
+  }
+  #admin-work .ar-find {
+    order: 3;
+    width: 100%;
+  }
+}
+@container role-table (max-width:500px) {
+  #admin-work .ar-matrix .ar-role {
+    width: 23%;
+    padding-inline: 4px;
+    font-size: 12px;
+  }
+  #admin-work .ar-now {
+    display: block;
+    width: fit-content;
+    margin: 3px auto 0;
+    font-size: 10px;
+    padding: 1px 5px;
+  }
+  #admin-work .ar-matrix :is(td, th) {
+    padding-block: 9px;
+    font-size: 13px;
+  }
+  #admin-work .ar-matrix th[scope="row"] {
+    padding-inline-end: 6px;
+  }
+  #admin-work .ar-matrix th[scope="row"] small {
+    font-size: 12px;
+    line-height: 1.5;
+  }
+  #admin-work .ar-state {
+    font-size: 12px;
+    gap: 3px;
+  }
+  #admin-work .ar-group button {
+    min-height: 36px;
+  }
+  #admin-work .ar-matrix .ar-group {
+    padding-block: 2px;
+  }
+}
+@container role-table (max-width:355px) {
+  #admin-work .ar-title {
+    flex-basis: 100%;
+  }
+  #admin-work .ar-tools .aw-tabs {
+    width: 100%;
+  }
+  #admin-work .ar-tools .aw-tabs button {
+    flex: 1;
+  }
+}

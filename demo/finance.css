@@ -1,0 +1,634 @@
+.money-tiles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin-bottom: var(--gap);
+  overflow: hidden;
+}
+.money-tiles button {
+  position: relative;
+  padding: 18px clamp(16px, 1.65cqw, 30px);
+  display: block;
+  text-align: left;
+  border-radius: 0;
+  box-shadow: none;
+  border: 0;
+  background: transparent;
+}
+.money-tiles button + button {
+  border-left: 1px solid var(--line);
+}
+.money-tiles button[aria-pressed="true"] {
+  background: linear-gradient(0deg, color-mix(in srgb, var(--tint) 76%, white), white);
+  box-shadow: inset 0 -3px var(--accent);
+}
+.money-tiles button:focus-visible {
+  outline-offset: -3px;
+}
+.money-name,
+.compare {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #535967;
+  font-weight: 480;
+  font-size: 13px;
+}
+.money-name svg {
+  color: var(--spark);
+}
+.money-name span {
+  margin-left: auto;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--muted);
+}
+.money-tiles .headline strong {
+  font-size: clamp(24px, 2.15cqw, 33px);
+  letter-spacing: -0.8px;
+  font-weight: 620;
+}
+.compare {
+  margin-top: 8px;
+  gap: 7px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.mini-line {
+  position: absolute;
+  bottom: 18px;
+  right: clamp(16px, 1.55cqw, 29px);
+  width: 34%;
+  height: 39px;
+  overflow: visible;
+}
+.money-grid {
+  display: grid;
+  gap: var(--gap);
+  grid-template-columns: minmax(0, 1.97fr) minmax(320px, 1fr);
+  grid-template-areas: "chart plans" "recent rank";
+  align-items: stretch;
+}
+.trend {
+  margin-bottom: 0;
+  grid-area: chart;
+  display: flex;
+  flex-direction: column;
+}
+.breakdown {
+  grid-area: plans;
+}
+.money-grid > .ranking {
+  grid-area: rank;
+}
+.recent-list {
+  grid-area: recent;
+}
+.movement {
+  grid-area: growth;
+  display: none;
+}
+.breakdown, .ranking, .movement {
+  --row-inset: clamp(12px, 1cqw, 14px);
+  --row-extend: clamp(10px, 1cqw, 14px);
+}
+.trend,
+.breakdown,
+.ranking,
+.movement,
+.reconciliation {
+  padding: 19px clamp(16px, 1.6cqw, 28px);
+}
+.trend .card-top {
+  align-items: center;
+}
+.trend .segmented button {
+  padding: 4px 8px;
+  min-height: 27px;
+}
+.legend {
+  margin: 14px 0 5px;
+}
+.legend small,
+.tit small {
+  margin-left: auto;
+}
+.plot {
+  flex: 1;
+  min-height: 244px;
+  height: auto;
+}
+.plot > svg {
+  position: absolute;
+  inset: 0;
+}
+.points {
+  bottom: 28px;
+}
+.donut {
+  width: clamp(155px, 14cqw, 198px);
+}
+.donut circle {
+  transition:
+    opacity 0.14s,
+    stroke-width 0.15s;
+}
+.donut circle.dim {
+  opacity: 0.4;
+}
+.donut b {
+  font-size: clamp(23px, 2cqw, 29px);
+  letter-spacing: -1px;
+}
+.split {
+  flex-direction: column;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  display: flex;
+  gap: 13px;
+  margin-top: 16px;
+}
+.keys {
+  grid-template-columns: minmax(0, 1fr);
+  flex: initial;
+}
+.keys button {
+  font-size: 13px;
+  min-height: 32px;
+}
+.keys i {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+.ranking {
+  display: flex;
+  flex-direction: column;
+}
+.ranking h2 {
+  margin-bottom: 10px;
+}
+.ranking button.plain {
+  display: grid;
+  flex: 1;
+  align-content: center;
+  grid-template-columns: auto 1fr;
+  gap: 7px 12px;
+  padding-block: 10px;
+  min-height: 52px;
+}
+.ranking button .mark {
+  grid-row: 1/3;
+}
+.ranking button span:nth-child(2),
+.movement button > span:first-child,
+.reconciliation > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 5px;
+  align-items: center;
+  font-size: 13px;
+  font-weight: 470;
+  color: var(--ink);
+}
+.ranking button b {
+  font-weight: 570;
+}
+.rank-bar,
+.rank-bar i {
+  display: block;
+  border-radius: 6px;
+  background: #eef1f5;
+  height: 5px;
+}
+.rank-bar i {
+  background: var(--accent);
+}
+.recent-list .card-head {
+  padding: 16px 22px;
+}
+.recent-list td {
+  height: 53px;
+}
+.movement button.plain {
+  display: grid;
+  padding-block: 18px;
+  gap: 9px;
+  grid-template-columns: 100%;
+  text-align: right;
+}
+.money-key,
+.money-key span,
+.value-line {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--muted);
+  font-weight: 420;
+  font-size: 12px;
+}
+.value-line {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 80px;
+  text-align: right;
+}
+.value-line i {
+  display: block;
+  height: 13px;
+  border-radius: 3px;
+  flex: none;
+}
+.value-line i,
+.money-key span:before {
+  background: var(--accent);
+}
+.money-key {
+  margin-top: 16px;
+  gap: 16px;
+}
+.money-key span:before {
+  content: "";
+  width: 13px;
+  height: 10px;
+  border-radius: 3px;
+}
+.value-line:last-child i,
+.money-key span:last-child:before {
+  background: repeating-linear-gradient(-55deg, #d8dce5, #d8dce5 2px, #f4f5f8 2px, #f4f5f8 4px);
+}
+.rc-id {
+  display: none;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.ledger-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--gap);
+  align-items: start;
+}
+#ledger-overview {
+  display: none;
+  gap: var(--gap);
+}
+.reconciliation > strong {
+  display: block;
+  margin: 18px 0 3px;
+  font-size: 28px;
+}
+.reconciliation > div {
+  margin-top: 18px;
+  flex-wrap: wrap;
+}
+.reconciliation .ticks {
+  width: 100%;
+  height: 11px;
+}
+.filters .find {
+  width: clamp(200px, 20cqw, 340px);
+}
+@container surface (min-width:910px) {
+  .transactions .rc-id {
+    display: table-cell;
+  }
+  .transactions td:first-child,
+  .transactions th:first-child {
+    width: 22%;
+  }
+}
+@container surface (min-width:1300px) {
+  .ledger-layout {
+    grid-template-columns: minmax(0, 1fr) minmax(305px, 23%);
+  }
+  #ledger-overview {
+    display: grid;
+  }
+  .recent-list .rc-id {
+    display: table-cell;
+  }
+  .recent-list td:first-child,
+  .recent-list th:first-child {
+    width: 22%;
+  }
+}
+@container surface (min-width:1510px) {
+  .money-grid {
+    grid-template-columns: 2.15fr 1fr 1fr;
+    grid-template-areas: "chart plans rank" "recent recent growth";
+  }
+  .movement {
+    display: block;
+  }
+  .trend,
+  .breakdown,
+  .ranking,
+  .movement,
+  .reconciliation {
+    padding-top: 24px;
+    padding-bottom: 24px;
+  }
+  .money-tiles button {
+    padding-block: 22px;
+  }
+  .mini-line {
+    bottom: 22px;
+    height: 47px;
+  }
+  .plot {
+    min-height: 295px;
+  }
+  .keys button,
+  .ranking button span:nth-child(2),
+  td,
+  .money-name {
+    font-size: 14px;
+  }
+  .filters .find {
+    width: 280px;
+  }
+  td,
+  .recent-list td {
+    height: 58px;
+  }
+}
+@container surface (min-width:1950px) {
+  .plot {
+    min-height: 350px;
+  }
+  .donut {
+    width: 228px;
+  }
+  .money-tiles button {
+    padding-block: 25px;
+  }
+  .mini-line {
+    bottom: 28px;
+    height: 57px;
+  }
+  .tit {
+    font-size: 17px;
+  }
+  .ranking button span:nth-child(2),
+  .keys button {
+    font-size: 15px;
+  }
+  .ranking button.plain {
+    padding-block: 15px;
+  }
+  .keys button {
+    min-height: 38px;
+  }
+  .movement button.plain {
+    padding-block: 22px;
+    gap: 14px;
+  }
+  .value-line {
+    font-size: 14px;
+  }
+  .money-name,
+  .money-tiles small {
+    font-size: 15px;
+  }
+  .transactions td {
+    height: 67px;
+  }
+}
+@container surface (max-width:1010px) {
+  .money-tiles button {
+    padding: 15px;
+  }
+  .mini-line {
+    height: 27px;
+    width: 31%;
+    bottom: 14px;
+  }
+  .money-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(263px, 0.56fr);
+    gap: 14px;
+  }
+  .recent-list td:nth-child(3),
+  .recent-list th:nth-child(3) {
+    display: none;
+  }
+  .recent-list td,
+  .recent-list th {
+    padding: 0 6px;
+  }
+  .recent-list td:first-child,
+  .recent-list th:first-child {
+    padding-left: 14px;
+    width: auto;
+  }
+  .recent-list td:last-child,
+  .recent-list th:last-child {
+    padding-right: 14px;
+    width: 25px;
+  }
+  .keys button {
+    gap: 6px;
+  }
+  .compare {
+    font-size: 0;
+  }
+}
+@container surface (max-width:810px) {
+  .money-grid {
+    grid-template-columns: 1fr 1fr;
+    grid-template-areas: "chart chart" "plans rank" "recent recent";
+  }
+  .money-tiles button {
+    padding: 13px;
+  }
+  .money-name span {
+    display: none;
+  }
+  .plot {
+    min-height: 212px;
+  }
+}
+@media (max-width: 760px) {
+  .money-tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .money-tiles button:nth-child(3) {
+    border-left: none;
+  }
+  .money-tiles button:nth-child(n + 3) {
+    border-top: 1px solid var(--hair);
+  }
+  .money-tiles .headline strong {
+    font-size: 21px;
+  }
+  .money-tiles .headline {
+    margin-top: 4px;
+  }
+  .mini-line {
+    width: 32%;
+    height: 23px;
+    bottom: 13px;
+  }
+  .compare {
+    margin-top: 5px;
+  }
+  .legend {
+    gap: 11px;
+    font-size: 11px;
+  }
+  .legend small {
+    font-size: 10px;
+  }
+  .trend .segmented button {
+    min-height: 30px;
+  }
+  .money-grid {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "chart" "plans" "recent" "rank";
+  }
+  .breakdown .split {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(170px, 1.5fr);
+    gap: 18px;
+  }
+  .donut {
+    width: min(100%, 155px);
+  }
+  .keys button {
+    font-size: 12px;
+    gap: 5px;
+  }
+  .keys button span:last-child {
+    width: 40px;
+  }
+  .donut b {
+    font-size: clamp(15px, 4.6vw, 22px);
+  }
+  .recent-list .card-head {
+    padding: 13px 14px;
+  }
+  .transactions td:nth-child(3),
+  .transactions th:nth-child(3),
+  .recent-list td:nth-child(5),
+  .recent-list th:nth-child(5) {
+    display: none;
+  }
+  .recent-list td:nth-child(4),
+  .recent-list th:nth-child(4),
+  .transactions td:nth-child(4),
+  .transactions th:nth-child(4) {
+    display: table-cell;
+  }
+  .transactions td:nth-child(5),
+  .transactions th:nth-child(5) {
+    display: none;
+  }
+  .recent-list .client {
+    font-size: 13px;
+  }
+  .filters .find {
+    width: 100%;
+  }
+  .filters .plain {
+    margin: 0;
+  }
+}
+@media (max-width: 380px) {
+  .money-tiles button {
+    padding: 11px;
+  }
+  .legend small {
+    display: none;
+  }
+  .transactions td:nth-child(4),
+  .transactions th:nth-child(4) {
+    display: none;
+  }
+  .keys button span:last-child {
+    display: none;
+  }
+  .breakdown .split {
+    grid-template-columns: minmax(0, 1fr) minmax(140px, 1.4fr);
+  }
+}
+.tit .unit {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--muted);
+}
+.ledger-layout:has(#ledger-overview:empty) {
+  grid-template-columns: minmax(0, 1fr);
+}
+#ledger-overview:empty {
+  display: none;
+}
+@media (max-width: 760px) {
+  .keys button {
+    min-height: 39px;
+  }
+  .filters .find {
+    min-height: 38px;
+  }
+}
+#display-ledger {
+  display: none;
+}
+@supports selector(:popover-open) {
+  @container surface (min-width:910px) {
+    #display-ledger {
+      display: inline-flex;
+    }
+  }
+}
+#column-panel {
+  margin: 0;
+  position: fixed;
+  inset: auto;
+  width: 214px;
+  max-height: calc(100dvh - 16px);
+  background: var(--surface);
+  color: var(--ink);
+  border-radius: 13px;
+  box-shadow:
+    0 6px 28px #0002,
+    0 1px 5px #0001;
+  border: 1px solid var(--line);
+  padding: 5px 12px;
+}
+#column-panel:not(:popover-open) {
+  display: none;
+}
+#column-panel > div {
+  padding: 9px 0;
+  border-bottom: 1px solid var(--hair);
+}
+#column-panel b {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+  display: block;
+  padding: 0 5px 6px;
+}
+#column-panel .segmented {
+  display: flex;
+}
+#column-panel .segmented button {
+  flex: 1;
+}
+#column-panel label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  padding: 8px 6px;
+  font-size: 13px;
+  border-radius: 6px;
+}
+#column-panel label:hover {
+  background: var(--soft);
+}
+#column-panel input {
+  width: 15px;
+  height: 15px;
+  margin: 0;
+}
+#column-panel .plain {
+  margin: 10px 5px;
+}

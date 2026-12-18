@@ -1,0 +1,349 @@
+/* Customer import reuses Orbit controls, step spacing and contrast tokens. */
+.om-import {
+  --om-pad: clamp(14px, 1.45cqw, 24px);
+  --om-gap: clamp(18px, 2cqw, 40px);
+  font-size: 13px;
+}
+.om-import
+  :where(
+    .om-head,
+    h3,
+    ol,
+    li,
+    .om-grid dt,
+    .om-grid dl > div,
+    .om-hint,
+    .om-file,
+    .om-map,
+    .om-foot,
+    .om-foot label,
+    .om-foot > div,
+    #om-drop > div
+  ) {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+}
+.om-import :is(.om-head, .om-grid dl > div, .om-map) {
+  justify-content: space-between;
+}
+.om-head {
+  padding-bottom: var(--om-pad);
+  border-bottom: 1px solid var(--line);
+  margin-bottom: var(--om-pad);
+}
+.om-import h3 svg,
+.om-file svg,
+.om-hint svg,
+#om-drop > svg {
+  color: var(--accent);
+  flex: none;
+}
+.om-import ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.om-head ol li {
+  color: var(--muted);
+  gap: 7px;
+  white-space: nowrap;
+}
+.om-head ol li + li:before {
+  content: "";
+  width: clamp(14px, 3.5cqw, 76px);
+  height: 1px;
+  background: var(--line);
+  margin-inline: 2px;
+}
+.om-head li span {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  background: var(--soft);
+  font-size: 12px;
+}
+.om-head li[aria-current] {
+  color: var(--ink);
+  font-weight: 600;
+}
+.om-head li[aria-current] span {
+  color: var(--on-primary);
+  background: var(--primary);
+  border-color: var(--primary);
+}
+.om-head .om-past span {
+  color: var(--success-ink);
+  background: var(--orbit-good-bg);
+  border-color: transparent;
+}
+.om-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--om-gap);
+  align-items: start;
+}
+.om-grid > div,
+.om-import h3 {
+  min-width: 0;
+}
+.om-grid > div + div {
+  border-left: 1px solid var(--line);
+  padding-left: var(--om-gap);
+}
+#om-drop,
+.om-done {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  text-align: center;
+  padding: 18px var(--om-pad);
+  border-radius: 11px;
+  min-height: 198px;
+}
+#om-drop {
+  align-self: stretch;
+  background: linear-gradient(
+    to bottom,
+    color-mix(in srgb, var(--accent) 6%, var(--surface)),
+    color-mix(in srgb, var(--accent) 2%, var(--surface))
+  );
+  border: 1px dashed color-mix(in srgb, var(--accent) 46%, var(--surface));
+}
+#om-drop.om-over {
+  background: var(--tint);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--tint);
+}
+#om-drop > div,
+.om-done button {
+  margin-top: 9px;
+}
+#om-drop b,
+.om-done b {
+  font-size: 15px;
+}
+#om-error:empty {
+  display: none;
+}
+#om-error,
+#om-preview .om-invalid > small:last-child {
+  color: var(--danger-ink);
+}
+.om-import button.plain {
+  color: var(--accent);
+  padding: 4px 8px;
+  min-height: 32px;
+  gap: 6px;
+  border-radius: 7px;
+}
+.om-import button.plain:enabled:hover {
+  background: var(--orbit-row-hover);
+}
+.om-grid dl {
+  padding-top: 6px;
+  gap: 0;
+}
+.om-grid dl > div {
+  min-height: 43px;
+  gap: 8px;
+}
+.om-grid dl > div + div {
+  border-top: 1px solid var(--hair);
+}
+.om-grid dt {
+  font-weight: 530;
+  color: var(--ink);
+}
+.om-grid dt svg,
+.om-grid dt small {
+  color: var(--muted);
+}
+.om-grid dt small {
+  font-size: 11px;
+  background: var(--soft);
+  padding: 1px 5px;
+  border-radius: 4px;
+}
+.om-grid dd {
+  margin: 0;
+  color: var(--muted);
+}
+.om-hint {
+  margin-top: 12px;
+}
+.om-map {
+  min-height: 49px;
+  cursor: pointer;
+  font-weight: 520;
+}
+.om-map select {
+  width: 68%;
+}
+.om-file {
+  padding: 10px 12px;
+  background: var(--soft);
+  border-radius: 8px;
+  margin-bottom: 7px;
+}
+.om-file b,
+#om-preview b {
+  font-weight: 550;
+  overflow-wrap: anywhere;
+}
+.om-file small {
+  white-space: nowrap;
+  margin-left: auto;
+}
+.om-import .lib-between {
+  flex-wrap: wrap;
+}
+#om-preview ol {
+  display: block;
+  max-height: 228px;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+  margin-top: 4px;
+  border-radius: 7px;
+}
+#om-preview li {
+  min-height: 54px;
+  padding: 7px 9px;
+  border-radius: 7px;
+  gap: 12px;
+}
+#om-preview li > div {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  overflow-wrap: anywhere;
+}
+#om-preview li > small:first-child {
+  min-width: 1.5em;
+  text-align: center;
+}
+#om-preview li.om-invalid {
+  background: var(--orbit-alert-bg);
+}
+#om-preview svg,
+.om-done svg {
+  color: var(--success-ink);
+  flex: none;
+}
+.om-foot {
+  flex-wrap: wrap;
+  margin-top: var(--om-pad);
+  padding-top: var(--om-pad);
+  border-top: 1px solid var(--line);
+}
+.om-foot > div {
+  margin-left: auto;
+}
+.om-foot label {
+  min-height: 36px;
+  cursor: pointer;
+  padding: 5px 9px;
+  border-radius: 7px;
+}
+.om-foot label:hover,
+.om-foot label:focus-within {
+  background: var(--orbit-row-hover);
+}
+.om-foot input {
+  height: 16px;
+  width: 16px;
+  margin: 0;
+  padding: 0;
+  cursor: pointer;
+}
+.om-done span {
+  color: var(--muted);
+}
+.om-import :is(button, select, [tabindex]) {
+  scroll-margin-block: 82px;
+}
+@container surface (max-width:735px) {
+  .om-import .om-head {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 14px;
+  }
+  .om-head ol {
+    justify-content: space-between;
+  }
+  .om-head ol li + li {
+    flex: auto;
+  }
+  .om-head ol li + li:before {
+    flex: 1;
+  }
+  .om-grid {
+    grid-template-columns: 100%;
+    gap: 14px;
+  }
+  .om-grid > div + div {
+    border-left: 0;
+    padding: 0;
+  }
+  #om-preview ol {
+    max-height: 222px;
+  }
+  .om-import :is(button, select) {
+    min-height: 40px;
+  }
+}
+@container surface (max-width:405px) {
+  .om-import .om-head ol,
+  .om-head ol li,
+  .om-grid dt {
+    gap: 5px;
+  }
+  .om-head ol li + li:before {
+    margin: 0;
+    width: 6px;
+  }
+  .om-grid dl > div {
+    font-size: 12px;
+  }
+  .om-head li span {
+    width: 20px;
+    height: 20px;
+  }
+  .om-head li,
+  .om-grid dl {
+    font-size: 12px;
+  }
+  .om-foot label {
+    min-height: 40px;
+  }
+  .om-foot > div {
+    width: 100%;
+  }
+  .om-foot button {
+    flex: auto;
+    padding-inline: 9px;
+  }
+  .om-hint {
+    align-items: flex-start;
+  }
+  .om-hint svg {
+    margin-top: 2px;
+  }
+  .om-import h3 {
+    flex-wrap: wrap;
+  }
+  #om-drop {
+    padding-inline: 8px;
+  }
+  #om-preview li {
+    gap: 6px;
+  }
+  #om-preview li > small:last-child {
+    max-width: 5em;
+  }
+}
