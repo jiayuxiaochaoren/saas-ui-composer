@@ -10,9 +10,9 @@ A Codex skill for designing and reviewing SaaS dashboards and internal tools. In
 
 **[打开 Orbit 订阅工作台](https://jiayuxiaochaoren.github.io/saas-ui-composer/)**　·　[主题配色](https://jiayuxiaochaoren.github.io/saas-ui-composer/?tool=appearance)　·　[组件参考](https://jiayuxiaochaoren.github.io/saas-ui-composer/#catalog)　·　[自定义编排](https://jiayuxiaochaoren.github.io/saas-ui-composer/?tool=planner)
 
-无需登录或下载。点击回款趋势中的日期查看对应明细，或在[续费跟进](https://jiayuxiaochaoren.github.io/saas-ui-composer/#renewal)切换客户、填写联系记录，查看队列与进度的变化。使用模拟数据，刷新后恢复。
+点击下图进入黑透白主题的组件参考页。选择回访时间线上的客户，日程详情会同步更新。也可以在[续费跟进](https://jiayuxiaochaoren.github.io/saas-ui-composer/#renewal)切换客户、填写联系记录，查看队列与进度的变化。无需登录，演示数据刷新后还原。
 
-[![Orbit 订阅工作台的回款趋势、套餐构成和最近回款](previews/orbit-overview.png)](https://jiayuxiaochaoren.github.io/saas-ui-composer/)
+[![Orbit 订阅工作台 · 黑透白主题的组件参考页，展示回款、日程、商机、按钮与标签](previews/catalog.png)](https://jiayuxiaochaoren.github.io/saas-ui-composer/#catalog)
 
 ## 四套后台截图
 
@@ -70,9 +70,9 @@ test ! -e "$HOME/.codex/skills/saas-ui-composer" && cp -R saas-ui-composer "$HOM
 
 ## 订阅工作台与参考库
 
-[体验续费跟进](https://jiayuxiaochaoren.github.io/saas-ui-composer/?theme=production#renewal) · [宽屏局部](previews/renewal-aligned.png) · [常用桌面](previews/renewal-desktop.png) · [手机详情](previews/renewal-mobile.png) · [页面编排与验收](saas-ui-composer/references/page-layout.md)
+[体验续费跟进](https://jiayuxiaochaoren.github.io/saas-ui-composer/#renewal) · [宽屏局部](previews/renewal-aligned.png) · [常用桌面](previews/renewal-desktop.png) · [手机详情](previews/renewal-mobile.png) · [页面编排与验收](saas-ui-composer/references/page-layout.md)
 
-双击 `index.html` 查看本地示例。完整离线版 `orbit.html` 可以单独打开，已包含脚本、样式、图标和图标许可。示例业务日期固定在 2026 年 11 月 30 日。金额是人民币，日程使用北京时间。数据均为模拟数据，编辑结果与密度在刷新时还原。默认使用生产监控配色，页面地址中有 `theme` 时沿用指定配色。
+双击 `index.html` 查看本地示例。完整离线版 `orbit.html` 可以单独打开，已包含脚本、样式、图标和图标许可。示例业务日期固定在 2026 年 11 月 30 日。金额是人民币，日程使用北京时间。数据均为模拟数据，编辑结果与密度在刷新时还原。默认使用「黑透白」。链接中的 `theme` 可以指定其他配色，在外观设置中选择「恢复默认」即可回到黑透白。
 
 | 想看什么 | 打开 |
 | --- | --- |
@@ -82,7 +82,7 @@ test ! -e "$HOME/.codex/skills/saas-ui-composer" && cp -R saas-ui-composer "$HOM
 | 选择或拖放 CSV、核对列映射与行级错误、模拟导入 | [文件导入](https://jiayuxiaochaoren.github.io/saas-ui-composer/?tool=imports) · [预览](previews/components-import.png) |
 | 在一个页面操作组件，点时间线看日程，试用商机卡、热力图、筛选和状态 | [组件参考](https://jiayuxiaochaoren.github.io/saas-ui-composer/#catalog) |
 | 查看和下载 32 个常用图标，四种样式 | [业务图标](https://jiayuxiaochaoren.github.io/saas-ui-composer/?tool=icons) · [图标预览](previews/icons.png) |
-| 对比同一组组件的明暗主题 | [十套配色实拍对照](previews/theme-comparison.png) · [生产监控](previews/catalog.png) · [电商仪表盘](previews/catalog-commerce.png) · [招聘台](previews/catalog-light.png) |
+| 查看黑透白主题下的工作台 | [组件参考](previews/catalog.png) · [回款概览](previews/orbit-overview.png) · [外观设置](previews/appearance.png) |
 | 查看细节与设计依据 | [日程](previews/schedule-detail.png) · [商机](previews/lead-detail.png) · [回款](previews/receipt-detail.png) · [Base UI 组件对照](saas-ui-composer/references/base-ui.md) |
 | 模拟登录、退出，切换通知，试验保存失败和重试 | [登录与开关](https://jiayuxiaochaoren.github.io/saas-ui-composer/?tool=access) · [预览](previews/access.png) |
 | 试用仪表、瀑布图、直方图、箱线图、交叉热力图并核对来源 | [回款分析](https://jiayuxiaochaoren.github.io/saas-ui-composer/?tool=charts) · [预览](previews/charts.png) |
@@ -169,7 +169,7 @@ node scripts/preview-themes.cjs
 
 ### GitHub Pages
 
-运行 `node scripts/build-sample.cjs --pages` 生成 `dist/pages/`。运行 `node tests/pages.cjs` 检查订阅台与静态截图入口。发布目录只包含 Orbit 入口、许可、`.nojekyll` 和 [截图清单](scripts/pages-gallery.cjs) 中的 PNG。视频截图与离线模板分开维护。
+运行 `node scripts/build-sample.cjs --pages` 生成 `dist/pages/`。使用 `node scripts/preview-orbit.cjs` 从这份构建重拍 README 的黑透白工作台截图。运行 `node tests/pages.cjs` 检查订阅台与静态截图入口。发布目录只包含 Orbit 入口、许可、`.nojekyll` 和 [截图清单](scripts/pages-gallery.cjs) 中的 PNG。视频截图与离线模板分开维护。
 
 站点使用 `gh-pages` 分支根目录。更新时将上述发布目录同步到该分支，发布后可用 `node tests/pages.cjs --live` 检查 README 的线上入口。
 

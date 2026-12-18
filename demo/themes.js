@@ -3,7 +3,8 @@ const orbitLook = (() => {
   const { themes } = OrbitThemes;
   const root = document.documentElement;
   const requested = new URLSearchParams(location.search).get("theme");
-  let current = Object.hasOwn(themes, requested) ? requested : "production";
+  const defaultTheme = "glass";
+  let current = Object.hasOwn(themes, requested) ? requested : defaultTheme;
   let density = "normal";
   const main = Object.keys(themes).slice(0, 10);
   function swatch(key) {
@@ -96,7 +97,7 @@ const orbitLook = (() => {
     }
     if (b.hasAttribute("data-look-reset")) {
       density = "normal";
-      apply("production", true);
+      apply(defaultTheme, true);
     }
     if (b.dataset.lib === "tokens") exportTokens();
   });

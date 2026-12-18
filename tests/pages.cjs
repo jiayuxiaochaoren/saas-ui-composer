@@ -44,6 +44,8 @@ async function run() {
       await p.waitForSelector("#workspace");
     }
     await goto();
+    const palette = () => p.getAttribute("html", "data-palette");
+    assert.equal(await palette(), "glass");
     assert.equal(await p.title(), "回款概览 · Orbit");
     await p.click("#rail [data-view=renewal]");
     await p.fill("#note", "演示记录");
@@ -78,8 +80,15 @@ async function run() {
     assert.equal(await p.inputValue("#note"), "演示记录");
     await goto("?tool=appearance");
     await p.click(".look-dialog [data-palette-choice=hiring]");
-    assert.equal(await p.getAttribute("html", "data-palette"), "hiring");
+    assert.equal(await palette(), "hiring");
+    await p.click(".look-dialog [data-look-reset]");
+    assert.equal(await palette(), "glass");
+    await goto("?theme=production");
+    assert.equal(await palette(), "production");
+    await goto("?theme=unknown");
+    assert.equal(await palette(), "glass");
     await goto("#catalog");
+    assert.equal(await palette(), "glass");
     await p.waitForSelector("#catalog");
     await p.locator("#lib-switch").check();
     assert(await p.isChecked("#lib-switch"));
@@ -128,6 +137,7 @@ async function run() {
           continue;
         }
         await goto(url.slice(home.length));
+        assert.equal(await palette(), "glass", url);
         const { hash, searchParams } = new URL(url);
         const tool = searchParams.get("tool");
         if (tool === "appearance" || tool === "planner") await p.waitForSelector("dialog[open]");

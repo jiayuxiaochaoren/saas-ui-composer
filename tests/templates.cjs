@@ -85,7 +85,7 @@ async function run() {
           await page.locator("#result > svg > rect").first().getAttribute("fill"),
           require("../saas-ui-composer/scripts/themes.js").themes.commerce.tokens.soft,
         );
-        assert.equal(await page.locator("html").getAttribute("data-palette"), "production");
+        assert.equal(await page.locator("html").getAttribute("data-palette"), "glass");
       }
       assert.ok((await page.locator("#result .recipe span").count()) >= 3);
       assert.match(await txt("#result"), /宽屏/);
