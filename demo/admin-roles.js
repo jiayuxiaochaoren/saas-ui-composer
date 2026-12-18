@@ -16,6 +16,7 @@ const AdminRoles = (() => {
     switch (key) {
       case "production":
         return {
+          overview: [view("查看值班总览", "按班次核对产线进度与待办")],
           monitor: [
             view(
               "查看工位状态",

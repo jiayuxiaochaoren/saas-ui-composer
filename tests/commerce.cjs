@@ -100,6 +100,31 @@ async function run() {
       Number((total(all) / all.length).toFixed(2)),
     ]);
     assert.equal(number(await page.innerText(".turnover strong")), total(all));
+    assert.equal(await page.innerText('[data-admin-page="fulfillment"] .ad-count'), "18");
+    assert.equal(await page.locator(".sku-trend").count(), 5);
+    await click("mode", 1);
+    const cells = page.locator('[data-shop="sku-channel"]');
+    assert.equal(await cells.count(), 20);
+    for (const width of [320, 390, 761, 960, 1440, 2560]) {
+      await page.setViewportSize({ width, height: 900 });
+      await geometry();
+    }
+    await page.setViewportSize({ width: 1440, height: 960 });
+    const cell = find("sku-channel", "0-1");
+    const skuOrders = all.filter((r) => r[2] === "微信小店" && r[3] === "Arc 01");
+    const value = async () => number(await cell.locator("b").innerText());
+    assert.equal(await value(), total(skuOrders));
+    await click("channelMetric", 1);
+    assert.equal(await value(), skuOrders.length);
+    await click("channelMetric", 2);
+    assert.equal(await value(), Number((total(skuOrders) / skuOrders.length).toFixed(2)));
+    await cell.click();
+    assert.deepEqual(await exported(), skuOrders);
+    await click("back-cross");
+    assert.equal(await page.inputValue("#channel"), "-1");
+    assert.equal(await page.getAttribute(":focus", "data-value"), "0-1");
+    await click("mode", 0);
+    await click("view", 0);
     for (const selector of [
       ".ranked .pvalue b",
       ".by-channel b",
@@ -166,6 +191,7 @@ async function run() {
     const dispatch = page.locator(".dispatch").first();
     const sent = await dispatch.getAttribute("data-value");
     await dispatch.click();
+    assert.match(await page.innerText(".delivery-steps [aria-current]"), /已付款/);
     await click("advance", sent);
     assert.equal(await page.locator(".dispatch-list [data-id='" + sent + "']").count(), 0);
     assert.match(

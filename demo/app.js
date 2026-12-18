@@ -55,7 +55,7 @@ function navButton(key) {
   return `<button data-view="${key}" ${active ? 'aria-current="page"' : ""}>${icon(info.icon, 18)}${info.name}${count ? `<span class="count">${count}</span>` : active ? icon("ChevronRight", 15) : ""}</button>`;
 }
 function navigation() {
-  return `<nav><div class="section-label">业务模板</div>
+  return `<nav><div class="section-label">${Scene.online ? "模板截图" : "业务模板"}</div>
     ${["production", "commerce", "hiring", "studio"].map((key) => `<button data-template-link="${key}">${Scene.icon(Scene.profiles[key][1], 19, "duotone")}${Scene.profiles[key][0]}${icon("ArrowUpRight", 14)}</button>`).join("")}
     <div class="section-label">经营与财务</div>${navButton("overview")}${navButton("ledger")}
     <div class="section-label">客户运营</div>${navButton("pipeline")}${navButton("renewal")}${navButton("schedule")}

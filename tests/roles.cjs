@@ -9,7 +9,7 @@ const domains = {
     role: "产线值班长",
     target: "alerts",
     query: "登记处理并复核",
-    total: 8,
+    total: 9,
     differences: 2,
     variants: [
       { params: "history=off", omit: ["查看历史趋势"], keep: "查看设备读数" },

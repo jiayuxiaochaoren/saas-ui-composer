@@ -1073,7 +1073,7 @@ body:has(#h-dialog[open]) {
     font-size: 21px;
   }
 }
-#scene .h-over-head,
+#scene :is(.h-over-head, .h-home-head),
 .h-head,
 .h-foot,
 .h-latest,
@@ -1082,19 +1082,19 @@ body:has(#h-dialog[open]) {
   align-items: center;
   gap: 12px;
 }
-.h-over-head {
+:is(.h-over-head, .h-home-head) {
   margin-bottom: clamp(16px, 1.35vw, 32px);
 }
-.h-over-head > div:first-child {
+:is(.h-over-head, .h-home-head) > div:first-child {
   margin-right: auto;
 }
-.h-over-head h1 {
+:is(.h-over-head, .h-home-head) h1 {
   font-size: clamp(24px, 1.78vw, 36px);
   font-weight: 620;
   line-height: 1.35;
   letter-spacing: -0.04em;
 }
-#scene .h-over-head p {
+#scene :is(.h-over-head, .h-home-head) p {
   color: var(--muted);
   margin-top: 4px;
   font-size: clamp(13px, 0.95vw, 17px);
@@ -1241,7 +1241,7 @@ body:has(#h-dialog[open]) {
   justify-content: space-between;
 }
 .h-head h2,
-.h-action h3 {
+.h-history h2 {
   font-size: clamp(16px, 1.13vw, 23px);
   font-weight: 600;
   letter-spacing: -0.015em;
@@ -1408,7 +1408,6 @@ body:has(#h-dialog[open]) {
 }
 .h-box.dwell,
 .advice,
-.h-action,
 .h-job-card {
   display: flex;
   flex-direction: column;
@@ -1520,33 +1519,15 @@ body:has(#h-dialog[open]) {
     linear-gradient(135deg, #f6e8df, #f2efeb);
   border-color: white;
 }
-.h-action {
-  background: #fff;
-  border: 1px solid #eae0db;
-  box-shadow: 0 4px 9px #5f413510;
-  border-radius: 16px;
-  padding: calc(var(--pad) * 0.8);
-  margin-top: 14px;
-  flex: 1;
-  gap: 10px;
-}
-#scene .h-action p,
-.h-lineup p {
-  color: var(--muted);
-  line-height: 1.65;
-}
-#scene [data-advice],
 #scene .h-lineup button {
   background: #f2f6f2;
   padding: 10px 12px;
   text-align: left;
   justify-content: start;
 }
-#scene [data-advice] span,
 #scene .h-lineup button span:last-child {
   margin-left: auto;
 }
-.h-action .h-foot,
 .h-job-card .h-foot {
   margin-top: auto;
   padding-top: 12px;
@@ -1651,10 +1632,10 @@ body:has(#h-dialog[open]) {
   .h-agenda {
     grid-template-columns: minmax(0, 1fr);
   }
-  .h-over-head {
+  :is(.h-over-head, .h-home-head) {
     flex-wrap: wrap;
   }
-  .h-over-head > div:first-child {
+  :is(.h-over-head, .h-home-head) > div:first-child {
     flex-basis: 100%;
   }
   .h-range {
@@ -1672,7 +1653,7 @@ body:has(#h-dialog[open]) {
   #scene .h-table > *:not(p),
   #scene .h-table button {
     grid-template-columns: 1fr 1fr 1fr;
-    padding-inline: 3px;
+    padding-inline: 10px;
   }
   .h-table > * > span:nth-child(3) {
     display: none;
@@ -1727,7 +1708,7 @@ body:has(#h-dialog[open]) {
   }
 }
 @container (max-width:360px) {
-  #scene .h-over-head {
+  #scene :is(.h-over-head, .h-home-head) {
     gap: 6px;
   }
   #scene .h-range button {
@@ -1859,7 +1840,7 @@ body:has(#h-dialog[open]) {
   #scene:has(.h-dash) {
     padding-block: clamp(16px, 2vh, 34px);
   }
-  .h-over-head {
+  :is(.h-over-head, .h-home-head) {
     margin-bottom: clamp(12px, 1.5vh, 24px);
   }
   #h-page:has(.h-dash) {
@@ -1884,4 +1865,386 @@ body:has(#h-dialog[open]) {
   .h-box .portrait {
     width: clamp(25px, 3vh, 40px);
   }
+}
+
+/* Live portfolio and historical activity use independent filters. */
+#scene .h-home-head .h-faces span {
+  margin-left: 8px;
+  color: var(--muted);
+  font-size: var(--text);
+}
+#scene .h-home-head #h-scope {
+  width: auto;
+  --control-h: 42px;
+  border: 1px solid #d8e2d9;
+  border-radius: 12px;
+  min-width: 128px;
+  font-size: 14px;
+}
+.h-capacity {
+  display: grid;
+  grid-template-columns: minmax(0, 0.83fr) minmax(0, 1.17fr);
+  padding: 0;
+}
+.h-quota,
+.h-stage-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+  padding: var(--pad);
+}
+.h-quota {
+  color: #fff;
+  background: linear-gradient(128deg, #184120, #205441 115%);
+  border-radius: inherit;
+  margin: -1px;
+}
+#scene .h-quota button {
+  color: #e1f8e2;
+  background: #ffffff14;
+}
+#scene .h-quota button:hover {
+  background: #ffffff29;
+}
+#scene .h-quota button:focus-visible {
+  outline-color: #beef96;
+}
+#scene .h-capacity .h-head button {
+  min-height: 32px;
+}
+.h-gauge {
+  display: flex;
+  align-items: center;
+  justify-content: space-evenly;
+  flex: 1;
+  gap: 12px;
+  color: #dbeedf;
+}
+.h-gauge strong {
+  display: block;
+  color: white;
+  font-size: clamp(32px, 2.5vw, 56px);
+  letter-spacing: -0.035em;
+  font-weight: 500;
+  line-height: 1.3;
+  margin-block: 3px;
+}
+.h-gauge small {
+  font-size: 0.5em;
+  color: #cce6d5;
+}
+.h-dial {
+  display: grid;
+  place-items: center;
+  width: min(47%, clamp(116px, 8.7vw, 185px));
+  position: relative;
+}
+.h-dial svg {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+}
+.h-dial b {
+  position: absolute;
+  font-weight: 540;
+  font-size: clamp(17px, 1.45vw, 32px);
+}
+.h-stage-summary {
+  justify-content: space-between;
+}
+.h-stage-strip {
+  display: flex;
+  gap: 3px;
+  margin-inline: 3px;
+  height: clamp(15px, 1.42vw, 28px);
+  border-radius: 6px;
+  overflow: hidden;
+}
+.h-stage-strip i {
+  border-radius: 3px;
+}
+.h-stage-cells {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+#scene .h-stage-cells button {
+  flex-direction: column;
+  padding: 7px 4px;
+  gap: 3px;
+  min-height: 48px;
+}
+.h-stage-cells span {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  color: var(--muted);
+  font-size: var(--small);
+}
+.h-stage-cells i {
+  width: 8px;
+  height: 8px;
+  border-radius: 3px;
+}
+.h-stage-cells strong {
+  font-size: clamp(21px, 1.65vw, 38px);
+  color: var(--ink);
+  line-height: 1.3;
+  font-weight: 520;
+}
+#scene .h-stage-cells button:is(:hover, :focus-visible) {
+  background: #eef5ee;
+}
+.h-page-turn,
+.h-clear {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  color: #68432a;
+  font-size: var(--small);
+}
+#scene .h-page-turn button {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  color: #68432a;
+  background: #ffffffde;
+}
+#scene .h-page-turn button:enabled:hover {
+  background: #fffbf7;
+  box-shadow: 0 2px 5px #32200a16;
+}
+.h-clear {
+  flex: 1;
+  padding: 16px;
+}
+.h-action {
+  display: grid;
+  align-items: center;
+  margin-top: 12px;
+  gap: 12px;
+  flex: 1;
+}
+#scene [data-advice] {
+  padding: 12px 16px;
+  gap: 14px;
+  background: #ffffffdc;
+  text-align: left;
+  min-width: 0;
+  width: 100%;
+  box-shadow: 0 4px 9px #5f413510;
+  border-radius: 14px;
+}
+#scene [data-advice] .portrait {
+  width: clamp(40px, 3vw, 62px);
+}
+#scene [data-advice] > span:not(.portrait) {
+  display: grid;
+  gap: 3px;
+  flex: 1;
+  min-width: 0;
+  font-size: 1.12em;
+}
+.h-action .h-foot {
+  padding-inline: 2px;
+  color: #68432a;
+}
+.h-action .h-foot button {
+  font-size: var(--text);
+}
+.h-history {
+  border-top: 1px solid #d8e1d9;
+  margin-top: calc(var(--space) * 1.75);
+  padding-top: calc(var(--space) * 1.45);
+}
+.h-history h2 {
+  font-size: clamp(19px, 1.4vw, 30px);
+}
+.h-averages {
+  display: flex;
+  flex-direction: column;
+}
+.h-averages table {
+  margin-block: 12px;
+  flex: 1;
+  border-spacing: 0;
+  width: 100%;
+}
+.h-averages th,
+.h-averages td {
+  font-weight: 450;
+  padding: 8px 12px;
+  text-align: right;
+}
+.h-averages th:first-child {
+  text-align: left;
+}
+.h-averages :is(td:last-child, thead) {
+  font-size: var(--small);
+  color: var(--muted);
+}
+.h-averages tbody :is(th, td) {
+  border-top: 1px solid #e9ede9;
+}
+.h-averages .chosen {
+  background: #eff6ee;
+  color: var(--accent);
+}
+#scene .h-peak {
+  justify-content: flex-start;
+  padding: 12px;
+  color: var(--accent);
+  background: #eef5ee;
+}
+#scene .h-peak:hover {
+  background: #e0eddf;
+}
+.h-peak b {
+  margin-left: auto;
+}
+#scene .h-stage-cells button:focus-visible,
+#scene #h-metrics button:focus-visible {
+  outline-offset: -3px;
+}
+@container (max-width: 1140px) {
+  .h-stage-cells span {
+    gap: 4px;
+  }
+  .h-capacity {
+    grid-template-columns: 42% 58%;
+  }
+  .h-quota,
+  .h-stage-summary {
+    padding: 14px;
+  }
+  .h-quota .h-head {
+    gap: 4px;
+  }
+  #scene .h-quota .h-head button {
+    padding-inline: 8px;
+  }
+}
+@container (max-width: 1010px) {
+  .h-dial b {
+    font-size: 15px;
+  }
+  .h-stage-cells i {
+    display: none;
+  }
+  #scene .h-home-head .h-faces span {
+    display: none;
+  }
+  .h-action .h-foot button {
+    padding: 8px 12px;
+  }
+}
+@container (max-width: 886px) {
+  .h-capacity {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+  .h-quota {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 10px;
+  }
+  .h-quota .h-head {
+    flex-direction: column;
+    align-items: start;
+    justify-content: center;
+    gap: 8px;
+  }
+  .h-gauge {
+    justify-content: end;
+  }
+  .h-gauge strong {
+    font-size: 24px;
+    margin: 0;
+  }
+  .h-dial {
+    width: min(43%, 90px);
+  }
+  .h-stage-summary {
+    gap: 9px;
+  }
+  .h-stage-cells i {
+    display: inline-block;
+  }
+}
+@container (max-width: 760px) {
+  #h-scope {
+    flex: 1;
+  }
+  .h-action {
+    gap: 10px;
+  }
+  .h-stage-strip {
+    height: 13px;
+  }
+  .h-dial {
+    width: min(45%, 100px);
+  }
+  .h-gauge {
+    gap: 16px;
+  }
+  .h-stage-summary {
+    padding-bottom: 8px;
+  }
+  #scene .h-head button,
+  #scene .h-foot button:not(.primary) {
+    min-height: 36px;
+  }
+}
+@container (max-width: 365px) {
+  .h-stage-cells i {
+    display: none;
+  }
+  #scene .h-home-head .h-btn {
+    padding-inline: 11px;
+    font-size: 13px;
+  }
+  .h-dial b {
+    font-size: 13px;
+  }
+  .h-gauge {
+    gap: 8px;
+    font-size: 12px;
+  }
+  .h-gauge strong {
+    font-size: 21px;
+  }
+  .h-averages th,
+  .h-averages td {
+    padding-inline: 6px;
+  }
+}
+
+.upcoming {
+  display: flex;
+  flex-direction: column;
+}
+.upcoming .h-foot {
+  margin-top: auto;
+  padding: 12px 10px 0;
+  border-top: 1px solid var(--line);
+}
+.upcoming .h-table {
+  margin-bottom: 8px;
+}
+#scene .h-table p {
+  display: block;
+  padding: 12px 10px;
+}
+#scene .h-home-head button {
+  white-space: nowrap;
+}
+#scene .h-home-head > div:first-child {
+  white-space: nowrap;
+}
+#scene .h-action [data-advice] > span.portrait {
+  margin-left: 0;
+}
+#scene .h-action [data-advice] > span:not(.portrait) {
+  margin-left: 0;
 }

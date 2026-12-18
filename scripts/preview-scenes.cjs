@@ -30,8 +30,8 @@ async function capture() {
       const shared = { log: "operation-log", access: "roles" };
       // Keep the secondary module references in sync with the shipped pages too.
       const screens = {
-        production: { devices: "devices", alerts: "alerts" },
-        commerce: { products: "products", orders: "orders", fulfillment: "fulfillment" },
+        production: { overview: "production-overview", devices: "devices", alerts: "alerts" },
+        commerce: { overview: "commerce-overview", products: "products", orders: "orders", fulfillment: "fulfillment" },
         hiring: {
           overview: "hiring-overview",
           candidates: "hiring-candidates",
@@ -50,6 +50,7 @@ async function capture() {
       if (!suffix) targets.push(["commerce", "log"]);
       if (suffix === "-mobile") targets.push(["studio", "log"]);
       for (const [name, entry] of targets) {
+        if (!suffix) await page.setViewportSize({width,height});
         await page.goto(
           pathToFileURL(path.join(root, "saas-ui-composer/assets", name + ".html")).href +
             (entry ? "#" + entry : ""),
@@ -65,6 +66,11 @@ async function capture() {
         const file = expanded
           ? (name === "commerce" ? "store" : name) + "-log"
           : shared[entry] || screens[name]?.[entry] || name;
+        // Size the viewport to the content so a fixed sidebar reaches the bottom.
+        if (!suffix && entry) {
+          const full = await page.evaluate(() => document.documentElement.scrollHeight);
+          if (full > height) await page.setViewportSize({ width, height: full });
+        }
         if (suffix === "thumb")
           thumbs[name + "#" + entry] =
             "data:image/jpeg;base64," +

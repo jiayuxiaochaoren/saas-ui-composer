@@ -173,7 +173,7 @@ function explainPlan(p, editable = false) {
   ];
   if (p.brief.device === "mobile") rows.unshift(rows.pop());
   const params = new URLSearchParams(p.parameters).toString();
-  const url = p.template ? Scene.url(p.template) + (params ? "?" + esc(params) : "") : "";
+  const example = (id) => Scene.url(p.template, id, esc(params));
   const reference = p.admin.reference;
   const names = SaaSComposer.moduleNames[p.template];
   const c = p.design.component;
@@ -197,23 +197,23 @@ function explainPlan(p, editable = false) {
   return `<div class="plan-title"><h3>${icon("PanelsTopLeft", 19)}${esc(title)}</h3><span>${esc(density)}</span></div>
     ${
       p.template
-        ? `<a class="example-shot" href="${url}#${p.admin.entry}" target="_blank" rel="noopener">
+        ? `<a class="example-shot" href="${example(p.admin.entry)}" target="_blank" rel="noopener">
       <img alt="${names[p.admin.entry]}界面" src="${scenePreviews[p.template + "#" + p.admin.entry]}">
-      <span>打开${names[p.admin.entry]} ${icon("ArrowUpRight", 14)}</span></a>
+      <span>${Scene.online ? "查看截图 · " : "打开"}${names[p.admin.entry]} ${icon("ArrowUpRight", 14)}</span></a>
       ${
         p.admin.modules.length > 1
           ? `<nav class="plan-modules" aria-label="其他后台入口">${p.admin.modules
               .filter((id) => id !== p.admin.entry)
               .map(
                 (id) =>
-                  `<a target="_blank" rel="noopener" href="${url}#${id}">${names[id]}${icon("ArrowUpRight", 13)}</a>`,
+                  `<a target="_blank" rel="noopener" href="${example(id)}">${names[id]}${icon("ArrowUpRight", 13)}</a>`,
               )
               .join("")}</nav>`
           : ""
       }
-      ${changes.length ? `<small class="example-changes">示例将按当前条件打开 · ${changes.join(" · ")}</small>` : ""}`
+      ${changes.length ? `<small class="example-changes">${Scene.online ? "截图保留默认数据，以下调整写入简报" : "示例将按当前条件打开"} · ${changes.join(" · ")}</small>` : ""}`
         : reference
-          ? `<a class="example-shot" href="${Scene.url(reference.template)}#${reference.page}" target="_blank" rel="noopener">
+          ? `<a class="example-shot" href="${Scene.url(reference.template, reference.page)}" target="_blank" rel="noopener">
           <img alt="${reference.label}页面" src="${scenePreviews[reference.template + "#" + reference.page]}">
           <span>参考${reference.label}布局 ${icon("ArrowUpRight", 14)}</span></a>`
           : wireframe(p.layout, OrbitThemes.themes[p.palette.key].tokens)

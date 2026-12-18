@@ -17,7 +17,8 @@ const domains = [
   },
   {
     key: "production",
-    pages: ["monitor", "devices", "alerts"],
+    pages: ["monitor", "devices", "alerts", "overview"],
+    menu: ["overview", "monitor", "devices", "alerts"],
     query: "a-03",
     result: "锁付机械臂",
     target: "devices",
@@ -107,7 +108,7 @@ async function exercise(browser, domain) {
       await page
         .locator("[data-admin-page]")
         .evaluateAll((els) => els.map((el) => el.dataset.adminPage)),
-      [...pages, ...Object.keys(shared)],
+      [...(domain.menu || pages), ...Object.keys(shared)],
     );
     // The video editor opens with its compact toolbar by default.
     if (await page.locator("html[data-admin-compact]").count())

@@ -398,7 +398,7 @@
     pop.innerHTML = `<small>${row.label}</small><span>${metricNames[metric]}<b>${fmt(measure(row))}</b></span><span>${metricNames[secondary]}<b>${fmt(row.values[secondary])}</b></span>`;
   }
   function dwell() {
-    const group = interviewees().sort((a, b) => held[b.id] - held[a.id]);
+    const group = interviewees().filter(inScope).sort(byWait);
     const avg = group.reduce((s, p) => s + held[p.id], 0) / (group.length || 1);
     const unit = 100 / Math.max(1, ...group.map((p) => held[p.id]));
     return `<div class="h-head"><h2>面试阶段停留</h2><small>我跟进的 ${group.length} 人</small></div>
@@ -415,10 +415,10 @@
           )
           .join("") || "<p>暂无面试中的候选人</p>"
       }</div>
-      <div class="h-foot"><span>按停留天数排序</span><button data-page="candidates">全部候选人 ${icon("arrow-up-right", 15)}</button></div>`;
+      <div class="h-foot"><span>按停留天数排序</span><button data-page="candidates">${portfolio ? "本岗位候选人" : "全部候选人"} ${icon("arrow-up-right", 15)}</button></div>`;
   }
   function upcoming(list) {
-    if (!hasCalendar) list = people.filter((p) => p.stage < 4);
+    if (!hasCalendar) list = people.filter((p) => inScope(p) && p.stage < 4);
     return `<div class="h-head"><h2>${hasCalendar ? "我的面试 · 本周" : "我跟进的候选人"}</h2><button data-page="${hasCalendar ? "schedule" : "candidates"}">${list.length} ${hasCalendar ? "场" : "人"} ${icon("arrow-up-right", 15)}</button></div>
       <div class="h-table"><div><span>候选人</span><span>应聘岗位</span><span>阶段</span><span>${hasCalendar ? "面试时间" : "所在城市"}</span><span>${hasCalendar ? "时长" : "来源"}</span></div>
       ${
@@ -430,39 +430,117 @@
             ) => `<button data-upcoming="${p.id}"><span>${portrait(p)}<b>${esc(p.name)}</b></span><span>${jobs[p.job]}</span>
       <span>${stages[p.meeting?.stage ?? p.stage]}</span><span>${hasCalendar ? when(p.meeting) : esc(p.city)}</span><span>${hasCalendar ? p.meeting.duration + " 分钟" : sources[p.source]}</span></button>`,
           )
-          .join("") || "<p>本周暂无面试</p>"
-      }</div>`;
+          .join("") || (hasCalendar ? "<p>本周暂无面试</p>" : "<p>暂无跟进中的候选人</p>")
+      }</div>
+      ${hasCalendar ? `<div class="h-foot"><span>今日 ${list.filter((p) => p.meeting.day === 0).length} 场 · 北京时间</span><span>本周共 ${list.reduce((s, p) => s + p.meeting.duration, 0)} 分钟</span></div>` : ""}`;
   }
-  function recommendation() {
-    const plan = canSchedule && waiting().sort((a, b) => held[b.id] - held[a.id])[0];
-    const p = plan || people.find((p) => p.stage === 0) || people.find((p) => p.stage < 4);
-    if (!p) return "<h2>暂无待跟进人员</h2>";
-    return `<div class="h-head"><h2>跟进建议</h2><small>今天</small></div><div class="h-action">
-      <h3>${plan ? "安排" + esc(p.name) + "的" + stages[p.stage] : "跟进" + esc(p.name) + "的申请"}</h3>
-      <p>${plan ? `进入${stages[p.stage]}已有 ${held[p.id]} 天，尚未安排面试。建议今天确认时间。` : `当前阶段为${stages[p.stage]}，可结合岗位要求核对候选人的项目经历。`}</p>
-      <button data-advice="${p.id}">${portrait(p)}<b>${esc(p.name)}</b><span>${jobs[p.job]}</span>${icon("caret-right", 15)}</button>
-      <div class="h-foot"><button class="h-btn primary" ${plan ? "data-plan" : "data-detail"}="${p.id}">${plan ? "安排面试" : "查看资料"}</button>
-        <button data-page="jobs">招聘岗位 ${icon("arrow-up-right", 15)}</button></div>
-    </div>`;
+  // A live snapshot of this recruiter's portfolio, separate from the historical team series.
+  let portfolio = 0;
+  let taskIndex = 0;
+  const inScope = (p) => !portfolio || p.job === portfolio;
+  const byWait = (a, b) => held[b.id] - held[a.id] || a.id - b.id;
+  function capacity(group) {
+    const roles = portfolio ? [portfolio] : managed;
+    const target = roles.reduce((sum, job) => sum + goals[job], 0);
+    // A surplus hire in one role cannot cover vacancies in another.
+    const vacancies = roles.reduce((n, job) => {
+      const hired = group.filter((p) => p.job === job && p.stage === 4).length;
+      return n + Math.max(0, goals[job] - hired);
+    }, 0);
+    const filled = target - vacancies;
+    const rate = (100 * filled) / target;
+    const count = stages.map((_, i) => group.filter((p) => p.stage === i).length);
+    const colors = ["#c3dcc7", "#75b8a6", "#a89bd6", "#efac72", "#397c48"];
+    return `<section class="h-capacity h-box">
+      <div class="h-quota">
+        <div class="h-head"><h2>招聘计划</h2><button data-page="jobs">岗位名额 ${icon("arrow-up-right", 15)}</button></div>
+        <div class="h-gauge">
+          <div class="h-dial">
+            <svg viewBox="0 0 100 100" aria-hidden="true">
+              <circle cx="50" cy="50" r="44" fill="none" stroke="#ffffff2e" stroke-width="9"/>
+              <circle cx="50" cy="50" r="44" fill="none" stroke="#beef96" stroke-width="9" transform="rotate(-90 50 50)" pathLength="100" stroke-dasharray="${rate} 100"/>
+              <circle cx="50" cy="50" r="35" fill="none" stroke="#ffffff7a" pathLength="120" stroke-dasharray=".55 1.45" stroke-width="2.5"/>
+            </svg>
+            <b>${+rate.toFixed(1)}%</b>
+          </div>
+          <div><span>已填补名额</span><strong>${filled}<small> / ${fmt(target)}</small></strong>
+            <span>${vacancies ? "还需录用 " + fmt(vacancies) + " 人" : "全部名额已填补"}</span></div>
+        </div>
+      </div>
+      <div class="h-stage-summary">
+        <div class="h-head"><h2>候选人分布</h2><button data-pool="-1">查看 ${group.length} 人 ${icon("arrow-up-right", 15)}</button></div>
+        <div class="h-stage-strip" aria-hidden="true">${count.map((n, i) => (n ? `<i style="flex:${n};background:${colors[i]}"></i>` : "")).join("")}</div>
+        <div class="h-stage-cells">${stages
+          .map(
+            (
+              label,
+              i,
+            ) => `<button data-pool="${i}" aria-label="查看${jobs[portfolio]} · ${label} ${count[i]} 人">
+          <span><i style="background:${colors[i]}"></i>${label}</span><strong>${count[i]}</strong>
+        </button>`,
+          )
+          .join("")}</div>
+      </div>
+    </section>`;
+  }
+  function recommendation(group) {
+    const pending = canSchedule ? waiting().filter(inScope).sort(byWait) : [];
+    const queueItems = [
+      ...pending,
+      ...group.filter((p) => p.stage === 3).sort(byWait),
+      ...group.filter((p) => p.stage === 0).sort(byWait),
+    ];
+    taskIndex = Math.max(0, Math.min(taskIndex, queueItems.length - 1));
+    const p = queueItems[taskIndex];
+    if (!p)
+      return `<div class="h-head"><h2>待办事项</h2><small>已清空</small></div>
+      <p class="h-clear">${icon("check-circle", 26)}暂无需要跟进的申请</p>`;
+    const plan = pending.includes(p);
+    const task = plan ? "安排" + stages[p.stage] : p.stage === 3 ? "确认录用意向" : "筛选简历";
+    return `<div class="h-head"><h2>${readOnly ? "待查阅申请" : "待办事项"}</h2>
+      <div class="h-page-turn"><button data-task="-1" aria-label="上一项待办" ${taskIndex === 0 ? "disabled" : ""}>${icon("caret-left", 15)}</button>
+        <span>${taskIndex + 1} / ${queueItems.length}</span>
+        <button data-task="1" aria-label="下一项待办" ${taskIndex + 1 === queueItems.length ? "disabled" : ""}>${icon("caret-right", 15)}</button></div></div>
+      <div class="h-action">
+        <button data-advice="${p.id}" aria-label="查看${esc(p.name)}的资料">${portrait(p)}
+          <span><b>${esc(p.name)}</b><small>${jobs[p.job]} · ${sources[p.source]}</small></span>
+          ${icon("caret-right", 16)}</button>
+        <div class="h-foot"><span>${task} · ${held[p.id] ? "已等 " + held[p.id] + " 天" : "今天新增"}</span>
+          <button class="h-btn primary" ${plan ? "data-plan" : "data-detail"}="${p.id}">${plan ? "安排面试" : "查看资料"}${icon("arrow-right", 15)}</button></div>
+      </div>`;
+  }
+  function periodSummary() {
+    const rows = series();
+    const prior = historyRows.slice(-2 * span, -span);
+    const avg = (list, i) =>
+      (list.reduce((sum, r) => sum + r.values[i], 0) / list.length).toFixed(1);
+    const peak = rows.reduce((best, row) => (measure(row) >= measure(best) ? row : best));
+    return `<div class="h-head"><h2>日均工作量</h2><small>团队 · 全部岗位</small></div>
+      <table><thead><tr><th>统计项</th><th>本期</th><th>上期</th></tr></thead>
+      <tbody>${metricNames.map((label, i) => `<tr ${metric === i ? 'class="chosen"' : ""}><th scope="row">${label}</th><td>${avg(rows, i)}</td><td>${avg(prior, i)}</td></tr>`).join("")}</tbody></table>
+      <button class="h-peak" data-peak="${rows.indexOf(peak)}">${icon("trend-up", 20)}<span>${metricNames[metric]}峰值 · ${peak.label}</span><b>${fmt(measure(peak))}</b>${icon("caret-right", 15)}</button>`;
   }
   function overview() {
-    const list = agenda();
-    return `<header class="h-over-head"><div><h1>招聘总览</h1><p>团队历史汇总 · ${series()[0].label} – 11/29 · 含已归档申请</p></div>
-      ${
-        hasCalendar && list.length
-          ? `<button class="h-faces" data-page="schedule" aria-label="查看本周面试日程">${list
-              .slice(0, 5)
-              .map((p) => portrait(p))
-              .join("")}${list.length > 5 ? `+${list.length - 5}` : ""}</button>`
-          : ""
-      }
+    const group = people.filter(inScope);
+    const list = agenda().filter(inScope);
+    return `<header class="h-home-head">
+      <div><h1>招聘总览</h1><p>2026 年 11 月 30 日 · 周一${readOnly ? " · 只读演示" : ""}</p></div>
+      ${hasCalendar && list.length ? `<button class="h-faces" data-page="schedule" aria-label="查看本周面试日程">${list.slice(0, 5).map(portrait).join("")}<span>本周 ${list.length} 场面试</span></button>` : ""}
+      <select id="h-scope" aria-label="按岗位查看我的招聘进度" aria-controls="h-portfolio">${options(jobs, portfolio)}</select>
+      ${readOnly ? "" : `<button class="h-btn primary" data-add>${icon("plus", 17, "bold")}添加候选人</button>`}
+    </header>
+    <div class="h-dash" id="h-portfolio" aria-label="${jobs[portfolio]} · 我的招聘进度">
+      ${capacity(group)}
+      <section class="h-box advice" aria-live="polite">${recommendation(group)}</section>
+      <section class="h-box upcoming">${upcoming(list)}</section>
+      <section class="h-box dwell">${dwell()}</section>
+    </div>
+    <header class="h-over-head h-history"><div><h2>团队历史汇总</h2><p>全部岗位 · ${series()[0].label} – 11/29 · 含已归档申请</p></div>
       <div class="h-range">${[7, 14, 30].map((n) => `<button data-span="${n}" ${current(span === n)}>近 ${n} 天</button>`).join("")}</div>
       <button class="h-export" data-export>${icon("download-simple", 18)}导出</button></header>
       <section id="h-metrics" class="h-box">${tiles()}</section>
       <div class="h-dash"><section id="h-trend" class="h-box trend">${trend()}</section>
-      <section class="h-box dwell">${dwell()}</section>
-      <section class="h-box upcoming">${upcoming(list)}</section>
-      <section class="h-box advice">${recommendation()}</section></div>`;
+      <section class="h-box h-averages">${periodSummary()}</section></div>`;
   }
   function jobPage() {
     return `<header class="h-over-head"><div><h1>招聘岗位</h1><p>${jobs.length - 1} 个岗位 · 计划招聘 ${goals.reduce((a, b) => a + b, 0)} 人</p></div></header>
@@ -542,8 +620,22 @@
   }
   function moduleAction(b) {
     const d = b.dataset;
-    if ("page" in d) {
-      if (d.page === "candidates") reset();
+    if ("task" in d) {
+      taskIndex += +d.task;
+      $(".advice").innerHTML = recommendation(people.filter(inScope));
+      ($(`[data-task="${d.task}"]:enabled`) || $("[data-task]:enabled"))?.focus({
+        preventScroll: true,
+      });
+    } else if ("peak" in d) {
+      $(`[data-point="${d.peak}"]`).click();
+      returnTo = "[data-peak]";
+    } else if ("pool" in d) {
+      reset(portfolio);
+      filter.stage = +d.pool;
+      go("candidates");
+      $("h1").focus({ preventScroll: true });
+    } else if ("page" in d) {
+      if (d.page === "candidates") reset(portfolio);
       go(d.page);
     } else if ("openJob" in d) openJob(+d.openJob);
     else if ("weekday" in d) {
@@ -552,7 +644,7 @@
       $(`[data-weekday="${day}"]`).focus({ preventScroll: true });
       const detail = $("#h-day-detail");
       if (detail.getBoundingClientRect().top >= $(".h-week").getBoundingClientRect().bottom)
-        detail.scrollIntoView({block: "nearest"});
+        detail.scrollIntoView({ block: "nearest" });
     } else if ("goal" in d && !readOnly) {
       const i = +d.goal;
       returnTo = `[data-goal="${i}"]`;
@@ -576,7 +668,7 @@
       a.href = URL.createObjectURL(new Blob(["\ufeff" + text], { type: "text/csv;charset=utf-8" }));
       a.download = "团队招聘记录-近" + span + "天.csv";
       a.click();
-      Admin.record("导出招聘记录","团队招聘记录 · 近 "+span+" 天","export");
+      Admin.record("导出招聘记录", "团队招聘记录 · 近 " + span + " 天", "export");
       setTimeout(() => URL.revokeObjectURL(a.href), 10000);
     } else if ("point" in d) {
       highlight(+d.point);
@@ -589,7 +681,10 @@
     } else if ("upcoming" in d || "advice" in d || "jobPerson" in d) {
       const key = "upcoming" in d ? "upcoming" : "advice" in d ? "advice" : "jobPerson";
       const p = people.find((p) => p.id === +d[key]);
-      queue = key === "upcoming" && hasCalendar ? agenda() : people;
+      queue =
+        page === "overview"
+          ? (key === "upcoming" && hasCalendar ? agenda() : people).filter(inScope)
+          : people;
       returnTo = `[data-${key === "jobPerson" ? "job-person" : key}="${p.id}"]`;
       details(p);
     } else return false;
@@ -788,7 +883,7 @@
       "添加候选人",
       `<form id="h-add" class="h-content">
       <label>姓名<input required autofocus autocomplete="off" name="name" placeholder="请输入姓名" maxlength="50"></label>
-      <label>应聘岗位<select name="job">${options(jobs.slice(1), Math.max(0, filter.job - 1))}</select></label>
+      <label>应聘岗位<select name="job">${options(jobs.slice(1), Math.max(0, (page === "overview" ? portfolio : filter.job) - 1))}</select></label>
       <div class="field-row"><label>常驻城市<input name="city" required maxlength="24" autocomplete="off"></label>
       <label>工作年限<input name="years" type="number" min="0" max="60" required placeholder="0 表示应届生"></label></div>
       <label>来源<select name="source">${options(sources, 0)}</select></label>
@@ -828,6 +923,7 @@
       return;
     }
     const id = people.length;
+    held[id] = 0;
     people.unshift({
       id,
       name,
@@ -844,7 +940,12 @@
         .join(" / "),
       bio,
     });
-    reset(filter.job === job ? job : 0);
+    if (page === "overview") {
+      if (portfolio) portfolio = job;
+      taskIndex = 0;
+      reset(job);
+      go("candidates");
+    } else reset(filter.job === job ? job : 0);
     Admin.record("添加候选人", name + " · " + jobs[job]);
     finish(name + " 已添加到待筛选", `[data-profile="${id}"]`);
   }
@@ -901,7 +1002,16 @@
     } else if ("profile" in d || "detail" in d || "event" in d || "plan" in d) {
       const id = +(d.profile ?? d.detail ?? d.event ?? d.plan);
       active = people.find((p) => p.id === id);
-      queue = "event" in d ? meetings(day) : page === "candidates" ? matches() : people;
+      queue =
+        "event" in d
+          ? meetings(day)
+          : page === "candidates"
+            ? matches()
+            : page === "overview" && "profile" in d
+              ? interviewees().filter(inScope).sort(byWait)
+              : page === "overview"
+                ? people.filter(inScope)
+                : people;
       const trigger = ["event", "profile", "plan", "detail"].find((k) => k in d);
       returnTo = dialog.open ? "[data-calendar]" : `[data-${trigger}="${id}"]`;
       if ("plan" in d) booking(active);
@@ -931,6 +1041,12 @@
     }
   });
   root.addEventListener("change", (e) => {
+    if (e.target.id === "h-scope") {
+      portfolio = +e.target.value;
+      taskIndex = 0;
+      render();
+      $("#h-scope").focus({ preventScroll: true });
+    }
     if (e.target.id === "h-job") {
       filter.job = +e.target.value;
       drawPeople();
@@ -978,7 +1094,12 @@
     if (dialog.open && dialog.querySelector("[data-sibling]")) {
       if (e.key === "ArrowLeft") sibling(-1);
       if (e.key === "ArrowRight") sibling(1);
-    } else if (!root.hidden && page === "candidates" && e.key === "/" && !document.querySelector("dialog[open]")) {
+    } else if (
+      !root.hidden &&
+      page === "candidates" &&
+      e.key === "/" &&
+      !document.querySelector("dialog[open]")
+    ) {
       e.preventDefault();
       $("#h-query").focus();
     }

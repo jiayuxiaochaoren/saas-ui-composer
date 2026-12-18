@@ -137,6 +137,43 @@ async function run() {
         "Focus and hover must use identical insets and fill on " + selector,
       );
     };
+    await page.goto(url + "#overview");
+    assert.equal(await text("[data-output]"), "13,335");
+    assert.equal(await page.locator(".pf-unit").count(), 15);
+    assert.equal(await page.locator(".pf-queue button").count(), 4);
+    for (const width of [320, 390, 680, 768, 920, 1024, 1280, 1440, 2560]) {
+      await page.setViewportSize({ width, height: 900 });
+      await checkLayout();
+    }
+    await hitArea(".pf-queue button");
+    await click("[data-span='4']");
+    assert.equal(await page.locator("[data-slot]").count(), 6);
+    await click("[data-slot='2']");
+    await click("[data-slot-line='1']");
+    assert.match(await text("#pf-dialog"), /总装二线 · 白班 · 10:00 – 11:00/);
+    assert.equal(await page.locator(".pf-period-table tbody tr").count(), 4);
+    await close();
+    await page.goBack();
+    await click("[data-offline]");
+    assert.equal(await rows.count(), 1);
+    assert.match(await text(".pf-table tbody"), /B-02/);
+    await nav("overview");
+    await click(".pf-queue button");
+    await click("[data-pf=ack]");
+    await close();
+    assert.equal(await page.locator(".pf-queue [data-stage='0']").count(), 2);
+    await page.selectOption("#pf-shift", "1");
+    assert.equal(await page.locator("[data-offline]").count(), 0);
+    await click(".pf-unit[data-unit='3'][data-line='2']");
+    assert.match(await text(".pf-equipment"), /C-04/);
+    assert.equal(await page.inputValue("#pf-shift"), "1");
+    await page.goto(url + "?access=read&line=fixed&metric=off#overview");
+    assert.equal(await page.locator(".pf-unit").count(), 5);
+    assert.equal(await page.locator(".pf-stacks,[data-output]").count(), 0);
+    await click(".pf-queue button");
+    assert.equal(await page.locator("[data-pf=ack],#pf-repair").count(), 0);
+    await close();
+    await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(url);
     const before = await text("[data-pf=play] time");
     await page.waitForFunction(

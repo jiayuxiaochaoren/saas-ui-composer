@@ -3763,6 +3763,7 @@ const studioStills = {"harbor":"data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cD
 // demo/scene.js
 // One picker shared by the four standalone workspaces and Orbit.
 const Scene = (() => {
+  const online = document.documentElement.hasAttribute("data-pages");
   const current = document.documentElement.dataset.template || "orbit";
   const root =
     current === "orbit" && !document.querySelector("meta[name=orbit-bundle]")
@@ -3772,7 +3773,9 @@ const Scene = (() => {
     production: ["生产监控", "factory", "#C1E704", "#042529", "产线与设备 · 异常定位和处置"],
     commerce: ["电商仪表盘", "shopping-bag", "#C1E704", "#0F0F0F", "店铺经营 · 渠道、商品和订单"],
     hiring: ["招聘台", "users-three", "#184120", "#C2FBAD", "在招岗位 · 候选人和面试排期"],
-    studio: ["视频解说", "film-slate", "#2053dd", "#ffffff", "项目列表 · 时间轴和背景音乐库"],
+    studio: online
+      ? ["视频解说", "film-slate", "#d83c19", "#ffffff", "AICS Studio · 制作、剪辑与审核"]
+      : ["视频解说", "film-slate", "#2053dd", "#ffffff", "项目列表 · 时间轴和背景音乐库"],
     orbit: ["订阅工作台", "planet", "#5b54db", "#ffffff", "回款与续费 · 组件参考和自定义编排"],
   };
   function escape(value) {
@@ -3793,8 +3796,22 @@ const Scene = (() => {
   function switcher() {
     return `<button type="button" data-scene-menu aria-label="切换业务模板，当前为${profiles[current][0]}" aria-haspopup="dialog" title="切换业务模板">${mark(current)}${profiles[current][0]}${icon("caret-down", 14, "bold")}</button>`;
   }
-  function url(key) {
-    return root + key + ".html";
+  // Only Orbit runs on Pages. Offline workspaces keep their deep links and filters.
+  function url(key, module = "", params = "") {
+    if (online) {
+      if (key === "orbit") return "./";
+      const shot = scenePreviews[key + (module ? "#" + module : "")];
+      if (!shot) throw Error("Missing screenshot: " + key + "/" + module);
+      return shot;
+    }
+    return root + key + ".html" + (params ? "?" + params : "") + (module ? "#" + module : "");
+  }
+  function modules(key) {
+    const base = SaaSComposer.moduleNames[key];
+    if (!online) return base;
+    if (key === "production") return { overview: "值班总览", ...base };
+    if (key === "studio") return { overview: "制作总览", ...base, tasks: "任务中心" };
+    return base;
   }
   function openMenu() {
     const menu = document.createElement("dialog");
@@ -3803,10 +3820,14 @@ const Scene = (() => {
       production: "苏州工厂 · 生产管理",
       commerce: "SONO 音频 · 电商运营",
       hiring: "青禾科技 · 招聘管理",
-      studio: "映潮工作室 · 视频解说",
+      studio: online ? "映像工作室 · 视频解说" : "映潮工作室 · 视频解说",
       orbit: "Orbit · 订阅工作台",
     };
-    const heading = current === "orbit" ? "业务模板" : "切换工作区";
+    const heading = online
+      ? "订阅工作台与模板截图"
+      : current === "orbit"
+        ? "业务模板"
+        : "切换工作区";
     menu.setAttribute("aria-label", heading);
     if (
       ["production", "commerce"].includes(current) ||
@@ -3817,10 +3838,10 @@ const Scene = (() => {
       ${Object.entries(profiles)
         .map(
           ([k, [name, , , , desc]]) =>
-            `<a href="${url(k)}" ${k === current ? 'aria-current="page"' : ""}>${mark(k)}<span><b>${current === "orbit" ? name : workspaces[k]}</b><small>${desc}</small></span>${icon(k === current ? "check" : "arrow-right", 18)}</a>`,
+            `<a href="${url(k)}" ${online && k !== current ? 'target="_blank" rel="noopener"' : ""} ${k === current ? 'aria-current="page"' : ""}>${mark(k)}<span><b>${current === "orbit" ? name : workspaces[k]}</b><small>${desc}</small></span>${icon(k === current ? "check" : "arrow-right", 18)}</a>`,
         )
         .join("")}
-      <div class="pick-foot">使用本地演示数据，切换页面将重置本页操作。</div>`;
+      <div class="pick-foot">${online ? "其他模板以截图展示，可在新标签页查看原图。" : "使用本地演示数据，切换页面将重置本页操作。"}</div>`;
     document.body.append(menu);
     menu.addEventListener("close", () => menu.remove(), { once: true });
     menu.addEventListener("click", (event) => {
@@ -3839,11 +3860,15 @@ const Scene = (() => {
   }
   document.addEventListener("click", (e) => {
     const link = e.target.closest("[data-template-link]");
-    if (link && Object.hasOwn(profiles, link.dataset.templateLink))
-      location.href = url(link.dataset.templateLink);
-    else if (e.target.closest("[data-scene-menu]")) openMenu();
+    if (link && Object.hasOwn(profiles, link.dataset.templateLink)) {
+      const href = url(link.dataset.templateLink);
+      if (online) window.open(href, "_blank", "noopener");
+      else location.href = href;
+    } else if (e.target.closest("[data-scene-menu]")) openMenu();
   });
   return {
+    online,
+    modules,
     switcher,
     openMenu,
     icon,
@@ -4263,6 +4288,7 @@ const AdminRoles = (() => {
     switch (key) {
       case "production":
         return {
+          overview: [view("查看值班总览", "按班次核对产线进度与待办")],
           monitor: [
             view(
               "查看工位状态",

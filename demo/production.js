@@ -485,13 +485,13 @@
   }
   // The same 24 closed intervals drive the shift total, the matrix and its drill-down.
   const sum = (parts) => parts.reduce((x, y) => x + y, 0);
-  const rejectCount = () => 39 + line * 16 + shift * 21;
-  function period(i, span = bucket) {
-    const { volume, goal } = current();
+  const rejectCount = (l = line) => 39 + l * 16 + shift * 21;
+  function period(i, span = bucket, l = line) {
+    const { volume, goal } = current(l);
     const first = i * span;
     const total = sum(volume.slice(first, first + span));
     const rejectedBefore = (end) =>
-      Math.round((rejectCount() * sum(volume.slice(0, end))) / sum(volume));
+      Math.round((rejectCount(l) * sum(volume.slice(0, end))) / sum(volume));
     const rejected = rejectedBefore(first + span) - rejectedBefore(first);
     const from = (first - 24) * 900,
       to = from + span * 900;
@@ -601,6 +601,7 @@
         .join("")}</div>`;
   }
   const pages = [
+    { id: "overview", label: "值班总览", icon: "squares-four", group: "车间管理" },
     { id: "monitor", label: "产线监控", icon: "pulse", group: "车间管理" },
     { id: "devices", label: "设备台账", icon: "hard-drives", group: "车间管理" },
     { id: "alerts", label: "报警处置", icon: "bell", group: "车间管理" },
@@ -635,10 +636,12 @@
       <div class="pf-heading"><h1>${title}</h1><div class="pf-location">精密装配车间${readOnly ? " · 只读" : ""}</div></div>
       ${clockButton()}
       ${
-        page === "monitor"
-          ? `<button class="pf-device" data-pf="list">${icon("hard-drives", 18)}设备清单</button>
+        page === "overview"
+          ? choose("shift", "切换班次", shifts, shift)
+          : page === "monitor"
+            ? `<button class="pf-device" data-pf="list">${icon("hard-drives", 18)}设备清单</button>
       <button class="pf-device" data-pf="log">${icon("bell", 18)}本线报警 ${pending().length ? `<b>${pending().length}</b>` : ""}</button>`
-          : `
+            : `
       <button class="pf-device" data-pf="back">${icon("arrow-left", 16)}产线监控</button>`
       }
     </header>`;
@@ -753,6 +756,170 @@
         })),
     );
   }
+  // Aggregate the same closed lots as the station monitor. A drill-down
+  // retains the shift and points at precisely the chosen line and time slot.
+  let span = 1;
+  function productionSlot(index) {
+    const lots = plantLines().map((l) => period(index, span, l));
+    return {
+      lots,
+      time: lots[0].time,
+      total: sum(lots.map((lot) => lot.total)),
+      plan: sum(lots.map((lot) => lot.plan)),
+    };
+  }
+  function showSlot(index) {
+    const { lots, time, total, plan } = productionSlot(index);
+    modal(
+      "分线产量",
+      `<p>${shifts[shift].slice(0, 2)} · ${time}</p>
+       <div class="pf-event"><strong>${fmt(total)} 件</strong>计划 ${fmt(plan)} 件</div>
+       ${lots
+         .map(
+           (lot, l) => `<button class="pf-item" data-slot-line="${l}" data-slot-index="${index}">
+         <span>${lines[l]}<small>产量 ${fmt(lot.total)} · 计划 ${fmt(lot.plan)} 件</small></span>
+         <b>时段明细</b>${icon("caret-right", 15)}</button>`,
+         )
+         .join("")}`,
+    );
+  }
+  const lineKey = (l) => `<i style="--indicator:var(--line-${l})"></i>${lines[l]}`;
+  function shiftChart() {
+    const slots = Array.from({ length: 24 / span }, (_, i) => productionSlot(i));
+    const plan = slots[0].plan;
+    const ceiling =
+      Math.ceil(Math.max(plan, ...slots.map((p) => p.total)) / (100 * span)) * (100 * span);
+    return `
+      <div class="pf-histogram">
+        <div class="pf-stack-guide">${plantLines()
+          .map((l) => `<span>${lineKey(l)}</span>`)
+          .join("")}
+          <span>计划 ${fmt(plan)} 件</span>
+        </div>
+        <div class="pf-stacks" style="--ratio:${(100 * plan) / ceiling}%">
+          ${slots
+            .map(
+              (
+                { time, total, lots },
+                i,
+              ) => `<button data-slot="${i}" aria-haspopup="dialog" aria-label="${time} 产量 ${total} 件，查看分线产量">
+            ${lots.map((lot, l) => `<span style="height:${(100 * lot.total) / ceiling}%;background:var(--line-${l})"></span>`).join("")}
+          </button>`,
+            )
+            .join("")}
+          <div class="pf-stack-tip" hidden role="tooltip"></div>
+        </div>
+        <div class="pf-axis">${repeat(7, (i) => `<span>${clock((i - 6) * 3600)}</span>`)}</div>
+      </div>`;
+  }
+  for (const type of ["pointerover", "focusin"])
+    app.addEventListener(type, (event) => {
+      const b = event.target.closest("[data-slot]");
+      if (!b) return;
+      const tip = q(".pf-stack-tip");
+      const { time, total, lots } = productionSlot(+b.dataset.slot);
+      tip.innerHTML = `<strong>${time}　${fmt(total)} 件</strong>${lots.map((lot, l) => `<span>${lineKey(l)}<b>${fmt(lot.total)}</b></span>`).join("")}`;
+      tip.hidden = false;
+      const x = b.offsetLeft + b.clientWidth / 2;
+      tip.style.left =
+        Math.max(
+          0,
+          Math.min(x - tip.offsetWidth / 2, b.parentElement.clientWidth - tip.offsetWidth),
+        ) + "px";
+    });
+  for (const type of ["pointerout", "focusout"])
+    app.addEventListener(type, (e) => {
+      const b = e.target.closest("[data-slot]");
+      if (b && !b.contains(e.relatedTarget)) q(".pf-stack-tip").hidden = true;
+    });
+
+  function shiftOutput(scope) {
+    const total = sum(scope.map((l) => sum(current(l).volume)));
+    const plan = sum(scope.map((l) => current(l).goal));
+    const delta = total - plan * 0.75;
+    const rejects = sum(scope.map((l) => rejectCount(l)));
+    return `<section class="pf-output">
+        <div class="pf-ihead"><h2>${icon("chart-bar", 20, "duotone")}班次产量</h2>
+          ${hasHistory ? `<div class="pf-tabs">${[1, 2, 4].map((k) => `<button data-span="${k}" aria-pressed="${k === span}">${k === 4 ? "1 小时" : k * 15 + " 分钟"}</button>`).join("")}</div>` : ""}
+        </div>
+        <div class="pf-output-values">
+          <div><strong data-output>${fmt(total)}</strong> 件<small>班次计划 ${fmt(plan)} 件</small></div>
+          <div><strong>${((100 * total) / plan).toFixed(1)}</strong> %<small>计划达成率</small></div>
+          <div><strong>${((100 * (total - rejects)) / total).toFixed(2)}</strong> %<small>产品合格率</small></div>
+          ${hasHistory ? `<div class="${delta < 0 ? "pf-hot" : ""}"><strong>${delta > 0 ? "+" : ""}${fmt(delta)}</strong> 件<small>较同期计划</small></div>` : ""}
+        </div>
+        ${hasHistory ? shiftChart() : ""}
+      </section>`;
+  }
+  function shiftAlerts() {
+    const open = records("alerts")
+      .filter((r) => r.a.stage < 2)
+      .sort((a, b) => a.a.stage - b.a.stage);
+    return `<section class="pf-incidents">
+      <div class="pf-ihead"><h2>${icon("warning", 20, "duotone")}未恢复报警 <b>${open.length}</b></h2>
+        <button data-register="alerts">全部记录${icon("arrow-up-right", 15)}</button></div>
+      <div class="pf-queue">${
+        open
+          .map(
+            ({ id, l, m, state, a }) => `
+        <button class="pf-item" data-pf="case" data-unit="${id}" data-line="${l}">
+          <span><strong>${code(id, l)}　${m.issue}</strong>
+            <small>${lines[l]} · ${m.name}</small></span>
+          <span class="pf-ticket-status" data-stage="${a.stage}">${state}<small>${clock(-60 * a.since)}</small></span>
+          ${icon("caret-right", 16)}
+        </button>`,
+          )
+          .join("") || `<p>${icon("check-circle", 26, "duotone")}本班报警已全部恢复</p>`
+      }</div>
+    </section>`;
+  }
+  function overview() {
+    const scope = plantLines();
+    const equipment = records("devices");
+    const healthy = equipment.filter((r) => r.state === states.devices[1]).length;
+    const lost = equipment.filter((r) => r.state === states.devices[4]).length;
+    return `<div class="pf-dashboard">
+      ${hasReadings ? shiftOutput(scope) : ""}
+      ${shiftAlerts()}
+      <section class="pf-supervision">
+        <div class="pf-ihead"><h2>${icon("factory", 20, "duotone")}产线与工位</h2>
+          <button data-register="devices">设备台账${icon("arrow-up-right", 15)}</button></div>
+        <div class="pf-health">
+          <span><i></i>正常 ${healthy}</span>
+          <span class="pf-hot"><i></i>报警 ${countOpen()}</span>
+          ${lost ? `<button class="pf-lost" data-register="devices" data-offline><i></i>未联网 ${lost} ${icon("arrow-right", 14)}</button>` : ""}
+          <small>${icon("cursor-click", 16)}选择工位进入产线监控</small>
+        </div>
+        <div class="pf-grid-line pf-line-head">
+          <span>产线${hasReadings ? " · 产量 / 计划" : ""}</span>
+          ${machines.map((m, id) => `<span><svg viewBox="-100 -280 220 290" aria-hidden="true">${id === 0 ? defs : ""}${devices[id]}</svg>${m.short}</span>`).join("")}
+        </div>
+        ${scope
+          .map((l) => {
+            const { goal, volume } = current(l);
+            return `<div class="pf-grid-line">
+            <button class="pf-line-btn" data-pf="locate" data-unit="${pending(l)[0]?.id ?? 0}" data-line="${l}">
+              <span>${lineKey(l)}${icon("arrow-up-right", 16)}</span>
+              ${hasReadings ? `<small>${fmt(sum(volume))} / ${fmt(goal)} 件</small>` : ""}
+            </button>
+            ${machines
+              .map(
+                (
+                  m,
+                  id,
+                ) => `<button data-pf="locate" class="pf-unit ${stateClass(id, l)}" data-line="${l}" data-unit="${id}"
+              aria-label="进入${lines[l]} ${code(id, l)} ${m.name}，${status(id, l)}">
+              <span><i></i>${code(id, l)}<em>${m.short}</em></span>
+              <small>${hasReadings && !offline(id, l) ? `<span data-meter="${id}" data-line="${l}">${reading(id, l)}</span>` : status(id, l)}</small>
+            </button>`,
+              )
+              .join("")}
+          </div>`;
+          })
+          .join("")}
+      </section>
+    </div>`;
+  }
   function monitor() {
     return `    <div class="pf-grid">
       <section class="pf-floor" aria-label="产线概况">
@@ -778,7 +945,7 @@
     app.dataset.module = page;
     app.innerHTML =
       toolbar() +
-      (page === "monitor" ? monitor() : management()) +
+      (page === "overview" ? overview() : page === "monitor" ? monitor() : management()) +
       `
     <footer class="pf-footer">模拟数据 · ${!hasReadings ? "仅显示工位状态与报警记录" : hasHistory ? "产量按完整 15 分钟统计" : "仅显示当前读数与班次汇总"} · 刷新后重置</footer>
     <dialog id="pf-dialog" aria-labelledby="pf-heading"></dialog>`;
@@ -913,6 +1080,28 @@
     if (!b) return;
     const { pf, station, interval, record, pick } = b.dataset;
     const { status: state, unit, line: rowLine, period: periodIndex, step } = b.dataset;
+    if (b.dataset.register) {
+      const type = b.dataset.register;
+      filters[type] = { query: "", state: b.hasAttribute("data-offline") ? 4 : 0, scope: 0 };
+      navigate(type);
+      q("#pf-search").focus({ preventScroll: true });
+    }
+    if (b.dataset.span) {
+      span = +b.dataset.span;
+      q(".pf-output").outerHTML = shiftOutput(plantLines());
+      q(`[data-span="${span}"]`).focus({ preventScroll: true });
+    }
+    if (b.dataset.slot !== undefined) {
+      q(".pf-stack-tip").hidden = true;
+      showSlot(+b.dataset.slot);
+    }
+    if (b.dataset.slotLine !== undefined) {
+      line = +b.dataset.slotLine;
+      selected = pending()[0]?.id ?? 0;
+      bucket = span;
+      navigate("monitor");
+      periodDetail(+b.dataset.slotIndex);
+    }
     if (periodIndex !== undefined || step !== undefined) {
       if (q("#pf-tip")) q("#pf-tip").hidden = true;
       periodDetail(+(periodIndex ?? step));
@@ -933,7 +1122,8 @@
       navigate("monitor");
       q(`[data-station="${selected}"]`).focus({ preventScroll: true });
     }
-    if (pf === "case" || pf === "asset") openRow({ id: +unit, l: +rowLine }, page);
+    if (pf === "case" || pf === "asset")
+      openRow({ id: +unit, l: +rowLine }, pf === "case" ? "alerts" : "devices");
     if (station !== undefined) selectMachine(+station, e.detail !== 0);
     if (interval !== undefined) {
       bucket = +interval;

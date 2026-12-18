@@ -213,6 +213,9 @@
     compare: true,
     bars: false,
     sort: 0,
+    compareChannels: false,
+    channelMetric: 0,
+    sourceCell: "",
     stage: -1,
     search: "",
     day: -1,
@@ -365,6 +368,20 @@
     </section>`;
   }
 
+  // One series per SKU. Dates with no sales have a zero value, never a missing bar.
+  function productTrend(group, sku) {
+    const daily = Array(state.days).fill(0);
+    for (const order of group) daily[order.d - (60 - state.days)] += order.amount;
+    const max = Math.max(1, ...daily);
+    const points = daily
+      .map((value, i) => `${(i * 96) / (daily.length - 1)},${29 - (26 * value) / max}`)
+      .join(" ");
+    const label = `${sku} 近 ${state.days} 天日销售额，单日最高 ${cash(Math.max(...daily))}`;
+    return `<svg class="sku-trend" role="img" aria-label="${label}" viewBox="0 0 96 32" preserveAspectRatio="none">
+      <polygon points="0,31 ${points} 96,31" fill="currentColor" opacity=".1"/>
+      <polyline points="${points}" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+      </svg>`;
+  }
   function ranking(rows, full = false) {
     const mix = hasChannels && state.channel < 0;
     const total = sum(rows);
@@ -380,13 +397,14 @@
           amount: sum(group),
           qty: sum(group, "qty"),
           orders: group.length,
+          trace: full ? "" : productTrend(group, sku),
           series:
             mix && full ? channels.map((_, c) => sum(group.filter((o) => o.channel === c))) : [],
         };
       })
       .sort((a, b) => (full && state.sort ? b.qty - a.qty : b.amount - a.amount));
     return `<section class="panel ranking ${full ? "catalog" : ""}">
-      <div class="headline"><h2>${full ? '商品排行<small class="rank-guide">选择商品查看订单</small>' : "热销商品"}</h2>${
+      <div class="headline"><h2>${full ? '商品排行<small class="rank-guide">选择商品查看订单</small>' : '热销商品<small class="rank-guide">每日销售额</small>'}</h2>${
         full
           ? `<div class="segment">${["销售额", "销量"].map((label, i) => btn("sort", i, label, pressed(state.sort === i))).join("")}</div>`
           : btn("view", 1, more("全部商品"))
@@ -413,13 +431,63 @@
                 }<span class="units">${p.orders} 单</span>`
               : ""
           }
-          <span class="pvalue"><b>${cash(p.amount)}</b><small>${p.qty} 件</small></span>${full ? Scene.icon("caret-right", 16) : ""}`,
+          ${p.trace}<span class="pvalue"><b>${cash(p.amount)}</b><small>${p.qty} 件</small></span>${full ? Scene.icon("caret-right", 16) : ""}`,
             'title="查看该商品的订单"',
           ),
         )
         .join("")}</div>
       ${full && mix ? `<div class="legend">${channels.map((c, i) => `<span><i style="background:${colors[i]}"></i>${c}</span>`).join("")}</div>` : ""}
     </section>`;
+  }
+  // Compare the same SKU and sales channel over two adjacent, equal-length periods.
+  function assortment(rows) {
+    const m = state.channelMetric;
+    const prior = filtered(state.days);
+    function cell(product, channel) {
+      const match = (o) => o.product === product && o.channel === channel;
+      const now = metrics(rows.filter(match))[m];
+      const before = metrics(prior.filter(match))[m];
+      return { product, channel, now, before };
+    }
+    const grid = products.map((_, p) => channels.map((_, c) => cell(p, c)));
+    const max = Math.max(1, ...grid.flat().map((o) => o.now));
+    const renderCell = ({ product, channel, now, before }) => {
+      const key = product + "-" + channel;
+      const change = now == null || !before ? null : ((now - before) / before) * 100;
+      const delta = change == null ? "无可比值" : (change > 0 ? "+" : "") + change.toFixed(1) + "%";
+      const label = `${products[product][0]} · ${channels[channel]} · ${titles[m]} ${format(now, m)}，上期 ${format(before, m)}，查看订单`;
+      return btn(
+        "sku-channel",
+        key,
+        `<small>${channels[channel]}</small><b>${format(now, m)}</b>
+          <span class="${change == null || !change ? "" : change > 0 ? "gain" : "loss"}">${delta}</span>
+          <i style="--value:${(100 * now) / max}%;--color:${colors[channel]}"></i>`,
+        name(label),
+      );
+    };
+    return `<section class="panel assortment" aria-labelledby="assortment-title">
+      <div class="headline"><div><h2 id="assortment-title">商品渠道对比</h2><p>选择数值查看订单，百分比为较上期变化</p></div>
+        <div class="segment" role="group" aria-label="对比指标">${["销售额", "订单数", "客单价"].map((label, i) => btn("channelMetric", i, label, pressed(i === m))).join("")}</div></div>
+      <div class="sku-grid-head"><span>商品</span>${channels.map((label, i) => `<span><i style="background:${colors[i]}"></i>${label}</span>`).join("")}</div>
+      ${grid
+        .map(
+          (cells, p) => `<div class="sku-grid-row" role="group" aria-label="${products[p][0]}">
+        <div class="sku">${picture(p)}<span><b>${products[p][0]}</b><small>${products[p][1]}</small></span></div>
+        ${cells.map(renderCell).join("")}</div>`,
+        )
+        .join("")}
+      <p>条形长度按本期全部商品与渠道组合的最高值折算。上期无订单时不计算变化率。</p>
+    </section>`;
+  }
+  function merchandise(rows) {
+    if (!hasChannels) return ranking(rows, true);
+    const cross = state.compareChannels && state.channel < 0;
+    return (
+      `<div class="product-mode segment" role="group" aria-label="商品表现视图">
+      ${btn("mode", 0, Scene.icon("ranking", 16) + "商品排行", pressed(!cross))}
+      ${btn("mode", 1, Scene.icon("squares-four", 16) + (state.channel < 0 ? "渠道对比" : "对比全部渠道"), pressed(cross))}
+      </div>` + (cross ? assortment(rows) : ranking(rows, true))
+    );
   }
   function channelSplit() {
     const data = filtered();
@@ -476,7 +544,7 @@
       .filter((g) => g.value)
       .sort((a, b) => b.value - a.value);
     return `<section class="panel overview">
-      <div class="headline"><h2>实付总额</h2>${btn("view", 2, more("查看订单"))}</div>
+      <div class="headline"><h2>实付总额</h2>${byChannel && hasProducts ? btn("mode", 1, Scene.icon("squares-four", 15) + "渠道对比") : ""}${btn("view", 2, more("查看订单"))}</div>
       <div class="turnover"><strong>${cash(total)}<span>.00</span></strong>
         <em class="${delta < 0 ? "neg" : ""}">${delta < 0 ? Scene.icon("trend-down", 17, "bold") : Scene.icon("trend-up", 17, "bold")}${Math.abs((100 * delta) / prior).toFixed(1)}%</em>
       </div>
@@ -615,6 +683,7 @@
   function orders() {
     const searchLabel = hasProducts ? "订单号、商品或买家" : "订单号或买家";
     return `<section class="panel orders">
+      ${state.sourceCell ? btn("back-cross", 0, Scene.icon("arrow-left", 16) + "返回渠道对比") : ""}
       <div class="order-filters">
         <label>${Scene.icon("magnifying-glass", 17)}<input type="search" id="query" aria-label="${searchLabel}" placeholder="搜索${searchLabel}" value="${esc(state.search)}"></label>
         ${chooser("stage", "订单状态", "全部状态", stages)}
@@ -644,7 +713,7 @@
       (state.view === 2
         ? orders()
         : state.view === 1
-          ? ranking(list, true)
+          ? merchandise(list)
           : state.view === 3
             ? `<div class="operations">${matrix(list)}
         <section class="panel orders dispatch-list"><div class="headline"><h2>待发货订单 · ${pending.length}${pending.length > 6 ? '<small class="rank-guide">最近 6 单</small>' : ""}</h2>${btn("stage", 0, more("全部待发货"))}</div>
@@ -655,6 +724,7 @@
     if (state.view === 2) refreshTable();
   }
   function switchView(view, filters = {}) {
+    if (view === 1 && state.sourceCell) state.channel = -1;
     resetOrders();
     Object.assign(state, { view }, filters);
     render();
@@ -671,6 +741,13 @@
     modal(
       "#" + o.id + (hasProducts ? "" : " " + status(o)),
       `${hasProducts ? `<div class="order-item">${picture(o.product)}<div><b>${sku}</b><small>${label} · ${color}</small></div>${status(o)}</div>` : ""}
+      <ol class="delivery-steps" aria-label="订单进度">${["已付款", "已发货", "已完成"]
+        .map(
+          (label, i) =>
+            `<li ${i <= o.stage ? 'class="reached"' : ""} ${i === o.stage ? 'aria-current="step"' : ""}>
+            ${Scene.icon(["receipt", "truck", "check-circle"][i], 17)}${label}</li>`,
+        )
+        .join("")}</ol>
       <dl>${[
         ["买家", o.buyer],
         ...(hasChannels ? [["销售渠道", channels[o.channel]]] : []),
@@ -726,7 +803,7 @@
     notify("已生成 CSV · " + list.length + " 单 · " + cash(sum(list)));
   }
   function resetOrders() {
-    Object.assign(state, { day: -1, product: -1, stage: -1, search: "", page: 0 });
+    Object.assign(state, { day: -1, product: -1, stage: -1, search: "", page: 0, sourceCell: "" });
   }
   function focusFirst() {
     ($("#results [data-shop=order]") || $("#query") || $("h1")).focus();
@@ -771,6 +848,21 @@
       else focusFirst();
       return notify("#" + value + " · " + stages[o.stage]);
     }
+    if (action === "mode") {
+      state.compareChannels = Boolean(n);
+      if (n) state.channel = -1;
+      if (state.view !== 1) return switchView(1);
+    }
+    if (action === "sku-channel") {
+      const [product, channel] = value.split("-").map(Number);
+      return switchView(2, { product, channel, sourceCell: value });
+    }
+    if (action === "back-cross") {
+      const cell = state.sourceCell;
+      switchView(1);
+      $('[data-shop="sku-channel"][data-value="' + cell + '"]').focus();
+      return;
+    }
     if (["day", "channel", "product", "stage", "view"].includes(action)) {
       if (!hasChannels && action === "channel") return;
       if (!hasProducts && (action === "product" || (action === "view" && n === 1))) return;
@@ -792,7 +884,7 @@
       state.day = -1;
       state.page = 0;
     }
-    if (action === "sort" || action === "metric") state[action] = n;
+    if (["sort", "metric", "channelMetric"].includes(action)) state[action] = n;
     if (action === "compare") state.compare = !state.compare;
     if (action === "bars") state.bars = Boolean(n);
     render();
@@ -802,6 +894,7 @@
     const id = e.target.id;
     if (!["stage", "channel"].includes(id)) return;
     state[id] = Number(e.target.value);
+    if (id === "channel" && !state.sourceCell) state.compareChannels = false;
     state.page = 0;
     render();
     $("#" + id).focus({ preventScroll: true });
@@ -860,6 +953,7 @@
         id: pageIds[i],
         label,
         icon: ["squares-four", "package", "receipt", "truck"][i],
+        count: i === 3 ? filtered().filter((o) => o.stage === 0).length : null,
         group: i < 2 ? "经营分析" : "交易管理",
       }))
       .filter((p) => hasProducts || p.id !== "products"),

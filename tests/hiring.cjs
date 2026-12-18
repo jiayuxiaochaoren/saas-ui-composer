@@ -81,6 +81,24 @@ async function run() {
       await check();
     }
     await size(1440);
+    assert.match(await text(".h-gauge"), /11.1%/);
+    assert.match(await text(".upcoming"), /240 分钟/);
+    await click('[data-task="1"]');
+    assert.match(await text(".advice"), /苏晓棠/);
+    await page.selectOption("#h-scope","2");
+    assert.match(await text(".h-gauge"), /33.3%/);
+    assert.match(await text(".upcoming"), /何清禾/);
+    assert.match(await text(".advice"), /许之恒/);
+    assert.equal(await text('[data-metric="0"] b'),"397");
+    await click('[data-pool="4"]');
+    await count(1);
+    assert.match(await text("#profiles"), /贺明川/);
+    await nav("overview");
+    assert.equal(await page.inputValue("#h-scope"),"2");
+    await page.selectOption("#h-scope","0");
+    await click("[data-peak]");
+    assert.match(await text("#h-dialog"), /11\/29/);
+    await close();
     const [download] = await Promise.all([page.waitForEvent("download"), click("[data-export]")]);
     const rows = fs
       .readFileSync(await download.path(), "utf8")

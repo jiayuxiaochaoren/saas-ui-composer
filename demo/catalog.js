@@ -277,7 +277,7 @@ const orbitCatalog = (() => {
     widgets: "业务列表",
     feedback: "反馈状态",
     icons: "业务图标",
-    templates: "业务模板",
+    templates: Scene.online ? "模板截图" : "业务模板",
     layouts: "布局选择",
   };
   // Index the actual interactions by their names and common search terms.
@@ -377,22 +377,22 @@ const orbitCatalog = (() => {
       .map((key) => {
         const [name, glyph, , , summary] = Scene.profiles[key];
         const url = Scene.url(key);
-        return `<article><a href="${url}">
+        return `<article><a href="${url}" ${Scene.online ? 'target="_blank" rel="noopener"' : ""}>
         <img src="${scenePreviews[key]}" alt="${name}首屏">
         <span>${Scene.icon(glyph, 21, "duotone")}<b>${name}</b>${icon("ArrowUpRight", 17)}</span>
         <small>${summary}</small></a>
         <div class="module-options" role="group" aria-label="${name}模块预览">
-          ${Object.entries(SaaSComposer.moduleNames[key])
+          ${Object.entries(Scene.modules(key))
             .map(
               ([id, label], idx) =>
                 `<button data-demo-module="${key}#${id}" aria-pressed="${idx === 0}">${label}</button>`,
             )
             .join("")}
         </div>
-        <div class="domain-links" role="group" aria-label="${name}工作区">
+        ${Scene.online ? "" : `<div class="domain-links" role="group" aria-label="${name}工作区">
           <a href="${url}#log" aria-label="${name} · 操作记录">${Scene.icon("clock", 16)}操作记录${icon("ArrowUpRight", 14)}</a>
           <a href="${url}#access" aria-label="${name} · 角色与权限">${Scene.icon("identification-card", 16)}角色与权限${icon("ArrowUpRight", 14)}</a>
-        </div>
+        </div>`}
         <button class="plain" data-layout-choice="${key}">${icon("SlidersHorizontal", 15)}调整业务编排</button>
       </article>`;
       })
@@ -525,8 +525,8 @@ const orbitCatalog = (() => {
       for (const btn of article.querySelectorAll("[data-demo-module]"))
         btn.setAttribute("aria-pressed", String(btn === b));
       const link = article.querySelector(":scope > a");
-      const label = SaaSComposer.moduleNames[key][id];
-      link.href = Scene.url(key) + "#" + id;
+      const label = Scene.modules(key)[id];
+      link.href = Scene.url(key, id);
       link.querySelector("img").src = scenePreviews[d.demoModule];
       link.querySelector("img").alt = label + "界面";
       link.querySelector("b").textContent = Scene.profiles[key][0] + " · " + label;
