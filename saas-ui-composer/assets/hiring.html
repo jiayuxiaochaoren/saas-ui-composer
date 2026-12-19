@@ -4660,10 +4660,10 @@ const Scene = (() => {
   function switcher() {
     return `<button type="button" data-scene-menu aria-label="切换业务模板，当前为${profiles[current][0]}" aria-haspopup="dialog" title="切换业务模板">${mark(current)}${profiles[current][0]}${icon("caret-down", 14, "bold")}</button>`;
   }
-  // Only Orbit runs on Pages. Offline workspaces keep their deep links and filters.
+  const interactive = (key) => !online || key === "orbit" || key === "dispatch";
   function url(key, module = "", params = "") {
-    if (online) {
-      if (key === "orbit") return location.protocol === "file:" ? "index.html" : "./";
+    if (online && key === "orbit") return location.protocol === "file:" ? "index.html" : "./";
+    if (!interactive(key)) {
       const shot = scenePreviews[key + (module ? "#" + module : "")];
       if (!shot) throw Error("Missing screenshot: " + key + "/" + module);
       return shot;
@@ -4689,11 +4689,7 @@ const Scene = (() => {
       dispatch: "行川物流 · 运输调度",
       orbit: "Orbit · 订阅工作台",
     };
-    const heading = online
-      ? "订阅工作台与模板截图"
-      : current === "orbit"
-        ? "业务模板"
-        : "切换工作区";
+    const heading = current === "orbit" ? "业务模板" : "切换工作区";
     menu.setAttribute("aria-label", heading);
     if (
       ["production", "commerce"].includes(current) ||
@@ -4704,10 +4700,10 @@ const Scene = (() => {
       ${Object.entries(profiles)
         .map(
           ([k, [name, , , , desc]]) =>
-            `<a href="${url(k)}" ${online && k !== current ? 'target="_blank" rel="noopener"' : ""} ${k === current ? 'aria-current="page"' : ""}>${mark(k)}<span><b>${current === "orbit" ? name : workspaces[k]}</b><small>${desc}</small></span>${icon(k === current ? "check" : "arrow-right", 18)}</a>`,
+            `<a href="${url(k)}" ${online && k !== current ? 'target="_blank" rel="noopener"' : ""} ${k === current ? 'aria-current="page"' : ""}>${mark(k)}<span><b>${current === "orbit" ? name : workspaces[k]}</b><small>${online ? (interactive(k) ? "可交互 · " : "截图 · ") : ""}${desc}</small></span>${icon(k === current ? "check" : "arrow-right", 18)}</a>`,
         )
         .join("")}
-      <div class="pick-foot">${online ? "其他模板以截图展示，可在新标签页查看原图。" : "均使用模拟数据。物流调度在本机保留操作，其他工作区切换后重置。"}</div>`;
+      <div class="pick-foot">${online ? "订阅工作台和物流调度可直接操作，其他模板打开预览图。" : "均使用模拟数据。物流调度在本机保留操作，其他工作区切换后重置。"}</div>`;
     document.body.append(menu);
     menu.addEventListener("close", () => menu.remove(), { once: true });
     menu.addEventListener("click", (event) => {
@@ -4734,6 +4730,7 @@ const Scene = (() => {
   });
   return {
     online,
+    interactive,
     modules,
     switcher,
     openMenu,

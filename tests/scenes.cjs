@@ -32,7 +32,8 @@ async function run() {
       keys = Object.keys(templates);
     const testEntry = async (base) => {
       await page.goto(base);
-      for (const key of [...keys, "dispatch"]) {
+      assert.equal(await page.locator('#rail [data-template-link="studio"]').count(), 0);
+      for (const key of ["production", "commerce", "hiring", "dispatch"]) {
         const button = page.locator('#rail [data-template-link="' + key + '"]');
         assert.ok(await button.isVisible());
       }
@@ -195,7 +196,7 @@ async function run() {
     for (const url of [file("index.html"), local("orbit")]) await testEntry(url);
     assert.deepEqual(errors, []);
     console.log(
-      "Both entries: picker, 5 workspace shortcuts, gallery modules including smart home and both route views, 32 symbols × 4 weights, SVG license, 4 field & access driven page variants passed.",
+      "Both entries: picker, 4 workspace shortcuts, gallery modules including smart home and both route views, 32 symbols × 4 weights, SVG license, 4 field & access driven page variants passed.",
     );
   } finally {
     await browser.close();

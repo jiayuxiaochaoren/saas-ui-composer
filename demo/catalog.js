@@ -292,7 +292,7 @@ const orbitCatalog = (() => {
     widgets: "业务列表",
     feedback: "反馈状态",
     icons: "业务图标",
-    templates: Scene.online ? "模板截图" : "业务模板",
+    templates: "业务模板",
     layouts: "布局选择",
   };
   // Index the actual interactions by their names and common search terms.
@@ -452,7 +452,7 @@ const orbitCatalog = (() => {
         : key === "home" ? ["rules", "定时计划", "timer"] : ["access", "角色与权限", "identification-card"],
     ];
     return `<div class="domain-links" role="group" aria-label="${name}工作区">${actions.map(([id, label, glyph]) =>
-      `<a href="${url}#${id}" aria-label="${name} · ${label}">${Scene.icon(glyph,16)}${label}${icon("ArrowUpRight",14)}</a>`
+      `<a href="${url}#${id}" ${Scene.online ? 'target="_blank" rel="noopener"' : ""} aria-label="${name} · ${label}">${Scene.icon(glyph,16)}${label}${icon("ArrowUpRight",14)}</a>`
     ).join("")}</div>`;
   }
   function templateCards() {
@@ -463,7 +463,7 @@ const orbitCatalog = (() => {
         return `<article><a href="${url}" ${Scene.online ? 'target="_blank" rel="noopener"' : ""}>
         <img src="${demoShot(key)}" alt="${name}首屏">
         <span>${Scene.icon(glyph, 21, "duotone")}<b>${name}</b>${icon("ArrowUpRight", 17)}</span>
-        <small>${summary}</small></a>
+        <small>${Scene.online ? (Scene.interactive(key) ? "可交互 · " : "截图 · ") : ""}${summary}</small></a>
         <div class="module-options" role="group" aria-label="${name}模块预览">
           ${Object.entries(demoModules(key))
             .map(
@@ -472,7 +472,7 @@ const orbitCatalog = (() => {
             )
             .join("")}
         </div>
-        ${Scene.online ? "" : workspaceLinks(key, name, url)}
+        ${Scene.interactive(key) ? workspaceLinks(key, name, url) : ""}
         <button class="plain" data-layout-choice="${key}">${icon("SlidersHorizontal", 15)}调整业务编排</button>
       </article>`;
       })

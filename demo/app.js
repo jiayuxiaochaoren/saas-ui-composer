@@ -56,8 +56,18 @@ function navButton(key) {
   return `<button data-view="${key}" ${active ? 'aria-current="page"' : ""}>${icon(info.icon, 18)}${info.name}${count ? `<span class="count">${count}</span>` : active ? icon("ChevronRight", 15) : ""}</button>`;
 }
 function navigation() {
-  return `<nav><div class="section-label">${Scene.online ? "模板截图" : "业务模板"}</div>
-    ${["production", "commerce", "hiring", "studio", "dispatch"].map((key) => `<button data-template-link="${key}">${Scene.icon(Scene.profiles[key][1], 19, "duotone")}${Scene.profiles[key][0]}${icon("ArrowUpRight", 14)}</button>`).join("")}
+  const templates = ["production", "commerce", "hiring", "dispatch"].map((key) => {
+    const [name, glyph] = Scene.profiles[key];
+    const live = Scene.online && Scene.interactive(key);
+    const title = Scene.interactive(key) ? "打开" + name : "查看" + name + "截图";
+    const arrow = icon("ArrowUpRight", 14);
+    return `<button data-template-link="${key}" title="${title}">
+      ${Scene.icon(glyph, 19, "duotone")}${name}
+      ${live ? `<span class="template-target"><small class="template-live">可交互</small>${arrow}</span>` : arrow}
+    </button>`;
+  });
+  return `<nav><div class="section-label">业务模板</div>
+    ${templates.join("")}
     <div class="section-label">经营与财务</div>${navButton("overview")}${navButton("ledger")}
     <div class="section-label">客户运营</div>${navButton("pipeline")}${navButton("renewal")}${navButton("schedule")}
     <div class="section-label">设计工具</div>

@@ -10,7 +10,11 @@ A Codex skill for designing and reviewing SaaS dashboards and internal tools. In
 
 **[打开 Orbit 订阅工作台](https://jiayuxiaochaoren.github.io/saas-ui-composer/)**　·　[主题配色](https://jiayuxiaochaoren.github.io/saas-ui-composer/?tool=appearance)　·　[组件参考](https://jiayuxiaochaoren.github.io/saas-ui-composer/#catalog)　·　[自定义编排](https://jiayuxiaochaoren.github.io/saas-ui-composer/?tool=planner)
 
-点击下图进入黑透白主题的组件参考页。选择回访时间线上的客户，日程详情会同步更新。也可以在[续费跟进](https://jiayuxiaochaoren.github.io/saas-ui-composer/#renewal)切换客户、填写联系记录，查看队列与进度的变化。无需登录，演示数据刷新后还原。
+**[打开行川物流调度](https://jiayuxiaochaoren.github.io/saas-ui-composer/dispatch.html)**　·　[派车工作台](https://jiayuxiaochaoren.github.io/saas-ui-composer/dispatch.html#dispatch)　·　[运输线路](https://jiayuxiaochaoren.github.io/saas-ui-composer/dispatch.html#routes)　·　[线路地图](https://jiayuxiaochaoren.github.io/saas-ui-composer/dispatch.html#routes?view=map)　·　[仓网管理](https://jiayuxiaochaoren.github.io/saas-ui-composer/dispatch.html#depots)　·　[经营分析](https://jiayuxiaochaoren.github.io/saas-ui-composer/dispatch.html#reports)
+
+**行川物流**　选一张待调度运单，指派车辆并发车，再到[在途追踪](https://jiayuxiaochaoren.github.io/saas-ui-composer/dispatch.html#tracking)查看车辆位置。两套演示均使用模拟数据，无需登录。浏览器允许本地存储时，物流调度会保留本机操作，可在「演示设置」中恢复初始数据。
+
+**Orbit**　点击下图进入黑透白主题的组件参考页。选择回访时间线上的客户，日程详情会同步更新。也可以在[续费跟进](https://jiayuxiaochaoren.github.io/saas-ui-composer/#renewal)切换客户、填写联系记录，查看队列与进度的变化。工作台刷新后还原演示数据。
 
 [![Orbit 订阅工作台 · 黑透白主题的组件参考页，展示回款、日程、商机和客服值班](previews/catalog.png)](https://jiayuxiaochaoren.github.io/saas-ui-composer/#catalog)
 
@@ -42,11 +46,11 @@ A Codex skill for designing and reviewing SaaS dashboards and internal tools. In
 
 ## 六套后台截图
 
-点击图片查看原图。还可以在订阅工作台的[模板截图](https://jiayuxiaochaoren.github.io/saas-ui-composer/?tool=templates)中切换业务模块，比较不同任务下的信息层级。
+点击行川物流总览图进入交互演示，点击其他图片查看原图。也可以在订阅工作台的[业务模板](https://jiayuxiaochaoren.github.io/saas-ui-composer/?tool=templates)中切换业务模块，比较不同任务下的信息层级。
 
-**行川物流 · 杭州日班**　[调度总览](previews/dispatch-overview.png) · [宽屏调度](previews/dispatch-wide.png) · [派车工作台](previews/dispatch-dispatch.png) · [运单管理](previews/dispatch-orders.png) · [在途追踪](previews/dispatch-tracking.png) · [异常中心](previews/dispatch-exceptions.png) · [仓网管理](previews/dispatch-depots.png) · [双向卡片](previews/dispatch-routes.png) · [线路地图](previews/dispatch-route-map.png) · [经营分析](previews/dispatch-reports.png) · [宽屏分析](previews/dispatch-reports-wide.png)
+**行川物流 · 杭州日班**　[在线体验](https://jiayuxiaochaoren.github.io/saas-ui-composer/dispatch.html) · [调度总览](previews/dispatch-overview.png) · [宽屏调度](previews/dispatch-wide.png) · [派车工作台](previews/dispatch-dispatch.png) · [运单管理](previews/dispatch-orders.png) · [在途追踪](previews/dispatch-tracking.png) · [异常中心](previews/dispatch-exceptions.png) · [仓网管理](previews/dispatch-depots.png) · [双向卡片](previews/dispatch-routes.png) · [线路地图](previews/dispatch-route-map.png) · [经营分析](previews/dispatch-reports.png) · [宽屏分析](previews/dispatch-reports-wide.png)
 
-[![行川物流调度总览，在途地图、异常待办与按送达时限排序的运单](previews/dispatch-overview.png)](previews/dispatch-overview.png)
+[![行川物流调度总览，在途地图、异常待办与按送达时限排序的运单](previews/dispatch-overview.png)](https://jiayuxiaochaoren.github.io/saas-ui-composer/dispatch.html)
 
 **栖光智能家居 · 全屋总览**
 
@@ -60,7 +64,7 @@ A Codex skill for designing and reviewing SaaS dashboards and internal tools. In
 | [![销售趋势、商品表现、渠道贡献和订单履约](previews/commerce-overview.png)](https://jiayuxiaochaoren.github.io/saas-ui-composer/previews/commerce-overview.png) | [![岗位进度、面试安排、阶段停留与团队历史指标](previews/hiring-overview.png)](https://jiayuxiaochaoren.github.io/saas-ui-composer/previews/hiring-overview.png) |
 | [商品表现](previews/products.png) · [订单管理](previews/orders.png) · [履约分析](previews/fulfillment.png) | [候选人](previews/hiring-candidates.png) · [岗位](previews/hiring-jobs.png) · [面试日程](previews/interviews.png) |
 
-GitHub Pages 仅开放订阅工作台交互。视频解说截图来自新版 AICS Studio，使用公开版插画和模拟波形。下载包里的视频模板是轻量离线版。
+GitHub Pages 提供 Orbit 订阅工作台和行川物流调度的交互演示，其余五套业务模板以截图展示。视频解说截图来自新版 AICS Studio，使用公开版插画和模拟波形。下载包里的视频模板是轻量离线版。
 
 ## 安装
 
@@ -293,7 +297,7 @@ node scripts/preview-themes.cjs
 
 ### GitHub Pages
 
-运行 `node scripts/build-sample.cjs --pages` 生成 `dist/pages/`。使用 `node scripts/preview-orbit.cjs` 从这份构建重拍 README 的黑透白工作台截图。运行 `node tests/pages.cjs` 检查订阅台与静态截图入口。发布目录只包含 Orbit 入口、许可、`.nojekyll` 和 [截图清单](scripts/pages-gallery.cjs) 中的 PNG。视频截图与离线模板分开维护。
+先运行 `node scripts/build-dispatch.cjs` 更新物流模板，再运行 `node scripts/build-sample.cjs --pages` 生成 `dist/pages/`。使用 `node scripts/preview-orbit.cjs` 从这份构建重拍 README 的黑透白工作台截图。运行 `node tests/pages.cjs` 检查两套演示的交互、相互跳转及静态截图入口。发布目录只包含 Orbit 的 `index.html`、行川物流的 `dispatch.html`、许可、`.nojekyll` 和 [截图清单](scripts/pages-gallery.cjs) 中的 PNG。视频截图与离线模板分开维护。
 
 站点使用 `gh-pages` 分支根目录。更新时将上述发布目录同步到该分支，发布后可用 `node tests/pages.cjs --live` 检查 README 的线上入口。
 

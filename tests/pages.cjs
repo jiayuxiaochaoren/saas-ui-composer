@@ -10,10 +10,12 @@ const live = process.argv.includes("--live");
 const home = live
   ? "https://jiayuxiaochaoren.github.io/saas-ui-composer/"
   : pathToFileURL(path.join(output, "index.html")).href;
+const dispatch = new URL("dispatch.html", home);
+const routeMap = "dispatch.html#routes?view=map";
 async function run() {
   if (!live) {
     const entries = fs.readdirSync(output).filter((f) => f !== ".git");
-    assert.deepEqual(entries.sort(), [".nojekyll", "LICENSE", "index.html", "previews"]);
+    assert.deepEqual(entries.sort(), [".nojekyll", "LICENSE", "dispatch.html", "index.html", "previews"]);
     const actual = fs.readdirSync(path.join(output, "previews")).map((x) => "previews/" + x);
     assert.deepEqual(actual.sort(), [...new Set(Object.values(gallery))].sort());
     for (const f of actual)
@@ -36,12 +38,28 @@ async function run() {
     c.on("response", (r) => {
       if (r.status() >= 400) errors.push([r.url(), r.status()]);
     });
+    c.setDefaultTimeout(live ? 45000 : 4000);
     const p = await c.newPage();
-    p.setDefaultTimeout(live ? 45000 : 4000);
-    async function goto(suffix = "") {
-      const res = await p.goto(home + suffix);
-      if (live && res) assert.equal(res.status(), 200, home + suffix);
-      await p.waitForSelector("#workspace");
+    async function goto(target = "") {
+      const url = new URL(target, home);
+      const res = await p.goto(url.href);
+      if (live && res) assert.equal(res.status(), 200, url.href);
+      if (url.pathname === dispatch.pathname) {
+        const [view, query] = url.hash.slice(1).split("?");
+        await p.waitForSelector(`#main[data-view="${view || "overview"}"]`);
+        if (view === "routes") {
+          const mode = new URLSearchParams(query).get("view") || "cards";
+          await p.waitForSelector(`.rt-work[data-mode="${mode}"]`);
+        }
+      } else await p.waitForSelector("#workspace");
+      return url;
+    }
+    async function checkWidth(width) {
+      await p.setViewportSize({ width, height: 980 });
+      assert(
+        await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1),
+        "Overflow at " + width + " on " + p.url(),
+      );
     }
     await goto();
     const palette = () => p.getAttribute("html", "data-palette");
@@ -53,22 +71,29 @@ async function run() {
     assert.equal(await p.inputValue("#note"), "");
     await p.click('[data-ticket="0"]');
     assert.equal(await p.inputValue("#note"), "演示记录");
-    const plannerKeys = ["production", "commerce", "hiring", "studio"];
-    const keys = [...plannerKeys, "dispatch"];
+    const stills = ["production", "commerce", "hiring"];
+    const plannerKeys = [...stills, "studio"];
+    assert.equal(await p.locator("#rail [data-template-link=studio]").count(), 0);
+    assert.doesNotMatch(await p.innerText("#rail"), /视频解说/);
+    assert.match(await p.innerText("#rail [data-template-link=dispatch]"), /可交互/);
+    for (const width of [1024, 1440, 1920]) {
+      await checkWidth(width);
+      const insets = await p.locator("#rail [data-template-link]").evaluateAll((buttons) =>
+        buttons.map((b) => b.getBoundingClientRect().right - b.querySelector("svg:last-child").getBoundingClientRect().right),
+      );
+      assert.ok(Math.min(...insets) >= 10 && Math.max(...insets) - Math.min(...insets) < 1, width + "px right insets " + insets);
+    }
+    await checkWidth(1440);
     await p.click("[data-scene-menu]");
     assert.deepEqual(
       await p
         .locator("#scene-picker a:not([aria-current])")
         .evaluateAll((els) => els.map((el) => el.getAttribute("href"))),
-      keys.map((k) => gallery[k]),
+      [...plannerKeys.map((k) => gallery[k]), "dispatch.html"],
     );
-    await p.keyboard.press("Escape");
     const verified = new Set();
-    for (const key of keys) {
-      const [child] = await Promise.all([
-        c.waitForEvent("page"),
-        p.click(`#rail [data-template-link=${key}]`),
-      ]);
+    async function openShot(key, selector) {
+      const [child] = await Promise.all([c.waitForEvent("page"), p.click(selector)]);
       await child.waitForURL(new URL(gallery[key], home).href);
       assert.equal(await child.evaluate(() => document.contentType), "image/png");
       await child
@@ -78,7 +103,26 @@ async function run() {
       verified.add(child.url());
       await child.close();
     }
+    await openShot("studio", `#scene-picker a[href="${gallery.studio}"]`);
+    await p.keyboard.press("Escape");
+    for (const key of stills) await openShot(key, `#rail [data-template-link=${key}]`);
+    const [logistics] = await Promise.all([
+      c.waitForEvent("page"),
+      p.click("#rail [data-template-link=dispatch]"),
+    ]);
+    await logistics.waitForURL(dispatch.href);
+    await logistics.click('.shift-windows [data-window="1"]');
+    await logistics.waitForSelector("#shift-details .shift-detail");
+    await logistics.click("#top [data-act=demo]");
+    await logistics.click('dialog a[href="index.html?tool=templates"]');
+    await logistics.waitForSelector("[data-lib-tab=templates][aria-current]");
+    await logistics.close();
     assert.equal(await p.inputValue("#note"), "演示记录");
+    await goto(routeMap);
+    await checkWidth(390);
+    await p.click("[data-route-view=cards]");
+    await p.waitForSelector(".rt-work[data-mode=cards]");
+    await checkWidth(1440);
     await goto("?tool=appearance");
     await p.click(".look-dialog [data-palette-choice=hiring]");
     assert.equal(await palette(), "hiring");
@@ -121,31 +165,37 @@ async function run() {
     assert.equal(buttons.length, 25);
     assert.equal(await buttons[0].getAttribute("data-demo-module"), "dispatch#overview");
     assert.equal(await p.locator('[data-demo-module^="dispatch#"]').count(),9);
-    assert.equal(await p.locator(".domain-links").count(),0);
+    assert.deepEqual(
+      await p.locator(".domain-links a").evaluateAll((els) => els.map((a) => a.getAttribute("href"))),
+      ["dispatch.html#activity", "dispatch.html#fleet"],
+    );
     assert.equal(await p.locator('[data-demo-module^="studio#"]').count(),0);
     assert.equal(await p.locator('[data-demo-module^="home#"]').count(),4);
     for (const b of buttons) {
       await b.click();
       const key = await b.getAttribute("data-demo-module");
       const link = b.locator("xpath=ancestor::article/a");
-      assert.equal(await link.getAttribute("href"), gallery[key]);
+      const [scene, id] = key.split("#");
+      const href = scene === "dispatch"
+        ? (id === "route-map" ? routeMap : "dispatch.html#" + id)
+        : gallery[key];
+      assert.equal(await link.getAttribute("href"), href);
       assert.equal(await link.locator("img").getAttribute("src"), gallery[key]);
       await link.locator("img").evaluate((el) => el.decode());
       verified.add(new URL(gallery[key], home).href);
     }
     await p.click('[data-layout-choice="dispatch"]');
-    assert.equal(await p.getAttribute('#result [aria-label="卡片组合"] a[href*="dispatch-"]', "href"), gallery["dispatch#exceptions"]);
+    assert.equal(await p.getAttribute("#result .example-shot", "href"), "dispatch.html#exceptions");
+    assert.equal(await p.getAttribute("#result .example-shot img", "src"), gallery["dispatch#exceptions"]);
+    assert.equal(
+      await p.getAttribute('#result [aria-label="卡片组合"] a[href^="dispatch.html"]', "href"),
+      "dispatch.html#exceptions",
+    );
     await p.keyboard.press("Escape");
     await p.click('[data-layout-choice="home"]');
     assert.equal(await p.getAttribute("#result .example-shot","href"), gallery.home);
     await p.keyboard.press("Escape");
-    for (const width of [390, 1440, 2560]) {
-      await p.setViewportSize({ width, height: 980 });
-      assert(
-        await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1),
-        "Overflow at " + width,
-      );
-    }
+    for (const width of [390, 1440, 2560]) await checkWidth(width);
     for (const key of plannerKeys) {
       await goto("?tool=planner&scene=" + key);
       await p.waitForSelector("#result .example-shot");
@@ -171,9 +221,9 @@ async function run() {
           assert(verified.has(url), "Expected the same screenshot opened from Orbit: " + url);
           continue;
         }
-        await goto(url.slice(home.length));
+        const { pathname, hash, searchParams } = await goto(url);
+        if (pathname === dispatch.pathname) continue;
         assert.equal(await palette(), "glass", url);
-        const { hash, searchParams } = new URL(url);
         const tool = searchParams.get("tool");
         if (tool === "appearance" || tool === "planner") await p.waitForSelector("dialog[open]");
         else if (tool) await p.waitForSelector(`[data-lib-tab="${tool}"][aria-current]`);
@@ -182,7 +232,7 @@ async function run() {
       console.log(targets.length, "README entries verified");
     }
     assert.deepEqual(errors, []);
-    console.log(home, "Orbit workflow, themes, catalog, planner and 6 screenshot sets passed");
+    console.log(home, "Orbit and dispatch workflows, themes, catalog, planner and previews passed");
   } finally {
     await browser.close();
   }

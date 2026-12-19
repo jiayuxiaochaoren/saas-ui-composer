@@ -1,6 +1,6 @@
 "use strict";
 
-// Capture the same UI and screenshot-only gallery that readers see on Pages.
+// Capture the same UI and template gallery that readers see on Pages.
 const assert = require("node:assert/strict");
 const path = require("node:path");
 const { pathToFileURL } = require("node:url");

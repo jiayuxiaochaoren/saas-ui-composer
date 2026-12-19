@@ -279,7 +279,7 @@ function explainPlan(p, editable = false) {
         : dispatch
           ? `<a class="example-shot" href="${dispatchUrl}" target="_blank" rel="noopener">
             <img alt="行川物流 · ${dispatchLabel}" src="${Scene.online ? scenePreviews["dispatch#" + dispatch.page] : dispatchShots[dispatch.page]}">
-            <span>${Scene.online ? "查看截图" : "打开演示"} · ${dispatchLabel} ${icon("ArrowUpRight", 14)}</span></a>
+            <span>打开演示 · ${dispatchLabel} ${icon("ArrowUpRight", 14)}</span></a>
             <small class="example-changes">独立演示数据，调整仅写入简报。</small>`
         : reference
           ? `<a class="example-shot" href="${Scene.url(reference.template, reference.page)}" target="_blank" rel="noopener">

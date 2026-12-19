@@ -62,7 +62,7 @@ const orbitOperationsKit = (() => {
     return (
       row(
         `<small>杭州仓网 · 直线示意</small>`,
-        `<a href="${url}" target="_blank" rel="noopener">${Scene.online ? "查看地图截图" : "打开线路地图"} ${icon("ArrowUpRight", 14)}</a>`,
+        `<a href="${url}" target="_blank" rel="noopener">打开线路地图 ${icon("ArrowUpRight", 14)}</a>`,
       ) +
       `<div class="ops-map" role="group" aria-label="选择对端仓">
         <svg aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none">${peers.map((p) => `<line x1="${x(station)}" y1="${y(station)}" x2="${x(p)}" y2="${y(p)}" vector-effect="non-scaling-stroke"/>`).join("")}</svg>

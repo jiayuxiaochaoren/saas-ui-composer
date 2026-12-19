@@ -27,7 +27,6 @@ async function run() {
       );
     for (const file of ["saas-ui-composer/assets/orbit.html", "dist/pages/index.html"]) {
       const base = pathToFileURL(path.join(__dirname, "..", file)).href;
-      const online = file.startsWith("dist/");
       for (const [key, seed] of Object.entries(presets)) {
         const expected = compose(seed);
         await p.setViewportSize({ width: 1440, height: 950 });
@@ -42,10 +41,7 @@ async function run() {
         );
         const page = expected.design.cards.reference.page;
         const href = await p.getAttribute("#result .example-shot", "href");
-        assert.ok(
-          href.endsWith(online ? "dispatch-" + page + ".png" : "dispatch.html#" + page),
-          href,
-        );
+        assert.ok(href.endsWith("dispatch.html#" + page), href);
         for (const width of [320, 390, 820, 2560]) {
           await p.setViewportSize({ width, height: 850 });
           const overflow = await p.evaluate(() =>
@@ -66,7 +62,7 @@ async function run() {
           assert.equal((await links())[0], "operations&item=ops-map");
           assert.match(
             await p.getAttribute("#result .example-shot", "href"),
-            online ? /dispatch-route-map.png$/ : /dispatch.html#routes[?]view=map$/,
+            /dispatch[.]html#routes[?]view=map$/,
           );
           await drop("geo");
           assert.deepEqual(await links(), ["operations&item=ops-routes"]);

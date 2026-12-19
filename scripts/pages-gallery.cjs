@@ -1,5 +1,5 @@
-// Only the subscription console runs on Pages. Publish an explicit list of stills,
-// never the rest of the repository, the offline workspaces or any source media.
+// Publish the two interactive workspaces and an explicit list of preview images.
+// Dispatch needs both a page to open and thumbnails for Orbit's catalog.
 const fs = require("node:fs");
 const path = require("node:path");
 const entries = {
@@ -55,7 +55,7 @@ function publish(root, output) {
   fs.mkdirSync(path.join(output, "previews"), { recursive: true });
   // Refuse stale output so an accidental copy cannot ride along on the next push.
   for (const entry of fs.readdirSync(output)) {
-    if (!["index.html", "previews", "LICENSE", ".git", ".nojekyll"].includes(entry))
+    if (!["index.html", "dispatch.html", "previews", "LICENSE", ".git", ".nojekyll"].includes(entry))
       throw Error("Unexpected Pages file: " + entry);
   }
   for (const name of fs.readdirSync(path.join(output, "previews"))) {
@@ -67,6 +67,12 @@ function publish(root, output) {
       throw Error("Invalid PNG: " + file);
     fs.writeFileSync(path.join(output, file), png);
   }
+  // The offline bundle sits next to orbit.html. On Pages Orbit is the directory index.
+  const dispatch = fs.readFileSync(path.join(root, "saas-ui-composer/assets/dispatch.html"), "utf8");
+  const online = dispatch.replace('href="orbit.html?tool=templates"', 'href="index.html?tool=templates"');
+  if (online === dispatch || online.includes("orbit.html"))
+    throw Error("Check the link back to Orbit in dispatch.html");
+  fs.writeFileSync(path.join(output, "dispatch.html"), online);
   fs.copyFileSync(path.join(root, "LICENSE"), path.join(output, "LICENSE"));
   fs.writeFileSync(path.join(output, ".nojekyll"), "");
   console.log("Published screenshots:", files.size);

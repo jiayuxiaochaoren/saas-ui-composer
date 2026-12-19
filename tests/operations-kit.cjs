@@ -32,7 +32,7 @@ async function run() {
     const online = await p.evaluate(() => Scene.online);
     assert.match(
       await p.getAttribute("#ops-map a", "href"),
-      online ? /dispatch-route-map[.]png$/ : /dispatch[.]html#routes\?view=map$/,
+      /dispatch[.]html#routes\?view=map$/,
     );
     await p.locator("[data-leg='1']").press("Enter");
     assert.match(await text("#ops-map [role=status]"), /钱塘 → 西湖 · 4 单/);

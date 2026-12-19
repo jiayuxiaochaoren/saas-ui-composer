@@ -76,6 +76,27 @@ nav button > svg:nth-child(2) {
   margin-left: auto;
   color: var(--muted);
 }
+.template-target {
+  display: inline-flex;
+  align-items: center;
+  margin-left: auto;
+  gap: 6px;
+  color: var(--muted);
+}
+.template-live {
+  color: var(--accent);
+  white-space: nowrap;
+  background: var(--tint);
+  padding: 1px 5px;
+  font-size: 11px;
+  line-height: 16px;
+  border-radius: 5px;
+}
+@media (min-width: 981px) and (max-width: 1160px) {
+  #rail .template-live {
+    display: none;
+  }
+}
 .section-label {
   margin: 25px 0 8px;
 }

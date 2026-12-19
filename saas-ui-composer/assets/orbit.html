@@ -1219,6 +1219,27 @@ nav button > svg:nth-child(2) {
   margin-left: auto;
   color: var(--muted);
 }
+.template-target {
+  display: inline-flex;
+  align-items: center;
+  margin-left: auto;
+  gap: 6px;
+  color: var(--muted);
+}
+.template-live {
+  color: var(--accent);
+  white-space: nowrap;
+  background: var(--tint);
+  padding: 1px 5px;
+  font-size: 11px;
+  line-height: 16px;
+  border-radius: 5px;
+}
+@media (min-width: 981px) and (max-width: 1160px) {
+  #rail .template-live {
+    display: none;
+  }
+}
 .section-label {
   margin: 25px 0 8px;
 }
@@ -19386,10 +19407,10 @@ const Scene = (() => {
   function switcher() {
     return `<button type="button" data-scene-menu aria-label="切换业务模板，当前为${profiles[current][0]}" aria-haspopup="dialog" title="切换业务模板">${mark(current)}${profiles[current][0]}${icon("caret-down", 14, "bold")}</button>`;
   }
-  // Only Orbit runs on Pages. Offline workspaces keep their deep links and filters.
+  const interactive = (key) => !online || key === "orbit" || key === "dispatch";
   function url(key, module = "", params = "") {
-    if (online) {
-      if (key === "orbit") return location.protocol === "file:" ? "index.html" : "./";
+    if (online && key === "orbit") return location.protocol === "file:" ? "index.html" : "./";
+    if (!interactive(key)) {
       const shot = scenePreviews[key + (module ? "#" + module : "")];
       if (!shot) throw Error("Missing screenshot: " + key + "/" + module);
       return shot;
@@ -19415,11 +19436,7 @@ const Scene = (() => {
       dispatch: "行川物流 · 运输调度",
       orbit: "Orbit · 订阅工作台",
     };
-    const heading = online
-      ? "订阅工作台与模板截图"
-      : current === "orbit"
-        ? "业务模板"
-        : "切换工作区";
+    const heading = current === "orbit" ? "业务模板" : "切换工作区";
     menu.setAttribute("aria-label", heading);
     if (
       ["production", "commerce"].includes(current) ||
@@ -19430,10 +19447,10 @@ const Scene = (() => {
       ${Object.entries(profiles)
         .map(
           ([k, [name, , , , desc]]) =>
-            `<a href="${url(k)}" ${online && k !== current ? 'target="_blank" rel="noopener"' : ""} ${k === current ? 'aria-current="page"' : ""}>${mark(k)}<span><b>${current === "orbit" ? name : workspaces[k]}</b><small>${desc}</small></span>${icon(k === current ? "check" : "arrow-right", 18)}</a>`,
+            `<a href="${url(k)}" ${online && k !== current ? 'target="_blank" rel="noopener"' : ""} ${k === current ? 'aria-current="page"' : ""}>${mark(k)}<span><b>${current === "orbit" ? name : workspaces[k]}</b><small>${online ? (interactive(k) ? "可交互 · " : "截图 · ") : ""}${desc}</small></span>${icon(k === current ? "check" : "arrow-right", 18)}</a>`,
         )
         .join("")}
-      <div class="pick-foot">${online ? "其他模板以截图展示，可在新标签页查看原图。" : "均使用模拟数据。物流调度在本机保留操作，其他工作区切换后重置。"}</div>`;
+      <div class="pick-foot">${online ? "订阅工作台和物流调度可直接操作，其他模板打开预览图。" : "均使用模拟数据。物流调度在本机保留操作，其他工作区切换后重置。"}</div>`;
     document.body.append(menu);
     menu.addEventListener("close", () => menu.remove(), { once: true });
     menu.addEventListener("click", (event) => {
@@ -19460,6 +19477,7 @@ const Scene = (() => {
   });
   return {
     online,
+    interactive,
     modules,
     switcher,
     openMenu,
@@ -20448,7 +20466,7 @@ function explainPlan(p, editable = false) {
         : dispatch
           ? `<a class="example-shot" href="${dispatchUrl}" target="_blank" rel="noopener">
             <img alt="行川物流 · ${dispatchLabel}" src="${Scene.online ? scenePreviews["dispatch#" + dispatch.page] : dispatchShots[dispatch.page]}">
-            <span>${Scene.online ? "查看截图" : "打开演示"} · ${dispatchLabel} ${icon("ArrowUpRight", 14)}</span></a>
+            <span>打开演示 · ${dispatchLabel} ${icon("ArrowUpRight", 14)}</span></a>
             <small class="example-changes">独立演示数据，调整仅写入简报。</small>`
         : reference
           ? `<a class="example-shot" href="${Scene.url(reference.template, reference.page)}" target="_blank" rel="noopener">
@@ -21029,8 +21047,18 @@ function navButton(key) {
   return `<button data-view="${key}" ${active ? 'aria-current="page"' : ""}>${icon(info.icon, 18)}${info.name}${count ? `<span class="count">${count}</span>` : active ? icon("ChevronRight", 15) : ""}</button>`;
 }
 function navigation() {
-  return `<nav><div class="section-label">${Scene.online ? "模板截图" : "业务模板"}</div>
-    ${["production", "commerce", "hiring", "studio", "dispatch"].map((key) => `<button data-template-link="${key}">${Scene.icon(Scene.profiles[key][1], 19, "duotone")}${Scene.profiles[key][0]}${icon("ArrowUpRight", 14)}</button>`).join("")}
+  const templates = ["production", "commerce", "hiring", "dispatch"].map((key) => {
+    const [name, glyph] = Scene.profiles[key];
+    const live = Scene.online && Scene.interactive(key);
+    const title = Scene.interactive(key) ? "打开" + name : "查看" + name + "截图";
+    const arrow = icon("ArrowUpRight", 14);
+    return `<button data-template-link="${key}" title="${title}">
+      ${Scene.icon(glyph, 19, "duotone")}${name}
+      ${live ? `<span class="template-target"><small class="template-live">可交互</small>${arrow}</span>` : arrow}
+    </button>`;
+  });
+  return `<nav><div class="section-label">业务模板</div>
+    ${templates.join("")}
     <div class="section-label">经营与财务</div>${navButton("overview")}${navButton("ledger")}
     <div class="section-label">客户运营</div>${navButton("pipeline")}${navButton("renewal")}${navButton("schedule")}
     <div class="section-label">设计工具</div>
@@ -26610,7 +26638,7 @@ const orbitOperationsKit = (() => {
     return (
       row(
         `<small>杭州仓网 · 直线示意</small>`,
-        `<a href="${url}" target="_blank" rel="noopener">${Scene.online ? "查看地图截图" : "打开线路地图"} ${icon("ArrowUpRight", 14)}</a>`,
+        `<a href="${url}" target="_blank" rel="noopener">打开线路地图 ${icon("ArrowUpRight", 14)}</a>`,
       ) +
       `<div class="ops-map" role="group" aria-label="选择对端仓">
         <svg aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none">${peers.map((p) => `<line x1="${x(station)}" y1="${y(station)}" x2="${x(p)}" y2="${y(p)}" vector-effect="non-scaling-stroke"/>`).join("")}</svg>
@@ -27207,7 +27235,7 @@ const orbitCatalog = (() => {
     widgets: "业务列表",
     feedback: "反馈状态",
     icons: "业务图标",
-    templates: Scene.online ? "模板截图" : "业务模板",
+    templates: "业务模板",
     layouts: "布局选择",
   };
   // Index the actual interactions by their names and common search terms.
@@ -27367,7 +27395,7 @@ const orbitCatalog = (() => {
         : key === "home" ? ["rules", "定时计划", "timer"] : ["access", "角色与权限", "identification-card"],
     ];
     return `<div class="domain-links" role="group" aria-label="${name}工作区">${actions.map(([id, label, glyph]) =>
-      `<a href="${url}#${id}" aria-label="${name} · ${label}">${Scene.icon(glyph,16)}${label}${icon("ArrowUpRight",14)}</a>`
+      `<a href="${url}#${id}" ${Scene.online ? 'target="_blank" rel="noopener"' : ""} aria-label="${name} · ${label}">${Scene.icon(glyph,16)}${label}${icon("ArrowUpRight",14)}</a>`
     ).join("")}</div>`;
   }
   function templateCards() {
@@ -27378,7 +27406,7 @@ const orbitCatalog = (() => {
         return `<article><a href="${url}" ${Scene.online ? 'target="_blank" rel="noopener"' : ""}>
         <img src="${demoShot(key)}" alt="${name}首屏">
         <span>${Scene.icon(glyph, 21, "duotone")}<b>${name}</b>${icon("ArrowUpRight", 17)}</span>
-        <small>${summary}</small></a>
+        <small>${Scene.online ? (Scene.interactive(key) ? "可交互 · " : "截图 · ") : ""}${summary}</small></a>
         <div class="module-options" role="group" aria-label="${name}模块预览">
           ${Object.entries(demoModules(key))
             .map(
@@ -27387,7 +27415,7 @@ const orbitCatalog = (() => {
             )
             .join("")}
         </div>
-        ${Scene.online ? "" : workspaceLinks(key, name, url)}
+        ${Scene.interactive(key) ? workspaceLinks(key, name, url) : ""}
         <button class="plain" data-layout-choice="${key}">${icon("SlidersHorizontal", 15)}调整业务编排</button>
       </article>`;
       })
