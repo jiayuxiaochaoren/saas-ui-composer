@@ -10,6 +10,7 @@ const orbitCatalog = (() => {
         ...Object.values(scenarios).map((s) => s.brief),
         ...examples.map((e) => e[1]),
         ...Object.values(SaaSComposer.templates),
+        ...Object.values(SaaSComposer.presets).filter(b => b.intent !== "analyze"),
       ].map((b) => [compose(b).layout, b]),
     );
   function lineChart(data) {
@@ -270,6 +271,7 @@ const orbitCatalog = (() => {
     precision: orbitPrecisionKit,
     choice: orbitChoiceKit,
     flow: orbitFlowKit,
+    operations: orbitOperationsKit,
   };
   const searchable = { ...kits, cards: orbitCardLibrary, loading: orbitLoading };
   const cleanupKits = [];
@@ -279,6 +281,7 @@ const orbitCatalog = (() => {
     actions: "按钮与标签",
     tactile: "开关与滑块",
     precision:"精细输入", choice:"选择与排期", flow:"操作与反馈",
+    operations: "物流调度",
     loading: "加载与进度",
     motion: "场景动效",
     fields: "表单与筛选",
@@ -295,7 +298,7 @@ const orbitCatalog = (() => {
   // Index the actual interactions by their names and common search terms.
   const directory = {
     featured: ["cards", "回款、小型趋势图、日程、商机、回访时间线和热力图", "卡片 日历"],
-    cards: ["cards", "回款下钻、客服值班、点阵时长和 AI 摘要", "展示 阴影 卡片 指标 队列"],
+    cards: ["cards", "分拨中心、回款下钻、客服值班、点阵时长和 AI 摘要", "展示 阴影 卡片 指标 队列"],
     actions: [
       "stamp",
       "主次按钮、拆分菜单、报价审批、徽标、收藏和客户标签",
@@ -310,6 +313,7 @@ const orbitCatalog = (() => {
     precision: ["sliders-horizontal", "数量、范围、单位、金额与快捷键输入", "精度 控件"],
     choice: ["calendar-dots", "日期、周期、时段、层级与多项选择", "日程 选择器"],
     flow: ["list-checks", "排序、确认、撤销、版本与通知", "交互 反馈"],
+    operations: ["truck", "双向线路卡与地图、分时货量与运力、时限与异常联动", "运输线路 仓网 站点 车队 派车 运单 处置"],
     loading: [
       "clock-countdown",
       "骨架屏、加载指示器、分片续传、阶段进度与重试",
@@ -337,8 +341,8 @@ const orbitCatalog = (() => {
     icons: ["shapes", "Phosphor 图标、线性与双色、下载 SVG", "图标库"],
     templates: [
       "buildings",
-      "智能家居、生产、电商、招聘、操作记录和角色权限",
-      "模板 全屋 住宅 照明 用电分析 自动化 设备 栖光",
+      "物流调度、智能家居、生产、电商、招聘、操作记录和角色权限",
+      "模板 物流 调度 派车 车队 仓网 站点 运输线路 双向卡片 线路地图 运单 异常 经营分析 全屋 住宅 照明 用电分析 自动化 设备 栖光",
     ],
     layouts: ["layout", "按业务任务切换布局和编排简报", "布局 自定义"],
   };
@@ -425,14 +429,34 @@ const orbitCatalog = (() => {
     return `<section class="lib-group" id="jump-${key}"><h2>${groups[key]}<span class="kit-count">${items.length} 项</span></h2><div class="kit-grid">${items.map(item=>`<article tabindex="-1" class="kit-cell" id="${item.id}" aria-labelledby="${item.id}-heading"><h3 id="${item.id}-heading">${icon(item.icon,18)}${esc(item.title)}</h3><div class="kit-body">${item.render()}</div></article>`).join("")}</div></section>`;
   }
   const homeModules = { overview: "全屋总览", devices: "设备管理", rules: "自动化", energy: "用电分析" };
-  const demoModules = key => key === "home" ? homeModules : Scene.modules(key);
-  const demoShot = (key,id) => key === "home" && !Scene.online ? homeShots[id || "overview"]
-    : scenePreviews[key + (id ? "#" + id : "")];
-  const demoProfile = key => key === "home"
-    ? ["智能家居","lightbulb",null,null,"全屋控制 · 房间、定时场景与用电"]
-    : Scene.profiles[key];
+  const dispatchModules = { overview: "调度总览", dispatch: "派车工作台", orders: "运单管理", tracking: "在途追踪", exceptions: "异常中心", depots: "仓网管理", routes: "双向卡片", "route-map": "线路地图", reports: "经营分析" };
+  const demoModules = key => {
+    if (key === "dispatch") return dispatchModules;
+    if (key === "home") return homeModules;
+    return Scene.modules(key);
+  };
+  const demoShot = (key,id) => {
+    if (key === "dispatch" && !Scene.online) return dispatchShots[id || "overview"];
+    if (key === "home" && !Scene.online) return homeShots[id || "overview"];
+    return scenePreviews[key + (id ? "#" + id : "")];
+  };
+  const demoProfile = key => {
+    if (key === "dispatch") return ["物流调度","truck",null,null,"运输调度 · 运单、车辆、异常处置与经营分析"];
+    if (key === "home") return ["智能家居","lightbulb",null,null,"全屋控制 · 房间、定时场景与用电"];
+    return Scene.profiles[key];
+  };
+  function workspaceLinks(key, name, url) {
+    const actions = [
+      [key === "dispatch" ? "activity" : "log", "操作记录", "clock"],
+      key === "dispatch" ? ["fleet", "车辆管理", "truck"]
+        : key === "home" ? ["rules", "定时计划", "timer"] : ["access", "角色与权限", "identification-card"],
+    ];
+    return `<div class="domain-links" role="group" aria-label="${name}工作区">${actions.map(([id, label, glyph]) =>
+      `<a href="${url}#${id}" aria-label="${name} · ${label}">${Scene.icon(glyph,16)}${label}${icon("ArrowUpRight",14)}</a>`
+    ).join("")}</div>`;
+  }
   function templateCards() {
-    return `<div class="domain-grid">${["home","production","commerce","hiring"]
+    return `<div class="domain-grid">${["dispatch","home","production","commerce","hiring"]
       .map((key) => {
         const [name, glyph, , , summary] = demoProfile(key);
         const url = Scene.url(key);
@@ -448,10 +472,7 @@ const orbitCatalog = (() => {
             )
             .join("")}
         </div>
-        ${Scene.online ? "" : `<div class="domain-links" role="group" aria-label="${name}工作区">
-          <a href="${url}#log" aria-label="${name} · 操作记录">${Scene.icon("clock", 16)}操作记录${icon("ArrowUpRight", 14)}</a>
-          ${key === "home" ? `<a href="${url}#rules" aria-label="智能家居 · 定时计划">${Scene.icon("timer",16)}定时计划${icon("ArrowUpRight",14)}</a>` : `<a href="${url}#access" aria-label="${name} · 角色与权限">${Scene.icon("identification-card", 16)}角色与权限${icon("ArrowUpRight", 14)}</a>`}
-        </div>`}
+        ${Scene.online ? "" : workspaceLinks(key, name, url)}
         <button class="plain" data-layout-choice="${key}">${icon("SlidersHorizontal", 15)}调整业务编排</button>
       </article>`;
       })
@@ -617,7 +638,10 @@ const orbitCatalog = (() => {
       $(`[data-lib-jump="${chosenEvent}"]`)?.focus({ preventScroll: true });
     }
     if (b.hasAttribute("data-lib-form")) planner(layoutSeeds().get("form"));
-    if (d.layoutChoice) planner(d.layoutChoice === "home" ? homeBrief : layoutSeeds().get(d.layoutChoice));
+    if (d.layoutChoice) {
+      if (d.layoutChoice === "dispatch") planner(dispatchBrief);
+      else planner(d.layoutChoice === "home" ? homeBrief : layoutSeeds().get(d.layoutChoice));
+    }
     if (d.libLead) {
       openLead(Number(d.libLead));
     }

@@ -10,6 +10,8 @@
     typeof module !== "undefined" && module.exports
       ? require("./component.js")
       : globalThis.OrbitComponents;
+  const patterns = typeof module !== "undefined" && module.exports
+    ? require("./patterns.js") : globalThis.OrbitPatterns;
   const intents = {
     analyze: "判断变化与来源",
     lookup: "检索与核对",
@@ -18,11 +20,12 @@
     schedule: "分配时间",
     monitor: "发现异常",
     reply: "连续沟通",
-    browse: "挑选资源",
+    browse: "浏览与对照",
     locate: "按空间选点",
     edit: "修改单个对象",
   };
   const fields = {
+    ...patterns.fields,
     project: "项目标识",
     version: "项目版本",
     track: "轨道标识",
@@ -60,6 +63,7 @@
     interviewer: "面试官或面试资源",
   };
   const layouts = {
+    ...patterns.layouts,
     space: [
       "分区设备控制",
       "先选空间，再核对设备实测与目标",
@@ -228,6 +232,8 @@
   function referencesFor(layout, b) {
     const text = [b.entity, b.goal].join(" ");
     const base = {
+      routes: ["maps", "dashboard-1"], hub: ["dashboard-3", "emails"],
+      assignment: ["task-management", "emails"], shift: ["dashboard-5", "task-management"],
       studio: ["files", "projects-timeline", "task-management"],
       production: ["maps", "dashboard-3", "emails"],
       commerce: ["marketing-dashboard", "dashboard-2", "leads"],
@@ -511,7 +517,7 @@
     let template = Object.hasOwn(templates, layout) ? layout : null;
     if (!template) {
       const matches = [
-        f.order &&
+        f.order && !f.record &&
           (intent === "lookup" ||
             (intent === "triage" && f.time && f.stage) ||
             (intent === "browse" && f.product && f.time && f.metric)) &&
@@ -790,6 +796,7 @@
       "volume",
       "device",
       "theme",
+      "projectMode",
       "component",
       "system",
     ];
@@ -808,12 +815,15 @@
     };
     for (const [key, values] of Object.entries(choices))
       if (!values.includes(brief[key])) throw Error(key + " 可选 " + values.join(", "));
+    if ("projectMode" in brief && !["new", "redesign", "existing"].includes(brief.projectMode))
+      throw Error("projectMode 可选 new, redesign, existing");
     if ("theme" in brief && (!valid(brief.theme) || !Object.hasOwn(themeKit.themes, brief.theme)))
       throw Error("未知主题 " + brief.theme);
     componentKit.validate(brief);
     if (!record(brief.fields)) throw Error("fields 需要字段名映射");
     for (const [k, v] of Object.entries(brief.fields))
       if (!Object.hasOwn(fields, k) || !valid(v)) throw Error("字段映射无效 " + k);
+    brief.fields = Object.fromEntries(Object.entries(brief.fields).map(([key, value]) => [key, value.trim()]));
     return brief;
   }
 
@@ -945,11 +955,11 @@
     hiring: { overview: "comparison", jobs: "jobs", schedule: "time", candidates: "profiles" },
     studio: { projects: "gallery", timeline: "track", music: "music" },
   };
-  function layoutReview(plan) {
+  function layoutReview(plan, resolved) {
     const { admin, layout, template, brief: b } = plan;
     const route = template && template + "." + admin.entry;
     let mode =
-      routePatterns[template]?.[admin.entry] ||
+      resolved?.mode || routePatterns[template]?.[admin.entry] ||
       { trend: "comparison", calendar: "dates", timeline: "time" }[layout] ||
       layout;
     if (admin.reference) mode = admin.reference.page === "access" ? "matrix" : "table";
@@ -957,7 +967,9 @@
     if (route === "hiring.candidates" && (b.intent === "lookup" || b.volume === "large"))
       mode = "table";
     if (route === "hiring.schedule" && !b.fields.end) mode = "dates";
-    const [relation, defaultScope, alignment, check] = pagePatterns[mode];
+    const [relation, defaultScope, alignment, check] = resolved
+      ? [resolved.relation, resolved.scope, resolved.alignment, resolved.verify]
+      : pagePatterns[mode];
     const scope =
       {
         "production.alerts": "报警行与处置详情复述报警和工位。区分筛选结果、当前产线和全厂。",
@@ -978,14 +990,18 @@
       verify += "单渠道时撤掉恒为 100% 的渠道构成图。";
     if (admin.reference?.page === "log")
       verify = "展开中间行后核对来源，收起后筛选、页码和焦点不丢失。";
+    verify += mode === "form"
+      ? "宽屏限制字段行长，有关联依据时在旁边对照。"
+      : "侧栏展开和收起后测 1920、2560、3440 px，业务网格至少占可用宽度的 85%。";
     return { mode, relation, scope, alignment, verify };
   }
 
   function compose(input) {
     const brief = normalize(input);
     const { entity, intent, fields: f, access, scope, volume, device } = brief;
-    const warnings = [];
-    const group = (intent === "analyze" && f.order ? [f.group] : [f.group, f.stage, f.owner]).find(
+    const decision = patterns.decide(brief);
+    const warnings = decision.warnings;
+    const group = (intent === "analyze" && f.order && !f.record ? [f.group] : [f.group, f.stage, f.owner]).find(
       (name) => name && !(scope === "self" && f.owner === name),
     );
     let layout, reason;
@@ -997,7 +1013,8 @@
       warnings.push(missing);
       use("table", "保留可核对的「" + entity + "」，数据齐备后再启用专用视图。");
     }
-    if (
+    if (decision.layout) use(decision.layout, decision.reason);
+    else if (
       f.project &&
       f.version &&
       (f.music || f.fps || (f.track && f.frame)) &&
@@ -1016,7 +1033,7 @@
     } else
       switch (intent) {
         case "analyze":
-          if (f.order && f.metric && f.time) {
+          if (f.order && !f.record && f.metric && f.time) {
             use(
               "commerce",
               `以「${f.time}」划定期间，汇总「${f.metric}」，用「${f.order}」回查每笔来源。`,
@@ -1166,7 +1183,7 @@
     if (volume === "large" && layout !== "form")
       support.push("先缩小范围，按需加载。跨页合计需独立聚合");
     const read =
-      access === "read" ||
+      decision.limited || access === "read" ||
       (layout === "form" && !!(f.zone || f.setting || f.budget || f.allocated || f.committed)) ||
       (layout === "studio" &&
         (!f.lock || !canTime(f) || (intent === "browse" && !(f.rights && f.music)))) ||
@@ -1191,9 +1208,9 @@
             : "适中";
     if (access === "read" && ["edit", "reply", "advance"].includes(intent))
       warnings.push("当前为只读范围，需核实执行权限。");
-    const example = exampleFor(layout, brief, read);
+    const example = decision.layout ? {template:null,parameters:{}} : exampleFor(layout, brief, read);
     const effectiveBrief = read ? { ...brief, access: "read" } : brief;
-    const admin = adminPlan(layout, effectiveBrief, example);
+    const admin = decision.admin || adminPlan(layout, effectiveBrief, example);
     const destination =
       layout === "studio"
         ? {
@@ -1224,21 +1241,12 @@
       reason,
       main,
       support,
-      ...workspace(layout, effectiveBrief, group, admin.entry),
+      ...(!decision.layout && workspace(layout, effectiveBrief, group, admin.entry)),
       ...example,
       admin,
       references: referencesFor(layout, brief),
       visual: visual[layout],
-      palette:
-        example.template && !brief.theme
-          ? {
-              ...themeKit.recommend({
-                ...brief,
-                theme: example.template === "studio" ? "blue" : example.template,
-              }),
-              source: "scenario",
-            }
-          : themeKit.recommend(brief),
+      palette: themeKit.recommend(brief, example.template),
       action,
       mobile:
         mobile +
@@ -1252,6 +1260,7 @@
       density,
       warnings,
       ...destination,
+      ...decision.presentation,
     };
     if (layout === "space" && read)
       result.mobile = "先选分区，再按设备查看实测、目标与在线状态，未知值单独标明。";
@@ -1280,21 +1289,23 @@
         mobile: "保留事件和对象，次要字段换行展示。筛选、展开和翻页始终可达。",
       });
     }
-    result.pageLayout = layoutReview(result);
+    result.pageLayout = layoutReview(result, decision.page);
     result.design = componentKit.derive(result, group);
-    const sys = result.design.system;
-    if (!brief.theme && (brief.system || layout === "studio")) {
-      result.palette = {
-        ...result.palette,
-        key: null,
-        name: sys.name,
-        mode: result.design.color.mode,
-        source: "project",
-        colors: [sys.canvas, sys.ink, sys.brand],
-        usage: "沿用项目的表面、文字和主操作色。各模块共享同一套控件和字号。",
-      };
+    result.design.reuse = patterns.reuse(result);
+    if (decision.layout && !brief.component) {
+      const c = result.design.component;
+      c.structure = admin.composition.join("、");
+      c.compact = result.mobile;
+      c.example = result.design.reuse.items[0]?.example || null;
+      c.gates.push(result.pageLayout.scope);
+      if (!read) c.states.push("复核候选", "提交中", "生效或还原");
     }
-    if (brief.system && !brief.theme) {
+    const sys = result.design.system;
+    if (result.palette.provisional) {
+      result.palette.usage = "缺少项目色值，以下仅供试排。请先读取宿主样式后再应用。";
+      result.warnings.push(result.palette.usage);
+    }
+    if (result.palette.source === "project") {
       const pairs = [
         ...["ink", "muted", "accent", "danger-ink", "success-ink", "warning-ink", "info-ink",
           "chart-2-ink", "chart-3-ink", "chart-neutral-ink"].map((key) => [key, ["surface", "canvas", "soft", "tint", "subtle"]]),
@@ -1314,11 +1325,16 @@
   function describe(plan) {
     const { brief: b, title, reason, main, support, action, mobile, density, warnings } = plan;
     const c = plan.design.component;
+    const cards = plan.design.cards;
     const mapping = Object.entries(b.fields)
       .map(([k, v]) => fields[k] + "「" + v + "」")
       .join("、");
     return [
-      "用 $saas-ui-composer 检查当前项目，沿用已有组件和权限边界，按本次要求给出方案或实现页面。",
+      b.projectMode === "new"
+        ? "用 $saas-ui-composer 按主要业务确定项目主题，建立共用控件，结合数据与权限实现页面。"
+        : b.projectMode === "redesign"
+          ? "用 $saas-ui-composer 重新选择主题和编排组件，说明替换的控件与交互。保留现有业务数据、权限与操作结果。"
+          : "用 $saas-ui-composer 检查当前项目，沿用已有组件和权限边界，按本次要求给出方案或实现页面。",
       "岗位与对象 · " + b.role + " / " + b.entity,
       "业务目标 · " + b.goal,
       "主要任务 · " +
@@ -1348,6 +1364,16 @@
       "页面验收 · " + plan.pageLayout.verify,
       ...(main === plan.admin.composition.join("，") ? [] : ["主区 · " + main]),
       "组件 · " + plan.components.join("、"),
+      ...plan.design.reuse.items.map(i => `复用 · ${i.name}  ${Object.values(i.bindings).join("、")}  ${i.apply}${i.fallback} assets/orbit.html?tool=${i.example}`),
+      plan.design.reuse.scope + plan.design.reuse.verify,
+      ...(cards ? [
+        "卡片组合 · " + cards.guidance,
+        ...cards.items.map((item) =>
+          `${item.role === "辅助" ? "辅卡" : item.role} · ${item.name} · ${item.reason} 参考 assets/orbit.html?tool=${item.example}`),
+        ...(cards.reference ? [
+          `物流调度参考 · assets/${cards.reference.template}.html#${cards.reference.page === "route-map" ? "routes?view=map" : cards.reference.page}，仅供参考，使用独立模拟数据。`,
+        ] : []),
+      ] : []),
       "同一工作区 · " + plan.design.baseline,
       "控件参照 · " + c.name + " → " + c.anchor,
       "构成 · " + c.structure,
@@ -1400,7 +1426,7 @@
       "按实际路由、接口和业务规则调整。若需要实现，用真实渲染检查主流程、空态、失败恢复、超宽屏和窄屏。",
     ].join("\n");
   }
-  const api = { compose, describe, intents, fields, layouts, templates, moduleNames };
+  const api = { compose, describe, intents, fields, layouts, templates, moduleNames, presets: patterns.presets };
   if (typeof module !== "undefined" && module.exports) {
     module.exports = api;
     if (require.main === module) {
@@ -1415,6 +1441,7 @@
           "utf8",
         );
         const plan = compose(JSON.parse(data));
+        if (args.includes("--css") && plan.palette.provisional) console.error(plan.palette.usage);
         console.log(
           args.includes("--css")
             ? componentKit.css(plan.design.system)

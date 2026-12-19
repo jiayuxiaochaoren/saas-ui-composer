@@ -1,0 +1,383 @@
+/* Each pair uses the same selection and stays adjacent in reading order. */
+#jump-operations .kit-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+@container surface (min-width:1040px) {
+  #jump-operations .kit-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-rows: auto auto;
+    grid-auto-flow: column;
+  }
+}
+@container surface (max-width:685px) {
+  #jump-operations .kit-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+#jump-operations .kit-cell {
+  scroll-margin-top: 84px;
+}
+.ops-heading {
+  margin-block: -6px;
+}
+.ops-heading h3 {
+  display: flex;
+  align-items: center;
+  font-size: 15px;
+  gap: 9px;
+}
+.ops-heading h3 svg {
+  color: var(--muted);
+}
+.ops-heading button {
+  min-height: 34px;
+  padding: 6px 8px;
+  background: none;
+  border: 1px solid transparent;
+  box-shadow: none;
+  color: var(--orbit-secondary);
+  font-size: 12px;
+  gap: 5px;
+}
+.ops-heading button:is(:hover, :focus-visible) {
+  color: var(--accent);
+}
+@container surface (min-width:1040px) {
+  .ops-heading button svg {
+    transform: rotate(90deg);
+  }
+}
+@container surface (max-width:685px) {
+  .ops-heading button svg {
+    transform: rotate(90deg);
+  }
+}
+#jump-operations .kit-body {
+  justify-content: space-between;
+  gap: 14px;
+}
+#jump-operations .kit-body > .lib-between {
+  min-height: 36px;
+  flex-wrap: wrap;
+}
+#jump-operations .ops-choices {
+  display: grid;
+  gap: 6px;
+  flex: 1;
+}
+#jump-operations [data-action-row] {
+  background: var(--soft);
+  box-shadow: none;
+  gap: 10px;
+  border-radius: 10px;
+  padding: 9px 12px;
+}
+#jump-operations [data-action-row]:enabled:is(:hover, :focus-visible) {
+  background: var(--orbit-row-hover);
+  border-color: var(--orbit-control-hover);
+}
+#jump-operations [data-action-row][aria-pressed="true"] {
+  background: var(--tint);
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
+  color: var(--accent);
+}
+#jump-operations [data-action-row]:disabled {
+  opacity: 1;
+  color: var(--muted);
+}
+#jump-operations [data-action-row]:enabled:active {
+  background: var(--subtle);
+}
+#jump-operations [data-action-row] b {
+  font-weight: 580;
+}
+.ops-kg {
+  font-size: 12px;
+  text-align: end;
+}
+.ops-kg i {
+  background: var(--line);
+  display: block;
+  border-radius: 4px;
+  min-width: 66px;
+  margin-top: 4px;
+}
+.ops-kg i:before {
+  content: "";
+  display: block;
+  background: var(--accent);
+  height: 4px;
+  border-radius: inherit;
+  width: var(--fill);
+  transition: width 0.2s;
+}
+[aria-pressed="false"] .ops-kg i:before {
+  opacity: 0.55;
+}
+.ops-road {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.ops-road svg {
+  color: var(--accent);
+}
+.ops-road i {
+  position: relative;
+  flex: 1;
+  border-top: 1px dashed var(--chart-neutral-ink);
+  margin-inline: 6px;
+}
+.ops-road i:before {
+  position: absolute;
+  content: "";
+  border: 2px solid var(--accent);
+  border-radius: 50%;
+  width: 5px;
+  height: 5px;
+  top: -5px;
+  left: -4px;
+  background: var(--surface);
+}
+.ops-road i:last-child:before {
+  left: auto;
+  right: 0;
+}
+#ops-map a {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 32px;
+  color: var(--accent);
+  text-underline-offset: 4px;
+  font-size: 12px;
+}
+.ops-map {
+  position: relative;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  min-height: 152px;
+  flex: 1;
+  background-color: var(--soft);
+  background-image:
+    radial-gradient(circle at 1px 1px, var(--line) 1px, transparent 1.5px),
+    radial-gradient(ellipse at bottom left, var(--tint), transparent 80%);
+  background-size:
+    13px 13px,
+    100% 100%;
+}
+.ops-map > svg {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  inset: 0;
+}
+.ops-direction {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  color: var(--on-accent);
+  background: var(--accent);
+  width: 21px;
+  height: 21px;
+  border-radius: 50%;
+  pointer-events: none;
+}
+.ops-map line {
+  stroke: var(--chart-neutral);
+  stroke-width: 1.8;
+}
+.ops-map line.ops-selected {
+  stroke: var(--accent);
+  stroke-width: 3;
+  stroke-dasharray: 7 4;
+}
+.ops-map :is(button, span) {
+  display: flex;
+  align-items: center;
+  position: absolute;
+  transform: translate(-50%, -50%);
+  min-height: 36px;
+  padding: 6px 11px;
+  background: var(--surface);
+  font-size: 12px;
+  border-radius: 20px;
+  box-shadow: 0 3px 9px var(--kit-shade);
+}
+#ops-map .ops-map span {
+  color: var(--on-primary);
+  background: var(--primary);
+  font-weight: 600;
+}
+#ops-map .ops-map button[aria-pressed="true"] {
+  color: var(--accent);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 16%, transparent);
+}
+#ops-map button[data-reverse] svg {
+  transform: rotate(90deg);
+}
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  .ops-map line.ops-selected {
+    animation: ops-route 0.65s ease-out;
+  }
+  .ops-back .ops-map line.ops-selected {
+    animation-direction: reverse;
+  }
+  @keyframes ops-route {
+    from {
+      stroke-dashoffset: 33;
+    }
+  }
+}
+.ops-total {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.ops-total strong {
+  font-size: clamp(25px, 9cqi, 34px);
+  line-height: 1.15;
+  letter-spacing: -0.04em;
+}
+.ops-bars {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  flex: 1;
+}
+.ops-bars button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 1px;
+  background: none;
+  border: 1px solid transparent;
+  box-shadow: none;
+  color: var(--muted);
+  font-size: 12px;
+}
+.ops-bars button span {
+  flex: 1;
+  display: flex;
+  align-items: end;
+  justify-content: center;
+  width: 100%;
+  min-height: 100px;
+  background: repeating-linear-gradient(to top, var(--line) 0 1px, transparent 1px 33.33%);
+}
+.ops-bars i {
+  display: block;
+  height: var(--height);
+  width: 53%;
+  max-width: 50px;
+  background: var(--chart-neutral);
+  border-radius: 5px 5px 2px 2px;
+  transition: background-color 0.16s;
+}
+#ops-volume button[aria-pressed="true"] {
+  color: var(--accent);
+  font-weight: 600;
+}
+.ops-bars [aria-pressed="true"] i {
+  background: linear-gradient(
+    180deg,
+    var(--accent),
+    color-mix(in srgb, var(--accent) 65%, var(--surface))
+  );
+}
+#ops-capacity [data-action-row] span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+#ops-capacity [data-action-row] b {
+  font-size: 12px;
+  min-width: 4em;
+  text-align: end;
+}
+#ops-capacity [data-action-row]:enabled b {
+  color: var(--accent);
+}
+#ops-capacity [role="status"] {
+  color: var(--orbit-secondary);
+}
+#ops-deadlines .dsx-meter {
+  margin: 0 6px;
+  flex: 1;
+  max-width: 128px;
+  --accent: var(--danger);
+}
+#ops-deadlines .dsx-meter i {
+  height: 6px;
+}
+#ops-deadlines [data-action-row]:nth-child(2) .dsx-meter {
+  --accent: var(--warning);
+}
+#ops-deadlines [data-action-row]:last-child .dsx-meter {
+  --accent: var(--chart-2);
+}
+#ops-deadlines [data-action-row] b {
+  min-width: 3em;
+  text-align: right;
+}
+.ops-ticket {
+  display: grid;
+  align-content: center;
+  gap: 9px;
+  padding: 16px;
+  border-radius: 12px;
+  flex: 1;
+  background: linear-gradient(115deg, var(--orbit-warn-bg), var(--soft));
+}
+.ops-ticket b {
+  font-size: clamp(15px, 5.1cqi, 22px);
+}
+.ops-ticket span {
+  font-size: 13px;
+  color: var(--warning-ink);
+}
+.ops-owned .ops-ticket {
+  background: linear-gradient(115deg, var(--orbit-good-bg), var(--soft));
+}
+.ops-owned .ops-ticket span {
+  color: var(--success-ink);
+}
+#ops-exceptions [data-claim] {
+  min-height: 40px;
+}
+@container kit-body (max-width:285px) {
+  #jump-operations [data-action-row] {
+    gap: 6px;
+    font-size: 12px;
+  }
+  .ops-bars button {
+    font-size: 11px;
+  }
+  #ops-capacity [data-action-row] svg {
+    display: none;
+  }
+  #ops-deadlines .dsx-meter {
+    margin-inline: 0;
+    flex: 0.6;
+  }
+  #ops-map .ops-map :is(button, span) {
+    padding-inline: 9px;
+  }
+}
+@media (forced-colors: active) {
+  #jump-operations [aria-pressed="true"] {
+    outline: 2px solid Highlight;
+    outline-offset: -3px;
+  }
+  #jump-operations .ops-bars i,
+  #jump-operations .dsx-meter i[data-free] {
+    background: CanvasText;
+  }
+  #jump-operations .ops-map line {
+    stroke: CanvasText;
+  }
+}

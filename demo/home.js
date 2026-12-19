@@ -386,13 +386,18 @@ function devices() {
   return `<section class="card pad"><div class="row intro"><h2>全屋设备</h2><div class="tools"><input type="search" placeholder="搜索房间或设备" aria-label="搜索房间或设备" id="query"><select id="filter" aria-label="运行状态"><option value="all">全部状态</option><option value="on">已开启</option><option value="off">已关闭</option></select></div></div><section id="device-grid"></section></section>`;
 }
 function deviceGrid() {
+  const showRooms = filter === "all" && !query.trim();
   const matches = rooms
     .flatMap(({ v }, i) =>
       v.map((val, k) => {
-        const name = roomInfo[i][0] + channel[k][0];
+        const [room, temp, humidity] = roomInfo[i];
+        const name = room + channel[k][0];
         if (!name.includes(query.trim()) || (filter !== "all" && (filter === "on") !== !!val))
           return "";
-        return `<article><div class="row"><b>${I(channel[k][1])}${roomInfo[i][0]} · ${channel[k][0]}</b>${sw(name, !!val, `data-device="${i}-${k}"`)}</div><div class="row"><strong>${reading(k, val)}</strong><button class="more" data-open="${i}">调节设备 ${I("caret-right", 14)}</button></div></article>`;
+        const heading = showRooms && k === 0
+          ? `<div class="room-reading"><b>${room}</b><small>实测 ${temp}°C · 湿度 ${humidity}%</small></div>`
+          : "";
+        return `${heading}<article><div class="row"><b>${I(channel[k][1])}${room} · ${channel[k][0]}</b>${sw(name, !!val, `data-device="${i}-${k}"`)}</div><div class="row"><strong>${reading(k, val)}</strong><button class="more" data-open="${i}">调节设备 ${I("caret-right", 14)}</button></div></article>`;
       }),
     )
     .join("");

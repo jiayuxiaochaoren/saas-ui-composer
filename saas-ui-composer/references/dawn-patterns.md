@@ -2,14 +2,26 @@
 
 页面先做[首屏与归属判断](page-layout.md)，再选一个最容易操作错误或看不懂结果的动作。优先读下方对应业务或任务行，结合[项目控件规格](component-design.md)实现。找不到同名组件时，找相同的输入方式、状态变化和撤回条件。产品界面无需显示上游编号或设计说明。
 
-## 48 个可检索示例
+## 60 个可检索示例
 
-从[展示卡片](../assets/orbit.html?tool=cards)、[开关与滑块](../assets/orbit.html?tool=tactile)、[加载与进度](../assets/orbit.html?tool=loading)、[精细输入](../assets/orbit.html?tool=precision)、[选择与排期](../assets/orbit.html?tool=choice)、[操作与反馈](../assets/orbit.html?tool=flow)进入。以下示例由 Orbit 独立实现，按交互任务组织。上游的 205 项是检索范围。可在组件参考按 ⌘ K 或 Ctrl K 输入下表名称，回车定位到控件。
+从[物流调度](../assets/orbit.html?tool=operations)、[展示卡片](../assets/orbit.html?tool=cards)、[开关与滑块](../assets/orbit.html?tool=tactile)、[加载与进度](../assets/orbit.html?tool=loading)、[精细输入](../assets/orbit.html?tool=precision)、[选择与排期](../assets/orbit.html?tool=choice)、[操作与反馈](../assets/orbit.html?tool=flow)进入。以下示例由 Orbit 独立实现，按交互任务组织。上游的 205 项是检索范围。可在组件参考按 ⌘ K 或 Ctrl K 输入下表名称，回车定位到控件。
 
 使用编排器时，填写组件名称和匹配的交互方式。比如 `{"name":"订单价格区间","kind":"range"}` 的 `design.component.example` 会指向双端滑块。匹配只推荐交互示例，不授予权限或增加业务字段。迁移时把固定样本、区域与时间范围、上限、演示码和模拟回执替换成项目真实约束。没有同名示例时先找同一操作方式，结合项目已有输入、反馈和焦点规则重组。
 
 | 控件 | 适用的交互方式 | 迁移与验收 |
 | --- | --- | --- |
+| [双向线路卡](../assets/orbit.html?tool=operations&item=ops-routes) | `collection` / `chart` | 切对端仓或反向时，地图与货量行使用相同的起讫顺序。只显示有依据的方向。 |
+| [线路地图](../assets/orbit.html?tool=operations&item=ops-map) | `collection` / `chart` | 在地图选点后核对清单选择和箭头。缺路网时标明直线示意，缺坐标时保留清单。 |
+| [分时货量](../assets/orbit.html?tool=operations&item=ops-volume) | `chart` / `collection` | 选要求送达时段，核对总量与最大单票重量，过期预选同时清除。 |
+| [可用运力](../assets/orbit.html?tool=operations&item=ops-capacity) | `collection` / `chart` / `command` | 单票对照每辆空闲车的核载，试预选、取消和无匹配。预选不提交派车。 |
+| [时限分组](../assets/orbit.html?tool=operations&item=ops-deadlines) | `collection` / `chart` | 按业务时钟切组，核对临界时刻与组内记录。示例的 30 分钟阈值只用于当前班次。 |
+| [异常处置](../assets/orbit.html?tool=operations&item=ops-exceptions) | `collection` / `command` / `form` | 切下一单、接手再撤销，核对运单号与未接手计数。实际撤销须有权限和接口。 |
+| [纯色强调卡](../assets/orbit.html?tool=cards&item=card-solid) | 紧急队列与派车 | 分派后同时扣减待办和空闲车辆，撤销恢复两者。 |
+| [异形结构卡](../assets/orbit.html?tool=cards&item=card-cutout) | 选车与单一快捷入口 | 切换后复核主卡对象，最后一辆车派出后停止切换。 |
+| [局部光晕卡](../assets/orbit.html?tool=cards&item=card-glow) | 开关和亮度 | 关闭后停用滑块，重新打开时核对亮度。 |
+| [柔和渐变卡](../assets/orbit.html?tool=cards&item=card-gradient) | 按周期比较 | 切换时核对期间、总额、基准和各段数值。 |
+| [纹理装饰卡](../assets/orbit.html?tool=cards&item=card-texture) | 账单摘要 | 避开文字和按钮，隐私切换后金额同步隐藏。 |
+| [内容融合卡](../assets/orbit.html?tool=cards&item=card-integrated) | 分时入库 | 方向键可选时段，当前值和时段跟随图形。 |
 | [席位步进器](../assets/orbit.html?tool=precision&item=pk-quantity) | `range` / `form` | 限制最小值和上限，单价与小计同步更新。 |
 | [双端价格区间](../assets/orbit.html?tool=precision&item=pk-price) | `range` / `collection` | 两个端点各有键盘焦点，区间和匹配数同步变化。 |
 | [导出比例锁](../assets/orbit.html?tool=precision&item=pk-aspect) | `range` / `form` / `switch` | 锁定后按比例重算另一边，解锁后可独立修改。 |

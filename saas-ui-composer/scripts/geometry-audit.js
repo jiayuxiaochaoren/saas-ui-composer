@@ -14,6 +14,8 @@ function auditGeometry(config = {}) {
   const bounds = workspace?.getBoundingClientRect() || { left: 0, right: width, width };
   let whitespace = null;
   if (config.workspace && !workspace) issues.push("未找到指定工作区，暂按视口测量");
+  if ((config.minRatio ?? 0.85) > 0 && workspace && workspace === main)
+    issues.push("工作区与主区相同，无法识别居中限宽，请分别指定外层与业务网格");
   if (!main?.getClientRects().length || bounds.width < 1) {
     issues.push("主区或工作区不可测，请确认选择器及显示状态");
   } else {
@@ -27,6 +29,9 @@ function auditGeometry(config = {}) {
       issues.push("主区占比偏低，请复查居中限宽和辅助面板");
     if (Math.min(left, right) < -1) issues.push("主区超出工作区边缘");
   }
+
+  // Preserve layout width findings even for callers testing only a subset of controls.
+  const workspaceIssues = issues.slice();
 
   function visible(el) {
     const rect = el.getBoundingClientRect();
@@ -351,6 +356,7 @@ function auditGeometry(config = {}) {
     width,
     pageOverflow,
     whitespace,
+    workspaceIssues,
     controls,
     controlIssues,
     rows,

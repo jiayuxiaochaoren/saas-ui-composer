@@ -493,3 +493,38 @@ dialog > nav {
 dialog > nav .section-label {
   margin-top: 12px;
 }
+
+.plan-reuse {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 18px;
+  font-size: 13px;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+.plan-reuse > div {
+  min-width: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+}
+.plan-reuse a {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--accent);
+  font-weight: 600;
+}
+.plan-reuse a:is(:hover, :focus-visible) {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.plan-reuse :is(span, small) {
+  display: block;
+  font-size: 12px;
+  color: var(--muted);
+}
+.plan-reuse span:not(:empty) {
+  margin: 4px 0 6px;
+}

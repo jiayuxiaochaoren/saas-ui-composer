@@ -37,7 +37,7 @@ async function run() {
             requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
           ),
       );
-      const result = await page.evaluate(audit, { workspace: "#scene", main: "#scene" });
+      const result = await page.evaluate(audit, { workspace: "#scene", main: ".pf-dashboard, .pf-grid, .pf-admin" });
       assert.deepEqual(result.issues, [], String(result.width) + " " + result.issues.join());
       const selected = page.locator("[data-station][aria-pressed=true]");
       if (await selected.count()) {

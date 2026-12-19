@@ -97,9 +97,13 @@ async function run() {
       await p.goto(file("orbit") + "?tool=access");
       if (width === 1440) {
         await check(".workspace-switch", { ...pair, minBlock: 9, balance: "both" });
-        assert.ok(
-          await p.locator("#rail").evaluate((el) => el.scrollHeight <= el.clientHeight + 1),
-        );
+        for (const height of [971, 980, 1017, 1031, 1081]) {
+          await p.setViewportSize({ width, height });
+          assert.ok(
+            await p.locator("#rail").evaluate((el) => el.scrollHeight <= el.clientHeight + 1),
+            "Orbit rail overflow at height " + height,
+          );
+        }
         await p.setViewportSize({ width, height: 620 });
         await check(".workspace-switch", { ...pair, minBlock: 9, balance: "both" });
         await p.setViewportSize({ width, height: 980 });

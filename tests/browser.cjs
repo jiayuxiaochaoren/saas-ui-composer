@@ -111,7 +111,7 @@ async function run() {
     await p.selectOption('select[name="volume"]', "large");
     assert.equal(await text(".plan-title h3"), "明细表");
     const layouts = new Set();
-    assert.equal(await p.locator("#examples option:not([disabled])").count(),22);
+    assert.equal(await p.locator("#examples option:not([disabled])").count(), 28);
     for (let i = 0; i < 22; i++) {
       await select("examples", String(i));
       layouts.add(await text(".plan-title h3"));
@@ -135,6 +135,14 @@ async function run() {
     }
     assert.equal(layouts.size, 18);
     assert.match(await p.locator("#result .example-shot").getAttribute("href"), /home\.html$/);
+    await select("examples", "22");
+    const cardLinks = p.locator('#result nav[aria-label="卡片组合示例"] a');
+    assert.equal(await cardLinks.count(), 3);
+    assert.match(await cardLinks.nth(0).getAttribute("href"), /tool=cards&item=card-solid&theme=logistics/);
+    assert.match(await cardLinks.nth(1).getAttribute("href"), /tool=cards&item=card-integrated/);
+    assert.match(await cardLinks.nth(2).getAttribute("href"), /dispatch\.html#exceptions$/);
+    await p.fill('[name="field-time"]', "");
+    assert.equal(await cardLinks.count(), 2);
     await select("examples", "20");
     assert.match(
       await p.locator("#result .example-shot").getAttribute("href"),
@@ -204,7 +212,7 @@ async function run() {
     assert.equal(await p.inputValue("#stage-filter"), "2");
     assert.deepEqual(errors, []);
     console.log(
-      "Passed: metrics, drill-through, search, CSV, follow-up, pipeline, 22 briefs, 18 layouts, JSON/clipboard, narrow-screen flows, 5 viewport widths.",
+      "Passed: metrics, drill-through, search, CSV, follow-up, pipeline, 28 briefs including operations, 18 baseline layouts, card plans, JSON/clipboard, narrow-screen flows, 5 viewport widths.",
     );
   } finally {
     await browser.close();

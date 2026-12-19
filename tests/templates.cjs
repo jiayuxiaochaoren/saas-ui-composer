@@ -8,6 +8,7 @@ const audit = require("../saas-ui-composer/scripts/geometry-audit.js");
 async function run() {
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM });
   try {
+    await require("../saas-ui-composer/scripts/workspace-width.cjs")(browser);
     const page = await browser.newPage({
       viewport: { width: 1920, height: 1080 },
       reducedMotion: "reduce",
@@ -75,10 +76,15 @@ async function run() {
     const layouts = await page
       .locator("[data-layout-choice]")
       .evaluateAll((bs) => bs.map((b) => b.dataset.layoutChoice));
-    assert.equal(layouts.length, 18);
+    assert.equal(layouts.length, 23);
     for (const id of layouts) {
       await click(`[data-layout-choice="${id}"]`);
-      assert.equal(await page.evaluate(() => activePlan.layout), id === "home" ? "space" : id);
+      const expected = { home: "space", dispatch: "queue" }[id] || id;
+      assert.equal(await page.evaluate(() => activePlan.layout), expected);
+      if (id === "dispatch") {
+        assert.match(await txt("#result"), /物流调度参考/);
+        assert.equal(await page.inputValue('[name="entity"]'), "异常运单");
+      }
       if (id === "home") {
         assert.match(await page.getAttribute("#result .example-shot","href"), /home\.html$/);
         assert.match(await txt("#result"), /智能家居/);
@@ -97,7 +103,7 @@ async function run() {
       await close();
       assert.ok(await page.isVisible("#catalog"));
     }
-    assert.ok(layouts.includes("home") && !layouts.includes("studio"));
+    assert.ok(layouts.includes("home") && layouts.includes("dispatch") && !layouts.includes("studio"));
     await click("[data-layout-choice=home]");
     await page.selectOption("#examples", "19");
     await page.waitForSelector("#result .example-shot");
@@ -176,7 +182,7 @@ async function run() {
     }
     assert.deepEqual(errors, []);
     console.log(
-      "Offline bundle passed: 18 layout recipes, filters, validation, retry, theme export, chart drill-through, drag/drop, create deal, schedule conflicts, mobile dialogs.",
+      "Offline bundle passed: 23 layout recipes, filters, validation, retry, theme export, chart drill-through, drag/drop, create deal, schedule conflicts, mobile dialogs.",
     );
   } finally {
     await browser.close();

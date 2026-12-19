@@ -109,7 +109,7 @@ b,
 }
 .bar,
 #home {
-  width: min(94%, 1580px);
+  width: calc(100% - min(6%, 96px));
   margin: auto;
 }
 .bar {
@@ -843,8 +843,11 @@ input[type="range"]::-moz-range-thumb {
   margin: auto;
 }
 #home:has(> .plans),
-#home:has(.history-row) {
+#home:has(#history) {
   max-width: 1000px;
+}
+.room-reading {
+  display: none;
 }
 #device-grid {
   display: grid;
@@ -980,6 +983,62 @@ fieldset :focus-visible + span {
 #notice.show {
   opacity: 1;
   transform: translate(-50%, 0);
+}
+/* The home has top navigation only. Keep the apartment and room controls
+   together, with household usage and automation in a separate column. */
+@media (min-width: 1820px) {
+  #home:has(> .main-grid) {
+    display: grid;
+    grid-template-columns: minmax(0, 2.7fr) minmax(0, 1fr);
+    column-gap: var(--gap);
+  }
+  #home:has(> .main-grid) > .intro {
+    grid-column: 1 / -1;
+  }
+  .main-grid + .two {
+    grid-template-columns: 100%;
+    margin-top: 0;
+  }
+  .main-grid + .two .chart {
+    height: clamp(115px, 10vw - 70px, 275px);
+  }
+  .main-grid + .two .chart i {
+    width: min(68%, 52px);
+  }
+  /* Long schedules grow independently of the room image and the sliders. */
+  .main-grid:has(+ .two .entry:nth-of-type(5)) {
+    align-self: start;
+  }
+  #device-grid:has(.room-reading) {
+    grid-template-columns: 0.8fr repeat(3, 1fr);
+  }
+  .room-reading {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 8px;
+    padding-inline: var(--pad);
+    border-top: 1px solid var(--line);
+  }
+  .room-reading b {
+    font-size: 18px;
+  }
+  #device-grid article {
+    padding: clamp(22px, 1.3vw, 36px);
+  }
+  #device-grid article .row + .row {
+    margin-top: clamp(28px, 2vw, 60px);
+  }
+  .measure {
+    font-size: 16px;
+    padding: clamp(16px, 1.15vw, 34px) var(--pad);
+  }
+  .usage.full .chart i {
+    width: min(54%, 116px);
+  }
+  .usage.full .chart button {
+    font-size: 15px;
+  }
 }
 @media (max-width: 1140px) {
   :root {

@@ -82,6 +82,7 @@ async function inspect({ theme, modal }) {
     );
     // A bright surface is intentional only with the matching theme foreground and background.
     for (const [selector, token] of [
+      ["#card-solid .dsx-face", "accent"],
       ["#dc-flag:not([data-clear])", "accent"],
       ["[data-dc-claim]", "primary"],
     ]) {

@@ -65,3 +65,38 @@ test("保留项目显式颜色并提示对比度冲突，不接受注入或自�
       compose({ ...base, system: { ...system, [key]: "url(https://example.org)" } }),
     );
 });
+
+test("新建和明确重设计按业务选主题，尺寸和图标独立保留", () => {
+  const { templates } = require("../saas-ui-composer/scripts/compose");
+  const system = { name: "原品牌", brand: "#355AC7", controlHeight: 42, icons: "Custom" };
+  for (const projectMode of ["new", "redesign"]) {
+    for (const [task, theme] of Object.entries({ studio: "commerce", production: "production", hiring: "hiring" })) {
+      const brief = { ...templates[task], projectMode, system };
+      const { palette, design } = compose(brief);
+      assert.equal(palette.source, "scenario");
+      assert.equal(palette.key, theme);
+      assert.equal(design.system.controlHeight, 42);
+      assert.equal(design.system.icons, "Custom");
+      assert.equal(design.system.brand, themes[theme].tokens.primary);
+      assert.equal(css(design.system), css(compose({ ...brief, theme }).design.system));
+      assert.equal(compose({ ...brief, theme: "paper" }).palette.key, "paper");
+    }
+  }
+  const video = compose({ ...base, entity: "视频工作台", projectMode: "redesign" });
+  assert.equal(video.palette.key, "commerce");
+  assert.match(describe(video), /替换的控件/);
+  assert.doesNotMatch(describe(compose({ ...base, projectMode: "new" })), /沿用已有组件|现有筛选栏|沿用项目图标/);
+});
+
+test("已有项目跨页保留主题，缺少色板时仅试排并警告", () => {
+  const system = compose({ ...base, theme: "glass" }).design.system;
+  const brief = { ...base, entity: "招聘", projectMode: "existing", system };
+  const plan = compose(brief);
+  assert.equal(plan.palette.source, "project");
+  assert.equal(css(plan.design.system), css(system));
+  assert.equal(compose({ ...brief, theme: "stats" }).palette.key, "stats");
+  const missing = compose({ ...brief, system: { name: "旧版", controlHeight: 36 } });
+  assert.equal(missing.palette.provisional, true);
+  assert.ok(missing.warnings.some(w => w.includes("试排")));
+  assert.throws(() => compose({ ...brief, projectMode: "anything" }), /projectMode/);
+});

@@ -1,0 +1,71 @@
+/* Shared by the component gallery and individual offline workspaces. */
+.dc-skin {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  filter: drop-shadow(0 4px 6px color-mix(in srgb, var(--canvas) 8%, transparent));
+}
+.dc-skin::before,
+.dc-skin::after {
+  position: absolute;
+  content: "";
+  background: var(--dc-paper);
+  border-radius: var(--dc-radius);
+}
+.dc-skin::before {
+  inset: 0 var(--cut) 0 0;
+  border-top-right-radius: 0;
+}
+.dc-skin::after {
+  inset: 0 0 var(--cut) 0;
+  border-bottom-left-radius: 0;
+}
+.dc-skin i {
+  position: absolute;
+  right: calc(var(--cut) - 20px);
+  bottom: calc(var(--cut) - 20px);
+  width: 20px;
+  height: 20px;
+  background: radial-gradient(circle at 100% 100%, transparent 19.2px, var(--dc-paper) 20px);
+}
+.dc-entry {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: calc(var(--cut) - 8px);
+  aspect-ratio: 1;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--dc-flat);
+  box-shadow: var(--dc-lift);
+}
+.dsx-meter {
+  display: flex;
+  gap: 4px;
+  margin-top: 6px;
+}
+.dsx-meter i {
+  flex: 1;
+  height: 8px;
+  background: var(--line);
+  border-radius: 4px;
+}
+.dsx-meter i[data-free] {
+  background: var(--accent);
+}
+#card-gradient .dsx-face,
+.dsx-gradient {
+  background:
+    radial-gradient(
+      100% 140% at 96% 20%,
+      color-mix(in srgb, var(--chart-3) 35%, transparent),
+      transparent 80%
+    ),
+    radial-gradient(
+      85% 100% at 21% 115%,
+      color-mix(in srgb, var(--chart-2) 36%, transparent),
+      transparent 88%
+    ),
+    color-mix(in srgb, var(--accent) 6%, var(--surface));
+}

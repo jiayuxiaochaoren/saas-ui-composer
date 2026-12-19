@@ -45,13 +45,13 @@ const report = await page.evaluate(audit, {
 });
 console.table(report.controls);
 console.table(report.rows);
-if (report.controlIssues.length) throw new Error(report.controlIssues.join("\n"));
-if (report.rowIssues.length) throw new Error(report.rowIssues.join("\n"));
-console.log(report.pageOverflow, report.whitespace, report.issues);
+console.table(report.whitespace);
+if (report.issues.length) throw new Error(report.issues.join("\n"));
 ```
 
 也可在本地测试页以普通脚本引入并调用 `auditGeometry(options)`。脚本仅读布局与当前选项宽度。报告使用 CSS px，不返回选项文字。
 
+- `workspaceIssues` 汇总横溢、工作区测量和占比问题，包含在 `issues` 中。专项测试也要断言该项为空。工作区与主区指向同一元素会漏掉外层限宽，启用占比检查时将报错。
 - `pageOverflow` 是整页横溢，表格内部滚动不算。工作区应从侧栏后开始。主内容取实际铺排区，脚本从盒宽扣除主内容自身边框、内边距后计算左右空白和 `usedRatio`。宽度 ≥1280 px 且利用率低于 `minRatio`（默认 0.85）提示复查，阅读页可另设阈值。脚本看不见面板内部的无效留白。
 - 默认查当前模态框或文档内已布局的单选框、组合框，可用 `scope` 和 `controls` 指定选择器。独立图标可标 `data-select-arrow`，若边框在父层则标 `data-select-shell`。支持固定像素尺寸的单张背景箭头。测得的 `inset` 小于 `minInset`（默认 8 px）会提示。长文字估算保留 `minGap`（默认 6 px）。原生系统箭头、复杂背景和伪元素需看截图。
 - 为每个预期控件提供一个稳定的 CSS 选择器，分别检查默认、悬停、键盘聚焦和禁用态。每个 `requiredControls` 选择器必须命中至少一个实际测量的控件。缺失、不可测、贴边或文字余量不足会写入 `controlIssues` 和 `issues`。逐页运行，切换到弹窗后重新指定预期项。可先故意删去一个控件或将箭头移到边缘，确认测试能拦截，再恢复复测。

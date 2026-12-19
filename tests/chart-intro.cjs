@@ -92,6 +92,9 @@ async function run() {
     await p.locator(".oc-bins").scrollIntoViewIfNeeded();
     await wait("library-bins");
     await p.click('[data-lib-tab="cards"]');
+    await wait("dock-revenue");
+    await wait("dock-inbound");
+    await p.locator(".dc-dots").scrollIntoViewIfNeeded();
     await wait("desk-wait");
     await settle();
     assert.equal(await count("desk-volume"), 1);

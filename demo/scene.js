@@ -1,4 +1,4 @@
-// One picker shared by the four standalone workspaces and Orbit.
+// Shared template picker for Orbit and its linked workspaces.
 const Scene = (() => {
   const online = document.documentElement.hasAttribute("data-pages");
   const current = document.documentElement.dataset.template || "orbit";
@@ -13,6 +13,7 @@ const Scene = (() => {
     studio: online
       ? ["视频解说", "film-slate", "#d83c19", "#ffffff", "AICS Studio · 制作、剪辑与审核"]
       : ["视频解说", "film-slate", "#2053dd", "#ffffff", "项目列表 · 时间轴和背景音乐库"],
+    dispatch: ["物流调度", "truck", "#1958c2", "#ffffff", "运单与派车 · 在途和异常处置"],
     orbit: ["订阅工作台", "planet", "#5b54db", "#ffffff", "回款与续费 · 组件参考和自定义编排"],
   };
   function escape(value) {
@@ -36,11 +37,12 @@ const Scene = (() => {
   // Only Orbit runs on Pages. Offline workspaces keep their deep links and filters.
   function url(key, module = "", params = "") {
     if (online) {
-      if (key === "orbit") return "./";
+      if (key === "orbit") return location.protocol === "file:" ? "index.html" : "./";
       const shot = scenePreviews[key + (module ? "#" + module : "")];
       if (!shot) throw Error("Missing screenshot: " + key + "/" + module);
       return shot;
     }
+    if (key === "dispatch" && module === "route-map") module = "routes?view=map";
     return root + key + ".html" + (params ? "?" + params : "") + (module ? "#" + module : "");
   }
   function modules(key) {
@@ -58,6 +60,7 @@ const Scene = (() => {
       commerce: "SONO 音频 · 电商运营",
       hiring: "青禾科技 · 招聘管理",
       studio: online ? "映像工作室 · 视频解说" : "映潮工作室 · 视频解说",
+      dispatch: "行川物流 · 运输调度",
       orbit: "Orbit · 订阅工作台",
     };
     const heading = online
@@ -78,7 +81,7 @@ const Scene = (() => {
             `<a href="${url(k)}" ${online && k !== current ? 'target="_blank" rel="noopener"' : ""} ${k === current ? 'aria-current="page"' : ""}>${mark(k)}<span><b>${current === "orbit" ? name : workspaces[k]}</b><small>${desc}</small></span>${icon(k === current ? "check" : "arrow-right", 18)}</a>`,
         )
         .join("")}
-      <div class="pick-foot">${online ? "其他模板以截图展示，可在新标签页查看原图。" : "使用本地演示数据，切换页面将重置本页操作。"}</div>`;
+      <div class="pick-foot">${online ? "其他模板以截图展示，可在新标签页查看原图。" : "均使用模拟数据。物流调度在本机保留操作，其他工作区切换后重置。"}</div>`;
     document.body.append(menu);
     menu.addEventListener("close", () => menu.remove(), { once: true });
     menu.addEventListener("click", (event) => {

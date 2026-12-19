@@ -52,6 +52,18 @@ async function run() {
     });
     assert.equal(broken.issues.length, 3, JSON.stringify(broken.issues));
     await page.goto(base + "?tool=planner");
+    await page.evaluate(() => orbitLook.apply("glass"));
+    const phase = page.locator('[name="projectMode"]');
+    await phase.selectOption("existing");
+    assert.equal(await page.evaluate(() => activePlan.palette.source), "project");
+    assert.equal(await page.evaluate(() => activePlan.design.system.brand), themes.glass.tokens.primary);
+    await page.selectOption("#brief-theme", "hiring");
+    await page.selectOption("#examples", "1");
+    assert.equal(await phase.inputValue(), "existing");
+    assert.equal(await page.evaluate(() => activePlan.palette.key), "hiring");
+    await page.selectOption("#brief-theme", "auto");
+    await phase.selectOption("redesign");
+    assert.ok(await page.evaluate(() => activePlan.palette.key && !activePlan.palette.provisional));
     await page.locator(".component-form summary").click();
     await page.fill('[name="customName"]', "货位湿度");
     await page.selectOption('[name="customKind"]', "range");

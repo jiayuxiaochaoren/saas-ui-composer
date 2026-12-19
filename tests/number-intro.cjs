@@ -86,6 +86,8 @@ async function run() {
     await idle();
     assert.equal(await total(overview), first);
 
+    // Exercise the ledger and service queue in a single visible replay, below the depot samples.
+    await p.setViewportSize({ width: 1440, height: 1650 });
     await p.goto(url + "?tool=cards");
     assert.deepEqual(await check(cards), amounts);
     assert.equal(await total(income), 0);
@@ -139,6 +141,7 @@ async function run() {
     assert.equal(await p.textContent(".dc-hero strong"), "02");
     assert.equal(await p.locator(".orbit-figure").count(), 0);
     const entries = await total(cards);
+    await p.setViewportSize({ width: 1440, height: 900 });
     await p.click('[data-lib-tab="charts"]');
     const before = await check(income);
     assert.match(before[0], /^¥[\d,]+$/);

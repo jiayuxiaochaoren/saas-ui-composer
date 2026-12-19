@@ -32,7 +32,7 @@ async function run() {
       keys = Object.keys(templates);
     const testEntry = async (base) => {
       await page.goto(base);
-      for (const key of keys) {
+      for (const key of [...keys, "dispatch"]) {
         const button = page.locator('#rail [data-template-link="' + key + '"]');
         assert.ok(await button.isVisible());
       }
@@ -48,7 +48,7 @@ async function run() {
       await page.goto(base + "?tool=templates");
       await page.waitForSelector('[data-lib-tab="templates"][aria-current]');
       const {studio, ...otherModules} = moduleNames;
-      const gallery = {home:{overview:1,devices:1,rules:1,energy:1},...otherModules};
+      const gallery = {dispatch:{overview:1,dispatch:1,orders:1,tracking:1,exceptions:1,reports:1,depots:1,routes:1,"route-map":1},home:{overview:1,devices:1,rules:1,energy:1},...otherModules};
       assert.equal(await page.locator('.domain-grid [data-demo-module^="studio#"]').count(), 0);
       assert.ok(!(await page.locator('.domain-grid').innerText()).includes("视频解说"));
       for (const key of Object.keys(gallery))
@@ -61,7 +61,7 @@ async function run() {
           const item = page.locator('[data-demo-module="' + key + "#" + id + '"]');
           await item.click();
           const a = item.locator("xpath=ancestor::article/a");
-          assert.equal(await a.evaluate((n) => n.href), local(key) + "#" + id);
+          assert.equal(await a.evaluate((n) => n.href), local(key) + "#" + (id === "route-map" ? "routes?view=map" : id));
           assert.ok(
             await a.locator("img").evaluate(async (n) => {
               await n.decode();
@@ -70,6 +70,14 @@ async function run() {
           );
         }
       }
+      await page.goto(base + "?tool=planner&scene=dispatch");
+      for (const [intent, id] of [["triage","exceptions"],["lookup","orders"]]) {
+        await page.selectOption("#brief [name=intent]", intent);
+        const preview = page.locator("#result .example-shot");
+        assert.equal(await preview.evaluate((a) => a.href), local("dispatch")+"#"+id);
+        await preview.locator("img").evaluate((img)=>img.decode());
+      }
+      await page.goto(base + "?tool=templates");
       await page.click("[data-lib-tab=icons]");
       for (const weight of ["regular", "bold", "fill", "duotone"]) {
         await page.click('[data-weight="' + weight + '"]');
@@ -178,14 +186,16 @@ async function run() {
             page.waitForEvent("download"),
             page.click("#system-export"),
           ]);
-          assert.match(fs.readFileSync(await file.path(), "utf8"), /--control-h: 35px;/);
+          // The planner opens a new project. The original studio's 35px controls are opt-in.
+          assert.equal(await page.inputValue('[name="projectMode"]'), "new");
+          assert.match(fs.readFileSync(await file.path(), "utf8"), /--control-h: 36px;/);
         }
       }
     };
     for (const url of [file("index.html"), local("orbit")]) await testEntry(url);
     assert.deepEqual(errors, []);
     console.log(
-      "Both entries: picker, 4 workspace shortcuts, 15 gallery modules including smart home, 32 symbols × 4 weights, SVG license, 4 field & access driven page variants passed.",
+      "Both entries: picker, 5 workspace shortcuts, gallery modules including smart home and both route views, 32 symbols × 4 weights, SVG license, 4 field & access driven page variants passed.",
     );
   } finally {
     await browser.close();

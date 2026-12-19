@@ -72,6 +72,10 @@ const cases = [
     false,
   ],
   // 意图、字段、结构、是否应说明限制。写操作在这里使用已授权场景，权限另测。
+  ["browse", { origin: "from", destination:"to", geo:"coords" }, "routes", false],
+  ["browse", { site:"hub",record:"id",origin:"from",load:"kg",deadline }, "hub", false],
+  ["triage", { resource:"asset",record:"id",load:"kg",capacity:"max",available:"free",stage }, "assignment", false],
+  ["monitor", { record:"id", now:"clock", deadline,stage }, "shift", false],
   ["analyze", { metric, time, stage }, "trend", false],
   ["analyze", { metric, stage, start }, "ranking", true],
   ["analyze", { metric }, "table", true],
@@ -100,6 +104,12 @@ for (const [intent, fields, layout, limited] of cases) {
     assert.equal(result.layout, layout);
     for (const key of ["mode", "relation", "scope", "alignment", "verify"])
       assert.ok(result.pageLayout[key]?.trim(), key);
+    if (result.pageLayout.mode === "form") {
+      assert.match(result.pageLayout.verify, /字段行长/);
+      assert.doesNotMatch(result.pageLayout.verify, /85%/);
+    } else {
+      assert.match(result.pageLayout.verify, /侧栏.*2560.*3440.*85%/);
+    }
     assert.equal(result.warnings.length > 0, limited);
     for (const key of ["reason", "main", "visual", "mobile", "wide"])
       assert.ok(result[key].trim(), key);
@@ -281,6 +291,7 @@ test("离线预览使用的浏览器接口与 Node 结果一致", () => {
     readFileSync(require.resolve("../saas-ui-composer/scripts/themes.js"), "utf8"),
     context,
   );
+  runInNewContext(readFileSync(require.resolve("../saas-ui-composer/scripts/patterns.js"),"utf8"), context);
   runInNewContext(
     readFileSync(require.resolve("../saas-ui-composer/scripts/component.js"), "utf8"),
     context,

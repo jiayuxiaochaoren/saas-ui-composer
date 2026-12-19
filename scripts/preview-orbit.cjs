@@ -50,6 +50,14 @@ async function captureCatalog(page) {
     await save(name);
   }
   await section("cards", "card-library", 1480);
+  await page.locator(".dsx-grid").screenshot({
+    path: path.join(dir, "dispatch-cards.png"), animations: "disabled",
+  });
+  await section("operations", "operations", 1480);
+  await open("?tool=planner&scene=routes", 1480, 1120);
+  await page.locator(".plan-reuse a").first().waitFor();
+  await page.locator("#result img").evaluate((img) => img.decode());
+  await save("planner-routes");
   await section("tactile", "kit-tactile", 1480);
   for (const kind of ["precision", "choice", "flow"]) await section(kind, "kit-" + kind, 1480);
   await section("actions", "components-actions", 1480);

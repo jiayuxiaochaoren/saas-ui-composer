@@ -57,13 +57,21 @@
 3. **只量声明过的边。** 在字体与内容稳定后，检查同排同边、数值基线、列轴和跨行范围。明确应重合的外沿默认容差为 1 CSS px。只对齐起点的组不测底边。用长短不一的数据反向验证自由区不会被最长列拉齐。另测控件常态、悬停、键盘聚焦和选中时的四边与位移。
 4. **记录证据。** 简记页面、容器宽度、数据状态、配对区域、自然增长的例外和实测差值。未能执行的路径说明原因。几何通过后仍需检查语义和实际截图。
 
+### 宽屏验收
+
+1. 排版前先找出扣除导航后的完整工作区，再标记实际卡片、列表或地图的左右外沿。两者分别测量。业务网格可使用 `minmax(0, 1fr)` 和容器查询，跟顶栏共用边距。限制阅读行长时约束正文或表单本身。筛选器、输入框、短队列保留合适尺寸。
+2. 按当前任务决定如何使用额外宽度。调度总览净宽达到 1800 CSS px 后，把各仓空闲运力放在异常待办旁，待核验回单与待派运单并排。在途追踪显示选中车辆的运输动态。窄屏仍可从导航或详情访问相同数据。其他业务按最小可读列宽和间距重新计算断点，缺数据时取消相应辅助区。
+3. 截图像素受系统缩放和设备像素比影响，按实际 CSS 视口复现，缺失时标明估算。除常规和用户报告尺寸外，实测 1920、2560、3440 CSS px、容器断点两侧和侧栏两态。记录每侧留白及业务网格净宽 ÷ 工作区宽。工作区达到 1280 CSS px 后，操作台低于 85% 或内层业务面板没有展开时要查明并修复。登录、设置表单、单列阅读可按任务约束行长，单独验收。
+4. 对新项目使用下方检查。内置模板还要在 [workspace-width.cjs](../scripts/workspace-width.cjs) 登记独立 HTML 的导航、工作区、网格和首屏面板。装有 Playwright 时从技能目录运行 `node scripts/workspace-width.cjs`。它会检查最终离线文件和实际可见面板。每个模板另测业务路由、侧栏切换与操作闭环。首次接入时临时给主区加小于工作区的固定上限，确认检测能失败，再移除上限复测。
+
 ### 可复用的自动检查
 
 用[几何检查脚本](../scripts/geometry-audit.js)声明需比较的区域。从技能根目录运行已有 Playwright 测试时，可按下例检查宽屏续费页。换项目时按实际任务替换选择器和标识。空结果另断言旧详情及操作已移除。窄屏拆行时更换分组，不能直接取仍然可见的元素当作期望清单。
 
 ```js
 const audit = require("./scripts/geometry-audit.js");
-const { layoutIssues } = await page.evaluate(audit, {
+const { issues, whitespace } = await page.evaluate(audit, {
+  workspace: "#workspace", main: ".rn-grid", minRatio: 0.85,
   scope: ".rn-grid",
   bands: {
     decision: { selectors: [".rn-entry", ".rn-usage", ".rn-month"], edges: ["top", "bottom"] },
@@ -76,7 +84,8 @@ const { layoutIssues } = await page.evaluate(audit, {
     }
   }
 });
-if (layoutIssues.length) throw new Error(layoutIssues.join("\n"));
+console.table(whitespace);
+if (!whitespace || issues.length) throw new Error(issues.join("\n") || "未测得工作区");
 ```
 
 每个选择器应唯一命中一个可见区域。可选边为 `top`、`bottom`、`left`、`right` 和 `centerY`。只检查实际需要的边，文字基线另看渲染。关联检查在页面内比较非空稳定键，报告不输出业务标识。报告中的 `bands` 给出各边最大偏差，`relations` 给出匹配结果，`layoutIssues` 也并入总 `issues`。对象键相同仍须复核用户能看到的标题和实际写入目标。

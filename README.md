@@ -1,6 +1,6 @@
 # SaaS UI Composer
 
-针对 **SaaS 和后台管理系统** 的 Codex Skill。读懂现有项目的角色、数据和操作，再决定首屏该展示什么、哪些区域随选择联动、哪些区域应独立排版。随附可离线操作的 Orbit 工作台和五套业务模板。
+针对 **SaaS 和后台管理系统** 的 Codex Skill。读懂现有项目的角色、数据和操作，再决定首屏该展示什么、哪些区域随选择联动、哪些区域应独立排版。随附可离线操作的 Orbit 工作台和六套业务模板。
 
 A Codex skill for designing and reviewing SaaS dashboards and internal tools. Includes offline, interactive templates, a rule-based layout planner and browser checks. The skill and examples are written in Chinese.
 
@@ -16,9 +16,39 @@ A Codex skill for designing and reviewing SaaS dashboards and internal tools. In
 
 **试试原地换肤**　在[客服值班卡片](https://jiayuxiaochaoren.github.io/saas-ui-composer/?tool=cards)接手一条会话，或在[精细输入](https://jiayuxiaochaoren.github.io/saas-ui-composer/?tool=precision)选中评分。打开工作台左下角的外观设置，切换深浅配色。卡面、流线、图表和控件会跟着变化，已接手的记录和评分会保留。
 
-## 五套后台截图
+### 从业务任务选组件
+
+在[物流调度组件](https://jiayuxiaochaoren.github.io/saas-ui-composer/?tool=operations)里试试三组联动。切换运输方向，地图与卡片会一起更新。选择送达时段，查看哪些车能承接该时段最重的一单。选中时限分组后接手异常，再撤销，核对待办数量。
+
+[![黑透白主题下的双向线路卡、线路地图、分时货量、可用运力、时限分组和异常处置](previews/operations.png)](https://jiayuxiaochaoren.github.io/saas-ui-composer/?tool=operations)
+
+| 在编排器中试用 | 改变条件后检查 |
+| --- | --- |
+| [运输线路](https://jiayuxiaochaoren.github.io/saas-ui-composer/?tool=planner&scene=routes) | 去掉站点坐标，保留双向对照。改成检索任务，回到可筛选的明细表 |
+| [仓网管理](https://jiayuxiaochaoren.github.io/saas-ui-composer/?tool=planner&scene=depots) | 选站决定到发记录。去掉重量后，撤下分时货量和运力匹配 |
+| [派车核载](https://jiayuxiaochaoren.github.io/saas-ui-composer/?tool=planner&scene=capacity) | 缺少车辆可用状态或单车上限时，只保留任务核对 |
+| [当班时限](https://jiayuxiaochaoren.github.io/saas-ui-composer/?tool=planner&scene=shift) | 去掉当前业务时间，停止推断逾期 |
+| [经营分析](https://jiayuxiaochaoren.github.io/saas-ui-composer/?tool=planner&scene=reports) | 选日期后按线路比较准时率。缺少时间维度时，只按线路比较 |
+
+[查看编排器截图](previews/planner-routes.png)。生成页面时，先检查项目里能直接使用的控件，再按[业务关系和可用字段](saas-ui-composer/references/domain-layouts.md#物流调度与跨业务复用)选择布局。`design.reuse` 给出组件示例、字段绑定、联动和缺数据时的替代方式。比如会议室预约也要核对单次人数、单间容量与可用状态。迁移这种判断时，沿用目标项目的文案、颜色与权限。
+
+### 六种卡片怎么组合
+
+![分派运单、车辆切换、月台照明、收入对比、结算与入库趋势](previews/dispatch-cards.png)
+
+在[展示卡片](https://jiayuxiaochaoren.github.io/saas-ui-composer/?tool=cards)中，先用[异形结构卡](https://jiayuxiaochaoren.github.io/saas-ui-composer/?tool=cards&item=card-cutout)换一辆空闲车，再从[纯色强调卡](https://jiayuxiaochaoren.github.io/saas-ui-composer/?tool=cards&item=card-solid)分派运单。两张卡的数量会一起变化，撤销后一起恢复。还可以用[局部光晕卡](https://jiayuxiaochaoren.github.io/saas-ui-composer/?tool=cards&item=card-glow)调节月台照明，用[柔和渐变卡](https://jiayuxiaochaoren.github.io/saas-ui-composer/?tool=cards&item=card-gradient)切换运输收入周期，在[纹理装饰卡](https://jiayuxiaochaoren.github.io/saas-ui-composer/?tool=cards&item=card-texture)隐藏结算金额，或在[内容融合卡](https://jiayuxiaochaoren.github.io/saas-ui-composer/?tool=cards&item=card-integrated)按时段核对入库量。
+
+打开[自定义编排中的运输异常调度](https://jiayuxiaochaoren.github.io/saas-ui-composer/?tool=planner&scene=dispatch)。桌面端的建议是先突出异常等级，再在当前运单旁展示延误趋势。移除「上报时间」或改用移动端，辅助图会收起。把主要动作改为「检索与核对」，页面改用明细表。命令行的 `design.cards` 也会给出[组合理由与适用条件](saas-ui-composer/references/component-design.md#卡片层次与操作反馈)。
+
+## 六套后台截图
 
 点击图片查看原图。还可以在订阅工作台的[模板截图](https://jiayuxiaochaoren.github.io/saas-ui-composer/?tool=templates)中切换业务模块，比较不同任务下的信息层级。
+
+**行川物流 · 杭州日班**　[调度总览](previews/dispatch-overview.png) · [宽屏调度](previews/dispatch-wide.png) · [派车工作台](previews/dispatch-dispatch.png) · [运单管理](previews/dispatch-orders.png) · [在途追踪](previews/dispatch-tracking.png) · [异常中心](previews/dispatch-exceptions.png) · [仓网管理](previews/dispatch-depots.png) · [双向卡片](previews/dispatch-routes.png) · [线路地图](previews/dispatch-route-map.png) · [经营分析](previews/dispatch-reports.png) · [宽屏分析](previews/dispatch-reports-wide.png)
+
+[![行川物流调度总览，在途地图、异常待办与按送达时限排序的运单](previews/dispatch-overview.png)](previews/dispatch-overview.png)
+
+**栖光智能家居 · 全屋总览**
 
 [![栖光智能家居 · 选择房间、调光和全屋场景，查看用电与自动化计划](previews/home-overview.png)](previews/home-overview.png)
 
@@ -77,10 +107,11 @@ test ! -e "$HOME/.codex/skills/saas-ui-composer" && cp -R saas-ui-composer "$HOM
 
 在「组件参考」的「展示卡片」和「数据图表」里，点击「重播动效」可以看主金额逐位滚入、图表依次展开。待接手数量直接显示真实值。切换周期不会重播，开启减少动态效果时直接显示数据。
 
-在线与离线工作台的组件参考提供 48 个可按名称定位的示例。按 Ctrl K 或 ⌘ K 输入组件名，回车定位。查看[控件与验收表](saas-ui-composer/references/dawn-patterns.md#48-个可检索示例)了解约束和键盘操作。
+在线与离线工作台的组件参考提供 60 个可按名称定位的示例。按 Ctrl K 或 ⌘ K 输入组件名，回车定位。查看[控件与验收表](saas-ui-composer/references/dawn-patterns.md)了解约束和键盘操作。
 
 | 组别 | 可以尝试的交互 |
 | --- | --- |
+| [物流调度](previews/operations.png) | 比较往返、按时段查运力、定位并接手即将逾期的异常 |
 | [展示卡片](previews/card-library.png) | 从回款金额进入明细，选时段核对响应时长。接手一条超时会话后切换主题，查看卡面、流线和图表的变化，再撤销接手 |
 | [开关与滑块](previews/kit-tactile.png) | 切换专注模式、模拟断连回退、三态及限选勾选、拖动波形与对比条、长按确认、撤回投票 |
 | [加载与进度](previews/components-loading.png) | 续传分片、只重试失败项、取消对账、暂停摘要、保留旧图刷新、逐页追加 |
@@ -90,15 +121,18 @@ test ! -e "$HOME/.codex/skills/saas-ui-composer" && cp -R saas-ui-composer "$HOM
 
 ### 离线业务模板
 
-保留技能目录中的六个 HTML 文件。智能家居可单独打开 `home.html`。在 Orbit、生产、电商、招聘和视频解说中，点击左上角的场景名切换，按 Ctrl K 或 ⌘ K 搜索模块和记录。打开下载版即可在本机操作，页面使用模拟数据。最新代码请使用仓库主分支，发行包按版本更新。
+保留技能目录中的七个 HTML 文件。智能家居和物流调度可分别打开 `home.html` 和 `dispatch.html`。在 Orbit、生产、电商、招聘和视频解说中，点击左上角的场景名切换，按 Ctrl K 或 ⌘ K 搜索模块和记录。打开下载版即可在本机操作，页面使用模拟数据。最新代码请使用仓库主分支，发行包按版本更新。
 
 | 离线文件 | 可以尝试的操作 | 相关截图 |
 | --- | --- | --- |
+| [`dispatch.html`](saas-ui-composer/assets/dispatch.html) | 在派车工作台选车，发车后上报并处置异常，完成签收和回单核验 | [总览](previews/dispatch-overview.png) · [派车](previews/dispatch-dispatch.png) · [异常](previews/dispatch-exceptions.png) · [分析](previews/dispatch-reports.png) |
 | `home.html` | 选择房间，调节设备，切换全屋场景，模拟定时计划 | [全屋总览](previews/home-overview.png) · [用电分析](previews/home-energy.png) |
 | `production.html` | 选产线与班次，确认告警、登记处置、复核恢复 | [移动端](previews/production-mobile.png) · [宽屏](previews/production-wide.png) · [设备清单](previews/equipment-hover.png) |
 | `commerce.html` | 按期间和渠道分析销售，追查订单，模拟发货和导出 | [移动端](previews/commerce-mobile.png) · [宽屏](previews/commerce-wide.png) |
 | `hiring.html` | 切换岗位、阶段和名片视图，查看履历、改约面试、推进阶段 | [移动端](previews/hiring-mobile.png) · [宽屏](previews/hiring-wide.png) |
 | `studio.html` | 选中分镜改字幕，到曲库试听并应用配乐，返回原版本 | [项目列表](previews/projects.png) · [六轨时间轴](previews/timeline.png) · [配乐](previews/music.png) · [移动端](previews/timeline-mobile.png) |
+
+物流调度有 12 个页面。在仓网管理切换站点，按时段或流向查运单，点空闲车辆卡核对运力。在运输线路中按仓库和状态筛选，切换双向卡片与线路地图可以继续查看同一方向的运单。地图支持临时输入站点经纬度，按直线展示相对位置。展开送达时限查看待办，确认发车后在地图上追踪。经营分析可按日期、仓库、客户、司机或线路查看签收表现，筛选晚到运单并导出。前六日为模拟明细，今日随当班签收更新，运费与直接成本均为演示测算。可以在车辆管理登记维保，回到派车工作台确认该车已从可选列表移除。按运单号检索操作记录，核对派车、发车与回单核验。浏览器允许本地存储时会保留模拟班次，可在「演示设置」中恢复初始数据。[物流模板索引](saas-ui-composer/references/templates.md#行川物流)列出页面入口与业务约束。
 
 对照[操作记录](previews/operation-log.png)、[行内详情](previews/store-log.png)和[角色权限](previews/roles.png)，了解如何组织[独立页面和页内操作](saas-ui-composer/references/admin-composition.md)。不同数据条件下也可以调整首屏，参见[仅提供报警状态](previews/production-variant.png)、[无渠道和商品图片](previews/commerce-variant.png)、[大批量筛选且无排期](previews/hiring-variant.png)。
 
@@ -122,10 +156,12 @@ test ! -e "$HOME/.codex/skills/saas-ui-composer" && cp -R saas-ui-composer "$HOM
 | 查看细节与设计依据 | [日程](previews/schedule-detail.png) · [商机](previews/lead-detail.png) · [回款](previews/receipt-detail.png) · [Base UI 组件对照](saas-ui-composer/references/base-ui.md) |
 | 模拟登录、退出，切换通知，试验保存失败和重试 | [登录与开关](https://jiayuxiaochaoren.github.io/saas-ui-composer/?tool=access) · [预览](previews/access.png) |
 | 试用仪表、瀑布图、直方图、箱线图、交叉热力图并核对来源 | [回款分析](https://jiayuxiaochaoren.github.io/saas-ui-composer/?tool=charts) · [预览](previews/charts.png) |
-| 从 22 个场景切换 18 种布局，补充项目组件，导出 JSON 和 CSS | [自定义编排](https://jiayuxiaochaoren.github.io/saas-ui-composer/?tool=planner) |
+| 从 28 个场景切换 22 种布局，补充项目组件，导出 JSON 和 CSS | [自定义编排](https://jiayuxiaochaoren.github.io/saas-ui-composer/?tool=planner) |
 | 切换十套场景主题、四套经典配色与两种密度，导出主题 CSS | [外观设置](https://jiayuxiaochaoren.github.io/saas-ui-composer/?tool=appearance) · [配色说明](saas-ui-composer/references/themes.md) |
 | 核对数据与操作 | [回款概览](https://jiayuxiaochaoren.github.io/saas-ui-composer/#overview) · [明细](https://jiayuxiaochaoren.github.io/saas-ui-composer/#ledger) · [销售管道](https://jiayuxiaochaoren.github.io/saas-ui-composer/#pipeline) · [续费跟进](https://jiayuxiaochaoren.github.io/saas-ui-composer/#renewal) · [跟进日程](https://jiayuxiaochaoren.github.io/saas-ui-composer/#schedule) |
 | 检查超宽屏与下拉细节 | [销售管道](previews/pipeline-wide.png) · [续费详情](previews/renewal-wide.png) · [已跟进](previews/renewal-done.png) · [窄桌面](previews/renewal-narrow.png) · [2 倍下拉控件](previews/select-2x.png) |
+
+**配色选择**　在自定义编排中选择项目阶段。新项目与整套重新设计按业务推荐内置色板。已有项目沿用原视觉规范，演示页用当前工作台模拟宿主。也可以明确指定配色。自动化接入使用 [projectMode 与 system](saas-ui-composer/references/brief.md)。
 
 ## 用在另一个项目
 
@@ -169,9 +205,11 @@ JSON
 ```sh
 node scripts/build-scenes.cjs
 node scripts/build-home.cjs
+node scripts/build-dispatch.cjs
 node scripts/build-sample.cjs
 node scripts/build-scenes.cjs --check
 node scripts/build-home.cjs --check
+node scripts/build-dispatch.cjs --check
 node scripts/build-sample.cjs --check
 node --test tests/*.test.cjs
 ```
@@ -184,8 +222,17 @@ npx playwright install chromium webkit
 node tests/scenes.cjs
 node tests/home.cjs
 ENGINE=webkit node tests/home.cjs
+node tests/dispatch.cjs
+node tests/dispatch-depots.cjs
+node tests/dispatch-routes.cjs
+node tests/dispatch-route-scale.cjs
+node tests/dispatch-reports.cjs
+ENGINE=webkit node tests/dispatch-reports.cjs
 node tests/kit-library.cjs
 node tests/card-library.cjs
+node tests/card-six.cjs
+node tests/operations-kit.cjs
+node tests/operations-planner.cjs
 node tests/card-themes.cjs
 node tests/control-themes.cjs
 node tests/scene-themes.cjs
@@ -228,12 +275,17 @@ node tests/themes.cjs
 
 ```sh
 node scripts/preview-scenes.cjs
+node scripts/preview-dispatch.cjs
 node scripts/preview-motion.cjs
 node scripts/build-sample.cjs
 node scripts/preview-themes.cjs
 ```
 
+`templates.cjs` 会运行[宽屏检查](saas-ui-composer/scripts/workspace-width.cjs)，也可单独运行 `node saas-ui-composer/scripts/workspace-width.cjs`。新增独立模板时，登记工作区、首屏网格和面板，核对 1920、2560、3440 CSS px 下的可用宽度和两侧留白。见[宽屏验收](saas-ui-composer/references/page-layout.md#宽屏验收)。
+
 `home.cjs` 逐页检查智能家居的设备筛选、操作记录与自动化弹窗，`activity.cjs` 覆盖另四套后台的操作记录。两者都检查打包后实际显示的下拉框，包含箭头内缩、文字余量与控件缺失。新增独立页面时，在页面和弹窗各自的测试中列出 `requiredControls`，并断言 `controlIssues` 为空。
+
+`dispatch.cjs` 检查物流调度的 12 个页面与 9 种视口，另测侧栏折叠及断点两侧。`dispatch-depots.cjs` 核对站点切换、时段与流向筛选、空闲运力和键盘操作。`dispatch-routes.cjs` 和 `dispatch-route-scale.cjs` 验证视图切换、坐标预览与密集站点。`dispatch-reports.cjs` 核对经营分析的准时率、仓间流向、分时签收、明细筛选与 CSV。`card-six.cjs` 验证新增卡片的操作与联动。
 
 改动住宅示例后运行 `node scripts/build-home.cjs`、`node scripts/preview-home.cjs`、`node scripts/build-sample.cjs`，依次更新演示、五张截图与离线缩略图、工作台。
 

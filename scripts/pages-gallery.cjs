@@ -3,6 +3,17 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const entries = {
+  dispatch: {
+    overview: "dispatch-overview",
+    dispatch: "dispatch-dispatch",
+    tracking: "dispatch-tracking",
+    orders: "dispatch-orders",
+    exceptions: "dispatch-exceptions",
+    depots: "dispatch-depots",
+    routes: "dispatch-routes",
+    "route-map": "dispatch-route-map",
+    reports: "dispatch-reports",
+  },
   home: { overview: "home-overview", devices: "home-devices", rules: "home-rules", energy: "home-energy", log: "home-log" },
   production: {
     overview: "production-overview",

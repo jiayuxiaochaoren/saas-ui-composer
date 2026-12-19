@@ -61,6 +61,18 @@ const homeBrief = {
   goal: "选择房间调节设备，核对当前状态并设置全屋定时场景",
   fields: {zone: "房间", geo: "户型图热区", station: "设备名称", setting: "目标温度", metric: "实测温度"},
 };
+const dispatchBrief = {
+  role: "物流调度员", entity: "异常运单", intent: "triage", access: "write",
+  goal: "优先查看临近承诺时限的异常运单，核对运输轨迹和延误变化，跟进处置",
+  fields: {
+    record: "运单号", now: "班次当前时间",
+    alert: "异常等级", deadline: "承诺送达时间", stage: "处置状态", owner: "调度员",
+    group: "运输线路", geo: "上报坐标", metric: "预计延误分钟数", time: "上报时间",
+  },
+};
+const operationLabels = {
+  routes: "运输线路", depots: "仓网管理", shift: "当班时限", capacity: "派车核载", reports: "经营分析",
+};
 const examples = [
   [
     "售后 · 退款审核",
@@ -218,6 +230,10 @@ function explainPlan(p, editable = false) {
   const reference = p.admin.reference;
   const names = SaaSComposer.moduleNames[p.template];
   const c = p.design.component;
+  const cards = p.design.cards;
+  const dispatch = cards.reference;
+  const dispatchUrl = dispatch ? Scene.url(dispatch.template, dispatch.page) : "";
+  const dispatchLabel = dispatch && {overview: "调度总览", depots: "仓网管理", routes: "双向卡片", "route-map": "线路地图", dispatch: "派车工作台", orders: "运单管理", tracking: "在途追踪", exceptions: "异常中心", reports: "经营分析"}[dispatch.page];
   const projectColors = p.design.system;
   const paletteQuery = p.palette.source === "project" ? "" : "&amp;theme=" + p.palette.key;
   const bindings = Object.entries(p.design.color.bindings).map(([part, variable]) => {
@@ -260,6 +276,11 @@ function explainPlan(p, editable = false) {
           : ""
       }
       ${changes.length ? `<small class="example-changes">${Scene.online ? "截图保留默认数据，以下调整写入简报" : "示例将按当前条件打开"} · ${changes.join(" · ")}</small>` : ""}`
+        : dispatch
+          ? `<a class="example-shot" href="${dispatchUrl}" target="_blank" rel="noopener">
+            <img alt="行川物流 · ${dispatchLabel}" src="${Scene.online ? scenePreviews["dispatch#" + dispatch.page] : dispatchShots[dispatch.page]}">
+            <span>${Scene.online ? "查看截图" : "打开演示"} · ${dispatchLabel} ${icon("ArrowUpRight", 14)}</span></a>
+            <small class="example-changes">独立演示数据，调整仅写入简报。</small>`
         : reference
           ? `<a class="example-shot" href="${Scene.url(reference.template, reference.page)}" target="_blank" rel="noopener">
           <img alt="${reference.label}页面" src="${scenePreviews[reference.template + "#" + reference.page]}">
@@ -275,10 +296,27 @@ function explainPlan(p, editable = false) {
     <p>${esc(reason)}</p>
     ${p.design.motion.scene === "revenue" ? `<nav class="plan-modules"><a href="${Scene.url("orbit")}?tool=motion&case=revenue${paletteQuery}" target="_blank" rel="noopener">体验分组与日期联动 ${icon("ArrowUpRight", 14)}</a></nav>` : ""}
     <div class="recipe" aria-label="推荐组件">${p.components.map((c) => `<span>${esc(c)}</span>`).join("")}</div>
+    <section class="plan-reuse" aria-label="组件复用">
+      <strong>可复用组件</strong>
+      ${p.design.reuse.items.map((item) => `<div>
+        <a target="_blank" rel="noopener" href="${Scene.url("orbit")}?tool=${esc(item.example)}${paletteQuery}">${esc(item.name)} ${icon("ArrowUpRight", 14)}</a>
+        <span>${esc(Object.values(item.bindings).join(" · "))}</span>
+        <div>${esc(item.apply)}</div>
+        <small>${esc(item.fallback)}</small>
+      </div>`).join("")}
+      <small>${esc(p.design.reuse.scope)}示例使用模拟数据。</small>
+    </section>
     <div class="plan-theme">${p.palette.source === "project" ? `<span class="system-colors">${p.palette.colors.map((color) => `<i style="background:${color}"></i>`).join("")}</span>` : orbitLook.swatch(p.palette.key)}<b>${esc(p.palette.name)}</b>
-      ${editable ? `<select aria-label="简报配色" id="brief-theme">${options({ auto: "按业务推荐", ...Object.fromEntries(Object.entries(OrbitThemes.themes).map(([k, t]) => [k, t.name])) }, p.brief.theme || "auto")}</select>` : ""}
+      ${editable ? `<select aria-label="简报配色" id="brief-theme">${options({ auto: p.brief.projectMode === "existing" ? "沿用已有配色" : "按业务推荐", ...Object.fromEntries(Object.entries(OrbitThemes.themes).map(([k, t]) => [k, t.name])) }, p.brief.theme || "auto")}</select>` : ""}
       <small>${p.palette.usage}</small>
     </div>
+    ${cards.items.length || dispatch ? `<section aria-label="卡片组合">
+      <p><strong>卡片组合</strong> · ${esc(cards.guidance)}</p>
+      <dl>${cards.items.map((item) => `<div><dt>${item.role === "辅助" ? "辅卡" : item.role}</dt><dd><b>${item.name}</b> · ${esc(item.reason)}</dd></div>`).join("")}</dl>
+      <nav class="plan-modules" aria-label="卡片组合示例">
+        ${cards.items.map((item) => `<a href="${Scene.url("orbit")}?tool=${esc(item.example)}${paletteQuery}" target="_blank" rel="noopener">${item.name} ${icon("ArrowUpRight", 13)}</a>`).join("")}
+        ${dispatch ? `<a href="${dispatchUrl}" target="_blank" rel="noopener">物流调度参考 ${icon("ArrowUpRight", 13)}</a>` : ""}
+      </nav></section>` : `<p>${esc(cards.guidance)}</p>`}
     <details class="component-plan" ${p.brief.component || p.template === "studio" ? "open" : ""}><summary>组件规范 · ${esc(c.name)}</summary>
     <p>${esc(p.design.baseline)}</p>
     <div class="plan-bindings" role="group" aria-label="控件部位与配色变量">${bindings}</div>
@@ -299,7 +337,7 @@ function explain() {
   );
 }
 function selectField(label, name, list, value) {
-  return `<label>${label}<select name="${name}">${options(list, value)}</select></label>`;
+  return `<label class="${name === "projectMode" ? "span" : ""}">${label}<select name="${name}">${options(list, value)}</select></label>`;
 }
 function planner(seed = briefsByPage[state.view] || scenarios[state.view].brief) {
   const b = { access: "read", volume: "normal", scope: "permitted", device: "desktop", ...seed };
@@ -332,6 +370,8 @@ function planner(seed = briefsByPage[state.view] || scenarios[state.view].brief)
       },
     ],
     ["住宅 · 智能家居",homeBrief],
+    ["物流 · 运输异常调度", dispatchBrief],
+    ...Object.entries(SaaSComposer.presets).map(([key, brief]) => ["物流 · " + operationLabels[key], brief]),
   ];
   dialog(
     "自定义编排",
@@ -346,6 +386,7 @@ function planner(seed = briefsByPage[state.view] || scenarios[state.view].brief)
           )}
         </select></label>
         ${selectField("优先设备", "device", { desktop: "桌面端", mobile: "移动端" }, b.device)}
+        ${selectField("项目阶段", "projectMode", { new: "新项目", redesign: "重新设计", existing: "已有项目" }, b.projectMode || (b.system ? "existing" : "new"))}
         ${input("role", "使用者")}${input("entity", "业务对象")}${input("goal", "要解决的问题", true)}
         ${selectField("主要动作", "intent", intents, b.intent)}
         ${selectField("预计数据量", "volume", { normal: "常规数量", large: "大量记录" }, b.volume)}
@@ -376,6 +417,7 @@ function planner(seed = briefsByPage[state.view] || scenarios[state.view].brief)
     "planner",
   );
   const form = $("#brief");
+  form.originalSeed = seed;
   form.dataset.theme = b.theme || "auto";
   form.designSystem = b.system;
   // Keep the two count mappings together and scoped to this dialog and task.
@@ -408,7 +450,14 @@ function planner(seed = briefsByPage[state.view] || scenarios[state.view].brief)
   };
   form.syncProgress();
   form.addEventListener("submit", (e) => e.preventDefault());
-  $("#examples").onchange = (e) => planner(choices[e.target.value][1]);
+  $("#examples").onchange = (e) => {
+    // Browsing use cases changes the task, not the project or a pinned theme.
+    const next = { ...choices[e.target.value][1], projectMode: form.elements.projectMode.value };
+    if (form.dataset.theme === "auto") delete next.theme;
+    else next.theme = form.dataset.theme;
+    if (form.designSystem) next.system = form.designSystem;
+    planner(next);
+  };
   form.addEventListener("input", (e) => {
     if (e.target.id !== "examples") {
       $("#examples").value = "";
@@ -423,6 +472,11 @@ function refreshPlan() {
   const theme = $("#brief").dataset.theme;
   if (theme !== "auto") data.theme = theme;
   if ($("#brief").designSystem) data.system = $("#brief").designSystem;
+  else if (data.projectMode === "existing") {
+    const host = OrbitThemes.themes[orbitLook.current];
+    const {primary, shadow, "select-arrow": arrow, ...roles} = host.tokens;
+    data.system = {name: "Orbit · " + host.name, brand: primary, ...roles};
+  }
   if (data.customName.trim())
     data.component = {
       name: data.customName.trim(),

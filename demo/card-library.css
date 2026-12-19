@@ -71,47 +71,6 @@
 #dc-money .dc-account:is(:hover, :focus-visible) {
   --dc-paper: color-mix(in srgb, var(--ink) 4%, var(--dc-flat));
 }
-.dc-skin {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  filter: drop-shadow(0 4px 6px color-mix(in srgb, var(--canvas) 8%, transparent));
-}
-.dc-skin::before,
-.dc-skin::after {
-  position: absolute;
-  content: "";
-  background: var(--dc-paper);
-  border-radius: var(--dc-radius);
-}
-.dc-skin::before {
-  inset: 0 var(--cut) 0 0;
-  border-top-right-radius: 0;
-}
-.dc-skin::after {
-  inset: 0 0 var(--cut) 0;
-  border-bottom-left-radius: 0;
-}
-.dc-skin i {
-  position: absolute;
-  right: calc(var(--cut) - 20px);
-  bottom: calc(var(--cut) - 20px);
-  width: 20px;
-  height: 20px;
-  background: radial-gradient(circle at 100% 100%, transparent 19.2px, var(--dc-paper) 20px);
-}
-.dc-entry {
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  width: calc(var(--cut) - 8px);
-  aspect-ratio: 1;
-  justify-content: center;
-  border-radius: 50%;
-  background: var(--dc-flat);
-  box-shadow: var(--dc-lift);
-}
 .dc-account:first-child .dc-entry,
 .dc-account:is(:hover, :focus-visible) .dc-entry {
   background: var(--primary);
@@ -243,11 +202,19 @@
   /* Reserve the label column even as the fold moves on hover. */
   inset: 0 -3% 0 max(27%, calc(var(--dc-pad) + 9em));
   background:
-    repeating-linear-gradient(122deg, transparent 0 5px,
-      color-mix(in srgb, var(--dc-label) 16%, transparent) 5.5px 6px, transparent 6.5px 8px),
-    repeating-linear-gradient(122deg,
-      color-mix(in srgb, var(--dc-label) 26%, transparent), transparent 14%,
-      color-mix(in srgb, var(--ink) 24%, transparent) 22%, transparent 22.4%);
+    repeating-linear-gradient(
+      122deg,
+      transparent 0 5px,
+      color-mix(in srgb, var(--dc-label) 16%, transparent) 5.5px 6px,
+      transparent 6.5px 8px
+    ),
+    repeating-linear-gradient(
+      122deg,
+      color-mix(in srgb, var(--dc-label) 26%, transparent),
+      transparent 14%,
+      color-mix(in srgb, var(--ink) 24%, transparent) 22%,
+      transparent 22.4%
+    );
   mask-image: linear-gradient(90deg, transparent, #0007 38%, #000 92%);
   pointer-events: none;
 }
@@ -405,10 +372,15 @@
   color: var(--ink);
   background-color: var(--dc-panel);
   background-image:
-    radial-gradient(ellipse 70% 28% at 50% 34%,
-      color-mix(in srgb, var(--accent) 6%, transparent), transparent),
+    radial-gradient(
+      ellipse 70% 28% at 50% 34%,
+      color-mix(in srgb, var(--accent) 6%, transparent),
+      transparent
+    ),
     linear-gradient(156deg, color-mix(in srgb, var(--accent) 5%, transparent), transparent 72%);
-  box-shadow: var(--dc-lift), inset 0 0 0 1px color-mix(in srgb, var(--accent) 9%, transparent);
+  box-shadow:
+    var(--dc-lift),
+    inset 0 0 0 1px color-mix(in srgb, var(--accent) 9%, transparent);
 }
 #dc-summary small,
 #dc-summary p,
@@ -658,7 +630,7 @@
     display: none;
   }
   #dc-flag::before {
-    opacity: .61;
+    opacity: 0.61;
   }
   .dc-dots i {
     min-height: 7px;
@@ -795,5 +767,425 @@
   .dc-queue [aria-pressed="true"],
   .dc-dots [aria-pressed="true"] {
     outline: 2px solid Highlight;
+  }
+}
+
+/* Six reusable card treatments. Captions live outside the surface so they never
+   read as business data. The shared grid is for comparison in the library. */
+.dsx-grid {
+  display: grid;
+  gap: var(--dc-gap);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.dsx-grid article {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  gap: 10px;
+  min-width: 0;
+  border-radius: var(--dc-radius);
+}
+.dsx-grid h4,
+.dsx-head,
+.dsx-value,
+#card-glow label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.dsx-grid h4 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  padding-inline: 2px;
+}
+.dsx-grid h4 span,
+#card-integrated .dsx-head span {
+  margin-left: auto;
+  font-size: 12px;
+  font-weight: 450;
+  color: var(--muted);
+}
+.dsx-grid button {
+  color: inherit;
+  border: 0;
+  min-height: 32px;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+}
+.dsx-grid .dsx-face {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  text-align: start;
+  gap: 5px;
+  padding: calc(var(--dc-pad) - 4px) var(--dc-pad) var(--dc-pad);
+  min-height: clamp(194px, 16.3cqi, 226px);
+  background: var(--dc-flat);
+  color: var(--ink);
+  box-shadow: var(--dc-lift);
+  border-radius: var(--dc-radius);
+  min-width: 0;
+}
+.dsx-head {
+  min-height: 32px;
+  font-weight: 580;
+  font-size: 15px;
+}
+.dsx-head button {
+  margin-left: auto;
+  border-radius: 99px;
+}
+.dsx-value {
+  align-items: baseline;
+  margin-top: 2px;
+  gap: 7px;
+}
+.dsx-value strong {
+  font-size: clamp(33px, 3.05cqi, 45px);
+  font-weight: 550;
+  letter-spacing: -0.046em;
+  line-height: 1.12;
+}
+.dsx-value > span,
+.dsx-caption {
+  font-weight: 450;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.dsx-grid button:active:not(:disabled, .dsx-face, .dsx-plot button) {
+  scale: 0.96;
+}
+#card-solid .dsx-face {
+  background: var(--accent);
+  color: var(--on-accent);
+  padding-bottom: calc(var(--dc-pad) - 3px);
+}
+#card-solid button:focus-visible {
+  outline-color: var(--on-accent);
+}
+#card-solid [data-send] {
+  justify-content: space-between;
+  background: var(--on-accent);
+  color: var(--accent);
+  font-size: 13px;
+  margin-top: auto;
+  padding-inline: 16px;
+  min-height: 36px;
+  border-radius: 12px;
+}
+#card-solid [data-send]:hover svg {
+  translate: 3px 0;
+}
+#card-solid [data-send]:disabled {
+  opacity: 0.8;
+}
+#card-solid [data-recall] {
+  font-size: 12px;
+  padding-inline: 12px;
+  background: color-mix(in srgb, currentColor 10%, transparent);
+}
+#card-solid [data-recall]:disabled {
+  visibility: hidden;
+}
+#card-cutout .dsx-face {
+  --dc-paper: var(--dc-flat);
+  --cut: 56px;
+  background: none;
+  box-shadow: none;
+  white-space: normal;
+}
+#card-cutout button:is(:hover, :focus-visible):enabled {
+  --dc-paper: color-mix(in srgb, var(--dc-flat) 94%, var(--ink));
+}
+#card-cutout .dc-entry {
+  color: var(--on-primary);
+  background: var(--primary);
+}
+#card-cutout button:is(:hover, :focus-visible):enabled .dc-entry svg {
+  rotate: 55deg;
+}
+#card-cutout button:disabled {
+  opacity: 1;
+  cursor: default;
+}
+#card-cutout button:disabled .dc-entry {
+  opacity: 0.35;
+}
+.dsx-car {
+  margin-top: auto;
+  padding-right: var(--cut);
+  font-size: 13px;
+  color: var(--ink);
+}
+#card-glow .dsx-face {
+  --dsx-light: color-mix(in srgb, var(--chart-3) 68%, var(--dsx-rim));
+  --dsx-dark: var(--ink);
+  --dsx-rim: var(--surface);
+  --dsx-metal: color-mix(in srgb, var(--dsx-dark) 62%, var(--dsx-rim));
+  overflow: hidden;
+}
+[data-mode="dark"] #card-glow .dsx-face {
+  --dsx-rim: var(--ink);
+  --dsx-dark: var(--canvas);
+}
+#card-glow .dsx-face::before {
+  content: "";
+  position: absolute;
+  z-index: -2;
+  inset: 0;
+  background: radial-gradient(ellipse 52% 70% at 69% 54%, var(--dsx-light), transparent 94%);
+  opacity: calc(var(--power) * 0.6);
+}
+.dsx-lamp {
+  position: absolute;
+  top: 0;
+  height: 77%;
+  width: 46%;
+  right: 8%;
+  z-index: -1;
+}
+.dsx-emission {
+  opacity: calc(var(--power) * 1.5);
+}
+#card-glow [role="switch"] {
+  width: 44px;
+  justify-content: flex-start;
+  position: relative;
+}
+#card-glow [role="switch"]::before {
+  content: "";
+  height: 24px;
+  width: 100%;
+  border-radius: 99px;
+  background: var(--line);
+}
+#card-glow [role="switch"]::after {
+  content: "";
+  position: absolute;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--ink);
+  box-shadow: var(--shadow);
+}
+#card-glow [aria-checked="true"]::before {
+  background: var(--accent);
+}
+#card-glow [aria-checked="true"]::after {
+  background: var(--on-accent);
+  translate: 20px 0;
+}
+#card-glow label {
+  margin-top: auto;
+  gap: 12px;
+}
+#card-glow input {
+  flex: 1;
+  width: 0;
+  min-width: 0;
+  height: 30px;
+  margin: 0;
+  padding: 0;
+  cursor: pointer;
+  border: 0;
+  appearance: none;
+  box-shadow: none;
+  border-radius: 6px;
+  background: linear-gradient(
+      to right,
+      var(--accent) 0 var(--progress),
+      var(--line) var(--progress) 100%
+    )
+    center / 100% 6px no-repeat;
+}
+#card-glow input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+#card-glow input::-webkit-slider-thumb {
+  appearance: none;
+  width: 17px;
+  height: 17px;
+  background: var(--accent);
+  border: 2px solid var(--surface);
+  box-shadow: var(--shadow);
+  border-radius: 50%;
+}
+#card-glow input::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  background: var(--accent);
+  border: 2px solid var(--surface);
+  box-shadow: var(--shadow);
+  border-radius: 50%;
+}
+#card-glow input:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+#card-glow input:disabled::-webkit-slider-thumb {
+  opacity: 0;
+}
+#card-glow input:disabled::-moz-range-thumb {
+  opacity: 0;
+}
+.dsx-period {
+  display: flex;
+  margin-left: auto;
+  padding: 2px;
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
+}
+.dsx-period button {
+  min-height: 28px;
+  font-size: 12px;
+  padding-inline: 11px;
+  font-weight: 500;
+}
+.dsx-period [aria-pressed="true"] {
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+.dsx-bars {
+  display: flex;
+  align-items: end;
+  gap: 6px;
+  height: 46px;
+  margin-top: auto;
+}
+.dsx-bars i {
+  flex: 1;
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--primary) 32%, transparent);
+}
+.dsx-bars i:last-child {
+  background: var(--primary);
+}
+#card-texture .dsx-face {
+  overflow: hidden;
+  background: linear-gradient(
+    110deg,
+    var(--dc-flat) 20%,
+    color-mix(in srgb, var(--chart-2) 14%, var(--dc-flat))
+  );
+}
+.dsx-foil {
+  position: absolute;
+  z-index: -1;
+  right: 0;
+  top: 0;
+  width: 70%;
+  height: 100%;
+  fill: none;
+  stroke: var(--chart-2-ink);
+  stroke-width: 0.8px;
+  opacity: 0.85;
+  mask-image: linear-gradient(105deg, transparent 18%, currentColor 97%);
+}
+#card-texture button {
+  width: 34px;
+  background: color-mix(in srgb, var(--surface) 85%, transparent);
+}
+.dsx-ref {
+  font:
+    500 13px/24px ui-monospace,
+    monospace;
+  letter-spacing: 1px;
+  margin-top: auto;
+}
+#card-integrated .dsx-face {
+  overflow: hidden;
+}
+.dsx-plot {
+  position: absolute;
+  inset: auto 0 0;
+  height: 52%;
+  display: flex;
+}
+.dsx-chart {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  color: var(--accent);
+  pointer-events: none;
+}
+.dsx-plot button {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  align-items: end;
+  padding-bottom: 10px;
+  font-size: 11px;
+  white-space: nowrap;
+  color: color-mix(in srgb, var(--ink) 45%, var(--muted));
+}
+.dsx-plot button:is(:hover, :active) {
+  background: none;
+  box-shadow: none;
+}
+.dsx-plot button:focus-visible {
+  outline-offset: -4px;
+}
+.dsx-plot button[data-active]::before {
+  content: "";
+  position: absolute;
+  inset: var(--point) auto 28px 50%;
+  border-left: 1px dashed var(--accent);
+}
+.dsx-plot button[data-active]::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: var(--point);
+  translate: -50% -50%;
+  height: 8px;
+  width: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+  border: 2px solid var(--dc-flat);
+  box-shadow: 0 0 0 5px color-mix(in srgb, var(--accent) 20%, transparent);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .dsx-emission,
+  #card-glow .dsx-face::before,
+  #card-glow [role="switch"]::after,
+  .dsx-grid button svg {
+    transition:
+      opacity 0.2s,
+      translate 0.18s,
+      rotate 0.22s;
+  }
+}
+@container surface (max-width:950px) {
+  .dsx-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@container surface (max-width:630px) {
+  .dsx-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (forced-colors: active) {
+  .dsx-grid .dsx-face,
+  .dsx-grid button {
+    outline: 1px solid ButtonText;
+  }
+  #card-glow input {
+    appearance: auto;
+  }
+  #card-glow [aria-checked="true"]::after {
+    background: Highlight;
+  }
+  .dsx-bars i,
+  .dsx-meter i[data-free] {
+    background: CanvasText;
   }
 }

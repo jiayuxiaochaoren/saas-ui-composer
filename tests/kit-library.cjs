@@ -32,28 +32,39 @@ async function run() {
           el.closest(".lib-group").id.slice(5),
         ]),
       );
-    assert.equal(new Set(items.map((i) => i[0])).size, 36);
-    assert.equal(new Set(items.map((i) => i[1])).size, 36);
+    assert.equal(new Set(items.map((i) => i[0])).size, 42);
+    assert.equal(new Set(items.map((i) => i[1])).size, 42);
     const extra = await p.evaluate(() =>
-      [["cards", orbitCardLibrary], ["loading", orbitLoading]].flatMap(([key, lib]) =>
-        lib.items.map(({ id, title }) => [id, title, key]),
-      ),
+      [
+        ["cards", orbitCardLibrary],
+        ["loading", orbitLoading],
+      ].flatMap(([key, lib]) => lib.items.map(({ id, title }) => [id, title, key])),
     );
-    assert.equal(extra.length, 12);
+    assert.equal(extra.length, 18);
     items.push(...extra);
-    assert.equal(new Set(items.map((i) => i[0])).size, 48);
-    assert.equal(new Set(items.map((i) => i[1])).size, 48);
-    const { compose } = require("../saas-ui-composer/scripts/compose.js");
+    assert.equal(new Set(items.map((i) => i[0])).size, 60);
+    assert.equal(new Set(items.map((i) => i[1])).size, 60);
+    const { compose, presets } = require("../saas-ui-composer/scripts/compose.js");
+    const operationBriefs = {
+      "ops-routes": presets.routes,
+      "ops-map": presets.routes,
+      "ops-volume": presets.depots,
+      "ops-capacity": presets.capacity,
+      "ops-deadlines": presets.shift,
+      "ops-exceptions": presets.shift,
+    };
     for (const [id, title, group] of items) {
+      const brief =
+        group === "operations"
+          ? operationBriefs[id]
+          : { role: "管理员", goal: "校对", entity: "成员", intent: "lookup" };
+      assert.ok(brief, id);
       const kinds = Object.keys(require("../saas-ui-composer/scripts/component.js").kinds);
       assert.ok(
         kinds.some(
           (kind) =>
             compose({
-              role: "管理员",
-              goal: "校对",
-              entity: "成员",
-              intent: "lookup",
+              ...brief,
               component: { name: title, kind },
             }).design.component.example ===
             group + "&item=" + id,
@@ -86,6 +97,36 @@ async function run() {
     await p.goto(url + "#catalog");
     await p.click("[data-template-jump]");
     await p.waitForSelector("[data-lib-tab=templates][aria-current]");
+    const dispatch = p.locator(".domain-grid article").first();
+    const href = (ending) => new RegExp("dispatch[.]html#" + ending + "$");
+    assert.equal(await dispatch.locator("[data-layout-choice=dispatch]").count(), 1);
+    for (const key of [
+      "overview",
+      "dispatch",
+      "tracking",
+      "orders",
+      "exceptions",
+      "depots",
+      "routes",
+      "route-map",
+      "reports",
+    ]) {
+      await dispatch.locator(`[data-demo-module="dispatch#${key}"]`).click();
+      const preview = dispatch.locator(":scope > a");
+      assert.match(
+        await preview.getAttribute("href"),
+        href(key === "route-map" ? "routes\\?view=map" : key),
+      );
+      await preview.locator("img").evaluate((img) => img.decode());
+    }
+    for (const key of ["activity", "fleet"])
+      assert.equal(await dispatch.locator(`a[href$="dispatch.html#${key}"]`).count(), 1);
+    await p.click("[data-layout-choice=dispatch]");
+    assert.match(
+      await p.getAttribute('#result [aria-label="卡片组合"] a[href*="dispatch.html"]', "href"),
+      href("exceptions"),
+    );
+    await p.keyboard.press("Escape");
     await p.click("[data-layout-choice=home]");
     assert.match(await p.getAttribute("#result .example-shot", "href"), /home\.html$/);
     await p.fill('[name="field-geo"]', "");
@@ -93,7 +134,7 @@ async function run() {
     assert.deepEqual(errors, []);
     console.log(
       engine.name(),
-      "48 distinct searchable examples, focus, width, deep links, residential preview and field fallback passed",
+      "60 distinct searchable examples, focus, width, deep links, dispatch and residential previews and field fallback passed",
     );
   } finally {
     await browser.close();

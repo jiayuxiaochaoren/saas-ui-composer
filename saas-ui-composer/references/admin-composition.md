@@ -70,7 +70,7 @@ const rows = "#pf-dialog .pf-item";
 await page.click("[data-pf=list]");
 await page.locator(rows).first().hover();
 const report = await page.evaluate(audit, {
-  workspace: "#scene", main: "#scene", scope: "#pf-dialog",
+  workspace: "#scene", main: ".pf-grid", scope: "#pf-dialog",
   rows, minRowInset: 12, rowTolerance: 2
 });
 console.log(report.rows, report.issues);

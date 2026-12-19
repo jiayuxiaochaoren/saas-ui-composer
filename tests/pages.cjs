@@ -53,7 +53,8 @@ async function run() {
     assert.equal(await p.inputValue("#note"), "");
     await p.click('[data-ticket="0"]');
     assert.equal(await p.inputValue("#note"), "演示记录");
-    const keys = ["production", "commerce", "hiring", "studio"];
+    const plannerKeys = ["production", "commerce", "hiring", "studio"];
+    const keys = [...plannerKeys, "dispatch"];
     await p.click("[data-scene-menu]");
     assert.deepEqual(
       await p
@@ -117,7 +118,10 @@ async function run() {
     await goto("?tool=templates");
     await p.waitForSelector("[data-lib-tab=templates][aria-current]");
     const buttons = await p.locator("[data-demo-module]").all();
-    assert.equal(buttons.length, 16);
+    assert.equal(buttons.length, 25);
+    assert.equal(await buttons[0].getAttribute("data-demo-module"), "dispatch#overview");
+    assert.equal(await p.locator('[data-demo-module^="dispatch#"]').count(),9);
+    assert.equal(await p.locator(".domain-links").count(),0);
     assert.equal(await p.locator('[data-demo-module^="studio#"]').count(),0);
     assert.equal(await p.locator('[data-demo-module^="home#"]').count(),4);
     for (const b of buttons) {
@@ -127,7 +131,11 @@ async function run() {
       assert.equal(await link.getAttribute("href"), gallery[key]);
       assert.equal(await link.locator("img").getAttribute("src"), gallery[key]);
       await link.locator("img").evaluate((el) => el.decode());
+      verified.add(new URL(gallery[key], home).href);
     }
+    await p.click('[data-layout-choice="dispatch"]');
+    assert.equal(await p.getAttribute('#result [aria-label="卡片组合"] a[href*="dispatch-"]', "href"), gallery["dispatch#exceptions"]);
+    await p.keyboard.press("Escape");
     await p.click('[data-layout-choice="home"]');
     assert.equal(await p.getAttribute("#result .example-shot","href"), gallery.home);
     await p.keyboard.press("Escape");
@@ -138,7 +146,7 @@ async function run() {
         "Overflow at " + width,
       );
     }
-    for (const key of keys) {
+    for (const key of plannerKeys) {
       await goto("?tool=planner&scene=" + key);
       await p.waitForSelector("#result .example-shot");
       for (const v of await p
@@ -174,7 +182,7 @@ async function run() {
       console.log(targets.length, "README entries verified");
     }
     assert.deepEqual(errors, []);
-    console.log(home, "Orbit workflow, themes, catalog, planner and 5 screenshot sets passed");
+    console.log(home, "Orbit workflow, themes, catalog, planner and 6 screenshot sets passed");
   } finally {
     await browser.close();
   }

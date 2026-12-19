@@ -17,7 +17,7 @@ const actions = {
   "view-plan"() {
     $("#result").scrollIntoView({ block: "start" });
   },
-  "reset-brief": () => planner(scenarios[state.view].brief),
+  "reset-brief": () => planner($("#brief").originalSeed),
   "clear-fields"() {
     sheet.querySelectorAll('[name^="field-"]').forEach((i) => (i.value = ""));
     $("#brief").syncProgress(true);
@@ -142,6 +142,10 @@ if (orbitCatalog.hasGroup(toolOnLoad) && (!location.hash || location.hash === "#
   };
   if (document.readyState === "complete") jump();
   else window.addEventListener("load", jump, { once: true });
+} else if (toolOnLoad === "planner" && sampleKey === "dispatch") {
+  planner(dispatchBrief);
+} else if (toolOnLoad === "planner" && Object.hasOwn(SaaSComposer.presets, sampleKey)) {
+  planner(SaaSComposer.presets[sampleKey]);
 } else if (toolOnLoad === "planner" && Object.hasOwn(SaaSComposer.templates, sampleKey)) {
   planner(SaaSComposer.templates[sampleKey]);
 } else if (

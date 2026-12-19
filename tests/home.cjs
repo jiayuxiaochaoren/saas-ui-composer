@@ -229,11 +229,12 @@ async function run() {
 
     // The five tabs must fit with single-line labels.
     const issues = [];
-    const screens = [320, 390, 670, 671, 768, 1024, 1440, 1475, 1920, 2560, 3440];
+    const screens = [320, 390, 670, 671, 768, 1024, 1440, 1475, 1819, 1820, 1920, 2560, 3440];
+    const workViews = ["overview", "devices", "energy"];
     const selects = { log: "#history", devices: "#filter", dialog: 'select[name="preset"]' };
     const readFields = (selector) =>
       page.evaluate(audit, {
-        workspace: "#home",
+        workspace: "html",
         main: "#home",
         requiredControls: selector ? [selector] : [],
         minInset: 12,
@@ -241,9 +242,19 @@ async function run() {
       });
     async function checkFields(view, width, state = "default") {
       // The auditor scopes to an open modal or the page. A missing field is not a pass.
-      const { controls, controlIssues } = await readFields(selects[view]);
+      const { controls, controlIssues, workspaceIssues, whitespace } = await readFields(selects[view]);
       const context = [view, width, state, JSON.stringify(controls), ...controlIssues].join(" ");
       assert.deepEqual(controlIssues, [], context);
+      if (workViews.includes(view)) assert.deepEqual(workspaceIssues, [], context + " workspace");
+      if (width >= 1440 && workViews.includes(view)) {
+        assert.ok(
+          whitespace &&
+            whitespace.usedRatio >= 0.94 &&
+            Math.abs(whitespace.left - whitespace.right) <= 1 &&
+            Math.max(whitespace.left, whitespace.right) <= 49,
+          `${context} workspace ${JSON.stringify(whitespace)}`,
+        );
+      }
       for (const c of controls) {
         assert.equal(c.kind, "background", context);
         assert.equal(c.inset, 12, context);
@@ -275,10 +286,52 @@ async function run() {
       await field.evaluate((s) => s.removeAttribute("dir"));
     }
     async function geometry(view, width) {
-      const faults = await page.evaluate(async () => {
+      const faults = await page.evaluate(async ({ view, checkWidth }) => {
         await document.fonts.ready;
         await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
         const wrong = [];
+        const box = (selector) => document.querySelector(selector).getBoundingClientRect();
+        if (checkWidth) {
+          // Measure the visible panels as well as the wrapper, so a capped inner grid fails.
+          const bar = box(".bar");
+          const cards = [...document.querySelectorAll("#home .card")].map((c) =>
+            c.getBoundingClientRect(),
+          );
+          if (
+            Math.abs(Math.min(...cards.map((r) => r.left)) - bar.left) > 1 ||
+            Math.abs(Math.max(...cards.map((r) => r.right)) - bar.right) > 1 ||
+            Math.abs(box("#home").left - bar.left) > 1
+          )
+            wrong.push("cards do not span the workspace");
+          const wide = matchMedia("(min-width: 1820px)").matches;
+          if (view === "overview") {
+            const main = box(".main-grid");
+            const usage = box(".usage");
+            const plans = box(".plans");
+            if (wide) {
+              if (
+                usage.left <= main.right ||
+                Math.abs(usage.top - main.top) > 1 ||
+                plans.top <= usage.bottom ||
+                Math.abs(usage.right - plans.right) > 1
+              )
+                wrong.push("overview sidebar");
+            } else if (usage.top <= main.bottom || plans.left <= usage.right) {
+              wrong.push("overview second row");
+            }
+          } else if (view === "devices") {
+            const rooms = [...document.querySelectorAll(".room-reading")].filter((n) => n.offsetWidth);
+            if (rooms.length !== (wide ? 3 : 0)) wrong.push("room readings");
+            for (const room of rooms) {
+              const heading = room.getBoundingClientRect();
+              const device = room.nextElementSibling.getBoundingClientRect();
+              if (heading.right > device.left || Math.abs(heading.top - device.top) > 1)
+                wrong.push("room reading detached from devices");
+            }
+          } else if (view === "energy" && box(".usage").right >= box(".usage + .card").left) {
+            wrong.push("daily readings not beside the chart");
+          }
+        }
         if (document.documentElement.scrollWidth > innerWidth + 1) wrong.push("document");
         for (const a of document.querySelectorAll("nav a")) {
           const text = document.createRange();
@@ -297,7 +350,6 @@ async function run() {
         if (pins.some((r, i) => i && pins[i - 1].right > r.left))
           wrong.push("overlapping room selectors");
         if (document.querySelector(".lantern")) {
-          const box = (selector) => document.querySelector(selector).getBoundingClientRect();
           const lamp = box(".lantern");
           if (
             lamp.left < box(".level small").right + 6 ||
@@ -310,7 +362,7 @@ async function run() {
             wrong.push("thermostat dial overlaps buttons");
         }
         return [...new Set(wrong)];
-      });
+      }, { view, checkWidth: width >= 1440 && workViews.includes(view) });
       if (faults.length) issues.push([view, width, ...faults]);
       await checkFields(view, width);
       if ((width === 390 || width === 1475) && selects[view]) await checkFieldStates(view, width);
@@ -323,6 +375,20 @@ async function run() {
       for (const id of ["overview", "devices", "rules", "energy", "log"]) {
         await go(id);
         await geometry(id, width);
+        if (width === 2560 && id === "overview") {
+          // Restore the old cap temporarily to prove the width assertion catches it.
+          const cap = await page.addStyleTag({ content: "#home { max-width: 1580px }" });
+          await assert.rejects(checkFields(id, width), /workspace/);
+          await cap.evaluate((style) => style.remove());
+        }
+        if (width === 2560 && id === "devices") {
+          await el("#query").fill("主卧空调");
+          assert.equal(await el("#device-grid article").count(), 1);
+          assert.equal(await el(".room-reading:visible").count(), 0);
+          await el("#query").fill("没有这台设备");
+          await click("[data-clear]");
+          assert.equal(await el(".room-reading:visible").count(), 3);
+        }
         if (id === "rules") {
           await newRule.click();
           await geometry("dialog", width);

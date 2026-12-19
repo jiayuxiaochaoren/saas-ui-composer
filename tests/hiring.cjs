@@ -47,7 +47,7 @@ async function run() {
       );
     };
     const check = async () => {
-      const result = await page.evaluate(audit);
+      const result = await page.evaluate(audit, { workspace: "#scene", main: "#h-page" });
       assert.deepEqual(
         result.issues,
         [],
@@ -134,8 +134,13 @@ async function run() {
     assert.match(await text(".upcoming"), /6 场/);
     await click(".h-faces");
     assert.equal(await text("#scene h1"), "面试日程");
-    const weekBox = await page.locator(".h-week").boundingBox();
-    const dayBox = await page.locator("#h-day-detail").boundingBox();
+    // Read both panels in the same frame while the page transition settles.
+    const [weekBox, dayBox] = await page.evaluate(() =>
+      [".h-week", "#h-day-detail"].map((selector) => {
+        const { y, height } = document.querySelector(selector).getBoundingClientRect();
+        return { y, height };
+      }),
+    );
     assert.ok(Math.abs(weekBox.y - dayBox.y) <= 1 && Math.abs(weekBox.height - dayBox.height) <= 1);
     const waiting = await text(".h-waiting");
     await click("[data-weekday='4']");

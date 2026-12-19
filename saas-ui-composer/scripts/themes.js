@@ -272,9 +272,25 @@
     return { key, name, mode, colors, tokens, usage };
   }
   const themes = Object.fromEntries(Object.keys(presets).map((k) => [k, palette(k)]));
-  function recommend(brief) {
+  function recommend(brief, template) {
+    // Resolve colors separately from size, icon and permission inputs.
+    const host = brief.system;
+    const hasColors = host && Object.keys(host).some(k => k === "brand" || Object.hasOwn(themes.blue.tokens, k));
+    const inherit = !brief.theme && hasColors && (!brief.projectMode || brief.projectMode === "existing");
+    if (inherit) {
+      const {mode, tokens} = project(host);
+      return {
+        key: null, name: host.name, mode, source: "project",
+        colors: [tokens.canvas, tokens.ink, tokens.primary],
+        usage: "沿用已有项目的配色和组件规范，新增部件使用相同的颜色职责。",
+      };
+    }
+    // Map the task to an existing palette without inheriting that industry's UI.
+    const studioKey = "commerce";
     const s = [brief.role, brief.entity, brief.goal].join(" ");
+    const media = /视频工作台|剪辑工作台|视频编辑|视频剪辑|视频制作|视频解说|解说项目|多轨剪辑|影视后期|video (editing|editor|production|studio|workspace)|post[- ]production studio/i;
     const match = [
+      [media, studioKey],
       [/机械臂|机器人|机械手/, "robot"],
       [/船舶|航海|船队|港口/, "fleet"],
       [/航空|机场|机组|航班/, "flight"],
@@ -286,6 +302,7 @@
     ].find(([re]) => re.test(s));
     const key =
       brief.theme ||
+      (template === "studio" ? studioKey : Object.hasOwn(themes, template) && template) ||
       match?.[1] ||
       {
         monitor: "production",
@@ -301,8 +318,11 @@
       name,
       mode,
       colors,
-      usage,
-      source: brief.theme ? "explicit" : match ? "scenario" : "intent",
+      usage: key === studioKey && (template === "studio" || media.test(s))
+        ? "炭黑与石墨灰衬托原片，酸黄绿标记播放头和当前操作，紫色区分并行音轨。"
+        : usage,
+      source: brief.theme ? "explicit" : template || match ? "scenario" : "intent",
+      ...(!brief.theme && brief.projectMode === "existing" ? { provisional: true } : {}),
     };
   }
   const api = { themes, recommend, signals, contrast, project };
