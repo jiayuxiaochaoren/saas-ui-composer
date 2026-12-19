@@ -27,6 +27,50 @@
 - 将大面积指标卡与主按钮分开设色。feature 是卡面，on-feature 是卡片文字，feature-line 用于趋势线。机械臂用银灰底和正红线，物流用浅灰底和蓝线，招聘台用森林绿底和亮绿线。生产监控和电商可用一张酸黄绿主卡突出当前值，邻近图表的参考期改用中性色和虚线。避免用酸黄绿同时表示选中与成功。
 - 用小字、控件、图表、告警和真实详情对照试排。正文与背景对比度目标 4.5∶1，关键图形与较大文字目标 3∶1。混色图层按合成后颜色验算。对渐变、截图、头像和图形须另看真实渲染。检查键盘焦点和强制颜色模式。
 
+## 按部位绑定主题
+
+先在宿主已有组件中确认职责，再对新增控件的每个部位做同样的映射。库外组件也应从交互类型推导。下表的变量可以换成宿主的同义变量。
+
+| 部位 | 取色 | 核对方式 |
+| --- | --- | --- |
+| 面板、弹框与输入 | `surface`、`ink`、`muted`、`line` | 打开弹框后检查浮层是否继承主题。原生下拉箭头用 `select-arrow`，换色后复查内距。 |
+| 按钮、勾选、开关与滑块 | `primary` 配 `on-primary`，`accent` 配 `on-accent`，弱选中底用 `tint` | 区分填色与前景。按下后切换主题，检查焦点、滑块手柄和已选项。 |
+| 图表、波形与进度 | `accent`、`chart-2`、`chart-3`、`chart-neutral` | 标签用对应的 `-ink`。关键细线在实际底色上不足 3∶1 时使用可读色。相似系列增加虚线、粗细或标签。 |
+| 反馈 | `warning` 等表示状态，`warning-ink` 用于小字，`on-warning` 用在实心警告底上 | 失败不能只看颜色，需保留图标、原因与恢复动作。 |
+| 装饰与内容 | 纹理、渐变、阴影用主题变量。品牌标识、实物照片、颜色选项和媒体原图保留内容原色 | 内容上的文字、手柄和边框依旧需要对比度。透明蒙版中的黑白只定义覆盖强度。 |
+
+同一项目复用首次确认的 `design.system`。传入项目配色时按画布或面板的明暗补全角色。显式指定 `theme` 才整体替换项目颜色。项目指定的低对比度组合会在 `warnings` 中列出，调整前先查项目规范。生成 CSS 时保留角色间的配对，切换时换入整组变量。单改一个品牌值不会自动更新已经计算出来的色阶和图像。
+
+CSS 控件使用 `var()` 和 `currentColor`，内联 SVG 覆盖 `fill`、`stroke`、`stop-color`。图片 URL 内的 SVG 不继承宿主颜色，按主题生成资源或用蒙版。对 Canvas 和第三方绘图，更新系列、坐标、提示框及选区颜色，保留缩放、筛选与进度。业务数据变化与主题更新分开处理。
+
+### 实测生成的页面
+
+在目标项目把选择器换成真实控件。用 Playwright 的 `page.evaluate` 执行[主题检查脚本](../scripts/theme-audit.js)。`token` 核对实际颜色与主题容器的变量，`change` 用于预期改变的合成属性。若两套主题共享某个颜色，不要求该颜色变化。选择器应指向当前可见且已稳定的控件。
+
+```js
+const audit = require("./scripts/theme-audit.js");
+const checks = [
+  { selector: ".volume", property: "background-color", token: "--primary" },
+  { selector: ".volume", pseudo: "::before", property: "background-color", token: "--on-primary" },
+  { selector: ".level stop:first-child", property: "stop-color", token: "--accent" },
+  { selector: ".summary", property: "background-image", change: true }
+];
+const first = await page.evaluate(audit, { checks });
+await page.getByRole("button", { name: "招聘台" }).click();
+// 等待本项目的主题更新完成，再取样。
+const next = await page.evaluate(audit, { checks, previous: first.paint });
+const issues = first.issues.concat(next.issues);
+if (issues.length) throw Error(issues.join("\\n"));
+```
+
+主题挂在子树时传 `root` 选择器。脚本核对计算样式。另查截图里的文字对比、遮挡、画布和渐变叠色，验证键盘、减少动效及强制颜色。写入失败、已选择和空结果分别验收，不能用一次默认截图代替。
+
+## 卡片换肤验收
+
+1. 先区分业务优先级和事件状态。强调面和文字成对取色，常规操作用 `primary` 与 `on-primary`。告警、等待和成功用小面积状态色，保留图标和文字。处理完的队列降低强调，撤销后恢复。以[客服值班](../assets/orbit.html?tool=cards&item=dc-flag)为例，待接手卡用 `accent` 和 `on-accent`，接手按钮用主操作色，等待与已接手分别有状态点和文字。
+2. 摘要面从 `surface` 混入少量强调色，选中、悬停、键盘焦点各有可辨识的边界。折线、容量条、点阵及摘要流线跟随主题。检查 SVG 的 `stop-color`、描边、伪元素纹理、窄屏覆盖规则和动态创建的图形。同步验收纹理最深和最亮处，给长标签留出不受纹理影响的空间。
+3. 保留同一条已处理记录和另一条选中记录，依次切换同明度的两种色板、相反明度的色板，再切回原配色。用实际渲染核对背景、文字、色标和按钮，不能只检查根节点变量。换肤不重建队列、不重播入场、不改变当前选择。再测清空后切换与撤销，以及手机端、键盘和强制颜色模式。
+
 ## 编排与迁移
 
 浏览器读取 OrbitThemes.themes，Node 端使用 require("./scripts/themes.js").themes。按标识读取对应 tokens，再映射到目标项目的语义变量。主题推荐基于结构化输入和有限的中文行业词，用户明示主题优先。编排器中的配色改变简报和布局预览，可与工作台正在预览的主题分别选择。

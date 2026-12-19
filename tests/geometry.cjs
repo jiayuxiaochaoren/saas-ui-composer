@@ -128,7 +128,8 @@ async function run() {
         scope: modal ? "#sheet" : "#main",
         workspace: "#workspace",
         main: "#content",
-        minInset: 10,
+        minInset: 12,
+        minGap: 8,
         minRatio: 0.94,
         discoverRows: true,
       });
@@ -173,7 +174,7 @@ async function run() {
       for (const control of result.controls) {
         if (
           control.inset == null ||
-          control.inset < 10 ||
+          control.inset < 12 ||
           control.overflow > 1 ||
           control.notes.length
         )

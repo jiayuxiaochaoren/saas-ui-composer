@@ -64,7 +64,7 @@ const orbitDetails = (() => {
     return `<section class="detail od-body od-event">
       <div class="od-subject">
         <h3>${esc(e.title)}</h3>
-        <span class="od-kind" data-kind="${e.kind}">${icon(e.glyph, 15)}${esc(e.kindLabel)}</span>
+        <span class="od-kind sc-t${e.kind}" data-kind="${e.kind}">${icon(e.glyph, 15)}${esc(e.kindLabel)}</span>
       </div>
       <div class="od-appointment">
         <time class="od-page" datetime="${e.date}" aria-label="${e.date}">

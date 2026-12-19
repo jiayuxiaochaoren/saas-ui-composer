@@ -3,7 +3,7 @@
 .od-dialog {
   --od-space: clamp(17px, 4.6vw, 25px);
   width: min(476px, 94vw);
-  background: var(--surface, #fff);
+  background: var(--surface);
   color: var(--ink);
   border: 1px solid var(--line);
   border-radius: 17px;
@@ -11,7 +11,7 @@
 .od-dialog .sheet-head,
 .od-dialog footer {
   padding: 14px var(--od-space);
-  background: var(--surface, #fff);
+  background: var(--surface);
   border-color: var(--line);
 }
 .od-dialog .sheet-head {
@@ -96,23 +96,13 @@
   flex: 1 1 10em;
 }
 .od-kind {
-  --od-kind: var(--accent);
   font-size: 12px;
   font-weight: 540;
   gap: 6px;
   padding: 4px 8px;
   border-radius: 7px;
-  color: var(--od-kind);
-  background: color-mix(in srgb, var(--od-kind) 9%, var(--surface, #fff));
-}
-.od-kind[data-kind="1"] {
-  --od-kind: var(--success-ink, #10735f);
-}
-.od-kind[data-kind="2"] {
-  --od-kind: var(--warning-ink, #a3511e);
-}
-.od-kind[data-kind="3"] {
-  --od-kind: var(--orbit-violet-ink, var(--accent));
+  color: var(--sc-deep);
+  background: var(--sc-pale);
 }
 .od-appointment {
   margin-top: 19px;
@@ -127,7 +117,7 @@
   border-radius: 10px;
   overflow: hidden;
   border: 1px solid var(--line);
-  background: var(--surface, #fff);
+  background: var(--surface);
   color: var(--ink);
   box-shadow: var(--shadow);
 }
@@ -267,7 +257,7 @@
   background: var(--line);
 }
 .od-progress .od-filled::before {
-  background: color-mix(in srgb, var(--od-color) 45%, var(--surface, #fff));
+  background: color-mix(in srgb, var(--od-color) 45%, var(--surface));
 }
 .od-progress [aria-current] {
   color: var(--od-color);
@@ -277,20 +267,20 @@
   background: var(--od-color);
 }
 .od-progress.od-won {
-  --od-color: var(--success-ink, #10735f);
+  --od-color: var(--success-ink);
 }
 .od-status {
   font-size: 12px;
   font-weight: 500;
   padding: 2px 7px;
   border-radius: 6px;
-  background: color-mix(in srgb, currentColor 10%, var(--surface, #fff));
+  background: color-mix(in srgb, currentColor 10%, var(--surface));
 }
 .od-late {
-  color: var(--danger-ink, #b2373f);
+  color: var(--danger-ink);
 }
 .od-soon {
-  color: var(--warning-ink, #965400);
+  color: var(--warning-ink);
 }
 .od-plan {
   gap: 7px;
@@ -315,7 +305,7 @@
 .od-body textarea {
   margin-top: 15px;
   color: var(--ink);
-  background: var(--surface, #fff);
+  background: var(--surface);
 }
 .od-dialog footer {
   align-items: center;
@@ -336,7 +326,7 @@
   padding-inline: 3px;
 }
 .od-dialog .od-copied {
-  color: var(--success-ink, #10735f);
+  color: var(--success-ink);
 }
 .od-dialog footer select {
   flex: 1;

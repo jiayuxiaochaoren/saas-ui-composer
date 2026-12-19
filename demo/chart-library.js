@@ -202,6 +202,22 @@ const orbitCharts = (() => {
     show(false);
   }
 
+  function intro(replay = false) {
+    const draw = (id, root, mode, marks) =>
+      orbitChartIntro("library-" + id, $(root), mode, marks, replay);
+    orbitChartIntro.number("library-amount", $("#lib-charts .lib-kpi > b"), { replay });
+    orbitChartIntro.number("library-count", $("#lib-charts .lib-ring > b"), { replay });
+    orbitChartIntro.number("library-goal", $(".oc-gauge strong"), { replay });
+    draw("line", "#lib-charts .lib-line", "trace", "path:not(:first-child)");
+    draw("mix", "#lib-charts .lib-ring", "ring", "i");
+    draw("days", "#lib-charts .lib-columns", "rise", "button > i");
+    draw("plans", "#lib-charts .lib-bars", "trace", "i");
+    draw("goal", ".oc-gauge", "trace", "svg");
+    draw("bridge", ".oc-step-grid", (el) => el.closest(".oc-minus") ? "drop" : "rise", ".oc-step > span > i");
+    draw("bins", ".oc-bins", "rise", "button > i");
+    draw("range", ".oc-boxes", "trace", ".oc-box");
+  }
+
   function bind() {
     const host = $("#oc-analysis");
     let days = 14;
@@ -212,8 +228,10 @@ const orbitCharts = (() => {
       host.innerHTML = view.markup;
     }
     refresh(days);
+    intro();
     // Both period selectors operate on the upper and lower charts together.
     $("#lib-charts").addEventListener("click", (e) => {
+      if (e.target.closest("[data-chart-replay]")) return intro(true);
       const b = e.target.closest("[data-lib-days]");
       if (b) refresh(Number(b.dataset.libDays));
     });
@@ -228,5 +246,5 @@ const orbitCharts = (() => {
       if (chartSource != null) inspect(view.references[chartSource], days);
     };
   }
-  return { render: () => '<div id="oc-analysis"></div>', bind };
+  return { render: () => '<div id="oc-analysis"></div>', bind, intro };
 })();

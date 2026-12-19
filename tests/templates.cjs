@@ -75,10 +75,14 @@ async function run() {
     const layouts = await page
       .locator("[data-layout-choice]")
       .evaluateAll((bs) => bs.map((b) => b.dataset.layoutChoice));
-    assert.equal(layouts.length, 16);
+    assert.equal(layouts.length, 18);
     for (const id of layouts) {
       await click(`[data-layout-choice="${id}"]`);
-      assert.equal(await page.evaluate(() => activePlan.layout), id);
+      assert.equal(await page.evaluate(() => activePlan.layout), id === "home" ? "space" : id);
+      if (id === "home") {
+        assert.match(await page.getAttribute("#result .example-shot","href"), /home\.html$/);
+        assert.match(await txt("#result"), /智能家居/);
+      }
       if (id === "trend") {
         await page.selectOption("#brief-theme", "commerce");
         assert.equal(
@@ -93,6 +97,11 @@ async function run() {
       await close();
       assert.ok(await page.isVisible("#catalog"));
     }
+    assert.ok(layouts.includes("home") && !layouts.includes("studio"));
+    await click("[data-layout-choice=home]");
+    await page.selectOption("#examples", "19");
+    await page.waitForSelector("#result .example-shot");
+    assert.equal(await page.evaluate(() => activePlan.layout), "studio");
     await close();
     await click("#top [data-do=appearance]");
     await click("[data-palette-choice=teal]");
@@ -167,7 +176,7 @@ async function run() {
     }
     assert.deepEqual(errors, []);
     console.log(
-      "Offline bundle passed: 16 layout recipes, filters, validation, retry, theme export, chart drill-through, drag/drop, create deal, schedule conflicts, mobile dialogs.",
+      "Offline bundle passed: 18 layout recipes, filters, validation, retry, theme export, chart drill-through, drag/drop, create deal, schedule conflicts, mobile dialogs.",
     );
   } finally {
     await browser.close();

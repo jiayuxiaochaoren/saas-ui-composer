@@ -161,8 +161,11 @@ const orbitActions = (() => {
       setTimeout(() => {
         if (!root.isConnected) return;
         Object.assign(q, { busy: false, state: "pending", urgent });
-        if (q === quote()) drawQuote();
-        else drawList();
+        if (q === quote()) {
+          drawQuote();
+          orbitCue(one("#qa-message"));
+        } else drawList();
+        orbitCue(list.children[quotes.indexOf(q)].querySelector(".qa-badge"));
       }, 850);
     }
 
@@ -267,7 +270,9 @@ const orbitActions = (() => {
       tags.add(name);
       closeForm();
       drawTags();
-      one(`[data-qa-remove="${tags.size - 1}"]`).focus();
+      const added = one(`[data-qa-remove="${tags.size - 1}"]`);
+      added.focus();
+      orbitCue(added);
     });
     input.addEventListener("input", clearError);
     form.addEventListener("keydown", (e) => {
@@ -284,11 +289,13 @@ const orbitActions = (() => {
       const { qa, qaRow, qaChoice, qaRemove } = b.dataset;
       if (qa !== "menu") closeMenu();
       if (qaRow != null) {
+        const changed = active !== Number(qaRow);
         active = Number(qaRow);
         closeForm();
         details.setAttribute("aria-expanded", "false");
         drawQuote();
         drawTags();
+        if (changed) orbitCue(one("#qa-detail"));
       } else if (qaRemove != null) {
         const tags = quote().tags;
         tags.delete([...tags][qaRemove]);
@@ -300,16 +307,20 @@ const orbitActions = (() => {
         if (tags.has(name)) tags.delete(name);
         else if (tags.size < limit) tags.add(name);
         drawTags();
-        one(`[data-qa-choice="${qaChoice}"]`).focus();
+        const choice = one(`[data-qa-choice="${qaChoice}"]`);
+        choice.focus();
+        orbitCue(choice.querySelector("svg"), "mark");
       } else if (qa === "menu") {
         if (menu.hidden) openMenu(0);
         else closeMenu(true);
       } else if (qa === "save") {
         quote().saved = !quote().saved;
         drawSave();
+        orbitCue(save.querySelector("svg"), "mark");
       } else if (qa === "details") {
         details.setAttribute("aria-expanded", details.getAttribute("aria-expanded") !== "true");
         drawDetail();
+        orbitCue(one("#qa-detail").lastElementChild);
       } else if (["submit", "standard", "urgent"].includes(qa)) {
         send(qa === "urgent");
         details.focus({ preventScroll: true });
@@ -322,6 +333,7 @@ const orbitActions = (() => {
           q.state = "void";
         }
         drawQuote();
+        orbitCue(one("#qa-message"));
       } else if (qa === "reset") {
         quote().tags = new Set(records[active][4]);
         closeForm();

@@ -6,10 +6,6 @@
 .rn-mobile {
   --rn-gap: clamp(12px, 1vw, 19px);
   --rn-pad: clamp(16px, 1.15vw, 24px);
-  --rn-wash: color-mix(in srgb, var(--accent) 7%, white);
-  --rn-warn: #a3440e;
-  --rn-good: #08755d;
-  --rn-good-bg: #e4f7ef;
 }
 .rn-grid,
 .rn-case,
@@ -26,7 +22,6 @@
 }
 .rn-panel {
   --row-extend: calc(var(--rn-pad) - 6px);
-  background: white;
   min-width: 0;
   border: 1px solid var(--line);
   border-radius: 12px;
@@ -205,7 +200,6 @@
 .ticket.rn-ticket .rn-badge.is-urgent,
 .rn-due.is-urgent {
   color: var(--rn-warn);
-  background: #fff0e0;
 }
 .ticket.rn-ticket .rn-badge.is-done {
   color: var(--rn-good);
@@ -215,7 +209,6 @@
 .ticket.rn-ticket[aria-current="true"]:hover:enabled {
   color: var(--accent);
   background: var(--rn-wash);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 22%, white);
 }
 .rn-empty {
   display: grid;
@@ -381,13 +374,6 @@
   padding: 4px 9px;
   border-radius: 5px;
 }
-.rn-channels button[aria-pressed="true"] {
-  color: var(--ink);
-  background: white;
-  box-shadow:
-    0 1px 4px #12224c1c,
-    0 0 0 1px #14274c08;
-}
 .rn-actions {
   display: flex;
   gap: 8px;
@@ -502,11 +488,8 @@
 .rn-bars i {
   flex: 1;
   border-radius: 3px 3px 0 0;
-  background: color-mix(in srgb, var(--accent) 25%, white);
 }
-.rn-bars i:nth-last-child(-n + 7) {
-  background: color-mix(in srgb, var(--accent) 72%, white);
-}
+
 .rn-bars {
   cursor: crosshair;
   touch-action: pan-y;
@@ -586,7 +569,6 @@
 .rn-days button[aria-current="true"],
 .rn-days button[aria-current="true"]:hover:enabled {
   background: var(--accent);
-  color: white;
 }
 .rn-days button.is-done[aria-current="true"] {
   background: var(--rn-good);

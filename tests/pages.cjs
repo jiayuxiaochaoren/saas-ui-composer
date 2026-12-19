@@ -92,10 +92,34 @@ async function run() {
     await p.waitForSelector("#catalog");
     await p.locator("#lib-switch").check();
     assert(await p.isChecked("#lib-switch"));
+    await goto("?tool=cards");
+    await p.click("[data-dc-claim]");
+    await p.click('#top [data-do="appearance"]');
+    await p.click('.look-dialog [data-palette-choice="hiring"]');
+    await p.keyboard.press("Escape");
+    assert.equal(await p.textContent("#dc-flag strong"), "02");
+    assert.equal(await p.locator("[data-dc-case][data-mine]").count(), 1);
+    const report = await p.evaluate(require("../saas-ui-composer/scripts/theme-audit.js"), {
+      checks: [
+        { selector: "#dc-flag", property: "background-color", token: "--accent" },
+        { selector: "#dc-thread stop:nth-child(2)", property: "stop-color", token: "--accent" },
+        { selector: ".pk-stars [aria-checked=true] svg", property: "fill", token: "--primary" },
+      ]
+    });
+    assert.deepEqual(report.issues, []);
+    await goto("?tool=planner");
+    await p.locator(".component-form summary").click();
+    await p.fill('[name="customName"]', "旁白音量");
+    await p.selectOption('[name="customKind"]', "range");
+    await p.selectOption('#brief-theme', 'hiring');
+    assert.match(await p.innerText('.plan-bindings'), /--on-primary/);
+    assert.equal(await palette(), "glass");
     await goto("?tool=templates");
     await p.waitForSelector("[data-lib-tab=templates][aria-current]");
     const buttons = await p.locator("[data-demo-module]").all();
-    assert.equal(buttons.length, 17);
+    assert.equal(buttons.length, 16);
+    assert.equal(await p.locator('[data-demo-module^="studio#"]').count(),0);
+    assert.equal(await p.locator('[data-demo-module^="home#"]').count(),4);
     for (const b of buttons) {
       await b.click();
       const key = await b.getAttribute("data-demo-module");
@@ -104,6 +128,9 @@ async function run() {
       assert.equal(await link.locator("img").getAttribute("src"), gallery[key]);
       await link.locator("img").evaluate((el) => el.decode());
     }
+    await p.click('[data-layout-choice="home"]');
+    assert.equal(await p.getAttribute("#result .example-shot","href"), gallery.home);
+    await p.keyboard.press("Escape");
     for (const width of [390, 1440, 2560]) {
       await p.setViewportSize({ width, height: 980 });
       assert(
@@ -147,7 +174,7 @@ async function run() {
       console.log(targets.length, "README entries verified");
     }
     assert.deepEqual(errors, []);
-    console.log(home, "Orbit workflow, themes, catalog, planner and 4 screenshot sets passed");
+    console.log(home, "Orbit workflow, themes, catalog, planner and 5 screenshot sets passed");
   } finally {
     await browser.close();
   }

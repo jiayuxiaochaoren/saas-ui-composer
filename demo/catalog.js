@@ -85,7 +85,7 @@ const orbitCatalog = (() => {
       .map(
         (e) => `<button data-lib-jump="${e.id}" aria-pressed="${chosenEvent === e.id}">
     <span><b>${e.period.slice(0, 5)}</b><small>${dateLabel(e.date)}</small></span>
-    <i style="--dot:${["var(--orbit-blue)", "var(--chart-2)", "var(--chart-3)", "var(--orbit-violet)"][e.kind]}">${icon(e.glyph, 15)}</i>
+    <i class="sc-t${e.kind}">${icon(e.glyph, 15)}</i>
     <span><b>${clients[e.client]}</b><small>${esc(e.title)}</small></span>${avatarFor(e.ownerName)}
    </button>`,
       )
@@ -202,7 +202,7 @@ const orbitCatalog = (() => {
               mark(r.client),
               clients[r.client],
               r.name + " · " + dateLabel(dayKey(r.days)) + " 到期",
-              `<span class="type ${r.note ? "续费" : "新购"}">${r.note ? "已跟进" : "待跟进"}</span>`,
+              `<span class="type ${r.note ? "is-followed" : "is-pending"}">${r.note ? "已跟进" : "待跟进"}</span>`,
               `data-lib-ticket="${i}"`,
             ),
           )
@@ -222,14 +222,14 @@ const orbitCatalog = (() => {
       sumAmounts(rows) - sumAmounts(receipts.filter((r) => r.day <= -n && r.day > -2 * n));
     const angle = parts[0].fraction * 360;
     const second = angle + parts[1].fraction * 360;
-    return `<div class="lib-range"><div class="segmented">${[7, 14, 30].map((k) => `<button data-lib-days="${k}" aria-pressed="${k === n}">近 ${k} 天</button>`).join("")}</div></div>
+    return `<div class="lib-range"><button class="plain lib-replay" type="button" data-chart-replay aria-label="重播图表入场动效" title="重播图表入场动效">${icon("RotateCcw",15)}<span>重播动效</span></button><div class="segmented">${[7, 14, 30].map((k) => `<button data-lib-days="${k}" aria-pressed="${k === n}">近 ${k} 天</button>`).join("")}</div></div>
       <div class="lib-pairs">
       ${panel(
         "实收趋势",
         `<div class="lib-kpi"><b>${currency(sumAmounts(rows))}</b><small>较上期 ${gap >= 0 ? "+" : ""}${currency(gap)}</small></div>${lineChart(amounts)}
         <div class="lib-between"><small>${dateLabel(dayKey(1 - n))}</small><small>${dateLabel(dayKey(0))}</small></div>`,
       )}
-      ${panel("套餐回款占比", `<div class="lib-share"><div class="lib-ring" style="--lib-angle:${angle}deg;--lib-stop:${second}deg"><b>${rows.length} 笔</b></div><div>${parts.map((p, i) => `<button data-lib-plan="${i}" data-range="${n}"><i style="background:${p.color}"></i>${p.name}<b>${p.share}</b>${icon("ChevronRight", 13)}</button>`).join("")}</div></div>`)}
+      ${panel("套餐回款占比", `<div class="lib-share"><div class="lib-ring" style="--lib-angle:${angle}deg;--lib-stop:${second}deg"><i aria-hidden="true"></i><b>${rows.length} 笔</b></div><div>${parts.map((p, i) => `<button data-lib-plan="${i}" data-range="${n}"><i style="background:${p.color}"></i>${p.name}<b>${p.share}</b>${icon("ChevronRight", 13)}</button>`).join("")}</div></div>`)}
       ${panel(
         "每日入账",
         `<div class="lib-columns">${amounts.map((a, i) => `<button data-lib-date="${1 - n + i}" data-range="${n}" aria-label="${dayKey(1 - n + i)} · ${currency(a)}" title="${dateLabel(dayKey(1 - n + i))} · ${currency(a)}"><i style="height:${(a / highest) * 100}%"></i></button>`).join("")}</div>
@@ -265,10 +265,22 @@ const orbitCatalog = (() => {
       ? `<button class="plain link" data-receipt="${record.id}">${icon("CircleCheck", 15)}${clients[record.client]} · ${currency(record.amount)}${icon("ArrowRight", 14)}</button>`
       : `<small class="lib-info lib-red">${icon("CircleAlert", 14)}${/^RC-\d{5}$/i.test(input.value.trim()) ? "未找到对应单号" : "请输入 RC- 和 5 位数字"}</small>`;
   }
+  const kits = {
+    tactile: orbitTactileKit,
+    precision: orbitPrecisionKit,
+    choice: orbitChoiceKit,
+    flow: orbitFlowKit,
+  };
+  const searchable = { ...kits, cards: orbitCardLibrary, loading: orbitLoading };
+  const cleanupKits = [];
   const groups = {
     featured: "业务卡片",
+    cards: "展示卡片",
     actions: "按钮与标签",
+    tactile: "开关与滑块",
+    precision:"精细输入", choice:"选择与排期", flow:"操作与反馈",
     loading: "加载与进度",
+    motion: "场景动效",
     fields: "表单与筛选",
     batch: "批量处理",
     imports: "文件导入",
@@ -283,14 +295,24 @@ const orbitCatalog = (() => {
   // Index the actual interactions by their names and common search terms.
   const directory = {
     featured: ["cards", "回款、小型趋势图、日程、商机、回访时间线和热力图", "卡片 日历"],
+    cards: ["cards", "回款下钻、客服值班、点阵时长和 AI 摘要", "展示 阴影 卡片 指标 队列"],
     actions: [
       "stamp",
       "主次按钮、拆分菜单、报价审批、徽标、收藏和客户标签",
       "危险 次要 禁用 图标 状态 头像 撤销 chip badge tag buttons",
     ],
+    motion: [
+      "chart-line",
+      "订阅分析、空间控制与资金计划",
+      "动效 动画 办公空间 灯光 温控 旋钮 滑块 拖动 房间 设备控制 空调 订阅分析 个人财务 预算 资金计划 试算 回款构成",
+    ],
+    tactile: ["sliders-horizontal", "开关、勾选、滑块与按钮动效", "切换 复选框 长按 按压 手势 slider switch checkbox toggle button"],
+    precision: ["sliders-horizontal", "数量、范围、单位、金额与快捷键输入", "精度 控件"],
+    choice: ["calendar-dots", "日期、周期、时段、层级与多项选择", "日程 选择器"],
+    flow: ["list-checks", "排序、确认、撤销、版本与通知", "交互 反馈"],
     loading: [
       "clock-countdown",
-      "骨架屏、列表刷新、加载图标和报表进度环",
+      "骨架屏、加载指示器、分片续传、阶段进度与重试",
       "等待 动效 转圈 进度条 重置 暂停 skeleton spinner loading progress",
     ],
     fields: ["funnel", "搜索、下拉选择、筛选、分页和业务状态", "异常 导出 表单 select"],
@@ -315,8 +337,8 @@ const orbitCatalog = (() => {
     icons: ["shapes", "Phosphor 图标、线性与双色、下载 SVG", "图标库"],
     templates: [
       "buildings",
-      "生产、电商、招聘、视频解说、操作记录和角色权限",
-      "模板 时间轴 音乐库 设备 配音 片段 Orbit Studio",
+      "智能家居、生产、电商、招聘、操作记录和角色权限",
+      "模板 全屋 住宅 照明 用电分析 自动化 设备 栖光",
     ],
     layouts: ["layout", "按业务任务切换布局和编排简报", "布局 自定义"],
   };
@@ -339,13 +361,21 @@ const orbitCatalog = (() => {
           [key, label, ...directory[key].slice(1)].join(" ").toLowerCase().includes(t),
         ),
       );
+      const matches = input.value.trim() ? Object.entries(searchable).flatMap(([key, kit]) =>
+        kit.items.filter(item => terms.every(t=>[groups[key],item.title,item.keywords,item.id].join(" ").toLowerCase().includes(t)))
+         .map(item => `<button type="button" data-lib-found="${key}" data-found-item="${item.id}">${icon(item.icon,19)}<span><b>${esc(item.title)}</b><small>${groups[key]}</small></span>${icon("ArrowRight",15)}</button>`)
+      ).join("") : "";
       found.innerHTML =
         results
           .map(([key, label]) => {
             const [glyph, hint] = directory[key];
             return `<button type="button" data-lib-found="${key}">${Scene.icon(glyph, 19, "duotone")}<span><b>${label}</b><small>${hint}</small></span>${icon("ArrowRight", 15)}</button>`;
           })
-          .join("") || '<p role="status">未找到组件，试试「加载」或「按钮」。</p>';
+          .join("") + matches || '<p role="status">未找到组件，试试「加载」或「按钮」。</p>';
+      const exact = [...found.querySelectorAll("[data-found-item]")].find(
+        b => b.querySelector("b").textContent.toLowerCase() === input.value.trim().toLowerCase()
+      );
+      if (exact) found.prepend(exact);
       found.scrollTop = 0;
     }
     input.oninput = match;
@@ -356,6 +386,17 @@ const orbitCatalog = (() => {
       const target = $('[data-lib-tab="' + b.dataset.libFound + '"]');
       target.focus({ preventScroll: true });
       target.click();
+      if(b.dataset.foundItem) focusItem(b.dataset.libFound,b.dataset.foundItem);
+      if (b.dataset.libFound === "motion") {
+        const scene = /家居|灯光|温控|房间|设备|空调|空间|旋钮/.test(input.value)
+          ? "space"
+          : /资金|财务|预算|试算/.test(input.value)
+            ? "cash"
+            : /订阅|回款/.test(input.value)
+              ? "revenue"
+              : null;
+        if (scene) $(`[data-ml-scene="${scene}"]`).click();
+      }
     };
     box.onkeydown = (e) => {
       if (e.isComposing) return;
@@ -372,17 +413,35 @@ const orbitCatalog = (() => {
     };
     match();
   }
+  function focusItem(group,id) {
+    if (!searchable[group]?.items.some(item=>item.id===id)) return;
+    const target=document.getElementById(id);
+    target.scrollIntoView({block:"start"});
+    target.focus({preventScroll:true});
+    syncMenu();
+  }
+  function kitSection(key){
+    const items=kits[key].items;
+    return `<section class="lib-group" id="jump-${key}"><h2>${groups[key]}<span class="kit-count">${items.length} 项</span></h2><div class="kit-grid">${items.map(item=>`<article tabindex="-1" class="kit-cell" id="${item.id}" aria-labelledby="${item.id}-heading"><h3 id="${item.id}-heading">${icon(item.icon,18)}${esc(item.title)}</h3><div class="kit-body">${item.render()}</div></article>`).join("")}</div></section>`;
+  }
+  const homeModules = { overview: "全屋总览", devices: "设备管理", rules: "自动化", energy: "用电分析" };
+  const demoModules = key => key === "home" ? homeModules : Scene.modules(key);
+  const demoShot = (key,id) => key === "home" && !Scene.online ? homeShots[id || "overview"]
+    : scenePreviews[key + (id ? "#" + id : "")];
+  const demoProfile = key => key === "home"
+    ? ["智能家居","lightbulb",null,null,"全屋控制 · 房间、定时场景与用电"]
+    : Scene.profiles[key];
   function templateCards() {
-    return `<div class="domain-grid">${Object.keys(SaaSComposer.templates)
+    return `<div class="domain-grid">${["home","production","commerce","hiring"]
       .map((key) => {
-        const [name, glyph, , , summary] = Scene.profiles[key];
+        const [name, glyph, , , summary] = demoProfile(key);
         const url = Scene.url(key);
         return `<article><a href="${url}" ${Scene.online ? 'target="_blank" rel="noopener"' : ""}>
-        <img src="${scenePreviews[key]}" alt="${name}首屏">
+        <img src="${demoShot(key)}" alt="${name}首屏">
         <span>${Scene.icon(glyph, 21, "duotone")}<b>${name}</b>${icon("ArrowUpRight", 17)}</span>
         <small>${summary}</small></a>
         <div class="module-options" role="group" aria-label="${name}模块预览">
-          ${Object.entries(Scene.modules(key))
+          ${Object.entries(demoModules(key))
             .map(
               ([id, label], idx) =>
                 `<button data-demo-module="${key}#${id}" aria-pressed="${idx === 0}">${label}</button>`,
@@ -391,7 +450,7 @@ const orbitCatalog = (() => {
         </div>
         ${Scene.online ? "" : `<div class="domain-links" role="group" aria-label="${name}工作区">
           <a href="${url}#log" aria-label="${name} · 操作记录">${Scene.icon("clock", 16)}操作记录${icon("ArrowUpRight", 14)}</a>
-          <a href="${url}#access" aria-label="${name} · 角色与权限">${Scene.icon("identification-card", 16)}角色与权限${icon("ArrowUpRight", 14)}</a>
+          ${key === "home" ? `<a href="${url}#rules" aria-label="智能家居 · 定时计划">${Scene.icon("timer",16)}定时计划${icon("ArrowUpRight",14)}</a>` : `<a href="${url}#access" aria-label="${name} · 角色与权限">${Scene.icon("identification-card", 16)}角色与权限${icon("ArrowUpRight", 14)}</a>`}
         </div>`}
         <button class="plain" data-layout-choice="${key}">${icon("SlidersHorizontal", 15)}调整业务编排</button>
       </article>`;
@@ -413,7 +472,7 @@ const orbitCatalog = (() => {
             ic,
             tag,
             description,
-          ]) => `<div class="lib-signal" data-status="${id}" style="--signal:var(--${id});--readable:var(--${id}-ink)">
+          ]) => `<div class="lib-signal" data-status="${id}" style="--signal:var(--${id});--on-signal:var(--on-${id});--readable:var(--${id}-ink)">
         <div>${icon(ic, 18)}<b>${tag}</b><small>${OrbitThemes.signals[id]}</small></div>
         <span>${description}</span></div>`,
         )
@@ -445,7 +504,7 @@ const orbitCatalog = (() => {
     const names = Object.entries(groups);
     const section = (k, content) =>
       `<section class="lib-group" id="jump-${k}"><h2>${groups[k]}</h2>${content}</section>`;
-    $("#main").innerHTML = `<div class="page-head"><h1>组件参考</h1>${orbitLook.quick()}</div>
+    $("#main").innerHTML = `<div class="page-head"><h1>组件参考</h1><div class="actions"><button class="plain lib-templates" data-template-jump>${groups.templates}${icon("ArrowRight",14)}</button>${orbitLook.quick()}</div></div>
     <div id="content"><div id="catalog">
     <div class="lib-directory" role="navigation" aria-label="组件目录">
       <button class="lib-find plain" data-lib-find title="查找组件 ⌘ K" aria-label="查找组件" aria-haspopup="dialog">${icon("Search", 17)}<span>查找组件</span></button>
@@ -458,8 +517,11 @@ const orbitCatalog = (() => {
     <section id="live-timeline" class="lib-panel">${activity()}</section>
     <section class="lib-panel live-calendar">${calendar()}</section>
     </section>
+    ${section("cards", orbitCardLibrary.render())}
     ${section("actions", orbitActions.render())}
+    ${Object.keys(kits).map(kitSection).join("")}
     ${section("loading", orbitLoading.render())}
+    ${section("motion", orbitMotionLab.render())}
     ${section("fields", `<div class="lib-forms">${fieldsDemo()}${signals()}</div>`)}
     ${section("batch", orbitBatch.render())}
     ${section("imports", orbitImport.render())}
@@ -480,15 +542,24 @@ const orbitCatalog = (() => {
         .join("")}</div>`,
     )}
     </div></div>`;
+    $("[data-template-jump]").onclick = () => $('[data-lib-tab="templates"]').click();
     bindFields();
     const index = $("#catalog .lib-index");
     index.onscroll = fadeIndex;
     barResize.observe(index);
     disposeLoading = orbitLoading.bind();
+    orbitCardLibrary.bind($("#jump-cards"));
     orbitActions.bind();
+    for (const [key,kit] of Object.entries(kits)) {
+      const cleanup = kit.bind(document.getElementById("jump-"+key));
+      if(typeof cleanup==="function") cleanupKits.push(cleanup);
+    }
+    orbitMotionLab.bind();
     orbitBatch.bind();
     orbitImport.bind();
     orbitCharts.bind();
+    orbitChartIntro.number("receipt-amount", $(".live-income strong"));
+    orbitChartIntro("receipt-spark", $(".live-income"), "trace", ":scope > svg");
     orbitAccess.bind();
     $("#lib-receipt").oninput = validate;
     validate();
@@ -525,11 +596,11 @@ const orbitCatalog = (() => {
       for (const btn of article.querySelectorAll("[data-demo-module]"))
         btn.setAttribute("aria-pressed", String(btn === b));
       const link = article.querySelector(":scope > a");
-      const label = Scene.modules(key)[id];
+      const label = demoModules(key)[id];
       link.href = Scene.url(key, id);
-      link.querySelector("img").src = scenePreviews[d.demoModule];
+      link.querySelector("img").src = demoShot(key,id);
       link.querySelector("img").alt = label + "界面";
-      link.querySelector("b").textContent = Scene.profiles[key][0] + " · " + label;
+      link.querySelector("b").textContent = demoProfile(key)[0] + " · " + label;
       return;
     }
     if (d.libTab) {
@@ -546,7 +617,7 @@ const orbitCatalog = (() => {
       $(`[data-lib-jump="${chosenEvent}"]`)?.focus({ preventScroll: true });
     }
     if (b.hasAttribute("data-lib-form")) planner(layoutSeeds().get("form"));
-    if (d.layoutChoice) planner(layoutSeeds().get(d.layoutChoice));
+    if (d.layoutChoice) planner(d.layoutChoice === "home" ? homeBrief : layoutSeeds().get(d.layoutChoice));
     if (d.libLead) {
       openLead(Number(d.libLead));
     }
@@ -563,6 +634,7 @@ const orbitCatalog = (() => {
     }
     if (d.libDays) {
       $("#lib-charts").innerHTML = charts(Number(d.libDays));
+      orbitCharts.intro();
       document.querySelector(`[data-lib-days="${d.libDays}"]`).focus({ preventScroll: true });
     }
     if (d.range) {
@@ -598,6 +670,8 @@ const orbitCatalog = (() => {
     }
   }
   function dispose() {
+    orbitChartIntro.dispose();
+    for(const cleanup of cleanupKits.splice(0))cleanup();
     barResize.disconnect();
     disposeLoading?.();
     disposeLoading = undefined;
@@ -607,7 +681,7 @@ const orbitCatalog = (() => {
     updateDeal,
     updateAppointments,
     dispose,
-    searchComponents,
+    searchComponents,focusItem,
     hasGroup: (key) => Object.hasOwn(groups, key),
   };
 })();

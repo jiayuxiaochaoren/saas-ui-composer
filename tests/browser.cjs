@@ -111,7 +111,8 @@ async function run() {
     await p.selectOption('select[name="volume"]', "large");
     assert.equal(await text(".plan-title h3"), "明细表");
     const layouts = new Set();
-    for (let i = 0; i < 19; i++) {
+    assert.equal(await p.locator("#examples option:not([disabled])").count(),22);
+    for (let i = 0; i < 22; i++) {
       await select("examples", String(i));
       layouts.add(await text(".plan-title h3"));
       const roles = (await p.locator("#examples option:checked").innerText()).includes("角色权限");
@@ -120,15 +121,32 @@ async function run() {
           await p.locator("#result .example-shot").getAttribute("href"),
           /hiring\.html#access$/,
         );
-      const preview = i < 14 && !roles ? "#result>svg" : "#result .example-shot img";
+      if (i === 12 || i === 13) {
+        const href = await p.locator("#result .example-shot").getAttribute("href");
+        const url = new URL(href, p.url());
+        assert.ok(url.pathname.endsWith("/orbit.html"));
+        assert.equal(url.searchParams.get("tool"), "motion");
+        assert.equal(url.searchParams.get("case"), i === 12 ? "space" : "cash");
+        assert.equal(url.searchParams.get("theme"), await p.evaluate(() => activePlan.palette.key));
+        assert.match(await text("#result"), /弱动效/);
+      }
+      const preview = i < 12 || i === 15 ? "#result>svg" : "#result .example-shot img";
       assert.equal(await p.locator(preview).count(), 1);
     }
-    assert.equal(layouts.size, 16);
+    assert.equal(layouts.size, 18);
+    assert.match(await p.locator("#result .example-shot").getAttribute("href"), /home\.html$/);
+    await select("examples", "20");
     assert.match(
       await p.locator("#result .example-shot").getAttribute("href"),
       /production\.html#log$/,
     );
     assert.match(await text("#result"), /独立列表页/);
+    for (const [i, field] of [["12", "setting"], ["13", "committed"]]) {
+      await select("examples", i);
+      await p.fill('[name="field-' + field + '"]', "");
+      assert.equal(await p.locator("#result .example-shot").count(), 0);
+      assert.match(await text("#result"), /只读/);
+    }
     await select("examples", "6");
     assert.equal(await text(".plan-title h3"), "区间排程");
     await p.fill('[name="field-end"]', "");
@@ -186,7 +204,7 @@ async function run() {
     assert.equal(await p.inputValue("#stage-filter"), "2");
     assert.deepEqual(errors, []);
     console.log(
-      "Passed: metrics, drill-through, search, CSV, follow-up, pipeline, 19 briefs, 16 layouts, JSON/clipboard, narrow-screen flows, 5 viewport widths.",
+      "Passed: metrics, drill-through, search, CSV, follow-up, pipeline, 22 briefs, 18 layouts, JSON/clipboard, narrow-screen flows, 5 viewport widths.",
     );
   } finally {
     await browser.close();

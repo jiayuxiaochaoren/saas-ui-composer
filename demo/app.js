@@ -20,7 +20,8 @@ const rangeLabel = () =>
   dayKey(1 - state.days).replaceAll("-", ".") + " – " + dayKey(0).replaceAll("-", ".");
 const periodRows = () => receipts.filter((r) => r.day > -state.days);
 const pending = () => renewals.filter((r) => !r.note).length;
-const colors = [
+// Client identities stay recognizable across workspaces and themes.
+const clientColors = [
   "#227265",
   "#ff7043",
   "#2574dd",
@@ -37,16 +38,16 @@ const colors = [
 const mark = (id) => {
   const name = clients[id],
     symbol = clientSymbols[name];
-  const color = colors[(name.codePointAt(0) + name.codePointAt(1)) % colors.length];
+  const color = clientColors[(name.codePointAt(0) + name.codePointAt(1)) % clientColors.length];
   return `<span class="mark" aria-hidden="true" style="--color:${color}">${symbol ? Scene.icon(symbol, 19, "duotone") : esc(name[0])}</span>`;
 };
 const clientName = (id) => `${mark(id)}<span>${clients[id]}</span>`;
 const logo = `<div class="brand">
   <svg viewBox="0 0 36 36" width="33" height="33" aria-hidden="true">
-   <circle cx="18" cy="18" r="14.3" fill="#5753e6"/>
-   <path d="M29.5 9C40 5 31.5 16.5 20 23S-3 31 6.3 19.6" fill="none" stroke="#5753e6" stroke-width="3.3" stroke-linecap="round"/>
-   <path d="M31.75 14C27.7 20.2 13.5 27.4 6.8 26.8" stroke="#fff" stroke-width="2.4" fill="none"/>
-   <circle cx="21" cy="11.7" r="2.4" fill="white"/>
+   <circle cx="18" cy="18" r="14.3" fill="var(--accent)"/>
+   <path d="M29.5 9C40 5 31.5 16.5 20 23S-3 31 6.3 19.6" fill="none" stroke="var(--accent)" stroke-width="3.3" stroke-linecap="round"/>
+   <path d="M31.75 14C27.7 20.2 13.5 27.4 6.8 26.8" stroke="var(--on-accent)" stroke-width="2.4" fill="none"/>
+   <circle cx="21" cy="11.7" r="2.4" fill="var(--on-accent)"/>
   </svg>Orbit</div>`;
 function navButton(key) {
   const info = scenarios[key];

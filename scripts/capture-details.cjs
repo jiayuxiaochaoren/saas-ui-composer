@@ -48,6 +48,15 @@ async function captureDetails(page, base, dir) {
   await page.mouse.move(1, 1);
   await page.locator("#result .example-shot img").evaluate((image) => image.decode());
   await page.screenshot(shot("studio-planner"));
+
+  await form.locator('[name="customName"]').fill("旁白音量");
+  await form.locator('[name="customKind"]').selectOption("range");
+  await form.locator('[name="customAnchor"]').fill("混音面板的音量滑块");
+  await page.selectOption("#brief-theme", "glass");
+  await page.locator(".plan-bindings").waitFor();
+  await page.locator("#result .plan-theme").evaluate(el => el.scrollIntoView({ block: "start" }));
+  await page.mouse.move(1, 1);
+  await page.locator("#sheet").screenshot(shot("planner-colors"));
 }
 
 module.exports = { captureDetails };

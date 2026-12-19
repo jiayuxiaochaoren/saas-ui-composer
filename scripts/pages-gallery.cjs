@@ -3,6 +3,7 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const entries = {
+  home: { overview: "home-overview", devices: "home-devices", rules: "home-rules", energy: "home-energy", log: "home-log" },
   production: {
     overview: "production-overview",
     monitor: "production",

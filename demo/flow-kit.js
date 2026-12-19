@@ -1,0 +1,504 @@
+"use strict";
+// Each example owns its draft and never writes to the workspace or a network endpoint.
+const orbitFlowKit = (() => {
+  const ph = (glyph, size = 17) => Scene.icon(glyph, size);
+  const members = ["林清", "高悦", "陈筱", "沈宇", "方言", "叶禾"];
+  const face = (i) =>
+    typeof scenePortrait === "function"
+      ? `<img class="fk-face" src="${scenePortrait(i)}" alt="">`
+      : `<span class="fk-face" aria-hidden="true">${members[i][0]}</span>`;
+  const item = (key, title, keywords, glyph, render) => ({
+    id: "fk-" + key,
+    title,
+    keywords,
+    icon: glyph,
+    render,
+  });
+  const items = [
+    item(
+      "reorder",
+      "拖动排序",
+      "顺序 队列 拖拽 移动 置顶 reorder drag",
+      "ArrowUpDown",
+      () => `<ol class="fk-list" aria-label="报表生成队列">
+    ${["渠道归因", "套餐续费", "回款核对"]
+      .map(
+        (name) => `<li class="fk-job">
+      <button type="button" class="fk-grip" aria-label="拖动调整${name}，或使用上下方向键" aria-keyshortcuts="ArrowUp ArrowDown"><i></i></button>
+      <span>${name}</span>${["上移", "下移"].map((a, j) => `<button type="button" class="fk-nudge" data-shift="${j ? 1 : -1}" aria-label="${a}${name}">${icon("ChevronDown", 16)}</button>`).join("")}
+      </li>`,
+      )
+      .join("")}</ol><span class="fk-sr" role="status"></span>`,
+    ),
+    item(
+      "guard",
+      "二次确认开关",
+      "共享 公开 权限 保护 受保护 安全 风险 确认 switch",
+      "BadgeCheck",
+      () => `
+      <div class="fk-split"><b>分享经营周报</b><button type="button" class="fk-switch" role="switch" aria-label="启用公开链接" aria-checked="false" aria-expanded="false" aria-controls="fk-guard-review"></button></div>
+      <div class="fk-zone fk-security" role="status"></div>
+      <div id="fk-guard-review" class="fk-pair" hidden><button type="button">取消</button><button type="button" class="primary">确认公开</button></div>`,
+    ),
+    item(
+      "team",
+      "成员选择",
+      "堆叠 头像 协作 团队 多人 选择器 avatar popover",
+      "Users",
+      () => `
+      <div class="fk-split"><b>报价复核人</b><small class="fk-people-count" role="status"></small></div>
+      <button type="button" popovertarget="fk-picker" class="fk-stack" aria-label="编辑报价复核人"></button>
+      <small class="fk-people"></small>
+      <div id="fk-picker" popover="auto" role="dialog" aria-label="编辑报价复核人">
+      <b>选择复核人</b>
+      ${members.map((name, i) => `<label>${face(i)}${name}<input type="checkbox" value="${i}"></label>`).join("")}
+      <div class="fk-pair"><button type="button" popovertarget="fk-picker" popovertargetaction="hide">取消</button><button type="button" class="primary fk-apply">应用</button></div></div>`,
+    ),
+    item(
+      "privacy",
+      "金额隐私",
+      "隐私屏蔽 敏感信息 隐藏 显示 遮罩 脱敏 mask privacy",
+      "Wallet",
+      () => `
+      <div class="fk-split"><span>本周实收</span><button type="button" class="fk-mask"></button></div>
+      <div class="fk-total" role="status"></div><div class="fk-bars" aria-hidden="true"></div>
+      `,
+    ),
+    item(
+      "version",
+      "撤销与重做",
+      "历史版本 快照 还原 redo undo 图表",
+      "RefreshCcw",
+      () => `
+      <div class="fk-split"><small role="status"></small><div class="fk-history">
+      ${["撤销", "重做"].map((a) => `<button type="button" aria-label="${a}图表更改">${ph("arrow-u-up-left")}</button>`).join("")}
+      </div></div>
+      <div class="fk-chart" aria-hidden="true"></div>
+      <div class="fk-shapes" role="group" aria-label="周报图表样式">
+      ${["柱状", "折线", "面积"].map((label, i) => `<button type="button" data-shape="${i}">${label}</button>`).join("")}
+      </div>`,
+    ),
+    item(
+      "rename",
+      "行内重命名",
+      "内联 输入 编辑 文件夹 名称 校验 inline edit",
+      "PencilLine",
+      () => `
+      ${["年度合同", "客户报价"]
+        .map(
+          (name, i) => `<div class="fk-dir">
+      <button type="button" class="fk-name">${ph("folder-simple", 20)}<span>${name}</span>${icon("Pencil", 16)}</button>
+      <div class="fk-edit" hidden><input type="text" aria-label="文件夹名称" maxlength="16" aria-describedby="fk-hint"><button type="button" aria-label="保存名称">${icon("Check", 16)}</button><button type="button" aria-label="取消修改">${icon("X", 16)}</button></div>
+      </div>`,
+        )
+        .join("")}
+      <small role="status" id="fk-hint">点选名称编辑</small>`,
+    ),
+    item(
+      "inbox",
+      "分组通知",
+      "消息 未读 已读 提醒 清空 收件箱 notification",
+      "Inbox",
+      () => `
+      <div class="fk-split"><b role="status"></b><button type="button" class="fk-all">全部已读</button></div>
+      <div class="fk-groups">${["合同审批", "跟进提醒", "对账结果"].map((name, i) => `<button type="button" data-group="${i}">${icon(["BadgeCheck", "Clock3", "ReceiptText"][i], 17)}<span>${name}</span><b></b></button>`).join("")}</div>`,
+    ),
+    item(
+      "archive",
+      "可撤销归档",
+      "文件 恢复 移除 撤回 归档箱 archive undo",
+      "Package",
+      () => `
+      <div class="fk-file"><span class="fk-icon">${icon("FileText", 26)}</span><span><b>渠道结算明细</b><small>XLSX · 2.4 MB</small></span></div>
+      <div class="fk-split"><small role="status">进行中</small><button type="button" class="fk-archive">${icon("Inbox", 16)}归档</button></div>`,
+    ),
+  ];
+
+  function reorder(root) {
+    const list = root.querySelector("ol");
+    const jobs = () => Array.from(list.children);
+    const status = root.querySelector("[role=status]");
+    let drag;
+    const positions = () =>
+      jobs().forEach((row, i) => {
+        const [up, down] = row.querySelectorAll(".fk-nudge");
+        up.disabled = i === 0;
+        down.disabled = i === list.childElementCount - 1;
+      });
+    const visualPositions = () => jobs().map((el) => el.getBoundingClientRect().top);
+    function move(row, to, source, old = visualPositions()) {
+      const all = jobs();
+      const from = all.indexOf(row);
+      if (to === from || !all[to]) return;
+      list.insertBefore(row, from < to ? all[to].nextSibling : all[to]);
+      positions();
+      if (!matchMedia("(prefers-reduced-motion: reduce)").matches)
+        all.forEach((el, i) => {
+          el.getAnimations().forEach((animation) => animation.cancel());
+          const dy = old[i] - el.getBoundingClientRect().top;
+          if (dy)
+            el.animate([{ transform: `translateY(${dy}px)` }, { transform: "none" }], {
+              duration: 165,
+              easing: "ease-out",
+            });
+        });
+      (source.disabled ? row.querySelector(".fk-grip") : source).focus({ preventScroll: true });
+      status.textContent = `${row.querySelector("span").textContent} 已移至第 ${to + 1} 位`;
+    }
+    function end(commit) {
+      if (!drag) return;
+      const { row, handle, pointerId, slot } = drag;
+      // Start the final snap from the dragged positions, including in-flight siblings.
+      const old = visualPositions();
+      drag = null;
+      for (const el of jobs()) {
+        el.classList.remove("fk-moving");
+        el.style.removeProperty("translate");
+      }
+      if (handle.hasPointerCapture(pointerId)) handle.releasePointerCapture(pointerId);
+      if (commit) move(row, slot, handle, old);
+    }
+    positions();
+    list.onclick = (e) => {
+      const btn = e.target.closest(".fk-nudge");
+      if (btn && !drag)
+        move(btn.parentElement, jobs().indexOf(btn.parentElement) + Number(btn.dataset.shift), btn);
+    };
+    list.onkeydown = (e) => {
+      if (e.key === "Escape") return end(false);
+      if (drag || !e.target.matches(".fk-grip")) return;
+      const row = e.target.parentElement;
+      const i = jobs().indexOf(row);
+      const slot = { ArrowUp: i - 1, ArrowDown: i + 1, Home: 0, End: list.childElementCount - 1 }[
+        e.key
+      ];
+      if (slot !== undefined) {
+        e.preventDefault();
+        move(row, slot, e.target);
+      }
+    };
+    list.onpointerdown = (e) => {
+      const handle = e.target.closest(".fk-grip");
+      if (!handle || drag || e.button !== 0 || !e.isPrimary) return;
+      const row = handle.parentElement;
+      const from = jobs().indexOf(row);
+      handle.focus({ preventScroll: true });
+      handle.setPointerCapture(e.pointerId);
+      drag = {
+        row,
+        handle,
+        pointerId: e.pointerId,
+        from,
+        start: e.clientY,
+        slot: from,
+        step: list.children[1].offsetTop - list.children[0].offsetTop,
+      };
+      row.classList.add("fk-moving");
+    };
+    list.onpointermove = (e) => {
+      if (!drag || e.pointerId !== drag.pointerId) return;
+      const { step, start, from } = drag;
+      const offset = Math.min(
+        step * (list.children.length - 1 - from),
+        Math.max(-from * step, e.clientY - start),
+      );
+      const slot = (drag.slot = from + Math.round(offset / step));
+      jobs().forEach((r, i) => {
+        const y =
+          i === from ? offset : i > from && i <= slot ? -step : i < from && i >= slot ? step : 0;
+        r.style.translate = `0 ${y}px`;
+      });
+    };
+    list.onpointerup = (e) => {
+      if (drag?.pointerId === e.pointerId) end(true);
+    };
+    list.onpointercancel = list.onlostpointercapture = (e) => {
+      if (drag?.pointerId === e.pointerId) end(false);
+    };
+  }
+
+  function guard(root) {
+    const toggle = root.querySelector(".fk-switch");
+    const review = root.querySelector(".fk-pair");
+    const [cancel, apply] = review.querySelectorAll("button");
+    const hint = root.querySelector(".fk-security");
+    let shared = false;
+    function draw(ask = false) {
+      toggle.setAttribute("aria-checked", shared);
+      toggle.setAttribute("aria-expanded", ask);
+      review.hidden = !ask;
+      hint.classList.toggle("fk-review", ask);
+      hint.innerHTML = ask
+        ? `${icon("CircleAlert", 21)}<span>持链接者可查看全部业绩。确认公开？</span>`
+        : `${ph(shared ? "eye" : "lock-key", 23)}<span><b>${shared ? "链接公开" : "团队私有"}</b><small>${shared ? "持链接者均可查看" : "仅团队成员可查看"}</small></span>`;
+    }
+    function finish(next) {
+      shared = next;
+      draw();
+      toggle.focus({ preventScroll: true });
+    }
+    toggle.onclick = () => {
+      if (shared || !review.hidden) return finish(false);
+      draw(true);
+      cancel.focus({ preventScroll: true });
+    };
+    cancel.onclick = () => finish(false);
+    apply.onclick = () => finish(true);
+    root.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && !review.hidden) finish(false);
+    });
+    root.addEventListener("focusout", (e) => {
+      if (!root.contains(e.relatedTarget) && e.relatedTarget) draw();
+    });
+    draw();
+  }
+
+  function team(root) {
+    const panel = root.querySelector("#fk-picker");
+    const boxes = [...panel.querySelectorAll("input")];
+    const open = root.querySelector(".fk-stack"),
+      apply = panel.querySelector(".fk-apply");
+    let chosen = [0, 1, 2, 3];
+    function draw() {
+      open.innerHTML =
+        chosen.slice(0, 3).map(face).join("") +
+        (chosen.length > 3 ? `<span class="fk-face">+${chosen.length - 3}</span>` : "") +
+        `<span class="fk-add">${icon("Plus")}</span>`;
+      root.querySelector(".fk-people-count").textContent = chosen.length + " 人";
+      root.querySelector(".fk-people").textContent = chosen.map((i) => members[i]).join("、");
+    }
+    function place() {
+      const box = open.getBoundingClientRect();
+      const w = panel.offsetWidth,
+        h = panel.offsetHeight;
+      panel.style.left =
+        Math.max(12, Math.min(innerWidth - w - 12, box.left + box.width / 2 - w / 2)) + "px";
+      panel.style.top =
+        Math.max(
+          12,
+          Math.min(
+            innerHeight - h - 12,
+            box.bottom + h + 20 < innerHeight ? box.bottom + 6 : box.top - h - 6,
+          ),
+        ) + "px";
+    }
+    const selected = () => boxes.filter((el) => el.checked).map((el) => Number(el.value));
+    panel.onchange = () => {
+      apply.disabled = !selected().length;
+      apply.textContent = apply.disabled ? "至少选一人" : "应用";
+    };
+    let placement;
+    panel.addEventListener("beforetoggle", (e) => {
+      placement?.abort();
+      if (e.newState !== "open") return;
+      panel.style.top = "";
+      panel.style.visibility = "hidden";
+      boxes.forEach((el, i) => (el.checked = chosen.includes(i)));
+      panel.onchange();
+    });
+    panel.addEventListener("toggle", (e) => {
+      if (e.newState === "open" && panel.matches(":popover-open")) {
+        placement = new AbortController();
+        const { signal } = placement;
+        window.addEventListener("resize", place, { signal });
+        window.addEventListener("scroll", place, { capture: true, signal });
+        place();
+        panel.style.visibility = "";
+        boxes[0].focus({ preventScroll: true });
+      }
+    });
+    apply.onclick = () => {
+      chosen = selected();
+      draw();
+      panel.hidePopover();
+      open.focus({ preventScroll: true });
+    };
+    draw();
+    return () => placement?.abort();
+  }
+
+  function privacy(root) {
+    const toggle = root.querySelector(".fk-mask"),
+      total = root.querySelector(".fk-total"),
+      bars = root.querySelector(".fk-bars");
+    const data = [1900, 2200, 3700, 2650, 4100, 4650, 5340];
+    function draw(hidden) {
+      toggle.setAttribute("aria-label", hidden ? "显示金额" : "隐藏金额");
+      toggle.innerHTML = ph(hidden ? "eye-slash" : "eye", 19);
+      total.textContent = hidden
+        ? "¥ ••••••"
+        : "¥" + data.reduce((sum, value) => sum + value, 0).toLocaleString("zh-CN");
+      bars.classList.toggle("fk-redacted", hidden);
+      bars.innerHTML = data
+        .map(
+          (n, i) =>
+            `<i style="height:${hidden ? 40 : Math.round((n / Math.max(...data)) * 100)}%"></i>`,
+        )
+        .join("");
+    }
+    toggle.onclick = () => draw(!bars.classList.contains("fk-redacted"));
+    draw(false);
+  }
+
+  function versions(root) {
+    const buttons = root.querySelectorAll("[data-shape]");
+    const [undo, redo] = root.querySelectorAll(".fk-history button");
+    const data = [4, 7, 6, 9, 8, 5, 7, 6, 10, 8, 11];
+    const points = data.map((value, i) => `${i * 20},${60 - value * 5}`).join(" ");
+    const history = [0, 1];
+    let index = 1;
+    function draw() {
+      const style = history[index];
+      buttons.forEach((b, i) => b.setAttribute("aria-pressed", i === style));
+      undo.disabled = index === 0;
+      redo.disabled = index === history.length - 1;
+      root.querySelector("[role=status]").textContent = `周报图表 · V${index + 1}`;
+      const shape = style
+        ? `<polyline points="${points}" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="2" vector-effect="non-scaling-stroke"/>`
+        : data
+            .map(
+              (n, i) =>
+                `<rect x="${1 + i * 18.2}" y="${60 - n * 5}" width="14" height="${n * 5}" rx="2"/>`,
+            )
+            .join("");
+      root.querySelector(".fk-chart").innerHTML =
+        `<svg viewBox="0 0 200 62" preserveAspectRatio="none" width="100%" height="58" fill="currentColor">${style === 2 ? `<polygon points="0,60 ${points} 200,60" opacity=".18"/>` : ""}${shape}</svg>`;
+    }
+    buttons.forEach(
+      (b, i) =>
+        (b.onclick = () => {
+          if (history[index] !== i) {
+            history.splice(index + 1, history.length, i);
+            index++;
+            draw();
+          }
+        }),
+    );
+    undo.onclick = () => {
+      index--;
+      draw();
+      if (undo.disabled) redo.focus({ preventScroll: true });
+    };
+    redo.onclick = () => {
+      index++;
+      draw();
+      if (redo.disabled) undo.focus({ preventScroll: true });
+    };
+    draw();
+  }
+  function rename(root) {
+    const rows = [...root.querySelectorAll(".fk-dir")];
+    const hint = root.querySelector("#fk-hint");
+    function message(text, error = false) {
+      hint.textContent = text;
+      hint.classList.toggle("fk-invalid", error);
+    }
+    for (const row of rows) {
+      const label = row.querySelector(".fk-name"),
+        name = label.querySelector("span"),
+        edit = row.querySelector(".fk-edit"),
+        field = edit.querySelector("input"),
+        [save, cancel] = edit.querySelectorAll("button");
+      const close = () => {
+        label.hidden = false;
+        edit.hidden = true;
+        label.focus({ preventScroll: true });
+      };
+      label.onclick = () => {
+        for (const other of rows) {
+          other.querySelector(".fk-name").hidden = false;
+          other.querySelector(".fk-edit").hidden = true;
+        }
+        edit.hidden = false;
+        label.hidden = true;
+        field.value = name.textContent;
+        field.setAttribute("aria-invalid", "false");
+        field.select();
+        message("回车保存，Esc 取消");
+      };
+      save.onclick = () => {
+        const next = field.value.trim();
+        const duplicate = rows.some(
+          (other) => other !== row && other.querySelector(".fk-name span").textContent === next,
+        );
+        if (!next || duplicate) {
+          field.setAttribute("aria-invalid", "true");
+          message(next ? "此名称已存在" : "名称不能为空", true);
+          field.focus();
+          return;
+        }
+        name.textContent = next;
+        message("已保存名称");
+        close();
+      };
+      cancel.onclick = () => {
+        message("已取消修改");
+        close();
+      };
+      field.oninput = () => {
+        field.setAttribute("aria-invalid", "false");
+        message("回车保存，Esc 取消");
+      };
+      edit.onkeydown = (e) => {
+        if (e.isComposing || e.keyCode === 229) return;
+        if (e.key === "Enter" && e.target === field) {
+          e.preventDefault();
+          save.click();
+        }
+        if (e.key === "Escape") cancel.click();
+      };
+    }
+  }
+
+  function inbox(root) {
+    const unread = [2, 1, 3],
+      groups = root.querySelectorAll("[data-group]");
+    const all = root.querySelector(".fk-all");
+    const seen = unread.map(() => false);
+    function draw() {
+      const n = unread.reduce((sum, value, i) => sum + (seen[i] ? 0 : value), 0);
+      root.querySelector("[role=status]").textContent = `${n} 条未读`;
+      all.disabled = !n;
+      groups.forEach((btn, i) => {
+        btn.setAttribute(
+          "aria-label",
+          btn.querySelector("span").textContent +
+            (seen[i] ? "，已读，标为未读" : `，${unread[i]} 条未读，标为已读`),
+        );
+        btn.querySelector("b").textContent = seen[i] ? "已读" : unread[i];
+        btn.classList.toggle("fk-read", seen[i]);
+      });
+    }
+    groups.forEach(
+      (btn, i) =>
+        (btn.onclick = () => {
+          seen[i] = !seen[i];
+          draw();
+        }),
+    );
+    all.onclick = () => {
+      seen.fill(true);
+      draw();
+      groups[0].focus({ preventScroll: true });
+    };
+    draw();
+  }
+  function archive(root) {
+    const button = root.querySelector(".fk-archive"),
+      status = root.querySelector("[role=status]"),
+      file = root.querySelector(".fk-file");
+    button.onclick = () => {
+      const archived = file.classList.toggle("fk-stored");
+      button.innerHTML = archived ? `${icon("RefreshCcw", 16)}撤销` : `${icon("Inbox", 16)}归档`;
+      status.textContent = archived ? "已移入归档箱" : "已恢复到进行中";
+    };
+  }
+  function bind(root) {
+    const init = { reorder, guard, team, privacy, version: versions, rename, inbox, archive };
+    const disposers = Object.entries(init).map(([id, start]) =>
+      start(root.querySelector("#fk-" + id)),
+    );
+    return () => disposers.forEach((dispose) => dispose?.());
+  }
+  return { items, bind };
+})();

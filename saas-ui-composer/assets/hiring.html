@@ -82,8 +82,8 @@ svg.ph {
   min-height: var(--control-h, 36px);
   padding-block: max(0px, calc((var(--control-h, 36px) - 22px) / 2));
   padding-inline: 12px calc(var(--select-inset) + 24px);
-  background-color: var(--field-bg, white);
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%2358606c' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
+  background-color: var(--field-bg, var(--surface, white));
+  background-image: var(--select-arrow, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%2358606c' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E"));
   background-position: right var(--select-inset) center;
   background-repeat: no-repeat;
   background-size: 16px 16px;
@@ -102,7 +102,7 @@ svg.ph {
   padding-left: calc(var(--select-inset) + 24px);
 }
 [data-orbit] :is(input, textarea, select):not(:disabled):not([type="checkbox"]):hover {
-  border-color: #bfc4ce;
+  border-color: var(--orbit-control-hover, var(--muted, #bfc4ce));
 }
 [data-orbit] :is(input, textarea, select):not(:disabled):not([type="checkbox"]):focus-visible,
 [data-orbit] .find:focus-within {
@@ -2538,10 +2538,10 @@ body button[data-scene-menu] > svg.ph {
   opacity: 0.7;
 }
 body #scene-picker {
-  --pick-bg: #fff;
-  --pick-text: #202728;
-  --pick-muted: #5b6769;
-  --pick-row: #f1f4f4;
+  --pick-bg: var(--aw-surface, var(--surface));
+  --pick-text: var(--aw-ink, var(--ink));
+  --pick-muted: var(--aw-muted, var(--muted));
+  --pick-row: var(--aw-tint, var(--tint));
   margin: auto;
   position: fixed;
   inset: 0;
@@ -2563,15 +2563,13 @@ body #scene-picker {
     "Microsoft YaHei",
     sans-serif;
 }
-body #scene-picker[data-dark] {
-  --pick-bg: #1c2123;
-  --pick-text: #f4f6f7;
-  --pick-muted: #a9b7bc;
-  --pick-row: #2b3336;
-}
 #scene-picker::backdrop {
-  background: #0d141873;
+  background: var(--orbit-backdrop, rgb(0 0 0 / 45%));
   backdrop-filter: blur(5px);
+}
+html[data-palette] #scene-picker a[aria-current] .scene-mark {
+  background: var(--accent);
+  color: var(--on-accent);
 }
 #scene-picker .pick-head {
   display: flex;
@@ -3377,13 +3375,6 @@ html[data-template="studio"] {
   }
   #admin-work .aw-tabs button {
     min-height: 32px;
-  }
-}
-@media (forced-colors: none) {
-  html:is([data-template="production"], [data-template="commerce"])
-    #admin-work
-    select:not([multiple]):not([size]) {
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23afbdc2' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
   }
 }
 /* demo/admin-dialog.css */
@@ -4607,7 +4598,8 @@ html[data-template="studio"] {
   #admin-work .ar-tools .aw-tabs button {
     flex: 1;
   }
-}</style>
+}
+:root { --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%2354695A' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E"); }</style>
 </head>
 <body data-orbit><main id="scene"></main>
 <script>

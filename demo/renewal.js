@@ -307,6 +307,8 @@ function renewalUsage(i) {
 
 function bindRenewalActivity() {
   const chart = $(".rn-bars");
+  orbitChartIntro("renewal-seats", $(".rn-meter"), "trace", "i");
+  orbitChartIntro("renewal-activity", chart, "rise", "i");
   const caption = chart.previousElementSibling.querySelector("small");
   const hint = caption.textContent;
   const bars = chart.children;
@@ -392,6 +394,7 @@ function caseInfo(i) {
 }
 
 function openTicket(i) {
+  const changed = state.selected !== i;
   state.selected = i;
   if (narrow.matches) {
     // WebKit does not focus a tapped button before showModal saves its return target.
@@ -404,6 +407,7 @@ function openTicket(i) {
   } else {
     $("#case").innerHTML = caseInfo(i);
     $("#case").hidden = false;
+    if (changed) orbitCue($("#case .rn-profile"));
   }
   bindRenewalActivity();
   document
@@ -429,6 +433,10 @@ function finishTicket(i) {
   if (sheet.open) sheet.close();
   if (!wasComplete) state.selected = activeRenewals().find((id) => id > i);
   render();
+  if (!wasComplete) {
+    const segments = document.querySelectorAll(".rn-segments .active");
+    orbitCue(segments[segments.length - 1], "fill");
+  }
   notify(`${wasComplete ? "跟进记录已更新" : "已记录本次跟进"} · 仅在当前页面生效`);
   const button = $(`[data-ticket="${state.selected}"]`) || $(`[data-tab="${state.renewTab}"]`);
   button?.focus({ preventScroll: true });

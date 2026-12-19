@@ -1,0 +1,43 @@
+/* Numeric entrances. The original text still determines every position and accessible name.
+   Only the aria-hidden layer moves. No counter replaces the value on the page. */
+.orbit-figure {
+  position: relative;
+  display: inline-block;
+  white-space: pre;
+  pointer-events: none;
+}
+.orbit-figure > [data-original] {
+  opacity: 0;
+}
+.orbit-figure > [aria-hidden] {
+  position: absolute;
+  inset: 0;
+  user-select: none;
+}
+.orbit-figure [data-window] {
+  display: inline-block;
+  clip-path: inset(0 -0.04em);
+  mask-image: linear-gradient(transparent, #000 12%, #000 88%, transparent);
+}
+.orbit-figure [data-roll] {
+  display: block;
+  position: relative;
+}
+.orbit-figure [data-glyph]::after {
+  content: attr(data-glyph);
+}
+.orbit-figure [data-roll]::before {
+  content: attr(data-roll);
+  position: absolute;
+  inset: auto 0 100%;
+  text-align: center;
+  opacity: 0.62;
+}
+@media print, (prefers-reduced-motion: reduce), (forced-colors: active) {
+  .orbit-figure > [data-original] {
+    opacity: 1;
+  }
+  .orbit-figure > [aria-hidden] {
+    display: none;
+  }
+}

@@ -24,33 +24,38 @@ async function captureCatalog(page) {
   }
   await open("#catalog", 1560, 1130);
   const bottom = await page
-    .locator("#jump-actions")
+    .locator("#jump-cards")
     .evaluate((el) => el.getBoundingClientRect().bottom);
   await page.setViewportSize({ width: 1560, height: Math.ceil(bottom) + 24 });
   await save("catalog");
-  await open("#overview", 1560, 1140);
-  await page.waitForSelector("body[data-view=overview]");
-  await save("orbit-overview");
-  await open("?tool=appearance", 1440, 1050);
-  await page.waitForSelector(".look-dialog [data-palette-choice=glass][aria-pressed=true]");
-  await save("appearance");
+  if (!process.argv.includes("--components")) {
+    await open("#overview", 1560, 1140);
+    await page.waitForSelector("body[data-view=overview]");
+    await save("orbit-overview");
+    await open("?tool=appearance", 1440, 1050);
+    await page.waitForSelector(".look-dialog [data-palette-choice=glass][aria-pressed=true]");
+    await save("appearance");
+  }
 
   // Keep the directory and current section together. Size the shot to the actual content.
   async function section(key, name, width = 1440) {
     await open("?tool=" + key, width, 1160);
     await page.waitForSelector(`[data-lib-tab=${key}][aria-current]`);
     if (key === "actions") await page.click("[data-qa=menu]");
-    const end = key === "actions" ? "loading" : key;
     const height = await page
-      .locator("#jump-" + end)
-      .evaluate((el) => Math.ceil(el.getBoundingClientRect().bottom) + 20);
-    assert(height <= page.viewportSize().height, name + " exceeds viewport");
+      .locator(key === "actions" ? "#tk-wave" : "#jump-" + key)
+      .evaluate((el) => Math.ceil(el.getBoundingClientRect().bottom) + 16);
+    assert(height > 160 && height <= 5000, name + " exceeds viewport");
     await page.setViewportSize({ width, height });
     await save(name);
   }
-  await section("actions", "components-actions", 1460);
+  await section("cards", "card-library", 1480);
+  await section("tactile", "kit-tactile", 1480);
+  for (const kind of ["precision", "choice", "flow"]) await section(kind, "kit-" + kind, 1480);
+  await section("actions", "components-actions", 1480);
   await section("loading", "components-loading");
   await section("loading", "components-loading-mobile", 390);
+  if (process.argv.includes("--components")) return;
   // Frame shorter examples around their panels so that the sidebar is never cut off.
   for (const [key, name, selector] of [
     ["batch", "components-batch"],
@@ -84,6 +89,7 @@ async function run() {
     const page = await browser.newPage({ reducedMotion: "reduce" });
     page.setDefaultTimeout(6000);
     await captureCatalog(page);
+    if (process.argv.includes("--components")) return;
     await captureRenewal(page, base, dir);
     await captureDetails(page, base, dir);
     console.log("Orbit README previews captured in 黑透白");

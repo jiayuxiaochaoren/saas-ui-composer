@@ -28,7 +28,7 @@ function revenueTiles() {
             `${(idx * 100) / (state.days - 1)},${32 - (27 * (val - min)) / (span || 1)}`,
         )
         .join(" ");
-      return `<button data-money="${key}" aria-pressed="${moneyChart.type === key}" style="--spark:${["var(--accent)", "var(--chart-2)", "var(--orbit-violet)", "var(--chart-3)"][i]}">
+      return `<button data-money="${key}" aria-pressed="${moneyChart.type === key}">
    <span class="money-name">${icon(["Wallet", "UserRoundPlus", "RefreshCcw", "PackagePlus"][i], 16)}${name}<span>${rows.length} 笔</span></span>
    <span class="headline"><strong>${currency(sumAmounts(rows))}</strong></span>
    <span class="compare">${percentChange(sumAmounts(rows), sumAmounts(paymentRows(key, -state.days)))}较上期</span>
@@ -100,9 +100,9 @@ function ledgerSummary(rows) {
  <strong>${currency(sum)}</strong><small>${new Set(rows.map((r) => r.client)).size} 家客户 · 平均每笔 ${currency(Math.round(sum / rows.length))}</small>
  ${Object.keys(paymentTypes)
    .slice(1)
-   .map((type, i) => {
+   .map((type) => {
      const amount = sumAmounts(rows.filter((r) => r.type === type));
-     return `<div><span>${type}</span><b>${currency(amount)}</b><div class="ticks"><i style="width:${(amount / sum) * 100}%;background:${plans[i].color}"></i></div></div>`;
+     return `<div><span>${type}</span><b>${currency(amount)}</b><div class="ticks" data-revenue="${type}"><i style="width:${(amount / sum) * 100}%"></i></div></div>`;
    })
    .join("")}</section>${ranking(rows)}`;
 }
@@ -135,6 +135,11 @@ function overview() {
  ${movement()}</div>`;
   drawPlot();
   setupDonut();
+  for (const tile of document.querySelectorAll(".money-tiles [data-money]"))
+    orbitChartIntro.number("overview-" + tile.dataset.money, tile.querySelector(".headline strong"));
+  orbitChartIntro.number("overview-share", $("#donut-info b"));
+  orbitChartIntro("overview-mini", $(".money-tiles"), "trace", ".mini-line");
+  orbitChartIntro("overview-mix", $(".donut"), "ring", "svg");
 }
 function drawPlot() {
   const box = $("#plot");
@@ -144,6 +149,10 @@ function drawPlot() {
     n = state.days,
     left = w < 420 ? 35 : 47;
   if (!w || !h) return;
+  // ResizeObserver also runs just after mounting. Keep the original plot alive.
+  const layoutKey = [w, h, moneyChart.chart, moneyChart.type, n].join("-");
+  if (box.dataset.layout === layoutKey) return;
+  box.dataset.layout = layoutKey;
   const now = byDay(paymentRows()),
     past = byDay(paymentRows(moneyChart.type, -n), -n);
   const cap = Math.ceil(Math.max(...now, ...past) / 4000) * 4000;
@@ -164,7 +173,7 @@ function drawPlot() {
    return `<line x1="${left}" x2="${w - 3}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)" stroke-dasharray="${i ? "4 4" : "0"}"/><text x="${left - 9}" y="${y(v) + 4}" text-anchor="end">${v ? v / 1000 + "k" : 0}</text>`;
  }).join("")}
  ${dates.map((d, i) => (i % labelStep === 0 ? `<text text-anchor="middle" x="${Math.min(w - 19, x(i))}" y="${h - 4}">${d}</text>` : "")).join("")}
- ${
+ <g class="plot-ink">${
    chart
      ? `<polygon points="${x(0)},${base} ${coords(now)} ${x(n - 1)},${base}" fill="url(#area)"/>
  <polyline points="${coords(past)}" fill="none" stroke="var(--orbit-chart-past)" stroke-width="2" stroke-dasharray="5 5" stroke-linejoin="round"/>
@@ -180,9 +189,10 @@ function drawPlot() {
              .join(""),
          )
          .join("")
- }</svg>
+ }</g></svg>
  <div class="points" style="left:${left}px;right:4px">${now.map((v, i) => `<button data-day="${1 - n + i}" aria-label="查看 ${dates[i]} 回款 ${currency(v)}"></button>`).join("")}</div>`;
   const hide = () => box.querySelectorAll(".guide,.tip").forEach((e) => e.remove());
+  orbitChartIntro("overview-trend", box, chart ? "trace" : "rise", ".plot-ink");
   box.querySelectorAll("button").forEach((b, i) => {
     b.onfocus = b.onpointerenter = () => {
       hide();

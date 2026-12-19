@@ -228,6 +228,7 @@ const orbitAccess = (() => {
             control.checked = committed.has(id);
             note.textContent = description;
             feedback.hidden = false;
+            orbitCue(feedback);
             message.textContent = "保存失败，已恢复原值。";
             retry.onclick = () => {
               control.focus({ preventScroll: true });
@@ -239,6 +240,8 @@ const orbitAccess = (() => {
           else committed.delete(id);
           preview();
           note.textContent = "已保存";
+          orbitCue(note);
+          orbitCue(wanted ? find(`[data-notice="${id}"]`) : find(".ax-preview .ax-tag"));
           clear = setTimeout(() => {
             note.textContent = description;
           }, 1250);

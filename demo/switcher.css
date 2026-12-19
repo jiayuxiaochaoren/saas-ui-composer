@@ -39,10 +39,10 @@ body button[data-scene-menu] > svg.ph {
   opacity: 0.7;
 }
 body #scene-picker {
-  --pick-bg: #fff;
-  --pick-text: #202728;
-  --pick-muted: #5b6769;
-  --pick-row: #f1f4f4;
+  --pick-bg: var(--aw-surface, var(--surface));
+  --pick-text: var(--aw-ink, var(--ink));
+  --pick-muted: var(--aw-muted, var(--muted));
+  --pick-row: var(--aw-tint, var(--tint));
   margin: auto;
   position: fixed;
   inset: 0;
@@ -64,15 +64,13 @@ body #scene-picker {
     "Microsoft YaHei",
     sans-serif;
 }
-body #scene-picker[data-dark] {
-  --pick-bg: #1c2123;
-  --pick-text: #f4f6f7;
-  --pick-muted: #a9b7bc;
-  --pick-row: #2b3336;
-}
 #scene-picker::backdrop {
-  background: #0d141873;
+  background: var(--orbit-backdrop, rgb(0 0 0 / 45%));
   backdrop-filter: blur(5px);
+}
+html[data-palette] #scene-picker a[aria-current] .scene-mark {
+  background: var(--accent);
+  color: var(--on-accent);
 }
 #scene-picker .pick-head {
   display: flex;

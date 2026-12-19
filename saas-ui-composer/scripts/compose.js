@@ -43,6 +43,11 @@
     start: "开始时间",
     end: "结束时间",
     geo: "坐标",
+    zone: "空间分区标识",
+    setting: "设备设定值",
+    budget: "预算总额",
+    allocated: "各科目已分配额",
+    committed: "各科目已承诺金额",
     preview: "可用缩略图",
     thread: "会话记录",
     alert: "异常判定",
@@ -55,6 +60,16 @@
     interviewer: "面试官或面试资源",
   };
   const layouts = {
+    space: [
+      "分区设备控制",
+      "先选空间，再核对设备实测与目标",
+      "分区列表先于设备状态，保留设备名称、精确数值和步进替代",
+    ],
+    allocation: [
+      "预算分配",
+      "总额与余额同屏，所选科目联动已分配额和承诺下限",
+      "先看余额和选中科目，再按需查看构成与明细",
+    ],
     studio: [
       "视频项目",
       "按版本查找项目与制作状态",
@@ -114,6 +129,8 @@
   };
 
   const visual = {
+    space: "空间热区和设备侧栏共用选中标记。亮度投影只表示预览，回报值用带单位的文字独立呈现。",
+    allocation: "总额、待分配与科目金额共用列轴。构成条区分各科目和余额，零预算退回金额列表。",
     studio:
       "缩略图只辅助辨识，标题、版本、状态及下一步固定对齐。不同模块沿用项目的颜色和控件规格。",
     trend: "主图占约三分之二宽，主系列用实线，有可比历史时用浅虚线对照。单位贴近主值。",
@@ -122,7 +139,7 @@
     queue: "列表约占三分之一宽，用浅底和边线标明当前项。右侧将操作贴近判断依据。",
     board: "阶段名与数量固定在列首。卡片首行放对象标识，阻塞项用文字和局部警示色。",
     calendar: "把日期对齐到同一网格，突出所选日期。有具体时刻才显示时刻刻度。",
-    timeline: "行标题固定在左，区间与刻度垂直对齐。仅为实际重叠的片段添加纹理或标注。",
+    timeline: "行标题固定在左，区间与刻度垂直对齐。仅为实际重叠的安排添加纹理或标注。",
     map: "地图降饱和，选中点与对应列表项同步高亮。控件避开选中对象。",
     gallery: "预览框统一比例，关键内容完整可见。工具条保持中性，选中时用描边和勾选。",
     form: "标签与字段对齐，用间距区分字段组，作用范围紧邻对象标识。",
@@ -223,6 +240,8 @@
       calendar: ["calendar"],
       timeline: ["projects-timeline", "calendar"],
       map: ["maps", "rentals"],
+      space: ["maps", "dashboard-3"],
+      allocation: ["payrolls", "dashboard-4"],
       gallery: ["bookmarks", "files"],
       form: ["employees", "dashboard-3"],
       monitor: ["dashboard-3", "emails"],
@@ -372,6 +391,8 @@
       placement = "独立列表页。单条摘要在行内展开，连续核对用详情栏，返回时保留筛选和页码。";
     }
     const generic = {
+      space: ["分区定位", "设备实测与目标", "状态回报"],
+      allocation: ["预算与待分配额", "科目分配", "承诺下限与剩余额度"],
       trend: ["当前值与时间范围", "可比走势", "对应明细"],
       ranking: ["统计口径", "共同零点的分组条形", "所选组记录"],
       table: ["可用筛选", "可核对的记录列", "单条详情"],
@@ -550,6 +571,24 @@
     const region = (wide, ...items) => ({ components: items.filter(Boolean), wide });
     const filter = f.stage ? "阶段筛选" : owner ? "负责人筛选" : resource ? "分组筛选" : null;
     switch (layout) {
+      case "space":
+        return region(
+          "左侧按坐标显示分区，右侧仅列当前区设备。无坐标的设备保留名称列表。" +
+            (access === "read" ? "只读时对照实测与目标。" : "未选中时隐藏调节区。"),
+          "空间分区图",
+          "设备选择",
+          "实测与目标",
+          action("状态对照", "步进调节", "调节复核"),
+        );
+      case "allocation":
+        return region(
+          "左侧并列预算余额和科目，右侧对照当前分配与承诺下限。缺少来源流水时省略明细。" +
+            (access === "read" ? "" : "无可用余额时关闭上调。"),
+          "预算余额",
+          "科目分配表",
+          "承诺下限",
+          action("额度对照", "分配试算", "差额复核"),
+        );
       case "studio": {
         if (entry === "timeline")
           return region(
@@ -780,6 +819,18 @@
 
   // Classify each region by the user's comparison task, independently of the palette.
   const pagePatterns = {
+    space: [
+      "空间与设备",
+      "分区和设备共同标识当前对象，整个楼层的在线数不随选区改变。",
+      "同排图示与控制区对齐，读数和目标值各有固定单位槽。",
+      "切换分区核对设备归属，离线设备保留读数与采样时间，禁止下发。",
+    ],
+    allocation: [
+      "总额与科目",
+      "总额扣去各科目分配得到余额。明细筛选只影响当前科目。",
+      "总额摘要与科目列表共享纵轴，各科目金额按位对齐，流水自然收尾。",
+      "核对总额与各科目之和的差额，测试零余额、超额和科目切换。",
+    ],
     queue: [
       "主从",
       "列表常显选中项和进入提示，详情标题重复对象标识。整批汇总单独标明范围。",
@@ -1045,6 +1096,26 @@
           else fallback("未提供可用坐标，避免虚构点位。");
           break;
         case "edit":
+          if (f.budget && f.allocated && f.committed && f.group && group === f.group) {
+            use(
+              "allocation",
+              `按「${f.group}」核对「${f.allocated}」，以「${f.budget}」和「${f.committed}」约束范围。`,
+            );
+            break;
+          }
+          if (f.zone && f.geo && f.station && f.setting && f.metric) {
+            use(
+              "space",
+              `按「${f.geo}」定位「${f.zone}」，在「${f.station}」对照「${f.metric}」与「${f.setting}」。`,
+            );
+            break;
+          }
+          if (f.zone || f.setting)
+            warnings.push(
+              "分区、坐标、设备标识、实测或目标不完整。用设备列表核对，省略空间热区和远程调节。",
+            );
+          if (f.budget || f.allocated || f.committed)
+            warnings.push("总额、科目、已分配额或承诺下限不完整。只核对原值，不推算可调整区间。");
           use("form", "一次只核对一个" + entity + "，作用范围与字段约束优先。");
           break;
       }
@@ -1066,6 +1137,14 @@
       if (f.start && f.end && f.interviewer)
         support.push(`按「${f.interviewer}」检查起止区间，避免跨岗位撞期`);
     }
+    if (layout === "space")
+      support.push(
+        "同一设备的目标和回报分开。缺设备在线状态、允许区间、单位、步长或权限时，只展示可核实的值",
+      );
+    if (layout === "allocation")
+      support.push(
+        "按同一账期和币种验算。可分配上限为总额减去其他科目分配，下限为本科目承诺额。约束冲突时停止调整并显示差额",
+      );
     if (layout === "trend" && group) support.push("按「" + group + "」拆解所选范围");
     if (["calendar", "timeline"].includes(layout) && f.group && group === f.group)
       support.push("以「" + f.group + "」分行，对照同一资源的安排");
@@ -1088,6 +1167,7 @@
       support.push("先缩小范围，按需加载。跨页合计需独立聚合");
     const read =
       access === "read" ||
+      (layout === "form" && !!(f.zone || f.setting || f.budget || f.allocated || f.committed)) ||
       (layout === "studio" &&
         (!f.lock || !canTime(f) || (intent === "browse" && !(f.rights && f.music)))) ||
       (intent === "reply" && !f.thread) ||
@@ -1112,7 +1192,8 @@
     if (access === "read" && ["edit", "reply", "advance"].includes(intent))
       warnings.push("当前为只读范围，需核实执行权限。");
     const example = exampleFor(layout, brief, read);
-    const admin = adminPlan(layout, brief, example);
+    const effectiveBrief = read ? { ...brief, access: "read" } : brief;
+    const admin = adminPlan(layout, effectiveBrief, example);
     const destination =
       layout === "studio"
         ? {
@@ -1143,7 +1224,7 @@
       reason,
       main,
       support,
-      ...workspace(layout, brief, group, admin.entry),
+      ...workspace(layout, effectiveBrief, group, admin.entry),
       ...example,
       admin,
       references: referencesFor(layout, brief),
@@ -1172,6 +1253,8 @@
       warnings,
       ...destination,
     };
+    if (layout === "space" && read)
+      result.mobile = "先选分区，再按设备查看实测、目标与在线状态，未知值单独标明。";
     if (admin.reference?.page === "access") {
       Object.assign(result, {
         title: "角色与权限",
@@ -1198,26 +1281,33 @@
       });
     }
     result.pageLayout = layoutReview(result);
-    result.design = componentKit.derive(result);
+    result.design = componentKit.derive(result, group);
     const sys = result.design.system;
     if (!brief.theme && (brief.system || layout === "studio")) {
       result.palette = {
         ...result.palette,
+        key: null,
         name: sys.name,
-        mode:
-          themeKit.contrast(sys.canvas, "#ffffff") > themeKit.contrast(sys.canvas, "#000000")
-            ? "dark"
-            : "light",
+        mode: result.design.color.mode,
         source: "project",
         colors: [sys.canvas, sys.ink, sys.brand],
         usage: "沿用项目的表面、文字和主操作色。各模块共享同一套控件和字号。",
       };
     }
-    if (brief.system)
-      for (const label of ["ink", "muted"]) {
-        if (themeKit.contrast(sys[label], sys.surface) < 4.5)
-          result.warnings.push(label + " 在面板上的对比度低于 4.5，请复核项目变量。");
+    if (brief.system && !brief.theme) {
+      const pairs = [
+        ...["ink", "muted", "accent", "danger-ink", "success-ink", "warning-ink", "info-ink",
+          "chart-2-ink", "chart-3-ink", "chart-neutral-ink"].map((key) => [key, ["surface", "canvas", "soft", "tint", "subtle"]]),
+        ["on-primary", ["brand"]],
+        ...["accent", "feature", "danger", "success", "warning", "info"].map((key) => ["on-" + key, [key]]),
+        ["feature-line", ["feature"], 3],
+      ];
+      for (const [fg, backgrounds, limit = 4.5] of pairs) {
+        const low = backgrounds.filter((bg) => themeKit.contrast(sys[fg], sys[bg]) < limit);
+        if (low.length)
+          result.warnings.push(`${fg} 在 ${low.join("、")} 上的对比度低于 ${limit}，请复核项目变量。`);
       }
+    }
     return result;
   }
 
@@ -1262,8 +1352,21 @@
       "控件参照 · " + c.name + " → " + c.anchor,
       "构成 · " + c.structure,
       "间距与对齐 · " + c.spacing,
+      "视觉层次 · " + c.treatment,
       "状态 · " + c.states.join("、"),
       "等待反馈 · " + c.loading.guidance,
+      "交互动效 · " +
+        plan.design.motion.feedback +
+        (plan.design.motion.durationMs ? "（参考 " + plan.design.motion.durationMs + " ms）" : ""),
+      "减少动态效果 · " + plan.design.motion.reduced,
+      "动效验收 · " + plan.design.motion.verify,
+      ...(plan.design.motion.scene
+        ? [
+            "场景参考 · assets/orbit.html?tool=motion&case=" +
+              plan.design.motion.scene +
+              "，使用独立模拟数据，示例操作不代表项目权限",
+          ]
+        : []),
       ...(c.example ? ["组件参考 · assets/orbit.html?tool=" + c.example] : []),
       "操作与窄屏 · " + c.keyboard + "。" + c.compact,
       ...c.gates.map((g) => "条件 · " + g),
@@ -1288,6 +1391,8 @@
         plan.palette.colors.join(" / ") +
         "。" +
         plan.palette.usage,
+      "组件用色 · " + Object.entries(plan.design.color.bindings).map(([part, role]) => part + " " + role).join("、"),
+      "换肤验收 · " + plan.design.color.verify,
       "操作 · " + action,
       "超宽屏 · " + plan.wide,
       "小屏 · " + mobile,

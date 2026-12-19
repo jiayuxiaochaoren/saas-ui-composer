@@ -18,7 +18,6 @@
   border-left: 1px solid var(--line);
 }
 .money-tiles button[aria-pressed="true"] {
-  background: linear-gradient(0deg, color-mix(in srgb, var(--tint) 76%, white), white);
   box-shadow: inset 0 -3px var(--accent);
 }
 .money-tiles button:focus-visible {
@@ -29,12 +28,11 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  color: #535967;
   font-weight: 480;
   font-size: 13px;
 }
 .money-name svg {
-  color: var(--spark);
+  color: var(--spark-label);
 }
 .money-name span {
   margin-left: auto;
@@ -197,7 +195,6 @@
 .rank-bar i {
   display: block;
   border-radius: 6px;
-  background: #eef1f5;
   height: 5px;
 }
 .rank-bar i {
@@ -251,10 +248,7 @@
   height: 10px;
   border-radius: 3px;
 }
-.value-line:last-child i,
-.money-key span:last-child:before {
-  background: repeating-linear-gradient(-55deg, #d8dce5, #d8dce5 2px, #f4f5f8 2px, #f4f5f8 4px);
-}
+
 .rc-id {
   display: none;
   color: var(--muted);

@@ -5,18 +5,7 @@ const { pathToFileURL } = require("node:url");
 const path = require("node:path");
 const { themes } = require("../saas-ui-composer/scripts/themes.js");
 
-const keys = [
-  "production",
-  "commerce",
-  "glass",
-  "fleet",
-  "robot",
-  "logistics",
-  "hiring",
-  "flight",
-  "paper",
-  "stats",
-];
+const keys = Object.keys(themes);
 const views = {
   overview: "#plot svg",
   ledger: ".transactions tbody",
@@ -81,6 +70,7 @@ async function inspect({ theme, modal }) {
     document.body.dataset.view === "catalog" ? (theme.mode === "dark" ? "canvas" : "soft") : "surface",
   );
   if (modal) verify("dialog", getComputedStyle(scope).backgroundColor, "surface");
+  const cardRoles = new Set();
   const feature = scope.querySelector(".live-income");
   if (feature) {
     verify("featured card", getComputedStyle(feature).backgroundColor, "feature");
@@ -90,8 +80,24 @@ async function inspect({ theme, modal }) {
       getComputedStyle(feature.querySelector("polyline")).stroke,
       "feature-line",
     );
+    // A bright surface is intentional only with the matching theme foreground and background.
+    for (const [selector, token] of [
+      ["#dc-flag:not([data-clear])", "accent"],
+      ["[data-dc-claim]", "primary"],
+    ]) {
+      const el = scope.querySelector(selector);
+      if (!el) {
+        errors.add("missing " + selector);
+        continue;
+      }
+      const css = getComputedStyle(el);
+      verify(selector, css.backgroundColor, token);
+      verify(selector + " text", css.color, "on-" + token);
+      cardRoles.add(el);
+    }
+    verify("summary ribbon", getComputedStyle(scope.querySelector("#dc-thread stop:nth-child(2)")).stopColor, "accent");
+    verify("service trend", getComputedStyle(scope.querySelector("#dc-volume path[stroke]")).stroke, "primary");
   }
-
   const backgrounds = new WeakMap();
   function background(el) {
     if (!el) return [255, 255, 255];
@@ -135,6 +141,7 @@ async function inspect({ theme, modal }) {
       box.height >= 28 &&
       color[3] === 255 &&
       Math.min(...color.slice(0, 3)) >= 218 &&
+      !cardRoles.has(el) &&
       !(
         el.matches(".primary, .live-income, [aria-pressed=true]") &&
         hex(color) === theme.tokens.primary.toLowerCase()
@@ -211,6 +218,14 @@ async function run() {
         await page.locator(marker).first().waitFor();
         assert.equal(await page.locator("body").getAttribute("data-view"), view, context);
         await check(theme);
+        if (view === "catalog") {
+          for (const scene of ["space", "cash"]) {
+            context = `${key} / catalog / ${scene}`;
+            await page.locator(`[data-ml-scene="${scene}"]`).press("Enter");
+            await page.locator(`#ml-${scene}`).waitFor();
+            await check(theme);
+          }
+        }
         if (view !== "schedule") continue;
 
         context += " / details";
@@ -230,8 +245,14 @@ async function run() {
     for (const key of keys) {
       context = `catalog switch to ${key}`;
       const chip = page.locator(`.theme-chip[data-palette-choice="${key}"]:visible`).first();
-      await chip.click();
-      assert.equal(await chip.getAttribute("aria-pressed"), "true", context);
+      if (await chip.count()) {
+        await chip.click();
+        assert.equal(await chip.getAttribute("aria-pressed"), "true", context);
+      } else {
+        await page.locator('#top [data-do="appearance"]').click();
+        await page.locator(`.look-dialog [data-palette-choice="${key}"]`).click();
+        await page.keyboard.press("Escape");
+      }
       assert.equal(await page.locator("html").getAttribute("data-palette"), key, context);
       assert.equal(await page.locator("html").getAttribute("data-mode"), themes[key].mode, context);
       assert.equal(new URL(page.url()).searchParams.get("theme"), key, context);

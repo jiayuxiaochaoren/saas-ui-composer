@@ -62,67 +62,75 @@ function auditGeometry(config = {}) {
   const scope = config.scope ? document.querySelector(config.scope) : modal || document;
   if (!scope) issues.push("未找到指定的控件范围");
   const selectors = 'select:not([multiple]), [role="combobox"], [data-select-trigger]';
-  const controls = Array.from(scope?.querySelectorAll(config.controls || selectors) || [])
-    .filter((el) => visible(el) && !(el.tagName === "SELECT" && el.size > 1))
-    .map((el, index) => {
-      const id = el.id || el.getAttribute("name") || "trigger-" + (index + 1);
-      const css = getComputedStyle(el);
-      const rtl = css.direction === "rtl";
-      const notes = [];
-      const box = el.getBoundingClientRect();
-      const arrow =
-        el.querySelector("[data-select-arrow], [data-slot=select-icon]") ||
-        el.parentElement?.querySelector(":scope > [data-select-arrow]") ||
-        el.querySelector(":scope > svg:last-child") ||
-        (el.nextElementSibling?.matches("svg") && el.nextElementSibling);
-      let kind = "unknown";
-      let metrics;
-      if (el.tagName === "SELECT" && css.appearance !== "none") {
-        kind = "native";
-        notes.push("原生箭头位置不可测，请检查截图");
-      } else if (arrow && visible(arrow)) {
-        kind = "element";
-        const a = arrow.getBoundingClientRect();
-        const shell = el.closest("[data-select-shell]") || el;
-        const outer = shell.getBoundingClientRect();
-        const edge = getComputedStyle(shell);
-        const inset = rtl
-          ? a.left - outer.left - num(edge.borderLeftWidth)
-          : outer.right - a.right - num(edge.borderRightWidth);
-        metrics = { width: a.width, inset };
-        if (Math.abs(a.top + a.height / 2 - (box.top + box.height / 2)) > 2)
-          notes.push("箭头未垂直居中");
-      } else if (css.backgroundImage !== "none") {
-        kind = "background";
-        metrics = backgroundArrow(css, el, rtl);
-      }
+  const controlIssues = [];
+  const fields = Array.from(scope?.querySelectorAll(config.controls || selectors) || []).filter(
+    (el) => visible(el) && !(el.tagName === "SELECT" && el.size > 1),
+  );
+  // Test coverage against the controls actually measured in this view, including open dialogs.
+  for (const selector of config.requiredControls || []) {
+    if (!fields.some((el) => el.matches(selector)))
+      controlIssues.push(selector + " · 未测到预期控件");
+  }
+  const controls = fields.map((el, index) => {
+    const id = el.id || el.getAttribute("name") || "trigger-" + (index + 1);
+    const css = getComputedStyle(el);
+    const rtl = css.direction === "rtl";
+    const notes = [];
+    const box = el.getBoundingClientRect();
+    const arrow =
+      el.querySelector("[data-select-arrow], [data-slot=select-icon]") ||
+      el.parentElement?.querySelector(":scope > [data-select-arrow]") ||
+      el.querySelector(":scope > svg:last-child") ||
+      (el.nextElementSibling?.matches("svg") && el.nextElementSibling);
+    let kind = "unknown";
+    let metrics;
+    if (el.tagName === "SELECT" && css.appearance !== "none") {
+      kind = "native";
+      notes.push("原生箭头位置不可测，请检查截图");
+    } else if (arrow && visible(arrow)) {
+      kind = "element";
+      const a = arrow.getBoundingClientRect();
+      const shell = el.closest("[data-select-shell]") || el;
+      const outer = shell.getBoundingClientRect();
+      const edge = getComputedStyle(shell);
+      const inset = rtl
+        ? a.left - outer.left - num(edge.borderLeftWidth)
+        : outer.right - a.right - num(edge.borderRightWidth);
+      metrics = { width: a.width, inset };
+      if (Math.abs(a.top + a.height / 2 - (box.top + box.height / 2)) > 2)
+        notes.push("箭头未垂直居中");
+    } else if (css.backgroundImage !== "none") {
+      kind = "background";
+      metrics = backgroundArrow(css, el, rtl);
+    }
 
-      if (!metrics && kind !== "native") notes.push("未识别箭头位置，请检查图标及内缩");
-      if (metrics && metrics.inset < (config.minInset ?? 8) - 0.5) notes.push("箭头贴边");
-      if (metrics && metrics.inset > box.width / 2)
-        notes.push("图标远离选择框末端，请检查书写方向及图标识别");
-      let overflow = Math.max(0, el.scrollWidth - el.clientWidth);
-      const label = el.selectedOptions?.[0]?.label;
-      if (canvas && label) {
-        canvas.font = [css.fontStyle, css.fontWeight, css.fontSize, css.fontFamily].join(" ");
-        const textWidth = canvas.measureText(label).width + num(css.letterSpacing) * label.length;
-        const start = num(css.paddingInlineStart);
-        const end = num(css.paddingInlineEnd);
-        const reserve = metrics ? metrics.inset + metrics.width + (config.minGap ?? 6) : 0;
-        const space = el.clientWidth - start - Math.max(end, reserve);
-        overflow = Math.max(overflow, textWidth - space);
-        if (kind === "background" && end < reserve - 0.5) notes.push("文字末端未为箭头留足空间");
-      }
-      if (overflow > 1) notes.push("控件内容可能被截断");
-      for (const note of notes) issues.push(id + " · " + note);
-      return {
-        id,
-        kind,
-        inset: metrics ? round(metrics.inset) : null,
-        overflow: round(overflow),
-        notes,
-      };
-    });
+    if (!metrics && kind !== "native") notes.push("未识别箭头位置，请检查图标及内缩");
+    if (metrics && metrics.inset < (config.minInset ?? 8) - 0.5) notes.push("箭头贴边");
+    if (metrics && metrics.inset > box.width / 2)
+      notes.push("图标远离选择框末端，请检查书写方向及图标识别");
+    let overflow = Math.max(0, el.scrollWidth - el.clientWidth);
+    const label = el.selectedOptions?.[0]?.label;
+    if (canvas && label) {
+      canvas.font = [css.fontStyle, css.fontWeight, css.fontSize, css.fontFamily].join(" ");
+      const textWidth = canvas.measureText(label).width + num(css.letterSpacing) * label.length;
+      const start = num(css.paddingInlineStart);
+      const end = num(css.paddingInlineEnd);
+      const reserve = metrics ? metrics.inset + metrics.width + (config.minGap ?? 6) : 0;
+      const space = el.clientWidth - start - Math.max(end, reserve);
+      overflow = Math.max(overflow, textWidth - space);
+      if (kind === "background" && end < reserve - 0.5) notes.push("文字末端未为箭头留足空间");
+    }
+    if (overflow > 1) notes.push("控件内容可能被截断");
+    for (const note of notes) controlIssues.push(id + " · " + note);
+    return {
+      id,
+      kind,
+      inset: metrics ? round(metrics.inset) : null,
+      overflow: round(overflow),
+      notes,
+    };
+  });
+  issues.push(...controlIssues);
   function contentRects(el, content) {
     const boxes = [];
     // Direct text nodes count too. A flex button often contains an SVG plus bare text.
@@ -344,6 +352,7 @@ function auditGeometry(config = {}) {
     pageOverflow,
     whitespace,
     controls,
+    controlIssues,
     rows,
     rowIssues,
     bands,

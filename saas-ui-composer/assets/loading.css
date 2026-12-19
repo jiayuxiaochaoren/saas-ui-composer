@@ -84,7 +84,7 @@
   height: 0.85em;
   background: var(
     --ui-placeholder,
-    color-mix(in srgb, var(--ink, #192034) 10%, var(--surface, white))
+    color-mix(in srgb, var(--ink, CanvasText) 10%, var(--surface, Canvas))
   );
 }
 .ui-skeleton::before,
@@ -100,7 +100,7 @@
   background: linear-gradient(
     100deg,
     transparent,
-    color-mix(in srgb, var(--surface, white) 62%, transparent),
+    color-mix(in srgb, var(--surface, Canvas) 62%, transparent),
     transparent
   );
 }
@@ -137,7 +137,129 @@
     transform: translateX(127%);
   }
 }
-@media (prefers-reduced-motion: reduce) {
+/* Four distinct indeterminate cues, each with a recognisable still frame. */
+.ui-equalizer,
+.ui-pixels,
+.ui-orbit,
+.ui-scan {
+  box-sizing: border-box;
+  font-size: var(--ui-size, 1em);
+  display: inline-flex;
+  flex: none;
+  vertical-align: middle;
+  pointer-events: none;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  width: 1em;
+  height: 1em;
+  gap: 0.125em;
+}
+.ui-equalizer i {
+  width: 0.125em;
+  height: 100%;
+  border-radius: 0.0833em;
+  background: currentColor;
+  transform: scaleY(0.36);
+  animation: orbit-pulse 1.04s ease-in-out infinite;
+  animation-delay: calc(-142ms * var(--i));
+}
+.ui-equalizer i:nth-child(even) {
+  transform: scaleY(0.82);
+}
+.ui-equalizer i:nth-child(3) {
+  transform: scaleY(0.6);
+}
+@keyframes orbit-pulse {
+  0%,
+  100% {
+    transform: scaleY(0.25);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+.ui-pixels {
+  display: inline-grid;
+  align-items: stretch;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+}
+.ui-pixels i {
+  border-radius: 0.0833em;
+  background: currentColor;
+  opacity: 0.7;
+  animation: orbit-flash 1.75s ease-in-out infinite;
+  animation-delay: calc(var(--i) * 110ms - 1.75s);
+}
+@keyframes orbit-flash {
+  0%,
+  100% {
+    opacity: 0.25;
+    transform: scale(0.82);
+  }
+  24%,
+  43% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+.ui-orbit {
+  border-radius: 50%;
+  border: 0.0833em solid color-mix(in srgb, currentColor 22%, transparent);
+  animation: orbit-spin 1.5s linear infinite;
+}
+.ui-orbit i {
+  position: absolute;
+  inset: auto -0.1667em auto auto;
+  width: 0.2917em;
+  height: 0.2917em;
+  border-radius: 50%;
+  background: currentColor;
+}
+.ui-orbit i:nth-child(2) {
+  inset: auto auto auto -0.1667em;
+  background: var(--ui-highlight, currentColor);
+}
+.ui-scan {
+  border: 0.0625em solid currentColor;
+  border-radius: 0.2083em;
+  flex-direction: column;
+  gap: 0.125em;
+  width: 0.875em;
+}
+.ui-scan i {
+  width: 0.4583em;
+  height: 0.0833em;
+  background: currentColor;
+  opacity: 0.65;
+  border-radius: 0.0833em;
+}
+.ui-scan::after {
+  content: "";
+  position: absolute;
+  left: -0.2083em;
+  right: -0.2083em;
+  height: 0.0833em;
+  background: var(--ui-highlight, currentColor);
+  box-shadow: 0 0 0.25em var(--ui-highlight, currentColor);
+  border-radius: 0.1667em;
+  animation: orbit-scan 1.4s ease-in-out infinite alternate;
+}
+@keyframes orbit-scan {
+  from {
+    transform: translateY(-0.375em);
+  }
+  to {
+    transform: translateY(0.375em);
+  }
+}
+
+@media (prefers-reduced-motion: reduce), (forced-colors: active) {
+  .ui-equalizer i,
+  .ui-pixels i,
+  .ui-orbit,
+  .ui-scan::after,
   .ui-spin::after,
   .ui-spokes,
   .ui-dots i,
@@ -150,6 +272,11 @@
   }
 }
 @media (forced-colors: active) {
+  :is(.ui-equalizer, .ui-pixels, .ui-orbit, .ui-scan, .ui-dots, .ui-spokes) i,
+  .ui-scan::after {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
   .ui-skeleton,
   .ui-wait-line {
     outline: 1px solid GrayText;

@@ -1,6 +1,6 @@
 # SaaS UI Composer
 
-针对 **SaaS 和后台管理系统** 的 Codex Skill。读懂现有项目的角色、数据和操作，再决定首屏该展示什么、哪些区域随选择联动、哪些区域应独立排版。随附可离线操作的 Orbit 工作台和四套业务模板。
+针对 **SaaS 和后台管理系统** 的 Codex Skill。读懂现有项目的角色、数据和操作，再决定首屏该展示什么、哪些区域随选择联动、哪些区域应独立排版。随附可离线操作的 Orbit 工作台和五套业务模板。
 
 A Codex skill for designing and reviewing SaaS dashboards and internal tools. Includes offline, interactive templates, a rule-based layout planner and browser checks. The skill and examples are written in Chinese.
 
@@ -12,11 +12,15 @@ A Codex skill for designing and reviewing SaaS dashboards and internal tools. In
 
 点击下图进入黑透白主题的组件参考页。选择回访时间线上的客户，日程详情会同步更新。也可以在[续费跟进](https://jiayuxiaochaoren.github.io/saas-ui-composer/#renewal)切换客户、填写联系记录，查看队列与进度的变化。无需登录，演示数据刷新后还原。
 
-[![Orbit 订阅工作台 · 黑透白主题的组件参考页，展示回款、日程、商机、按钮与标签](previews/catalog.png)](https://jiayuxiaochaoren.github.io/saas-ui-composer/#catalog)
+[![Orbit 订阅工作台 · 黑透白主题的组件参考页，展示回款、日程、商机和客服值班](previews/catalog.png)](https://jiayuxiaochaoren.github.io/saas-ui-composer/#catalog)
 
-## 四套后台截图
+**试试原地换肤**　在[客服值班卡片](https://jiayuxiaochaoren.github.io/saas-ui-composer/?tool=cards)接手一条会话，或在[精细输入](https://jiayuxiaochaoren.github.io/saas-ui-composer/?tool=precision)选中评分。打开工作台左下角的外观设置，切换深浅配色。卡面、流线、图表和控件会跟着变化，已接手的记录和评分会保留。
+
+## 五套后台截图
 
 点击图片查看原图。还可以在订阅工作台的[模板截图](https://jiayuxiaochaoren.github.io/saas-ui-composer/?tool=templates)中切换业务模块，比较不同任务下的信息层级。
+
+[![栖光智能家居 · 选择房间、调光和全屋场景，查看用电与自动化计划](previews/home-overview.png)](previews/home-overview.png)
 
 | 生产监控 · 值班总览 | AICS Studio · 视频解说制作总览 |
 | --- | --- |
@@ -47,18 +51,50 @@ test ! -e "$HOME/.codex/skills/saas-ui-composer" && cp -R saas-ui-composer "$HOM
 
 下载并解压后，直接用浏览器打开 `saas-ui-composer/assets/orbit.html`，无需构建或登录。侧栏可切换工作区，选择「自定义编排」可以调整业务场景和字段。源码仓库也提供 `index.html`。
 
+### 场景动效
+
+打开[场景动效](https://jiayuxiaochaoren.github.io/saas-ui-composer/?tool=motion)，在订阅分析、空间控制和资金计划之间切换。三个示例均使用模拟数据，刷新后重置。
+
+| 预览 | 可以尝试的操作 |
+| --- | --- |
+| [订阅分析](previews/motion-revenue.png) | 排除一类回款，比较净变化，按方向键选中日期后打开原始回款单 |
+| [空间控制](previews/motion-space.png) | 从平面图选房间，切换模式，调节温度和灯光，撤销本区操作 |
+| [资金计划](previews/motion-cash.png) | 切换预算科目试算可用余额，筛选待付账单，保存或撤销分配 |
+
+[交互索引](saas-ui-composer/references/dawn-patterns.md)按操作目的整理 DawnUI 的 205 项参考，列出三个案例的源码位置、迁移条件和验收方法。上游采用 [PolyForm Noncommercial 1.0.0](https://github.com/csuyincs-creator/dawnui/blob/adbee9041d7f74d7f44da250656eef1cdcaa86be/LICENSE.md)。本项目的示例和控件独立实现，未打包上游组件和素材。
+
 ### 一个例子，续费跟进
 
 初次打开时，左侧队列标出当前客户，详情栏复述客户名。切换客户会更新席位、历史和回款，右侧批次概览仍统计整批客户。已完成记录把简短结论与历史合在一起。销售看板则只对齐阶段头，各列按工作量自然结束。
 
 ![续费跟进的客户队列、选中客户、证据和整批概览](previews/renewal-aligned.png)
 
+### 智能家居与常用交互
+
+在离线 Orbit 的「组件参考 → 业务模板」点智能家居的预览图进入住宅控制台。试着把客厅灯光调暗，切到观影再撤销，核对三个房间是否恢复。可到「自动化」试填重叠时段、保存计划、模拟执行，在操作记录里核对结果。示例不连接设备，刷新后恢复。视频解说保留在独立工作区。
+
+[全屋总览](previews/home-overview.png) · [设备管理](previews/home-devices.png) · [自动化](previews/home-rules.png) · [用电分析](previews/home-energy.png) · [操作记录](previews/home-log.png)
+
+在「组件参考」的「展示卡片」和「数据图表」里，点击「重播动效」可以看主金额逐位滚入、图表依次展开。待接手数量直接显示真实值。切换周期不会重播，开启减少动态效果时直接显示数据。
+
+在线与离线工作台的组件参考提供 48 个可按名称定位的示例。按 Ctrl K 或 ⌘ K 输入组件名，回车定位。查看[控件与验收表](saas-ui-composer/references/dawn-patterns.md#48-个可检索示例)了解约束和键盘操作。
+
+| 组别 | 可以尝试的交互 |
+| --- | --- |
+| [展示卡片](previews/card-library.png) | 从回款金额进入明细，选时段核对响应时长。接手一条超时会话后切换主题，查看卡面、流线和图表的变化，再撤销接手 |
+| [开关与滑块](previews/kit-tactile.png) | 切换专注模式、模拟断连回退、三态及限选勾选、拖动波形与对比条、长按确认、撤回投票 |
+| [加载与进度](previews/components-loading.png) | 续传分片、只重试失败项、取消对账、暂停摘要、保留旧图刷新、逐页追加 |
+| [精细输入](previews/kit-precision.png) | 席位步进、双端价格区间、导出比例锁、容量换算、金额输入、分格验证码、快捷键录制、评分 |
+| [选择与排期](previews/kit-choice.png) | 日期范围、重复日期、跨日免打扰、搜索多选、组织树、地址级联、时段预约、套餐计费 |
+| [操作与反馈](previews/kit-flow.png) | 拖动排序、二次确认开关、成员选择、金额隐私、撤销与重做、行内重命名、分组通知、可撤销归档 |
+
 ### 离线业务模板
 
-保留技能目录中的五个 HTML 文件，点击左上角的场景名切换。按 Ctrl K 或 ⌘ K 搜索模块和记录。打开下载版即可在本机操作，页面使用模拟数据。最新代码请使用仓库主分支，发行包按版本更新。
+保留技能目录中的六个 HTML 文件。智能家居可单独打开 `home.html`。在 Orbit、生产、电商、招聘和视频解说中，点击左上角的场景名切换，按 Ctrl K 或 ⌘ K 搜索模块和记录。打开下载版即可在本机操作，页面使用模拟数据。最新代码请使用仓库主分支，发行包按版本更新。
 
 | 离线文件 | 可以尝试的操作 | 相关截图 |
 | --- | --- | --- |
+| `home.html` | 选择房间，调节设备，切换全屋场景，模拟定时计划 | [全屋总览](previews/home-overview.png) · [用电分析](previews/home-energy.png) |
 | `production.html` | 选产线与班次，确认告警、登记处置、复核恢复 | [移动端](previews/production-mobile.png) · [宽屏](previews/production-wide.png) · [设备清单](previews/equipment-hover.png) |
 | `commerce.html` | 按期间和渠道分析销售，追查订单，模拟发货和导出 | [移动端](previews/commerce-mobile.png) · [宽屏](previews/commerce-wide.png) |
 | `hiring.html` | 切换岗位、阶段和名片视图，查看履历、改约面试、推进阶段 | [移动端](previews/hiring-mobile.png) · [宽屏](previews/hiring-wide.png) |
@@ -76,7 +112,7 @@ test ! -e "$HOME/.codex/skills/saas-ui-composer" && cp -R saas-ui-composer "$HOM
 
 | 想看什么 | 打开 |
 | --- | --- |
-| 等尺寸骨架、四种加载动画、局部刷新、报表进度和下载 | [加载与进度](https://jiayuxiaochaoren.github.io/saas-ui-composer/?tool=loading) · [桌面](previews/components-loading.png) · [移动端](previews/components-loading-mobile.png) |
+| 等尺寸骨架、八种加载动画、局部刷新、报表进度和下载 | [加载与进度](https://jiayuxiaochaoren.github.io/saas-ui-composer/?tool=loading) · [桌面](previews/components-loading.png) · [移动端](previews/components-loading-mobile.png) |
 | 拆分按钮、快捷菜单、状态徽标、审批、收藏、标签增删 | [按钮与标签](https://jiayuxiaochaoren.github.io/saas-ui-composer/?tool=actions) · [预览](previews/components-actions.png) |
 | 半选、列显隐、排序、范围联筛、批量复核与撤销 | [批量处理](https://jiayuxiaochaoren.github.io/saas-ui-composer/?tool=batch) · [预览](previews/components-batch.png) |
 | 选择或拖放 CSV、核对列映射与行级错误、模拟导入 | [文件导入](https://jiayuxiaochaoren.github.io/saas-ui-composer/?tool=imports) · [预览](previews/components-import.png) |
@@ -86,7 +122,7 @@ test ! -e "$HOME/.codex/skills/saas-ui-composer" && cp -R saas-ui-composer "$HOM
 | 查看细节与设计依据 | [日程](previews/schedule-detail.png) · [商机](previews/lead-detail.png) · [回款](previews/receipt-detail.png) · [Base UI 组件对照](saas-ui-composer/references/base-ui.md) |
 | 模拟登录、退出，切换通知，试验保存失败和重试 | [登录与开关](https://jiayuxiaochaoren.github.io/saas-ui-composer/?tool=access) · [预览](previews/access.png) |
 | 试用仪表、瀑布图、直方图、箱线图、交叉热力图并核对来源 | [回款分析](https://jiayuxiaochaoren.github.io/saas-ui-composer/?tool=charts) · [预览](previews/charts.png) |
-| 从 19 个场景切换 16 种布局，补充项目组件，导出 JSON 和 CSS | [自定义编排](https://jiayuxiaochaoren.github.io/saas-ui-composer/?tool=planner) |
+| 从 22 个场景切换 18 种布局，补充项目组件，导出 JSON 和 CSS | [自定义编排](https://jiayuxiaochaoren.github.io/saas-ui-composer/?tool=planner) |
 | 切换十套场景主题、四套经典配色与两种密度，导出主题 CSS | [外观设置](https://jiayuxiaochaoren.github.io/saas-ui-composer/?tool=appearance) · [配色说明](saas-ui-composer/references/themes.md) |
 | 核对数据与操作 | [回款概览](https://jiayuxiaochaoren.github.io/saas-ui-composer/#overview) · [明细](https://jiayuxiaochaoren.github.io/saas-ui-composer/#ledger) · [销售管道](https://jiayuxiaochaoren.github.io/saas-ui-composer/#pipeline) · [续费跟进](https://jiayuxiaochaoren.github.io/saas-ui-composer/#renewal) · [跟进日程](https://jiayuxiaochaoren.github.io/saas-ui-composer/#schedule) |
 | 检查超宽屏与下拉细节 | [销售管道](previews/pipeline-wide.png) · [续费详情](previews/renewal-wide.png) · [已跟进](previews/renewal-done.png) · [窄桌面](previews/renewal-narrow.png) · [2 倍下拉控件](previews/select-2x.png) |
@@ -94,6 +130,18 @@ test ! -e "$HOME/.codex/skills/saas-ui-composer" && cp -R saas-ui-composer "$HOM
 ## 用在另一个项目
 
 遇到组件库未收录的需求，先看[如何沿用项目规格](saas-ui-composer/references/component-design.md)。在[视频编排器](https://jiayuxiaochaoren.github.io/saas-ui-composer/?tool=planner&scene=studio)展开「补充项目组件」，参照[实拍样例](previews/studio-planner.png)输入控件名、交互方式和现有参照。切换查看与编辑，比较控件规格、动作权限与恢复方式。复用同一份 `system` 即可对照不同页面的尺寸和颜色。命令行支持 `node saas-ui-composer/scripts/compose.js brief.json --css`。
+
+### 让新组件继承主题
+
+在[自定义编排](https://jiayuxiaochaoren.github.io/saas-ui-composer/?tool=planner)中补充一个项目组件，例如「旁白音量」，选择「精确调值」。展开右侧「组件规范」，切换简报配色，查看滑轨、已调区和手柄各自使用的变量。简报配色独立于工作台外观，业务模板截图保留原场景的配色。
+
+- 13 类交互都会生成 `design.color.bindings` 和换肤验收说明。把解析后的 `design.system` 传给下一个模块，可沿用同一套颜色和尺寸。
+- 「导出控件 CSS 变量」与命令行 `--css` 共用配色逻辑，包含图表系列、可读文字、按钮前景、状态色、阴影和下拉箭头。指定项目配色时，编排器保留显式值，并在 `warnings` 里列出对比度问题。
+- 按[主题绑定指南](saas-ui-composer/references/themes.md#按部位绑定主题)使用[换肤检查脚本](saas-ui-composer/scripts/theme-audit.js)，核对渲染后的控件、伪元素、渐变与 SVG。客户标识、原图和实景灯光等保留内容原色。
+
+[![自定义编排中的项目控件和颜色变量](previews/planner-colors.png)](https://jiayuxiaochaoren.github.io/saas-ui-composer/?tool=planner&scene=studio)
+
+### 命令行示例
 
 Codex 从实际项目中提炼任务和字段。命令行工具接收结构化输入，输出布局建议和验收方法。以下示例可从仓库根目录直接运行，使用 Node.js 18 或更高版本。
 
@@ -120,8 +168,10 @@ JSON
 
 ```sh
 node scripts/build-scenes.cjs
+node scripts/build-home.cjs
 node scripts/build-sample.cjs
 node scripts/build-scenes.cjs --check
+node scripts/build-home.cjs --check
 node scripts/build-sample.cjs --check
 node --test tests/*.test.cjs
 ```
@@ -132,8 +182,21 @@ node --test tests/*.test.cjs
 npm install --no-save --package-lock=false playwright
 npx playwright install chromium webkit
 node tests/scenes.cjs
+node tests/home.cjs
+ENGINE=webkit node tests/home.cjs
+node tests/kit-library.cjs
+node tests/card-library.cjs
+node tests/card-themes.cjs
+node tests/control-themes.cjs
+node tests/scene-themes.cjs
+node tests/theme-audit.cjs
+node tests/tactile-kit.cjs
+node tests/precision-kit.cjs
+node tests/choice-kit.cjs
+node tests/flow-kit.cjs
 node tests/admin.cjs
 node tests/activity.cjs
+ENGINE=webkit node tests/activity.cjs
 node tests/roles.cjs
 node tests/production.cjs
 node tests/commerce.cjs
@@ -145,6 +208,10 @@ node tests/batch-library.cjs
 node tests/import-library.cjs
 node tests/access-library.cjs
 node tests/chart-library.cjs
+node tests/chart-intro.cjs
+node tests/number-intro.cjs
+node tests/control-labs.cjs
+node tests/motion-lab.cjs
 node tests/scene-contrast.cjs
 node tests/browser.cjs
 node tests/surfaces.cjs
@@ -161,11 +228,16 @@ node tests/themes.cjs
 
 ```sh
 node scripts/preview-scenes.cjs
+node scripts/preview-motion.cjs
 node scripts/build-sample.cjs
 node scripts/preview-themes.cjs
 ```
 
-`layout.cjs` 检查业务范围、主从切换、筛选、对齐边和看板自然列高，并注入错位与错绑验证检查有效。`browser.cjs` 验证业务流程与编排器，`geometry.cjs` 检查 320–3440 CSS px 的页面和弹窗，并扫描未标记的整行操作。`surfaces.cjs` 比较交互前后的内容位置与四边留白，含[宽屏销售管道的悬停效果](previews/orbit-pipeline-hover.png)。`templates.cjs` 独立打开打包的技能样例。`themes.cjs` 抽测主题变量、纯色背景文字对比度和切换行为。`preview-themes.cjs` 将离线模板中的同一组业务卡片并排渲染到对照图。`preview-scenes.cjs` 从四个实际场景生成预览和缩略图。只改编排规则时可跳过截图生成，运行 `build-sample.cjs` 同步离线版。`scenes.cjs` 验证两个入口的模板、图标与编排选项。`admin.cjs` 验证模块导航、前进后退、角色权限、记录搜索与移动端抽屉。`activity.cjs` 和 `roles.cjs` 验证共享列表和权限对照。四个业务测试独立执行操作流程，`scene-contrast.cjs` 抽检实体背景上的文字。设置 `ENGINE=webkit` 可在 WebKit 复测这些脚本。
+`home.cjs` 逐页检查智能家居的设备筛选、操作记录与自动化弹窗，`activity.cjs` 覆盖另四套后台的操作记录。两者都检查打包后实际显示的下拉框，包含箭头内缩、文字余量与控件缺失。新增独立页面时，在页面和弹窗各自的测试中列出 `requiredControls`，并断言 `controlIssues` 为空。
+
+改动住宅示例后运行 `node scripts/build-home.cjs`、`node scripts/preview-home.cjs`、`node scripts/build-sample.cjs`，依次更新演示、五张截图与离线缩略图、工作台。
+
+`layout.cjs` 检查业务范围、主从切换、筛选、对齐边和看板自然列高，并注入错位与错绑验证检查有效。`browser.cjs` 验证业务流程与编排器，`geometry.cjs` 检查 320–3440 CSS px 的页面和弹窗，并扫描未标记的整行操作。`surfaces.cjs` 比较交互前后的内容位置与四边留白，含[宽屏销售管道的悬停效果](previews/orbit-pipeline-hover.png)。`templates.cjs` 独立打开打包的技能样例。`themes.cjs` 检查 14 套主题下各视图的纯色背景文字对比度。`control-themes.cjs`、`scene-themes.cjs` 和 `card-themes.cjs` 在保留操作状态的同时检查换肤。`theme-audit.cjs` 核对编排器导出结果并注入错误验证检查脚本。`preview-themes.cjs` 将离线模板中的同一组业务卡片并排渲染到对照图。`preview-scenes.cjs` 从四个实际场景生成预览和缩略图。只改编排规则时可跳过截图生成，运行 `build-sample.cjs` 同步离线版。`scenes.cjs` 验证两个入口的模板、图标与编排选项。`admin.cjs` 验证模块导航、前进后退、角色权限、记录搜索与移动端抽屉。`activity.cjs` 和 `roles.cjs` 验证共享列表和权限对照。四个业务测试独立执行操作流程，`scene-contrast.cjs` 抽检实体背景上的文字。设置 `ENGINE=webkit` 可在 WebKit 复测这些脚本。
 
 ### GitHub Pages
 

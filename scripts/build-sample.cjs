@@ -20,9 +20,14 @@ const source = read("index.html")
     const js =
       pages && src === "demo/scene-previews.js"
         ? "const scenePreviews = " + JSON.stringify(require("./pages-gallery.cjs").gallery) + ";"
-        : read(src);
+        : pages && src === "demo/home-shots.js" ? "const homeShots = {};" : read(src);
     if (/<\/script/i.test(js)) throw new Error(src);
-    scripts.push(`<script>\n// ${src}\n${js}\n</script>`);
+    // Keep the interactive floor available in a standalone offline file.
+    const script = src === "demo/space-lab.js"
+      ? js.replace("demo/office-floor.jpg", "data:image/jpeg;base64," +
+          fs.readFileSync(path.join(root, "demo/office-floor.jpg")).toString("base64"))
+      : js;
+    scripts.push(`<script>\n// ${src}\n${script}\n</script>`);
     return "";
   })
   .replace(

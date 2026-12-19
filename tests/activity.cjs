@@ -5,6 +5,8 @@ const { readFileSync } = require("node:fs");
 const path = require("node:path");
 const { pathToFileURL } = require("node:url");
 
+const audit = require("../saas-ui-composer/scripts/geometry-audit.js");
+
 async function exercise(browser, key) {
   const url = pathToFileURL(
     path.resolve(__dirname, "../saas-ui-composer/assets/" + key + ".html"),
@@ -72,6 +74,13 @@ async function exercise(browser, key) {
       await p.evaluate(
         () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))),
       );
+      const { controlIssues } = await p.evaluate(audit, {
+        scope: ".al-panel",
+        requiredControls: ["[data-al-page]", "[data-al-actor]", "[data-al-size]"],
+        minInset: 12,
+        minGap: 8,
+      });
+      assert.deepEqual(controlIssues, [], [key, width, ...controlIssues].join(" "));
       const issues = await p.evaluate(() => {
         const issues = [];
         if (document.documentElement.scrollWidth > innerWidth) issues.push("document");

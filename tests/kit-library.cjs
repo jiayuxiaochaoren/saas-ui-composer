@@ -1,0 +1,105 @@
+"use strict";
+const assert = require("node:assert/strict");
+const { chromium, webkit } = require("playwright"),
+  { pathToFileURL } = require("node:url"),
+  path = require("node:path");
+const engine = process.env.ENGINE === "webkit" ? webkit : chromium;
+async function run() {
+  const browser = await engine.launch(
+    engine === chromium ? { executablePath: process.env.CHROMIUM } : {},
+  );
+  try {
+    const p = await browser.newPage({
+        viewport: { width: 1440, height: 940 },
+        reducedMotion: "reduce",
+      }),
+      errors = [];
+    p.setDefaultTimeout(4200);
+    p.on("pageerror", (e) => errors.push(e.message));
+    p.on("console", (m) => {
+      if (m.text().includes("Missing Phosphor")) errors.push(m.text());
+    });
+    const url = pathToFileURL(
+      path.resolve(__dirname, "../saas-ui-composer/assets/orbit.html"),
+    ).href;
+    await p.goto(url + "?tool=precision");
+    const items = await p
+      .locator(".kit-cell")
+      .evaluateAll((els) =>
+        els.map((el) => [
+          el.id,
+          el.querySelector("h3").textContent.trim(),
+          el.closest(".lib-group").id.slice(5),
+        ]),
+      );
+    assert.equal(new Set(items.map((i) => i[0])).size, 36);
+    assert.equal(new Set(items.map((i) => i[1])).size, 36);
+    const extra = await p.evaluate(() =>
+      [["cards", orbitCardLibrary], ["loading", orbitLoading]].flatMap(([key, lib]) =>
+        lib.items.map(({ id, title }) => [id, title, key]),
+      ),
+    );
+    assert.equal(extra.length, 12);
+    items.push(...extra);
+    assert.equal(new Set(items.map((i) => i[0])).size, 48);
+    assert.equal(new Set(items.map((i) => i[1])).size, 48);
+    const { compose } = require("../saas-ui-composer/scripts/compose.js");
+    for (const [id, title, group] of items) {
+      const kinds = Object.keys(require("../saas-ui-composer/scripts/component.js").kinds);
+      assert.ok(
+        kinds.some(
+          (kind) =>
+            compose({
+              role: "管理员",
+              goal: "校对",
+              entity: "成员",
+              intent: "lookup",
+              component: { name: title, kind },
+            }).design.component.example ===
+            group + "&item=" + id,
+        ),
+        title,
+      );
+      await p.click("[data-lib-find]");
+      const q = p.locator(".lib-find-body input");
+      await q.fill(title);
+      assert.equal(
+        await p.locator(".lib-found button").first().getAttribute("data-found-item"),
+        id,
+      );
+      await q.press("Enter");
+      await p.waitForFunction((id) => document.activeElement.id === id, id);
+      assert.equal(await p.getAttribute("[data-lib-tab][aria-current]", "data-lib-tab"), group);
+      const rect = await p.locator("#" + id).boundingBox();
+      assert.ok(rect.y > 0 && rect.y < 300, JSON.stringify([id, rect]));
+    }
+    for (const w of [320, 390, 768, 1280, 1680, 2560]) {
+      await p.setViewportSize({ width: w, height: 850 });
+      await p.goto(url + "?tool=flow&item=fk-team");
+      await p.waitForSelector("#fk-team:focus");
+      assert.equal(
+        await p.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1),
+        false,
+        "overflow " + w,
+      );
+    }
+    await p.goto(url + "#catalog");
+    await p.click("[data-template-jump]");
+    await p.waitForSelector("[data-lib-tab=templates][aria-current]");
+    await p.click("[data-layout-choice=home]");
+    assert.match(await p.getAttribute("#result .example-shot", "href"), /home\.html$/);
+    await p.fill('[name="field-geo"]', "");
+    assert.equal(await p.locator("#result .example-shot").count(), 0);
+    assert.deepEqual(errors, []);
+    console.log(
+      engine.name(),
+      "48 distinct searchable examples, focus, width, deep links, residential preview and field fallback passed",
+    );
+  } finally {
+    await browser.close();
+  }
+}
+run().catch((e) => {
+  console.error(e);
+  process.exitCode = 1;
+});

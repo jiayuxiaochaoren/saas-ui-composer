@@ -182,14 +182,28 @@
       b = luminance(bg) + 0.05;
     return Math.max(a, b) / Math.min(a, b);
   }
-  function palette(key) {
+  function contrastInk(background) {
+    return contrast("#000000", background) > contrast("#FFFFFF", background) ? "#000000" : "#FFFFFF";
+  }
+  function modeFor(bg) {
+    return contrastInk(bg) === "#FFFFFF" ? "dark" : "light";
+  }
+  // A partial host theme is completed once against its own surfaces, never against a page's intent.
+  function project(system) {
+    const dark = modeFor(system.canvas || system.surface || presets.blue[2][0]) === "dark";
+    return palette(dark ? "glass" : "blue", system);
+  }
+  function palette(key, host = {}) {
     if (!Object.hasOwn(presets, key)) throw Error("未知主题 " + key);
-    const [name, mode, colors, surface, ink, brand, second, third, usage] = presets[key];
-    const dark = mode === "dark",
-      canvas = colors[0];
-    const subtle = key === "commerce" ? "#282828" : mix(surface, ink, dark ? 0.047 : 0.045);
-    const soft = mix(surface, ink, dark ? 0.065 : 0.027);
-    const tint = mix(surface, brand, dark ? 0.102 : 0.085);
+    const [name, mode, colors, panel, text, action, second, third, usage] = presets[key];
+    const dark = mode === "dark";
+    const ink = host.ink || text;
+    const canvas = host.canvas || host.surface || colors[0];
+    const surface = host.surface || (host.canvas ? mix(canvas, ink, dark ? 0.055 : 0.015) : panel);
+    const brand = host.brand || host.accent || action;
+    const subtle = host.subtle || (key === "commerce" ? "#282828" : mix(surface, ink, dark ? 0.047 : 0.045));
+    const soft = host.soft || mix(surface, ink, dark ? 0.065 : 0.027);
+    const tint = host.tint || mix(surface, host.accent || brand, dark ? 0.102 : 0.085);
     const readable = (color, targets = [surface, canvas, subtle, soft, tint]) => {
       for (let i = 0; i <= 40; i++) {
         const x = mix(color, ink, i / 40);
@@ -197,10 +211,12 @@
       }
       return ink;
     };
-    const accent = readable(brand);
+    const accent = host.accent || readable(brand);
     const primary = key === "robot" ? ink : brand;
-    const on = (background) =>
-      contrast(ink, background) > contrast(canvas, background) ? ink : canvas;
+    const on = (background) => {
+      const candidate = contrast(ink, background) > contrast(canvas, background) ? ink : canvas;
+      return contrast(candidate, background) >= 4.5 ? candidate : contrastInk(background);
+    };
     // A large data surface and a high-emphasis action have different contrast needs.
     const [feature, featureText, featureLine] = {
       fleet: [colors[1], "#0C1920", canvas],
@@ -216,28 +232,35 @@
       soft,
       subtle,
       ink,
-      muted: readable(key === "production" ? colors[1] : mix(surface, ink, dark ? 0.63 : 0.6)),
-      line: ["robot", "logistics"].includes(key) ? colors[1] : mix(surface, ink, dark ? 0.145 : 0.12),
-      hair: mix(surface, ink, dark ? 0.093 : 0.08),
+      muted: host.muted || readable(key === "production" ? colors[1] : mix(surface, ink, dark ? 0.63 : 0.6)),
+      line: host.line || (["robot", "logistics"].includes(key) ? colors[1] : mix(surface, ink, dark ? 0.145 : 0.12)),
+      hair: host.hair || mix(surface, ink, dark ? 0.093 : 0.08),
       accent,
       tint,
       primary,
-      feature,
-      "on-feature": featureText,
-      "feature-line": featureLine,
-      "on-accent": on(accent),
-      "on-primary": on(primary),
-      "chart-2": second,
-      "chart-3": third,
+      feature: host.feature || feature,
+      "on-feature": host["on-feature"] || (host.feature ? on(host.feature) : featureText),
+      "feature-line": host["feature-line"] || (host.feature ? on(host.feature) : featureLine),
+      "on-accent": host["on-accent"] || on(accent),
+      "on-primary": host["on-primary"] || on(primary),
+      "chart-2": host["chart-2"] || second,
+      "chart-3": host["chart-3"] || third,
       "chart-neutral":
-        key === "fleet" || key === "flight" || key === "production"
+        host["chart-neutral"] || (key === "fleet" || key === "flight" || key === "production"
           ? colors[1]
-          : mix(surface, ink, 0.38),
+          : mix(surface, ink, 0.38)),
       shadow: dark ? "0 1px 3px #0000001a" : "0 1px 3px #11223309",
       ...signals,
     };
-    for (const [role, base] of Object.entries(signals)) {
-      tokens[role + "-ink"] = readable(base, [
+    for (const role of ["chart-2", "chart-3", "chart-neutral"]) {
+      tokens[role + "-ink"] = host[role + "-ink"] || readable(tokens[role]);
+    }
+    // A URL background cannot inherit currentColor from the select.
+    tokens["select-arrow"] = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23${tokens.muted.slice(1)}' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E")`;
+    for (const role of Object.keys(signals)) {
+      const base = tokens[role] = host[role] || signals[role];
+      tokens["on-" + role] = host["on-" + role] || contrastInk(base);
+      tokens[role + "-ink"] = host[role + "-ink"] || readable(base, [
         surface,
         subtle,
         soft,
@@ -282,7 +305,7 @@
       source: brief.theme ? "explicit" : match ? "scenario" : "intent",
     };
   }
-  const api = { themes, recommend, signals, contrast };
+  const api = { themes, recommend, signals, contrast, project };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else globalThis.OrbitThemes = api;
 })();

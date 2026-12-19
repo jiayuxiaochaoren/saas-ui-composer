@@ -200,6 +200,31 @@
 .plan-theme small {
   width: 100%;
 }
+.plan-bindings {
+  display: grid;
+  gap: 6px 14px;
+  grid-template-columns: repeat(auto-fit, minmax(min(170px, 100%), 1fr));
+  margin-block: 12px;
+}
+.plan-bindings > span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  flex-wrap: wrap;
+}
+.plan-bindings i {
+  width: 13px;
+  height: 13px;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 20%, transparent);
+  border-radius: 4px;
+}
+.plan-bindings code {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
 .look-dialog footer .plain {
   color: var(--muted);
 }

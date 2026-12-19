@@ -1,0 +1,130 @@
+/* Orbit changes only the marks that carry selection or feedback. Keep the
+   static affordances for reduced motion, forced colors and older engines. */
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  /* Overview restores focus after rebuilding the rows. Reveal the indicator
+     for the active metric on focus, leaving the original line at rest. */
+  .money-tiles button[data-money][aria-pressed="true"]:focus {
+    box-shadow: none;
+  }
+  .money-tiles button[data-money][aria-pressed="true"]:focus::after {
+    content: "";
+    position: absolute;
+    pointer-events: none;
+    inset: auto 0 0;
+    height: 3px;
+    background: var(--accent);
+    animation: orbit-active-metric 220ms cubic-bezier(0.2, 0.8, 0.24, 1);
+  }
+  @keyframes orbit-active-metric {
+    from {
+      transform: scaleX(0.12);
+    }
+    to {
+      transform: scaleX(1);
+    }
+  }
+
+  /* The queue keeps the same buttons while the detail is replaced. Extend
+     the existing leading rule to the off state so fast changes can reverse. */
+  .rn-ticket[aria-current="false"]::before {
+    content: "";
+    position: absolute;
+    pointer-events: none;
+    inset: 23% auto 23% 0;
+    width: 3px;
+    border-radius: 5px;
+    background: var(--accent);
+    transform: scaleY(0);
+    opacity: 0;
+  }
+  .rn-ticket[aria-current]::before {
+    transition:
+      transform 180ms cubic-bezier(0.2, 0.8, 0.25, 1),
+      opacity 120ms ease-out;
+  }
+
+  /* The selected timeline button regains focus after both panels update.
+     The date highlight belongs to this handoff, never to the initial deck. */
+  #jump-featured:has([data-lib-jump][aria-pressed="true"]:focus) #live-event .od-page {
+    animation: orbit-linked-date 320ms ease-out;
+  }
+  @keyframes orbit-linked-date {
+    from {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 15%, transparent);
+    }
+  }
+
+  #lib-switch {
+    transition: background-color 160ms ease-out;
+  }
+  #lib-switch::before {
+    transition:
+      transform 190ms cubic-bezier(0.24, 0.86, 0.36, 1),
+      background-color 140ms ease;
+  }
+
+  /* The app adds this class only after the clipboard operation succeeds. */
+  .od-dialog [data-od-copy].od-copied svg {
+    animation: orbit-copy-check 180ms cubic-bezier(0.3, 0.65, 0.4, 1);
+  }
+  @keyframes orbit-copy-check {
+    from {
+      clip-path: inset(0 100% 0 0);
+    }
+    to {
+      clip-path: inset(0);
+    }
+  }
+}
+
+/* Reveal actions and status where the result appears. Keep dense lists, tables
+   and the actual targets fixed, including on short pointer / keyboard presses. */
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  .qa-list button[data-qa-row],
+  .qa-demo .qa-chips button,
+  #jump-featured .live-stream button,
+  .lib-directory [data-lib-tab],
+  .lib-heat button {
+    transition:
+      background-color 0.16s ease,
+      border-color 0.17s ease,
+      color 0.16s;
+  }
+  #catalog :is(.qa-actions, .qa-chips, .ld-buttons, .dc-bar, .ax-actions) button:enabled > svg,
+  #catalog
+    :is(.icon-btn, [data-qa-choice], .live-income, .lib-opportunity):enabled
+    > svg:first-child,
+  #catalog :is(.live-income, .lib-opportunity):enabled > span:first-child > svg:last-child {
+    transition:
+      scale 0.15s ease,
+      translate 0.2s ease,
+      rotate 0.18s ease;
+  }
+  #catalog
+    :is(.qa-actions, .qa-chips, .ld-buttons, .dc-bar, .ax-actions)
+    button:enabled:active
+    > svg,
+  #catalog :is(.icon-btn, [data-qa-choice]):enabled:active > svg {
+    scale: 0.84;
+  }
+  #catalog
+    :is(.live-income, .lib-opportunity):enabled:is(:hover, :focus-visible)
+    > span:first-child
+    > svg:last-child {
+    translate: 2px -2px;
+  }
+  [data-qa="menu"][aria-expanded="true"] svg {
+    rotate: 180deg;
+  }
+  #qa-menu:not([hidden]),
+  #qa-add:not([hidden]) {
+    animation: orbit-reveal 0.16s ease-out;
+  }
+  @keyframes orbit-reveal {
+    from {
+      opacity: 0.3;
+      translate: 0 -3px;
+    }
+  }
+}

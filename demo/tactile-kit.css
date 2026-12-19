@@ -1,0 +1,841 @@
+/* Keep the mechanics of the native controls. Only their indicators and the
+   preview belonging to the current action move. */
+#jump-tactile {
+  --tk-ease: cubic-bezier(0.21, 0.78, 0.22, 1);
+  --tk-border: color-mix(in srgb, var(--ink) 17%, var(--surface));
+  --tk-deep: color-mix(in srgb, var(--ink) 6%, var(--surface));
+  --tk-bright: color-mix(in srgb, var(--ink) 14%, var(--surface));
+}
+#jump-tactile .kit-body {
+  min-height: 160px;
+  gap: 9px;
+  font-size: 13px;
+}
+#jump-tactile .kit-cell {
+  transition:
+    border-color 200ms,
+    box-shadow 220ms;
+}
+#jump-tactile .kit-cell:focus-within {
+  border-color: var(--orbit-control-hover);
+  box-shadow:
+    var(--shadow),
+    0 6px 18px var(--kit-shade-soft);
+}
+.tk-row,
+.tk-check,
+.tk-estimate,
+.tk-sync-note,
+.tk-hold-footer,
+.tk-tools,
+.tk-vote-box {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.tk-row,
+.tk-sync-note,
+.tk-hold-footer,
+.tk-vote-box,
+.tk-estimate {
+  justify-content: space-between;
+}
+.tk-row > small,
+.tk-row > output {
+  font-size: 12px;
+}
+#jump-tactile :is(button, label) {
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+}
+#jump-tactile button {
+  transition:
+    background-color 140ms,
+    color 140ms,
+    box-shadow 150ms,
+    border-color 160ms;
+}
+#jump-tactile button:active:enabled svg {
+  scale: 0.89;
+}
+#jump-tactile button svg {
+  transition: scale 130ms var(--tk-ease);
+}
+#jump-tactile :is(.tk-row, .tk-hold-footer, .tk-sync-note) > button {
+  min-width: 64px;
+  padding: 7px 10px;
+  font-size: 12px;
+  border-radius: 10px;
+}
+#jump-tactile .tk-row > button:enabled:active {
+  background: var(--tk-bright);
+  box-shadow: inset 0 2px 3px var(--kit-shade);
+}
+#jump-tactile label {
+  cursor: pointer;
+}
+#jump-tactile label:has(:disabled) {
+  cursor: not-allowed;
+}
+.tk-toggle {
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 11px;
+  background: var(--soft);
+  font-weight: 550;
+  transition: background-color 180ms;
+}
+.tk-toggle:has(:enabled):hover,
+.tk-check:has(:enabled):hover {
+  background: var(--tk-deep);
+}
+.tk-toggle:has(:disabled) {
+  color: var(--muted);
+}
+#jump-tactile .ui-switch:before {
+  transition:
+    margin-inline-start 0.21s var(--tk-ease),
+    scale 0.17s;
+  box-shadow: 0 1px 3px var(--kit-shade);
+}
+#jump-tactile .ui-switch:active:enabled:before {
+  scale: 1.11 0.93;
+}
+#jump-tactile .ui-switch:checked:not([aria-busy]) {
+  box-shadow:
+    inset 0 1px 2px var(--kit-shade),
+    0 1px 5px color-mix(in srgb, var(--accent) 10%, transparent);
+}
+.tk-options {
+  display: grid;
+  gap: 1px;
+}
+.tk-options .tk-toggle {
+  font-weight: 450;
+  background: transparent;
+}
+.tk-options .ui-switch:disabled {
+  opacity: 0.45;
+}
+#tk-linked .kit-body,
+#tk-steps .kit-body {
+  gap: 0;
+}
+#tk-linked [role="status"] {
+  margin: 8px 12px 0;
+}
+/* Quiet hours use an illustrated preview. No such scene appears on the
+   permission or backup switches, where a positive acknowledgement matters. */
+.tk-sky {
+  position: relative;
+  background: linear-gradient(#73b8da, #f3e8ba 83%);
+  height: 81px;
+  border-radius: 12px;
+  overflow: hidden;
+  isolation: isolate;
+}
+.tk-sky:before,
+.tk-sky > span,
+.tk-sky > svg {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transition:
+    opacity 380ms,
+    color 400ms;
+}
+.tk-sky:before {
+  background: linear-gradient(#152449, #354893 43%, #b987b4 91%);
+  opacity: 0;
+}
+.tk-sky > span {
+  opacity: 0;
+  background:
+    radial-gradient(circle at 14% 24%, #fffc 1px, transparent 1.3px),
+    radial-gradient(circle at 33% 46%, #fff 1px, transparent 1.2px),
+    radial-gradient(circle at 57% 31%, #fffd 0.7px, transparent 1px);
+  background-size:
+    105px 51px,
+    134px 64px,
+    169px 52px;
+}
+.tk-sky > i {
+  position: absolute;
+  left: 26%;
+  top: 19%;
+  width: 28px;
+  height: 28px;
+  background: #fff1ab;
+  box-shadow:
+    0 0 0 6px #ffedba49,
+    0 0 0 12px #ffdd8e25,
+    0 0 22px 10px #ffdc83a6;
+  border-radius: 50%;
+  transition:
+    left 450ms var(--tk-ease),
+    box-shadow 400ms,
+    background-color 300ms;
+}
+.tk-sky > svg {
+  fill: currentColor;
+  color: #245661;
+}
+#tk-focus:has(:checked) .tk-sky:before,
+#tk-focus:has(:checked) .tk-sky > span {
+  opacity: 1;
+}
+#tk-focus:has(:checked) .tk-sky > i {
+  left: 71%;
+  background: #fffae6;
+  box-shadow:
+    0 0 0 6px #d9e5ff12,
+    0 0 0 12px #c7d2ff10,
+    0 0 20px 8px #c8d5ff50;
+}
+#tk-focus:has(:checked) .tk-sky > svg {
+  color: #141935;
+}
+#tk-focus .tk-toggle {
+  background: transparent;
+  padding: 0 3px;
+}
+#tk-focus [role="status"] {
+  padding-inline: 3px;
+}
+/* Native indeterminate state, drawn check and circular completion marker. */
+.tk-check {
+  min-height: 39px;
+  padding: 0 10px;
+  gap: 10px;
+  border-radius: 9px;
+  transition: background 160ms;
+}
+.tk-check small,
+.tk-all output {
+  margin-inline-start: auto;
+}
+.tk-all {
+  background: var(--soft);
+  margin-bottom: 3px;
+}
+.tk-all > svg:last-child {
+  transform: rotate(-90deg);
+}
+.tk-all circle {
+  stroke: var(--tk-border);
+  stroke-width: 2.5;
+  fill: none;
+}
+.tk-all circle:last-child {
+  stroke: var(--accent);
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  transition: stroke-dashoffset 260ms var(--tk-ease);
+}
+.tk-tick {
+  position: relative;
+  display: grid;
+  width: 19px;
+  height: 19px;
+  flex: none;
+}
+.tk-tick input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  margin: 0;
+  opacity: 0;
+  z-index: 1;
+  cursor: inherit;
+}
+.tk-tick > span {
+  display: grid;
+  place-items: center;
+  position: relative;
+  border-radius: 6px;
+  background: var(--surface);
+  border: 1.5px solid var(--muted);
+  color: var(--on-accent);
+  transition:
+    background-color 160ms,
+    border-color 160ms,
+    scale 150ms;
+}
+.tk-tick svg {
+  scale: 0.7;
+  clip-path: inset(0 100% 0 0);
+  transition:
+    scale 180ms var(--tk-ease),
+    clip-path 170ms;
+}
+.tk-tick input:focus-visible + span {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+.tk-tick input:is(:checked, :indeterminate) + span {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.tk-tick input:checked + span svg {
+  scale: 1;
+  clip-path: inset(0);
+}
+.tk-tick input:indeterminate + span:after {
+  content: "";
+  width: 9px;
+  height: 2px;
+  position: absolute;
+  background: currentColor;
+  border-radius: 4px;
+}
+label:active .tk-tick input:enabled + span {
+  scale: 0.89;
+}
+#tk-steps .tk-check:not(.tk-all) > span:last-child {
+  position: relative;
+  transition: color 180ms;
+}
+#tk-steps .tk-check:not(.tk-all) > span:last-child:after {
+  content: "";
+  inset: 49% 0 auto;
+  height: 1px;
+  background: currentColor;
+  position: absolute;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 230ms var(--tk-ease);
+}
+#tk-steps .tk-check:not(.tk-all):has(:checked) > span:last-child {
+  color: var(--muted);
+}
+#tk-steps .tk-check:not(.tk-all):has(:checked) > span:last-child:after {
+  transform: scaleX(1);
+}
+.tk-channels {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.tk-channels label {
+  display: flex;
+  position: relative;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 26px 8px 10px;
+  border: 1px solid var(--tk-border);
+  border-radius: 12px;
+  transition:
+    border-color 180ms,
+    background-color 180ms;
+}
+.tk-channels label > .ph {
+  transition: scale 220ms var(--tk-ease);
+  color: var(--muted);
+}
+.tk-channels label:has(:checked) > .ph {
+  color: var(--accent);
+  scale: 1.08;
+}
+.tk-channels label:has(:checked) {
+  border-color: var(--accent);
+  background: var(--tint);
+}
+.tk-channels label:hover:has(:enabled) {
+  border-color: var(--accent);
+}
+.tk-channels .tk-tick {
+  position: absolute;
+  right: 7px;
+  top: 7px;
+  width: 16px;
+  height: 16px;
+}
+.tk-channels .tk-tick > span {
+  border-radius: 100%;
+}
+.tk-channels .tk-tick svg {
+  width: 12px;
+  height: 12px;
+}
+#tk-deps .tk-check:has(:disabled),
+.tk-channels label:has(:disabled) {
+  color: var(--muted);
+  background: var(--soft);
+}
+#tk-deps .tk-check:has(:disabled) .tk-tick,
+.tk-channels label:has(:disabled) .tk-tick {
+  opacity: 0.45;
+}
+#tk-deps .tk-check:first-child {
+  background: var(--soft);
+}
+#tk-deps .tk-check + label {
+  padding-inline-start: 26px;
+}
+#tk-deps [role="status"] {
+  padding-inline: 10px;
+}
+/* The native slider takes pointer and keyboard input over the entire preview.
+   Its visual marker alone is clamped to the inner edge at either endpoint. */
+.tk-seek {
+  position: relative;
+  border-radius: 10px;
+  direction: ltr;
+}
+#jump-tactile .tk-seek input[type="range"] {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  cursor: ew-resize;
+  touch-action: pan-y;
+}
+.tk-seek:has(:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+.tk-wave {
+  height: 68px;
+}
+.tk-bars {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1px;
+}
+.tk-bars i {
+  flex: 1;
+  transition: background-color 120ms;
+  background: var(--tk-border);
+  border-radius: 100px;
+}
+.tk-bars i.tk-before {
+  background: var(--tk-wave);
+}
+.tk-playhead {
+  background: var(--ink);
+  position: absolute;
+  width: 2px;
+  top: 0;
+  bottom: 0;
+  left: clamp(4px, var(--tk-position), 100% - 4px);
+  border-radius: 2px;
+  box-shadow: 0 0 0 2px var(--surface);
+}
+.tk-playhead:before,
+.tk-playhead:after {
+  content: "";
+  position: absolute;
+  left: -3px;
+  width: 8px;
+  height: 4px;
+  background: inherit;
+  border-radius: 5px;
+}
+.tk-playhead:after {
+  bottom: 0;
+}
+#tk-wave {
+  --tk-wave: var(--chart-2-ink);
+}
+#tk-wave button:last-child svg {
+  transform: scaleX(-1);
+}
+#tk-wave output {
+  font-weight: 570;
+}
+.tk-estimate output,
+#tk-tools output,
+.tk-vote-box output {
+  font-size: 24px;
+  letter-spacing: -0.03em;
+  font-weight: 560;
+  line-height: 1.2;
+}
+.tk-tier {
+  height: 60px;
+}
+.tk-tier input {
+  appearance: none;
+}
+.tk-tier input::-webkit-slider-thumb {
+  appearance: none;
+  width: 36px;
+}
+.tk-tier input::-moz-range-thumb {
+  width: 36px;
+}
+.tk-rail {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: absolute;
+  inset: 0 18px;
+  pointer-events: none;
+}
+.tk-rail:before {
+  content: "";
+  height: 6px;
+  border-radius: 8px;
+  position: absolute;
+  top: 13px;
+  inset-inline: 0;
+  background: linear-gradient(
+    to right,
+    var(--accent) var(--tk-position),
+    var(--tk-border) var(--tk-position)
+  );
+}
+.tk-rail span {
+  display: flex;
+  position: relative;
+  align-items: center;
+  flex-direction: column;
+  gap: 10px;
+  width: 0;
+  white-space: nowrap;
+  font-size: 12px;
+  color: var(--muted);
+}
+.tk-rail i {
+  display: block;
+  width: 12px;
+  height: 12px;
+  background: var(--muted);
+  border-radius: 50%;
+  border: 2px solid var(--surface);
+  box-shadow: 0 0 0 1px var(--tk-border);
+  transition: scale 180ms var(--tk-ease);
+}
+.tk-rail .tk-reached i {
+  background: var(--accent);
+}
+.tk-rail .tk-chosen {
+  color: var(--ink);
+  font-weight: 600;
+}
+.tk-rail .tk-chosen i {
+  scale: 1.56;
+  box-shadow:
+    0 0 0 1px var(--accent),
+    0 2px 4px var(--kit-shade);
+}
+.tk-split {
+  height: 124px;
+}
+.tk-poster {
+  position: relative;
+  height: 100%;
+  border-radius: 12px;
+  overflow: hidden;
+}
+.tk-poster > svg {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  inset: 0;
+}
+.tk-poster > svg:last-child {
+  filter: grayscale(1);
+  clip-path: inset(0 0 0 var(--tk-position));
+}
+.tk-divider {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.tk-divider:before {
+  content: "";
+  position: absolute;
+  left: clamp(1px, var(--tk-position), 100% - 1px);
+  top: 0;
+  bottom: 0;
+  transform: translateX(-50%);
+  width: 2px;
+  background: var(--primary);
+  box-shadow: 0 0 0 1px var(--on-primary);
+}
+.tk-divider svg {
+  position: absolute;
+  top: 50%;
+  left: clamp(19px, var(--tk-position), 100% - 19px);
+  translate: -50% -50%;
+  rotate: 90deg;
+  width: 30px;
+  height: 30px;
+  padding: 6px;
+  border-radius: 100%;
+  background: var(--primary);
+  color: var(--on-primary);
+  border: 1px solid var(--on-primary);
+  box-shadow: 0 3px 8px var(--kit-shade-deep);
+  transition: scale 0.16s;
+}
+.tk-split:active svg.ph {
+  scale: 1.1;
+}
+
+/* Backup status is independent of the optimistic switch position. */
+#tk-sync .tk-row > span:nth-child(2) {
+  display: grid;
+  flex: 1;
+}
+.tk-server {
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  border-radius: 13px;
+  color: var(--accent);
+  background: var(--tint);
+  transition:
+    background-color 170ms,
+    color 170ms;
+}
+#tk-sync[data-backup="failed"] .tk-server {
+  background: var(--orbit-alert-bg);
+  color: var(--danger-ink);
+}
+#tk-sync[data-backup="failed"] [role="status"] {
+  color: var(--danger-ink);
+}
+#tk-sync[data-backup="enabled"] .tk-server {
+  background: var(--orbit-good-bg);
+  color: var(--success-ink);
+}
+.tk-sync-note,
+.tk-hold-footer {
+  min-height: 40px;
+}
+.tk-state {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+}
+.tk-state:before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--success-ink);
+}
+.tk-state.tk-paused:before {
+  background: var(--warning-ink);
+}
+#jump-tactile .tk-hold {
+  background: var(--tk-deep);
+  color: var(--ink);
+  border: 1px solid var(--tk-border);
+  position: relative;
+  min-height: 52px;
+  overflow: hidden;
+  border-radius: 15px;
+  isolation: isolate;
+  touch-action: pan-y;
+  box-shadow:
+    inset 0 1px color-mix(in srgb, var(--kit-light) 7%, transparent),
+    0 2px 0 var(--line);
+  -webkit-touch-callout: none;
+}
+#jump-tactile .tk-hold:hover {
+  background: var(--tk-bright);
+}
+#jump-tactile .tk-hold[data-progress] {
+  box-shadow: inset 0 2px 6px var(--kit-shade-soft);
+}
+.tk-hold span {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  pointer-events: none;
+}
+.tk-hold:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: color-mix(in srgb, var(--accent) 20%, var(--surface));
+  transform-origin: left;
+  transform: scaleX(0);
+}
+.tk-hold[data-progress="holding"]:before {
+  transform: scaleX(1);
+  transition: transform 1s linear;
+}
+#jump-tactile .tk-hold[data-progress="ready"] {
+  color: var(--on-accent);
+  background: var(--accent);
+}
+.tk-tools {
+  position: relative;
+}
+#jump-tactile .tk-open,
+#jump-tactile .tk-vote {
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--on-accent);
+  border: 0;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  padding: 0;
+  box-shadow:
+    inset 0 1px color-mix(in srgb, var(--kit-light) 23%, transparent),
+    0 2px 4px var(--kit-shade),
+    0 3px 12px color-mix(in srgb, var(--accent) 9%, transparent);
+  transition:
+    background 180ms,
+    color 180ms,
+    box-shadow 180ms;
+}
+#jump-tactile .tk-open:hover,
+#jump-tactile .tk-vote:hover {
+  box-shadow: 0 0 0 5px var(--tint);
+}
+#tk-tools .tk-open svg {
+  transition: transform 220ms var(--tk-ease);
+}
+#tk-tools .tk-open[aria-expanded="true"] {
+  background: var(--tk-bright);
+  color: var(--ink);
+}
+.tk-open[aria-expanded="true"] svg {
+  transform: rotate(45deg);
+}
+.tk-tools small {
+  position: absolute;
+  left: 58px;
+  transition: opacity 140ms;
+}
+.tk-open[aria-expanded="true"] + small {
+  opacity: 0;
+}
+#tk-dates {
+  display: flex;
+  gap: 6px;
+}
+#tk-dates button {
+  width: 44px;
+  min-height: 44px;
+  padding: 0;
+  font-size: 12px;
+  border-radius: 100%;
+  transition:
+    translate 260ms var(--tk-ease),
+    opacity 150ms,
+    background-color 180ms;
+}
+#tk-dates button[aria-pressed="true"] {
+  background: var(--tint);
+  border-color: var(--accent);
+  color: var(--ink);
+}
+#tk-dates button:nth-child(2) {
+  transition-delay: 30ms;
+}
+#tk-dates button:nth-child(3) {
+  transition-delay: 60ms;
+}
+#tk-dates[inert] button {
+  opacity: 0;
+  translate: -20px 0;
+  transition-delay: 0ms;
+}
+#tk-dates[inert] {
+  pointer-events: none;
+}
+.tk-vote-box {
+  background: linear-gradient(115deg, var(--soft), var(--tint));
+  border-radius: 15px;
+  padding: 12px 16px;
+}
+.tk-vote-box > span {
+  display: grid;
+  gap: 2px;
+}
+#jump-tactile .tk-vote {
+  position: relative;
+}
+#jump-tactile .tk-vote[aria-disabled="true"] {
+  background: var(--tk-bright);
+  color: var(--muted);
+  cursor: default;
+  box-shadow: none;
+}
+.tk-vote span {
+  position: absolute;
+  top: -4px;
+  pointer-events: none;
+  background: var(--ink);
+  color: var(--surface);
+  padding: 3px 7px;
+  border-radius: 30px;
+  font-size: 12px;
+}
+@media (pointer: coarse), (max-width: 760px) {
+  #jump-tactile .tk-check,
+  #jump-tactile button,
+  .tk-hold-footer,
+  .tk-sync-note {
+    min-height: 44px;
+  }
+}
+@media (prefers-reduced-motion: reduce), (forced-colors: active) {
+  #jump-tactile .kit-cell,
+  #jump-tactile .kit-cell *,
+  #jump-tactile .kit-cell *::after,
+  #jump-tactile .kit-cell *::before {
+    transition: none !important;
+  }
+}
+@media (forced-colors: active) {
+  .tk-sky {
+    display: none;
+  }
+  #jump-tactile .tk-seek input[type="range"] {
+    height: 36px;
+    top: calc(50% - 18px);
+  }
+  #jump-tactile .tk-tier input[type="range"] {
+    top: 0;
+  }
+  .tk-tier input::-webkit-slider-thumb {
+    appearance: auto;
+    width: auto;
+  }
+  .tk-tick input,
+  .tk-seek input[type="range"] {
+    opacity: 1 !important;
+    appearance: auto !important;
+  }
+  .tk-tick > span,
+  .tk-bars,
+  .tk-playhead,
+  .tk-divider,
+  .tk-rail i {
+    visibility: hidden;
+  }
+  .tk-tick input:focus-visible + span {
+    visibility: visible;
+  }
+  #jump-tactile button {
+    border: 1px solid ButtonText !important;
+  }
+  #jump-tactile button[aria-pressed="true"] {
+    outline: 2px solid Highlight;
+  }
+}

@@ -47,12 +47,16 @@ async function run() {
       }
       await page.goto(base + "?tool=templates");
       await page.waitForSelector('[data-lib-tab="templates"][aria-current]');
-      for (const key of keys)
+      const {studio, ...otherModules} = moduleNames;
+      const gallery = {home:{overview:1,devices:1,rules:1,energy:1},...otherModules};
+      assert.equal(await page.locator('.domain-grid [data-demo-module^="studio#"]').count(), 0);
+      assert.ok(!(await page.locator('.domain-grid').innerText()).includes("视频解说"));
+      for (const key of Object.keys(gallery))
         assert.equal(
           await page.locator('.domain-grid a[href$="' + key + '.html"]').evaluate((a) => a.href),
           local(key),
         );
-      for (const [key, modules] of Object.entries(moduleNames)) {
+      for (const [key, modules] of Object.entries(gallery)) {
         for (const id of Object.keys(modules)) {
           const item = page.locator('[data-demo-module="' + key + "#" + id + '"]');
           await item.click();
@@ -181,7 +185,7 @@ async function run() {
     for (const url of [file("index.html"), local("orbit")]) await testEntry(url);
     assert.deepEqual(errors, []);
     console.log(
-      "Both entries: picker, 4 workspaces, 14 module destinations, 32 symbols × 4 weights, SVG license, 4 field & access driven page variants passed.",
+      "Both entries: picker, 4 workspace shortcuts, 15 gallery modules including smart home, 32 symbols × 4 weights, SVG license, 4 field & access driven page variants passed.",
     );
   } finally {
     await browser.close();

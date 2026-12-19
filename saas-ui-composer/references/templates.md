@@ -1,6 +1,6 @@
 # 离线模板与组件索引
 
-用浏览器打开技能内的 [Orbit](../assets/orbit.html)。每个业务示例都是可独立打开的 HTML。跨模板切换需保留同目录的五个 HTML，无需安装依赖。它使用 2026 年 11 月 30 日的模拟订阅业务，刷新恢复示例。先在实际界面上切换数据量和视口，再根据项目技术栈重建所选组件。查阅实现时，在 HTML 中按下表搜索函数名或 CSS 选择器。各段保留了来源文件名。
+用浏览器打开技能内的 [Orbit](../assets/orbit.html)。每个业务示例都是可独立打开的 HTML。跨模板切换需保留同目录的六个 HTML，无需安装依赖。它使用 2026 年 11 月 30 日的模拟订阅业务，刷新恢复示例。先在实际界面上切换数据量和视口，再根据项目技术栈重建所选组件。查阅实现时，在 HTML 中按下表搜索函数名或 CSS 选择器。各段保留了来源文件名。
 
 ## 可操作的页面
 
@@ -8,6 +8,7 @@
 
 | 场景与入口 | 建议试一遍 | 可定位的实现 | 迁移前检查 |
 | --- | --- | --- | --- |
+| [智能家居](../assets/home.html) | 在剖视图选房调光，切换并撤销场景，筛选设备，模拟定时计划，按天核对用电 | `scenePicker`、`controls`、`runScene`、`openRule`、`#energy`、`#log` | 区分实测温度和设定值。全屋场景会覆盖三间房的设备，计划仅手动模拟执行。历史用电独立统计 |
 | [操作记录](../assets/production.html#log) | 搜操作人和事件，切来源、排序、翻页、展开摘要并进入关联模块 | 四套后台的 `#log`、`AdminActivity`、`.aw-activity` | 历史为示例，本次记录仅在当前页面会话留存。真实项目校验审计范围、时区及导出权限 |
 | [角色与权限](../assets/hiring.html#access) | 搜索权限、只看差异、进入模块并返回，切到[只读身份](../assets/hiring.html?access=read#access)检查 | 四套后台的 `#access`、`AdminRoles`、`.ar-matrix` | 对照入口与操作权限，不修改真实授权。偏好和快速搜索复用 `AdminDialog` |
 | [视频解说](../assets/studio.html#projects) | 筛选项目，进入时间轴选段、改字幕，去曲库试听后应用，返回原版本 | `#projects`、`#timeline`、`#music`、`.vs-copy` | 核对项目版本、帧率、轨道锁、配乐授权及未保存状态 |
@@ -24,18 +25,22 @@
 
 在[组件参考](../assets/orbit.html#catalog)按 Ctrl K 或 ⌘ K 搜索控件，也可从目录跳转。每组使用独立样例，演示操作不写入业务数据。
 
+- [展示卡片](../assets/orbit.html?tool=cards) 的 `orbitCardLibrary` 包含回款明细入口、微趋势、超时队列、坐席容量、分时点阵和摘要。回款使用工作台账单，客服值班使用独立样例。
+- [开关与滑块](../assets/orbit.html?tool=tactile) 的 `orbitTactileKit` 演示 12 种开关、勾选、滑块和按钮。检索 `orbitCue` 查看如何在操作处反馈结果和中断过时动画。
 - [按钮与标签](../assets/orbit.html?tool=actions) 的 `orbitActions` 演示报价状态、头像、收藏、拆分提交菜单、异步防重复、危险动作复核、撤销、标签增删与上限。用方向键、回车和 Esc 检查菜单。
-- [加载与进度](../assets/orbit.html?tool=loading) 的 `orbitLoading` 对照骨架与真实行、保留数据刷新、四种等待指示器和可暂停的报表任务。对照[加载样式](../assets/loading.css)和[判断规则](component-design.md#加载反馈与恢复)。
+- [加载与进度](../assets/orbit.html?tool=loading) 的 `orbitLoading` 对照骨架与真实行、保留数据刷新、八种等待指示器和可暂停的报表任务。试用分片续传、失败项重试、阶段进度、流式摘要、趋势刷新和按需加载。对照[加载样式](../assets/loading.css)和[判断规则](component-design.md#加载反馈与恢复)。
 - [批量处理](../assets/orbit.html?tool=batch) 的 `orbitBatch` 展示搜索、状态联筛、排序、列显隐、半选、合计、批量复核和撤销。全选只作用于当前可见且可操作的行。
 - [文件导入](../assets/orbit.html?tool=imports) 的 `orbitImport` 支持模板下载、示例、拖放、文件选择、步骤条、列映射、重复记录和行级校验。样例只在本地读取 UTF-8 CSV，模拟完成后可重置。
 
 - [登录与开关](../assets/orbit.html?tool=access) 提供离线验证、退出、保存中、禁用、失败回滚和重试。可抽取 [原生开关样式](../assets/switch.css)。在 HTML 中定位 `#ax-login-form`、`orbitAccess`。
 - [图表组合](../assets/orbit.html?tool=charts) 的 `#oc-analysis` 提供目标、变化来源、频数分布、分位数和交叉构成。定位 `orbitCharts` 查看如何从同一批回款计算并查明细。
 - [补充项目组件](../assets/orbit.html?tool=planner&scene=studio) 指定新组件的交互方式和参照控件。见[推导过程与设计规格](component-design.md)。
-- [业务模板](../assets/orbit.html?tool=templates) 集中展示四个后台、14 个业务模块，另有操作记录、角色与权限两个共享页面。按模块名切换实拍预览，点图进入当前模块，点「调整业务编排」改变可用字段、操作权限和数据量。具体入口与对照变体见 [业务场景编排](domain-layouts.md)。
+- [业务模板](../assets/orbit.html?tool=templates) 展示智能家居、生产监控、电商仪表盘和招聘台。视频解说仍可从独立工作区打开。按模块名切换实拍预览，点图进入当前模块，点「调整业务编排」改变可用字段、操作权限和数据量。具体入口与对照变体见 [业务场景编排](domain-layouts.md)。
 - [业务图标](../assets/orbit.html?tool=icons) 按用途对比 32 个 Phosphor 图标，可切换常规、双色、粗体和填充，点击下载带许可的 SVG。
 - [组件参考](../assets/orbit.html#catalog) 同页平铺业务卡片、数据图表、表单与筛选、业务列表、反馈状态和布局选择。时间线联动日程，可编辑、翻看相邻安排。检索 `orbitCatalog` 和 `orbitDetails` 定位实现。常用桌面三栏时把回款热力图排成横向日期带，窄屏恢复月历并按一至两列重排，超宽屏展开四列。
-- [自定义编排](../assets/orbit.html?tool=planner) 与命令行共用决策函数。从 19 个示例中选一个，替换岗位、业务问题、主要动作、权限、字段和规模。点击「其他字段」补充已验证的可用数据。试着移除起止时间中的一个，观察区间排程如何改成日程。可下载输入 JSON 或复制含布局、组件、宽屏和窄屏建议的简报。16 种布局包括 12 种通用结构和 4 种专用布局。有对应业务模块时展示实拍并可直接进入模块，其他通用结构用示意图解释排序依据。
+- [精细输入](../assets/orbit.html?tool=precision)、[选择与排期](../assets/orbit.html?tool=choice)和[操作与反馈](../assets/orbit.html?tool=flow) 各有 8 项。按[控件用途表](dawn-patterns.md#48-个可检索示例)定位，检索 `orbitPrecisionKit`、`orbitChoiceKit` 或 `orbitFlowKit` 查看实现。
+- [场景动效](../assets/orbit.html?tool=motion) 包含[订阅分析](../assets/orbit.html?tool=motion&case=revenue)、[空间控制](../assets/orbit.html?tool=motion&case=space)和[资金计划](../assets/orbit.html?tool=motion&case=cash)。分别练习日期锁定与查单、分区调节与撤销、按科目试算与确认。示例用模拟数据，按[交互索引](dawn-patterns.md)核对目标接口与权限。
+- [自定义编排](../assets/orbit.html?tool=planner) 与命令行共用决策函数。从 22 个示例中选一个，替换岗位、业务问题、主要动作、权限、字段和规模。点击「其他字段」补充已验证的可用数据。试着移除起止时间中的一个，观察区间排程如何改成日程。可下载输入 JSON 或复制含布局、组件、宽屏和窄屏建议的简报。18 种布局包括 12 种通用结构、空间控制、预算分配和 4 种专用布局。有对应业务模块时展示实拍并可直接进入模块，其他通用结构用示意图解释排序依据。
 - [外观设置](../assets/orbit.html?tool=appearance) 提供十套场景主题和四套经典配色，两种密度。选择后可导出主色、表面、图表与功能色等 CSS 变量。色板和应用判断见 [场景色板](themes.md)。页面载入时可用 `?theme=hiring#catalog` 指定主题。
 - `--ink`、`--muted`、`--line`、`--hair`、`--soft` 控制文字与表面，`--accent` 与 `--tint` 表达强调与选中，`--chart-2` 和 `--chart-3` 区分数据系列。状态与品牌分开，风险有文字证据。页面边缘和分栏间距由 `--edge` 与 `--gap` 控制。
 - [控件样式](../assets/controls.css) 可单独使用。挂在限定范围的父节点 `data-orbit` 下，或迁移至现有组件库的样式层。避免全局覆盖原项目的多选、日期和复合控件。

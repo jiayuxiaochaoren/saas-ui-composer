@@ -1,0 +1,799 @@
+/* Emphasis follows the active palette. Only queue status uses warning/success. */
+.dc-stage {
+  --dc-gap: clamp(12px, 1.25cqi, 22px);
+  --dc-pad: clamp(16px, 1.55cqi, 26px);
+  --dc-radius: clamp(19px, 1.7cqi, 27px);
+  --dc-flat: var(--surface);
+  --dc-lift: var(--shadow), 0 7px 17px -9px color-mix(in srgb, var(--ink) 11%, transparent);
+  --dc-spark: var(--primary);
+  font-variant-numeric: tabular-nums;
+}
+[data-mode="dark"] .dc-stage {
+  --dc-flat: color-mix(in srgb, var(--surface) 95%, var(--ink));
+  --dc-lift: inset 0 1px 0 color-mix(in srgb, var(--ink) 5%, transparent), var(--shadow);
+}
+.dc-stage :is([tabindex], button) {
+  scroll-margin-block: 82px 15px;
+}
+.dc-stage :is([tabindex], button):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+.dc-line,
+.dc-sub,
+.dc-change,
+.dc-name,
+.dc-clock,
+.dc-hero,
+.dc-bar,
+.dc-line > i,
+.dc-line > span,
+.dc-entry,
+.dc-queue button,
+.dc-line h3 {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.dc-sub {
+  gap: 13px;
+  margin: 24px 0 12px;
+  flex-wrap: wrap;
+}
+.dc-sub:first-child {
+  margin-top: 0;
+}
+.dc-line {
+  justify-content: space-between;
+}
+#dc-money {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--dc-gap);
+  border-radius: var(--dc-radius);
+}
+#dc-money .dc-account {
+  display: grid;
+  position: relative;
+  isolation: isolate;
+  --dc-paper: var(--dc-flat);
+  --cut: 55px;
+  gap: 6px;
+  justify-items: start;
+  justify-content: stretch;
+  text-align: left;
+  padding: var(--dc-pad);
+  background: none;
+  border: 0;
+  border-radius: var(--dc-radius);
+  box-shadow: none;
+}
+#dc-money .dc-account:is(:hover, :focus-visible) {
+  --dc-paper: color-mix(in srgb, var(--ink) 4%, var(--dc-flat));
+}
+.dc-skin {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  filter: drop-shadow(0 4px 6px color-mix(in srgb, var(--canvas) 8%, transparent));
+}
+.dc-skin::before,
+.dc-skin::after {
+  position: absolute;
+  content: "";
+  background: var(--dc-paper);
+  border-radius: var(--dc-radius);
+}
+.dc-skin::before {
+  inset: 0 var(--cut) 0 0;
+  border-top-right-radius: 0;
+}
+.dc-skin::after {
+  inset: 0 0 var(--cut) 0;
+  border-bottom-left-radius: 0;
+}
+.dc-skin i {
+  position: absolute;
+  right: calc(var(--cut) - 20px);
+  bottom: calc(var(--cut) - 20px);
+  width: 20px;
+  height: 20px;
+  background: radial-gradient(circle at 100% 100%, transparent 19.2px, var(--dc-paper) 20px);
+}
+.dc-entry {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: calc(var(--cut) - 8px);
+  aspect-ratio: 1;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--dc-flat);
+  box-shadow: var(--dc-lift);
+}
+.dc-account:first-child .dc-entry,
+.dc-account:is(:hover, :focus-visible) .dc-entry {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+.dc-account:is(:hover, :focus-visible) .dc-entry svg {
+  transform: rotate(45deg);
+}
+.dc-account:active .dc-entry {
+  transform: scale(0.9);
+}
+.dc-name {
+  font-size: 14px;
+  font-weight: 540;
+  gap: 10px;
+  min-height: 22px;
+}
+.dc-account strong {
+  font-size: clamp(26px, 2.3cqi, 39px);
+  font-weight: 520;
+  letter-spacing: -0.04em;
+  line-height: 1.15;
+  margin-top: 11px;
+}
+.dc-change {
+  min-height: calc(var(--cut) - var(--dc-pad) - 6px);
+  font-size: 12px;
+  color: var(--orbit-secondary);
+  font-weight: 400;
+}
+.dc-change b {
+  font-weight: 540;
+  color: var(--success-ink);
+  display: flex;
+  gap: 3px;
+  align-items: center;
+}
+.dc-service {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(320px, 1fr);
+  grid-template-rows: auto 1fr;
+  gap: var(--dc-gap);
+}
+.dc-overview {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--dc-gap);
+}
+.dc-tile,
+#dc-summary {
+  border-radius: var(--dc-radius);
+  min-width: 0;
+  box-shadow: var(--dc-lift);
+  overflow: hidden;
+  position: relative;
+  background: var(--dc-flat);
+  padding: var(--dc-pad);
+}
+.dc-overview .dc-tile,
+#dc-flag {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 5px;
+  text-align: left;
+  white-space: normal;
+  border: 0;
+}
+.dc-overview .dc-tile > .dc-line {
+  margin-bottom: 6px;
+}
+.dc-overview .dc-line > i {
+  width: 34px;
+  height: 34px;
+  justify-content: center;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--ink) 5%, transparent);
+}
+.dc-overview .dc-line > small,
+.dc-overview .dc-line > span {
+  font-size: 12px;
+  border-radius: 50px;
+  padding: 4px 9px;
+  gap: 4px;
+}
+.dc-overview .dc-line > small {
+  color: var(--orbit-secondary);
+  background: color-mix(in srgb, var(--ink) 5%, transparent);
+}
+.dc-overview .dc-tile > span:not(.dc-line) {
+  font-size: 13px;
+  color: var(--orbit-secondary);
+  font-weight: 480;
+}
+.dc-overview strong,
+.dc-clock > strong {
+  font-size: clamp(32px, 3cqi, 46px);
+  letter-spacing: -0.045em;
+  line-height: 1.15;
+  font-weight: 550;
+}
+.dc-tile strong em {
+  font-size: 0.75em;
+  font-style: normal;
+}
+#dc-volume > svg {
+  position: absolute;
+  right: 7%;
+  bottom: 19%;
+  width: 40%;
+  height: 25%;
+  color: var(--dc-spark);
+}
+#dc-flag {
+  isolation: isolate;
+  position: relative;
+  --dc-panel: var(--accent);
+  --dc-label: var(--on-accent);
+  background-color: var(--dc-panel);
+  color: var(--dc-label);
+  border-radius: var(--dc-radius);
+  padding: var(--dc-pad);
+  box-shadow: var(--dc-lift);
+}
+#dc-flag::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  /* Reserve the label column even as the fold moves on hover. */
+  inset: 0 -3% 0 max(27%, calc(var(--dc-pad) + 9em));
+  background:
+    repeating-linear-gradient(122deg, transparent 0 5px,
+      color-mix(in srgb, var(--dc-label) 16%, transparent) 5.5px 6px, transparent 6.5px 8px),
+    repeating-linear-gradient(122deg,
+      color-mix(in srgb, var(--dc-label) 26%, transparent), transparent 14%,
+      color-mix(in srgb, var(--ink) 24%, transparent) 22%, transparent 22.4%);
+  mask-image: linear-gradient(90deg, transparent, #0007 38%, #000 92%);
+  pointer-events: none;
+}
+#dc-flag .dc-line > i,
+#dc-flag .dc-line > span {
+  background: color-mix(in srgb, var(--dc-panel) 85%, var(--ink));
+}
+#dc-flag :is(small, span) {
+  color: inherit;
+}
+#dc-flag[data-clear] {
+  --dc-panel: color-mix(in srgb, var(--success-ink) 8%, var(--dc-flat));
+  --dc-label: var(--ink);
+}
+#dc-flag[data-clear]::before {
+  opacity: 0.18;
+}
+#dc-flag[data-clear] .dc-line > i {
+  color: var(--success-ink);
+  background: var(--surface);
+}
+#dc-flag:is(:hover, :focus-visible)::before {
+  transform: translateX(-3%);
+}
+#dc-flag:is(:hover, :focus-visible) .dc-line > span svg {
+  transform: translateX(2px);
+}
+#dc-flag:active::before {
+  transform: translateX(2%);
+}
+.dc-gauge {
+  display: flex;
+  gap: 3px;
+  height: 14px;
+  margin-top: auto;
+}
+.dc-gauge i {
+  flex: 1;
+  border-radius: 4px;
+  background: var(--line);
+}
+.dc-gauge i:nth-child(-n + 20) {
+  background: var(--dc-spark);
+}
+.dc-gauge i:nth-child(-n + 12) {
+  opacity: 0.64;
+}
+.dc-gauge i:nth-child(-n + 6) {
+  opacity: 0.46;
+}
+.dc-gauge i:nth-child(21) {
+  background: linear-gradient(to right, var(--dc-spark) 50%, var(--line) 50%);
+}
+#dc-wait {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+}
+#dc-wait .dc-line {
+  flex-wrap: wrap;
+}
+.dc-clock {
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.dc-clock > span {
+  line-height: 1.4;
+  font-size: 13px;
+}
+.dc-clock span small {
+  display: block;
+}
+.dc-controls {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-inline-start: auto;
+}
+.dc-controls button {
+  display: none;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  justify-content: center;
+  border-radius: 12px;
+}
+.dc-clock output {
+  text-align: center;
+  background: color-mix(in srgb, var(--dc-spark) 11%, transparent);
+  padding: 7px 12px;
+  border-radius: 12px;
+  font-size: 13px;
+  margin-left: auto;
+}
+.dc-dots {
+  display: grid;
+  grid-template-columns: repeat(15, minmax(0, 1fr));
+  min-height: 191px;
+  flex: 1;
+  gap: 1px;
+}
+.dc-dots button {
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  box-shadow: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: end;
+  align-items: center;
+  gap: 9px;
+  padding: 6px 0;
+  min-height: 0;
+}
+.dc-dots button[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--dc-spark) 11%, transparent);
+}
+.dc-dots button[aria-pressed="true"] small {
+  font-weight: 650;
+  color: var(--ink);
+}
+.dc-dots button span {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: start;
+  flex-direction: column-reverse;
+  gap: 3px;
+  opacity: 0.82;
+}
+.dc-dots button[data-preview] span,
+.dc-dots button:is(:hover, :focus-visible) span {
+  opacity: 1;
+}
+.dc-dots button[data-preview] small {
+  color: var(--ink);
+}
+.dc-dots i {
+  display: block;
+  width: clamp(10px, 1.04cqi, 18px);
+  height: clamp(10px, 1.04cqi, 18px);
+  border-radius: 12px;
+  background: var(--dc-spark);
+  opacity: var(--tone);
+}
+#dc-summary {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  display: flex;
+  flex-direction: column;
+  --dc-ghost: color-mix(in srgb, var(--ink) 74%, var(--surface));
+  --dc-tint: color-mix(in srgb, var(--accent) 69%, var(--ink));
+  --dc-panel: color-mix(in srgb, var(--accent) 5%, var(--surface));
+  --dc-thread: color-mix(in srgb, var(--accent) 68%, var(--chart-2));
+  color: var(--ink);
+  background-color: var(--dc-panel);
+  background-image:
+    radial-gradient(ellipse 70% 28% at 50% 34%,
+      color-mix(in srgb, var(--accent) 6%, transparent), transparent),
+    linear-gradient(156deg, color-mix(in srgb, var(--accent) 5%, transparent), transparent 72%);
+  box-shadow: var(--dc-lift), inset 0 0 0 1px color-mix(in srgb, var(--accent) 9%, transparent);
+}
+#dc-summary small,
+#dc-summary p,
+#dc-summary .dc-bar span {
+  color: var(--dc-ghost);
+}
+#dc-summary .dc-line {
+  margin: calc(-1 * var(--dc-pad)) calc(-1 * var(--dc-pad)) 0;
+  padding: 16px var(--dc-pad);
+  border-bottom: 1px solid color-mix(in srgb, var(--accent) 12%, transparent);
+}
+#dc-summary .dc-line svg {
+  color: var(--dc-tint);
+}
+.dc-hero {
+  gap: 13px;
+  margin: 10px 0 0;
+}
+.dc-hero strong {
+  font-size: clamp(40px, 4cqi, 60px);
+  line-height: 1.15;
+  font-weight: 420;
+  letter-spacing: -0.055em;
+}
+.dc-hero > span {
+  font-size: 14px;
+}
+.dc-hero small {
+  display: block;
+  margin-top: 1px;
+}
+.dc-strands {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.dc-ribbon {
+  flex: 1 0 102px;
+  width: calc(100% + 2 * var(--dc-pad));
+  min-height: 102px;
+  max-height: 158px;
+  margin: 0 calc(-1 * var(--dc-pad)) 6px;
+  pointer-events: none;
+}
+.dc-queue {
+  display: grid;
+  gap: 5px;
+}
+.dc-queue button {
+  width: 100%;
+  border: 1px solid transparent;
+  box-shadow: none;
+  border-radius: 13px;
+  text-align: left;
+  font-weight: 400;
+  white-space: normal;
+  gap: 10px;
+  background: var(--surface);
+}
+.dc-queue button:hover:enabled {
+  background: var(--tint);
+  border-color: color-mix(in srgb, var(--dc-tint) 35%, var(--surface));
+}
+.dc-queue button[aria-pressed="true"] {
+  border-color: color-mix(in srgb, var(--dc-tint) 66%, var(--surface));
+  background: color-mix(in srgb, var(--accent) 12%, var(--surface));
+}
+.dc-queue button > i {
+  width: 7px;
+  height: 7px;
+  background: var(--warning-ink);
+  border-radius: 50%;
+  flex: none;
+}
+.dc-queue button[data-mine] > i {
+  background: var(--success-ink);
+}
+.dc-queue b {
+  font-weight: 520;
+  display: block;
+}
+.dc-queue small {
+  display: block;
+  margin-top: 1px;
+}
+.dc-queue .dc-age {
+  font-size: 12px;
+  margin-left: auto;
+  white-space: nowrap;
+  color: var(--dc-tint);
+}
+.dc-queue button[data-mine] .dc-age {
+  color: color-mix(in srgb, var(--success-ink) 72%, var(--ink));
+}
+#dc-reason {
+  font-size: 12px;
+  padding: 10px 1px 8px;
+  min-height: 54px;
+}
+.dc-bar {
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.dc-bar button {
+  border: 0;
+  border-radius: 100px;
+  color: var(--on-primary);
+  background: var(--primary);
+  justify-content: center;
+  min-height: 38px;
+  padding: 8px 16px;
+  font-weight: 560;
+}
+.dc-bar button:hover:enabled {
+  background: color-mix(in srgb, var(--primary) 88%, var(--ink));
+}
+.dc-bar span {
+  font-size: 12px;
+}
+#dc-summary :focus-visible {
+  outline-color: var(--dc-tint);
+}
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  .dc-entry,
+  .dc-entry svg,
+  #dc-flag::before,
+  #dc-flag .dc-line svg {
+    transition:
+      transform 0.26s cubic-bezier(0.22, 0.78, 0.19, 1),
+      background-color 0.16s,
+      color 0.15s;
+  }
+  .dc-dots button span,
+  .dc-dots button,
+  .dc-queue button,
+  .dc-queue button i {
+    transition:
+      opacity 0.16s,
+      background-color 0.16s,
+      border-color 0.17s;
+  }
+}
+@container surface (max-width:1159px) {
+  .dc-service {
+    grid-template-columns: minmax(0, 1fr) 310px;
+  }
+  .dc-overview .dc-tile,
+  #dc-flag {
+    padding: 15px;
+  }
+  .dc-overview .dc-line > span {
+    padding: 3px 6px;
+  }
+  #dc-volume > svg {
+    width: 32%;
+    bottom: 22%;
+  }
+  .dc-dots i {
+    min-height: 7px;
+  }
+  .dc-queue button {
+    padding: 9px 11px;
+  }
+}
+@container surface (max-width:1000px) {
+  .dc-service {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto;
+  }
+  .dc-overview {
+    grid-column: 1/-1;
+  }
+  #dc-summary {
+    grid-column: 1;
+    grid-row: auto;
+  }
+
+  .dc-dots i {
+    min-height: 10px;
+    max-width: 15px;
+  }
+  #dc-money {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #dc-volume > svg {
+    width: 40%;
+    bottom: 19%;
+  }
+}
+@container surface (736px <= width <= 1000px) {
+  #dc-summary {
+    display: grid;
+    grid-template-columns: 2fr 3fr;
+    grid-template-rows: auto auto auto auto;
+    column-gap: 24px;
+  }
+  #dc-summary .dc-line {
+    grid-column: 1/-1;
+    margin-bottom: 14px;
+  }
+  .dc-hero {
+    grid-column: 1;
+    grid-row: 2;
+    align-self: center;
+    justify-content: center;
+  }
+  .dc-ribbon {
+    grid-row: 3/5;
+    grid-column: 1;
+    align-self: center;
+    width: 100%;
+    height: 114px;
+    margin: 0;
+  }
+  .dc-queue {
+    grid-column: 2;
+    grid-row: 2;
+  }
+  #dc-reason,
+  .dc-bar {
+    grid-column: 2;
+  }
+}
+@container surface (max-width:735px) {
+  .dc-service {
+    grid-template-columns: 1fr;
+  }
+  .dc-overview {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #dc-summary {
+    grid-row: auto;
+    grid-column: 1;
+  }
+  #dc-flag {
+    grid-column: 1/-1;
+    grid-row: 1;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    column-gap: 12px;
+  }
+  #dc-flag .dc-line {
+    margin: 0;
+    grid-area: 1/2/4/3;
+  }
+  #dc-flag .dc-line i {
+    display: none;
+  }
+  #dc-flag::before {
+    opacity: .61;
+  }
+  .dc-dots i {
+    min-height: 7px;
+  }
+  .dc-controls button {
+    display: inline-flex;
+  }
+  .dc-dots {
+    min-height: 172px;
+  }
+  .dc-dots button span {
+    gap: 2px;
+  }
+  #dc-money .dc-account {
+    --cut: 44px;
+    gap: 5px;
+  }
+  .dc-account strong {
+    font-size: clamp(21px, 4.65cqi, 29px);
+  }
+  .dc-name {
+    font-size: 13px;
+  }
+  .dc-name small {
+    display: none;
+  }
+  .dc-entry svg {
+    width: 18px;
+  }
+  .dc-ribbon {
+    height: 98px;
+  }
+}
+@container surface (max-width:470px) {
+  .dc-sub {
+    margin-top: 20px;
+    gap: 5px 10px;
+  }
+  .dc-sub > small {
+    font-size: 11px;
+  }
+  #dc-money .dc-account {
+    padding: 13px 12px;
+    --cut: 40px;
+  }
+  .dc-account strong {
+    font-size: clamp(20px, 5.2cqi, 26px);
+  }
+  .dc-change {
+    gap: 4px;
+    font-size: 11px;
+  }
+  .dc-overview .dc-tile {
+    padding: 13px 12px;
+  }
+  .dc-overview .dc-line > i {
+    width: 27px;
+    height: 27px;
+  }
+  .dc-overview .dc-line > small {
+    font-size: 11px;
+    padding: 4px 6px;
+  }
+  #dc-volume > svg {
+    width: 28%;
+    height: 17%;
+    bottom: 25%;
+  }
+  .dc-gauge {
+    gap: 2px;
+  }
+  .dc-dots button {
+    gap: 6px;
+  }
+  .dc-dots i {
+    width: 8px;
+    height: 8px;
+    min-height: 8px;
+  }
+  .dc-dots button small {
+    font-size: 10px;
+  }
+  .dc-controls {
+    flex-basis: 100%;
+    justify-content: space-between;
+  }
+  .dc-clock output {
+    margin: 0;
+    flex: 1;
+    font-size: 12px;
+    padding: 9px 3px;
+  }
+  .dc-dots {
+    min-height: 144px;
+  }
+  .dc-queue button {
+    gap: 7px;
+  }
+}
+@container surface (max-width:355px) {
+  .dc-change {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1px;
+  }
+  .dc-overview .dc-line small {
+    padding: 3px;
+    font-size: 10px;
+  }
+  #dc-volume > svg {
+    display: none;
+  }
+  .dc-queue button {
+    padding: 9px 10px;
+  }
+  .dc-queue button b {
+    font-size: 12px;
+  }
+  #dc-flag .dc-line span {
+    padding: 6px;
+  }
+}
+@media (forced-colors: active) {
+  .dc-account,
+  .dc-tile,
+  #dc-summary,
+  .dc-queue button {
+    outline: 1px solid ButtonText;
+  }
+  .dc-dots i,
+  .dc-gauge i:nth-child(-n + 20) {
+    background: CanvasText;
+  }
+  .dc-queue [aria-pressed="true"],
+  .dc-dots [aria-pressed="true"] {
+    outline: 2px solid Highlight;
+  }
+}

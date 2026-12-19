@@ -27,11 +27,20 @@ JSON
 
 必填 role、entity、goal、intent。前三项写清上下文，intent 是经过判断的主要动作。缺省为 fields 空对象、access 为 read、volume 为 normal、device 为 desktop。fields 使用下表的英文键和非空字符串，未知项省略。
 
-可选 `system` 传入同一份项目规格，`component` 传组件名、交互类型和现有参照。`design.system` 是解析后的变量，`design.component` 包含结构、状态、键盘、窄屏与数据前提。`design.component.spacing` 依据行为给出常态边界、对齐与各状态的稳定性要求。加 `--css` 可导出变量。详见[完整输入示例](component-design.md)。浏览器和命令行均需要 `themes.js`、`component.js` 和 `compose.js`，浏览器按此顺序加载。
+可选 `system` 传入同一份项目规格，`component` 传组件名、交互类型和现有参照。`design.system` 是解析后的尺寸与颜色，`design.color.bindings` 给出各控件部位应使用的变量，`design.color.verify` 说明换肤时要保留的状态。`design.component` 包含结构、状态、键盘、窄屏与数据前提。`design.component.spacing` 依据行为给出常态边界、对齐与各状态的稳定性要求。加 `--css` 可导出变量。详见[完整输入示例](component-design.md)。浏览器和命令行均需要 `themes.js`、`component.js` 和 `compose.js`，浏览器按此顺序加载。
 
 组件类型 `component.kind` 可选 `command`（按钮）、`tag`（标签）、`loading`（加载与任务进度）、`batch`（多选与批量操作）、`import`（文件与校验）等。`fields.completed` 和 `fields.total` 仅绑定当前任务当前阶段的两个同单位计数字段，例如已核对片段数与本批片段数。切到配音阶段须重新绑定，只有总数或仅有状态时使用不定进度。
 
-可选 `theme` 指定[场景色板](themes.md)中的英文标识。显式指定会覆盖项目颜色。省略时，优先沿用项目规格，再采用匹配到的专用模板色板，其次根据岗位、对象和目标中的行业词匹配，再用任务类型推荐。输出中的 `palette` 包含标识、原始色值、明暗模式、用途和推荐来源。该匹配只用于配色，不改变任务、数据范围和授权。命令行与浏览器共享 `scripts/themes.js`，单独移植时保留它与 `compose.js` 的相对位置。
+可选 `theme` 指定[场景色板](themes.md)中的英文标识。显式指定会覆盖项目颜色。省略时，优先沿用项目规格，再采用匹配到的专用模板色板，其次根据岗位、对象和目标中的行业词匹配，再用任务类型推荐。输出中的 `palette` 包含标识、原始色值、明暗模式、用途和推荐来源。`palette.source` 为 `project` 时 `key` 为 `null`，以实际项目变量为准。`--css` 导出完整配色、尺寸、明暗模式和下拉箭头。该匹配只用于配色，不改变任务、数据范围和授权。命令行与浏览器共享 `scripts/themes.js`，单独移植时保留它与 `compose.js` 的相对位置。
+
+输出的 `design.motion` 说明何时提供反馈。先按 `signal` 和 `feedback` 确认操作和结果，再用 `reduced` 实现减少动态效果，按 `verify` 实测。建议时长 `durationMs` 为毫秒，0 表示直接显示，不代表请求耗时。`scene` 可为 null，或指向[场景动效](../assets/orbit.html?tool=motion)中的模拟示例。按[交互索引](dawn-patterns.md)选择匹配的行为，示例权限与目标项目分开。
+
+`edit` 可用以下两组字段。每次简报只描述一个主要操作，其他任务另行编排。下列两种模式均支持 `component.kind: "range"`，用键盘和可见数值复核范围、单位与步长。字段只证明存在相应数据，真实数值、上下限、写入权限与回执仍要校验。
+
+| 布局 | 字段示例 | 安全退路 |
+| --- | --- | --- |
+| [空间控制](../assets/orbit.html?tool=motion&case=space) | `{"zone":"roomId","geo":"planPoint","station":"deviceId","metric":"actualCelsius","setting":"targetCelsius"}` | 缺位置或关联键时只核对原值。不要绘制猜测的空间热点 |
+| [预算分配](../assets/orbit.html?tool=motion&case=cash) | `{"group":"categoryId","budget":"totalBudget","allocated":"categoryBudget","committed":"reservedAmount"}` | 缺少科目、总额、已分配或已承诺金额时收起试算，禁止假设下限为零 |
 
 先按 [业务场景编排](domain-layouts.md) 判断是否满足以下条件，再用下表处理其他情形。通用字段和业务字段都放在 `fields` 内。
 

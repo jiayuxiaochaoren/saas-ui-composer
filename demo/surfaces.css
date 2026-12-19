@@ -15,10 +15,12 @@ html[data-mode="dark"] {
   --orbit-control-hover: color-mix(in srgb, var(--muted) 35%, var(--line));
   --orbit-chart-past: var(--chart-neutral, color-mix(in srgb, var(--muted) 59%, var(--surface)));
   --orbit-wire-muted: color-mix(in srgb, var(--muted) 28%, var(--surface));
-  --orbit-blue: #4282dc;
-  --orbit-blue-ink: #2153a7;
-  --orbit-violet: #9065da;
-  --orbit-violet-ink: #7042ad;
+  /* Keep the shared aliases theme-aware, including accessible label variants. */
+  --orbit-blue: var(--chart-2);
+  --orbit-blue-ink: var(--chart-2-ink);
+  --orbit-violet: var(--chart-3);
+  --orbit-violet-ink: var(--chart-3-ink);
+  --orbit-backdrop: color-mix(in srgb, var(--ink) 31%, transparent);
   --orbit-good-bg: color-mix(in srgb, var(--success) 10%, var(--surface));
   --orbit-warn-bg: color-mix(in srgb, var(--warning) 11%, var(--surface));
   --orbit-alert-bg: color-mix(in srgb, var(--danger) 9%, var(--surface));
@@ -29,10 +31,7 @@ html[data-mode="dark"] {
   --orbit-hover: color-mix(in srgb, var(--ink) 7%, var(--surface));
   --orbit-row-hover: color-mix(in srgb, var(--accent) 9%, var(--surface));
   --orbit-control-line: color-mix(in srgb, var(--muted) 17%, var(--line));
-  --orbit-blue: #77affb;
-  --orbit-blue-ink: #a9cdff;
-  --orbit-violet: #ac89ef;
-  --orbit-violet-ink: #d0b8ff;
+  --orbit-backdrop: rgb(0 0 0 / 55%);
   --orbit-overlay: color-mix(in srgb, var(--ink) 12%, var(--surface));
   --orbit-overlay-text: var(--ink);
 }
@@ -67,8 +66,8 @@ dialog {
     0 0 0 1px var(--line),
     0 18px 66px rgb(0 0 0 / 22%);
 }
-html[data-mode="dark"] dialog::backdrop {
-  background: rgb(0 0 0 / 55%);
+dialog::backdrop {
+  background: var(--orbit-backdrop);
 }
 .tip,
 #notice {
@@ -107,11 +106,6 @@ select:enabled:hover {
   :is(input, textarea, select):not(:disabled):not([type="checkbox"]):hover:not(:focus-visible),
 .find:hover:not(:focus-within) {
   border-color: var(--orbit-control-hover);
-}
-@media (forced-colors: none) {
-  html[data-mode="dark"] select:not([multiple]):not([size]) {
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23b6bfcb' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
-  }
 }
 button.primary,
 button.primary:hover:enabled {
@@ -158,12 +152,6 @@ nav button:hover:enabled,
 }
 .brand {
   color: var(--ink);
-}
-.brand svg > :nth-child(3) {
-  stroke: var(--on-accent);
-}
-.brand svg > :last-child {
-  fill: var(--on-accent);
 }
 #top .search {
   background: var(--soft);
@@ -218,29 +206,29 @@ html[data-mode="dark"] :is(.segmented, .sc-switch, .rn-channels) button[aria-pre
 html[data-mode="dark"] .mark {
   box-shadow: inset 0 0 0 1px rgb(255 255 255 / 16%);
 }
-html[data-mode="dark"] .avatar {
+.avatar {
   --avatar-ink: var(--orbit-blue-ink);
   --avatar-bg: var(--orbit-blue);
-  color: color-mix(in srgb, var(--avatar-ink) 72%, var(--ink));
+  color: color-mix(in srgb, var(--avatar-ink) 62%, var(--ink));
   background: linear-gradient(
     135deg,
-    color-mix(in srgb, var(--avatar-bg) 14%, var(--surface)),
-    color-mix(in srgb, var(--avatar-bg) 27%, var(--surface))
+    color-mix(in srgb, var(--avatar-bg) 12%, var(--surface)),
+    color-mix(in srgb, var(--avatar-bg) 21%, var(--surface))
   );
 }
-html[data-mode="dark"] .avatar[data-tone="1"] {
-  --avatar-ink: var(--success-ink);
-  --avatar-bg: var(--success);
+.avatar[data-tone="1"] {
+  --avatar-ink: var(--accent);
+  --avatar-bg: var(--accent);
 }
-html[data-mode="dark"] .avatar[data-tone="2"] {
-  --avatar-ink: var(--warning-ink);
-  --avatar-bg: var(--warning);
+.avatar[data-tone="2"] {
+  --avatar-ink: var(--chart-neutral-ink);
+  --avatar-bg: var(--chart-neutral);
 }
-html[data-mode="dark"] .avatar[data-tone="3"] {
-  --avatar-ink: var(--danger-ink);
-  --avatar-bg: var(--danger);
+.avatar[data-tone="3"] {
+  --avatar-ink: var(--ink);
+  --avatar-bg: var(--ink);
 }
-html[data-mode="dark"] .avatar[data-tone="4"] {
+.avatar[data-tone="4"] {
   --avatar-ink: var(--orbit-violet-ink);
   --avatar-bg: var(--orbit-violet);
 }
@@ -285,7 +273,7 @@ td:last-child {
   color: var(--muted);
 }
 .delta,
-.续费 {
+.type.is-followed {
   color: var(--success-ink);
   background: var(--orbit-good-bg);
 }
@@ -293,13 +281,39 @@ td:last-child {
   color: var(--danger-ink);
   background: var(--orbit-alert-bg);
 }
-.新购 {
-  color: var(--orbit-violet-ink);
-  background: color-mix(in srgb, var(--orbit-violet) 10%, var(--surface));
+/* Keep the same category on cards, summaries and table labels. */
+.type.新购,
+[data-money="新购"],
+[data-revenue="新购"] {
+  --spark: var(--accent);
+  --spark-label: var(--accent);
 }
-.增购 {
-  color: var(--orbit-blue-ink);
-  background: color-mix(in srgb, var(--orbit-blue) 10%, var(--surface));
+.type.续费,
+[data-money="续费"],
+[data-revenue="续费"] {
+  --spark: var(--chart-2);
+  --spark-label: var(--chart-2-ink);
+}
+.type.增购,
+[data-money="增购"],
+[data-revenue="增购"] {
+  --spark: var(--chart-3);
+  --spark-label: var(--chart-3-ink);
+}
+.type:is(.新购, .续费, .增购) {
+  color: color-mix(in srgb, var(--spark-label) 90%, var(--ink));
+  background: color-mix(in srgb, var(--spark) 10%, var(--surface));
+}
+.type.is-pending {
+  color: var(--warning-ink);
+  background: var(--orbit-warn-bg);
+}
+[data-money="all"] {
+  --spark: var(--ink);
+  --spark-label: var(--ink);
+}
+.ticks[data-revenue] i {
+  background: var(--spark);
 }
 .money-tiles button[aria-pressed="true"] {
   background: linear-gradient(to top, var(--tint), var(--surface));
@@ -450,22 +464,22 @@ td:last-child {
   color: var(--surface);
 }
 
-/* Calendar categories remain distinct even when the brand accent is lime or amber. */
+/* Calendar, timeline and appointment detail use the same categories. */
 .sc-t0 {
-  --sc-label: var(--orbit-blue-ink);
-  --sc-dot: var(--orbit-blue);
+  --sc-label: var(--accent);
+  --sc-dot: var(--accent);
 }
 .sc-t1 {
-  --sc-label: var(--success-ink);
-  --sc-dot: var(--success);
+  --sc-label: var(--chart-2-ink);
+  --sc-dot: var(--chart-2);
 }
 .sc-t2 {
-  --sc-label: var(--warning-ink);
-  --sc-dot: var(--warning);
+  --sc-label: var(--chart-3-ink);
+  --sc-dot: var(--chart-3);
 }
 .sc-t3 {
-  --sc-label: var(--orbit-violet-ink);
-  --sc-dot: var(--orbit-violet);
+  --sc-label: var(--chart-neutral-ink);
+  --sc-dot: var(--chart-neutral);
 }
 :is(.sc-t0, .sc-t1, .sc-t2, .sc-t3) {
   --sc-pale: color-mix(in srgb, var(--sc-dot) 10%, var(--surface));

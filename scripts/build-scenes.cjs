@@ -3,6 +3,7 @@ const fs = require("node:fs"),
 const root = path.resolve(__dirname, "..");
 const read = (file) => fs.readFileSync(path.join(root, file), "utf8").trimEnd();
 const componentKit = require("../saas-ui-composer/scripts/component.js");
+const { themes } = require("../saas-ui-composer/scripts/themes.js");
 const names = {
   production: "生产监控",
   commerce: "电商仪表盘",
@@ -68,6 +69,9 @@ if (!process.argv[2] || ["orbit", "--check"].includes(process.argv[2])) {
         "batch-library",
         "import-library",
         "catalog",
+        "precision-kit",
+        "choice-kit",
+        "flow-kit",
       ]
         .map((name) => read("demo/" + name + ".js"))
         .join("\n"),
@@ -95,7 +99,10 @@ for (const [key, name] of Object.entries(names)) {
       "demo/admin-roles.css",
     ]
       .map((x) => "/* " + x + " */\n" + read(x))
-      .join("\n") + (key === "studio" ? "\n" + componentKit.css(componentKit.studio) : "");
+      .join("\n") + "\n" +
+      (key === "studio"
+        ? componentKit.css(componentKit.studio)
+        : `:root { --select-arrow: ${themes[key].tokens["select-arrow"]}; }`);
   const js = [
     "demo/scene.js",
     "demo/admin-dialog.js",

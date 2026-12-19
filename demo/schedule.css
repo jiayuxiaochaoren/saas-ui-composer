@@ -17,7 +17,6 @@
 .sc-stats,
 .sc-availability {
   min-width: 0;
-  background: white;
   border: 1px solid var(--line);
   box-shadow: var(--shadow);
   border-radius: 12px;
@@ -39,26 +38,7 @@
 .sc-availability {
   display: none;
 }
-.sc-t0 {
-  --sc-deep: #204fac;
-  --sc-pale: #e5efff;
-  --sc-dot: #588dee;
-}
-.sc-t1 {
-  --sc-deep: #0e6958;
-  --sc-pale: #dcf5ed;
-  --sc-dot: #25b090;
-}
-.sc-t2 {
-  --sc-deep: #ab4b19;
-  --sc-pale: #ffece0;
-  --sc-dot: #ec8d54;
-}
-.sc-t3 {
-  --sc-deep: #6544a6;
-  --sc-pale: #efe9ff;
-  --sc-dot: #9b78e8;
-}
+
 .sc-calendar button {
   font-weight: 500;
 }
@@ -112,7 +92,6 @@
   padding: 3px;
   gap: 1px;
   border-radius: 9px;
-  background: #f0f2f6;
 }
 .sc-switch button {
   padding: 5px 10px;
@@ -124,16 +103,7 @@
   border-radius: 7px;
   gap: 6px;
 }
-.sc-switch button[aria-pressed="true"] {
-  color: var(--ink);
-  background: #fff;
-  box-shadow:
-    0 1px 4px #15264a1a,
-    0 0 0 1px #15264a06;
-}
-.sc-switch button[aria-pressed="false"]:hover {
-  background: #e7eaf0;
-}
+
 .sc-days,
 .sc-grid {
   display: grid;
@@ -171,7 +141,6 @@
 }
 .sc-date[aria-pressed="true"] b {
   background: var(--accent);
-  color: #fff;
 }
 .sc-date i {
   color: var(--muted);
@@ -200,7 +169,6 @@
   flex-direction: column;
   align-items: center;
   justify-content: space-between;
-  background: white;
 }
 .sc-labels span {
   line-height: 0;
@@ -211,12 +179,7 @@
   border-left: 1px solid var(--hair);
   position: relative;
 }
-.sc-weekend {
-  background: #61758c07;
-}
-.sc-column.sc-selected {
-  background: color-mix(in srgb, var(--accent) 3%, transparent);
-}
+
 button.sc-block {
   container: sc-event / size;
   display: flex;
@@ -241,9 +204,7 @@ button.sc-block {
   overflow: hidden;
 }
 button.sc-block:enabled:hover {
-  background: color-mix(in srgb, var(--sc-pale), var(--sc-dot) 12%);
   border-color: var(--sc-dot);
-  box-shadow: 0 2px 8px #1828410c;
 }
 .sc-block b,
 .sc-block small > span,
@@ -368,9 +329,7 @@ button.sc-block.sc-short {
   background: transparent;
   font-size: 12px;
 }
-.sc-dates button.sc-faint {
-  color: #9299a7;
-}
+
 .sc-dates .sc-in-week {
   background: var(--tint);
   border-radius: 0;
@@ -400,7 +359,6 @@ button.sc-block.sc-short {
   bottom: 3px;
 }
 .sc-dates button[aria-pressed="true"] span {
-  color: white;
   background: var(--accent);
 }
 .sc-focus .sc-heading {
@@ -788,9 +746,7 @@ button.sc-block.sc-short {
   color: var(--muted);
   overflow-wrap: anywhere;
 }
-.sc-fields .sc-error {
-  color: #ac4515;
-}
+
 .sc-subject {
   display: flex;
   align-items: center;

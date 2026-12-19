@@ -31,7 +31,6 @@
   gap: 7px;
 }
 .pipe-rollup > * > span {
-  color: #505765;
   font-size: 13px;
   font-weight: 500;
 }
@@ -41,12 +40,7 @@
   font-weight: 620;
   line-height: 1.25;
 }
-.pipe-rollup .urgent-card[aria-pressed="true"] {
-  background: #fffaee;
-}
-.pipe-rollup .urgent-card > span svg:first-child {
-  color: #c8760b;
-}
+
 .pipe-stripe {
   display: flex;
   height: 10px;
@@ -72,11 +66,7 @@
 .pipe-tools .find {
   width: clamp(175px, 17cqw, 290px);
 }
-.pipe-tools .due-reset {
-  color: #925720;
-  background: #fff9ea;
-  border-color: #fae2b3;
-}
+
 .pipe-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -90,21 +80,17 @@
   align-items: start;
 }
 .column {
-  background: #f5f6f8;
   border-radius: 15px;
   padding: 10px;
   min-width: 0;
-  box-shadow: inset 0 0 0 1px #202b3804;
 }
 .stage-head {
   gap: 2px;
   padding: 2px 2px 0 4px;
 }
 .stage-head h2 {
-  color: var(--tone);
   font-size: 13px;
   font-weight: 600;
-  background: color-mix(in srgb, var(--tone) 9%, white);
   border-radius: 7px;
   padding: 5px 8px;
 }
@@ -112,7 +98,7 @@
   font-size: 12px;
   font-weight: 550;
   padding-left: 6px;
-  border-left: 1px solid color-mix(in srgb, var(--tone) 24%, white);
+  border-left: 1px solid;
   line-height: 1;
 }
 .stage-head .icon-btn {
@@ -120,13 +106,10 @@
   padding: 6px;
   color: var(--muted);
 }
-.stage-head .icon-btn:hover {
-  background: #e8e9ee;
-}
+
 .stage-sum {
   padding: 7px 6px 3px;
   font-weight: 560;
-  color: #4a5160;
 }
 .deal {
   display: flex;
@@ -136,27 +119,19 @@
   padding: clamp(13px, 1.2cqw, 22px);
   margin-top: 10px;
   gap: 11px;
-  border: 1px solid #e3e5e9;
+  border: 1px solid;
   border-radius: 12px;
-  box-shadow:
-    0 1px 2px #131b2b08,
-    0 3px 6px #131b2b03;
   cursor: grab;
   white-space: normal;
   text-align: left;
 }
-.deal:hover:enabled {
-  background: #fff;
-  border-color: color-mix(in srgb, var(--tone) 35%, #eee);
-  box-shadow: 0 3px 9px #19243d0d;
-}
+
 .deal.dragging {
   opacity: 0.5;
 }
 .column.drop-over {
   outline: 2px dashed var(--tone);
   outline-offset: -2px;
-  background: color-mix(in srgb, var(--tone) 8%, #fff);
 }
 .deal .client {
   font-size: 14px;
@@ -165,7 +140,6 @@
 }
 .deal .client > svg {
   margin-left: auto;
-  color: #747b87;
 }
 .deal-value {
   gap: 9px;
@@ -178,22 +152,18 @@
 }
 .deal-value span {
   font-size: 11.5px;
-  color: #545a67;
   padding: 2px 7px;
   border-radius: 5px;
-  background: #f3f4f6;
   overflow-wrap: anywhere;
 }
 .follow-line,
 .deal-foot,
 .deal-due {
   font-size: 12.5px;
-  color: #5c6472;
   font-weight: 430;
   overflow-wrap: anywhere;
 }
 .follow-line > svg {
-  color: #818893;
   flex: none;
 }
 .deal-foot {
@@ -212,15 +182,7 @@
   gap: 5px;
   font-size: 12px;
 }
-.deal-due.late {
-  color: #c22e44;
-}
-.deal-due.now {
-  color: #aa590d;
-}
-.deal-due.won {
-  color: #098364;
-}
+
 .pipe-side {
   display: none;
   gap: var(--gap);
@@ -260,7 +222,6 @@
   grid-column: 1/-1;
   border-radius: 3px;
   height: 7px;
-  background: #eff1f5;
 }
 .rep-item i {
   height: 100%;
@@ -462,8 +423,6 @@
 .follow-line small {
   margin-left: auto;
   font-size: 11px;
-  color: #9d5208;
-  background: #fff6e7;
   border-radius: 5px;
   padding: 1px 5px;
 }
@@ -499,15 +458,12 @@
     width: 52px;
     aspect-ratio: 1;
     justify-content: center;
-    background: conic-gradient(#0c9674 var(--won), #e3f4ef 0);
     border-radius: 50%;
-    color: #098364;
   }
   .won-ratio svg {
     padding: 9px;
     width: 38px;
     height: 38px;
-    background: white;
     border-radius: 50%;
     stroke-width: 2.3;
   }
@@ -541,15 +497,11 @@
   .due-counts b {
     font-size: 16px;
     background: var(--soft);
-    color: #39404d;
     border-radius: 8px;
     padding: 4px;
     width: 34px;
   }
-  .due-counts span:first-child b {
-    color: #b83447;
-    background: #fff0f0;
-  }
+
   .stage-bars,
   .pipe-rollup .won-ratio {
     bottom: 33px;
@@ -561,11 +513,7 @@
 .rep-item[aria-pressed="true"] {
   color: var(--accent);
 }
-.rep-item[aria-pressed="true"] .avatar {
-  box-shadow:
-    0 0 0 2px white,
-    0 0 0 4px var(--accent);
-}
+
 @media (max-width: 760px) {
   #pipe-count {
     order: 6;

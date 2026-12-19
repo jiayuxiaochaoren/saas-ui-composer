@@ -135,7 +135,11 @@ const sampleKey = new URLSearchParams(location.search).get("scene");
 if (orbitCatalog.hasGroup(toolOnLoad) && (!location.hash || location.hash === "#catalog")) {
   state.catalog = true;
   render();
-  const jump = () => document.querySelector(`[data-lib-tab="${toolOnLoad}"]`)?.click();
+  const jump = () => {
+    document.querySelector(`[data-lib-tab="${toolOnLoad}"]`)?.click();
+    const id = new URLSearchParams(location.search).get("item");
+    if (id) orbitCatalog.focusItem(toolOnLoad, id);
+  };
   if (document.readyState === "complete") jump();
   else window.addEventListener("load", jump, { once: true });
 } else if (toolOnLoad === "planner" && Object.hasOwn(SaaSComposer.templates, sampleKey)) {

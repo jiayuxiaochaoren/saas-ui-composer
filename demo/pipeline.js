@@ -2,8 +2,8 @@
 const dealState = { mode: "board", query: "", sort: "default", due: false };
 const stageIcons = ["MessageCircle", "FileText", "Approve", "CircleCheckBig"];
 const stageColors = [
-  "var(--orbit-blue-ink)",
-  "var(--orbit-violet-ink)",
+  "var(--accent)",
+  "var(--chart-neutral-ink)",
   "var(--warning-ink)",
   "var(--success-ink)",
 ];

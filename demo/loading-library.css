@@ -330,3 +330,438 @@
     font-size: 11px;
   }
 }
+
+.ld-symbol .ui-equalizer {
+  color: var(--chart-2-ink);
+}
+.ld-symbol .ui-pixels {
+  color: var(--primary);
+}
+.ld-symbol .ui-orbit {
+  --ui-highlight: var(--chart-2-ink);
+}
+.ld-symbol .ui-scan {
+  color: var(--muted);
+  --ui-highlight: var(--primary);
+}
+
+/* Offline jobs share an action baseline, but show different evidence of completion. */
+.ld-jobs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-top: var(--gap);
+  gap: var(--gap);
+}
+.ld-job {
+  container: ld-job / inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  scroll-margin-top: 84px;
+  --ld-tone: var(--primary);
+}
+.ld-job:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+.ld-job h3,
+.ld-foot,
+.ld-foot small,
+.ld-file,
+.ld-trend-total {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ld-job h3 svg {
+  color: var(--muted);
+  flex: none;
+}
+.ld-output {
+  flex: 1;
+  min-height: 92px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 14px;
+}
+.ld-foot {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.ld-foot small {
+  gap: 6px;
+  color: var(--orbit-secondary);
+  font-size: 13px;
+}
+.ld-foot small::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--muted);
+}
+.ld-job:is([data-state="failed"], [data-state="paused"]) .ld-foot small::before {
+  background: var(--warning-ink);
+}
+.ld-job[data-state="done"] .ld-foot small::before {
+  background: var(--success-ink);
+}
+.ld-job[data-state="busy"] .ld-foot small::before {
+  background: var(--ld-tone);
+  animation: ld-ping 1.35s ease-out infinite;
+}
+@keyframes ld-ping {
+  from {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--ld-tone) 40%, transparent);
+  }
+  to {
+    box-shadow: 0 0 0 6px transparent;
+  }
+}
+.ld-foot button {
+  border-radius: 99px;
+  min-width: 104px;
+  gap: 6px;
+}
+#ld-batch .ld-foot button {
+  min-width: 130px;
+}
+.ld-foot button[aria-disabled="true"] {
+  background: var(--soft);
+  color: var(--muted);
+  cursor: wait;
+}
+.ld-job[data-state="done"] .ld-output {
+  animation: ld-arrive 0.26s ease-out;
+}
+@keyframes ld-arrive {
+  from {
+    opacity: 0.54;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.ld-file {
+  gap: 12px;
+}
+.ld-file svg {
+  color: var(--ld-tone);
+  flex: none;
+}
+.ld-file > div {
+  display: grid;
+  gap: 2px;
+  margin-inline-end: auto;
+}
+.ld-file > div b {
+  font-weight: 550;
+  overflow-wrap: anywhere;
+}
+.ld-output strong,
+.ld-batch-count b {
+  font-size: clamp(24px, 8cqi, 31px);
+  font-weight: 540;
+  letter-spacing: -0.04em;
+  line-height: 1.1;
+}
+.ld-strips,
+.ld-spark,
+.ld-signal {
+  display: flex;
+  gap: clamp(3px, 1.2cqi, 7px);
+}
+.ld-strips i,
+.ld-spark i,
+.ld-signal i {
+  flex: 1;
+  height: 20px;
+  border-radius: 4px;
+}
+.ld-strips i {
+  background: var(--line);
+  transition:
+    background-color 0.18s,
+    box-shadow 0.25s;
+}
+.ld-strips i[data-filled] {
+  background: var(--ld-tone);
+}
+.ld-strips i[data-filled]:has(+ i:not([data-filled])) {
+  box-shadow: 0 0 10px color-mix(in srgb, var(--ld-tone) 52%, transparent);
+}
+#ld-batch {
+  --ld-tone: var(--chart-2-ink);
+}
+.ld-batch-count small,
+.ld-trend-total small {
+  font-size: 13px;
+}
+.ld-matrix {
+  display: grid;
+  grid-template-columns: repeat(16, 1fr);
+  gap: 4px;
+}
+.ld-matrix i {
+  height: 11px;
+  background: var(--ld-tone);
+  border-radius: 4px;
+  opacity: 0.74;
+  transition:
+    background-color 0.28s,
+    opacity 0.28s;
+}
+.ld-matrix .ld-failed {
+  /* The failed subset is recognizable even when its hue and the new palette overlap. */
+  background: var(--warning-ink);
+  border-radius: 99px;
+  box-shadow: inset 0 0 0 2px var(--surface), 0 0 0 1px var(--warning-ink);
+  opacity: 1;
+}
+.ld-matrix .ld-working {
+  opacity: 1;
+  outline: 1px solid var(--ink);
+  outline-offset: 1px;
+}
+.ld-stages {
+  list-style: none;
+  display: flex;
+  margin: 0;
+  padding: 0;
+  justify-content: space-between;
+}
+.ld-stages li {
+  flex: 1;
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  font-size: 13px;
+  position: relative;
+  color: var(--muted);
+}
+.ld-stages li:not(:last-child)::after {
+  content: "";
+  height: 2px;
+  position: absolute;
+  top: 19px;
+  left: calc(50% + 24px);
+  width: calc(100% - 48px);
+  background: var(--line);
+  border-radius: 4px;
+  transition: background-color 0.2s;
+}
+.ld-stages b {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  background: var(--soft);
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  color: var(--orbit-secondary);
+  font-weight: 520;
+  font-size: 15px;
+  transition:
+    background-color 0.2s,
+    box-shadow 0.2s;
+}
+.ld-stages :is([aria-current], [data-filled]) {
+  color: var(--ink);
+}
+.ld-stages li[aria-current] b {
+  border-color: var(--ld-tone);
+  color: var(--ld-tone);
+  box-shadow: 0 0 0 5px color-mix(in srgb, var(--ld-tone) 16%, transparent);
+}
+.ld-stages [data-filled] b,
+.ld-stages [data-filled]:not(:last-child)::after {
+  background: var(--ld-tone);
+  border-color: transparent;
+  color: var(--on-primary);
+}
+.ld-stages [data-filled] svg {
+  animation: ld-checked 0.23s ease-out;
+}
+@keyframes ld-checked {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+#ld-stream {
+  --ld-tone: var(--chart-3-ink);
+  background:
+    radial-gradient(
+      ellipse at 76% 13%,
+      color-mix(in srgb, var(--ld-tone) 10%, transparent),
+      transparent 60%
+    ),
+    var(--surface);
+}
+#ld-stream .ld-output {
+  gap: 9px;
+}
+#ld-stream p {
+  font-size: 13px;
+  line-height: 1.6;
+  min-height: 3.2em;
+  color: var(--orbit-secondary);
+}
+#ld-stream[data-state="busy"] p::after {
+  content: "";
+  display: inline-block;
+  width: 2px;
+  height: 1em;
+  margin-inline-start: 2px;
+  vertical-align: text-bottom;
+  background: var(--ld-tone);
+}
+.ld-signal {
+  height: 40px;
+  align-items: center;
+  gap: 3px;
+  mask-image: linear-gradient(90deg, transparent, #000 14% 86%, transparent);
+}
+.ld-signal i {
+  background: var(--ld-tone);
+}
+#ld-stream[data-state="busy"] .ld-signal i {
+  animation: ld-pulse 0.86s ease-in-out infinite;
+  animation-delay: calc(-56ms * var(--i));
+}
+#ld-trend {
+  --ld-tone: var(--chart-2-ink);
+}
+.ld-trend-total {
+  align-items: baseline;
+  flex-wrap: wrap;
+}
+.ld-spark {
+  height: 48px;
+  align-items: end;
+  position: relative;
+  overflow: hidden;
+  gap: clamp(4px, 1.8cqi, 12px);
+}
+.ld-spark i {
+  border-radius: 4px 4px 1px 1px;
+  background: var(--ld-tone);
+  opacity: 0.5;
+  transition:
+    height 0.35s ease,
+    opacity 0.3s;
+}
+.ld-spark i:last-child {
+  opacity: 1;
+}
+#ld-trend[data-state="busy"] .ld-spark i {
+  opacity: 0.35;
+}
+#ld-trend[data-state="busy"] .ld-spark::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    transparent 25%,
+    color-mix(in srgb, var(--ld-tone) 28%, transparent),
+    transparent 75%
+  );
+  animation: orbit-sweep 1.08s ease-in-out infinite;
+}
+.ld-results {
+  list-style: none;
+  padding: 0 8px 0 0;
+  margin: 0;
+  height: 96px;
+  overflow: auto;
+  scrollbar-width: thin;
+  scroll-snap-type: y proximity;
+}
+.ld-results li {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  height: 48px;
+  scroll-snap-align: start;
+  animation: ld-arrive 0.22s ease-out;
+  font-size: 13px;
+}
+.ld-results li + li {
+  border-top: 1px solid var(--line);
+}
+#ld-more .ld-results .mark {
+  width: 28px;
+  height: 28px;
+}
+.ld-results b {
+  margin-inline-start: auto;
+  font-weight: 550;
+}
+#ld-more[data-state="busy"] .ld-results {
+  opacity: 0.72;
+}
+.ld-ring circle:last-child {
+  transition: stroke-dashoffset 210ms ease-out;
+}
+#jump-loading button:not([aria-disabled="true"]):active:enabled svg {
+  transform: scale(0.86);
+}
+#jump-loading button svg {
+  transition: transform 0.14s ease-out;
+}
+@container surface (max-width:960px) {
+  .ld-jobs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@container surface (max-width:630px) {
+  .ld-jobs {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ld-foot button {
+    min-height: 42px;
+  }
+}
+@container ld-job (max-width:320px) {
+  #ld-stream p {
+    min-height: 4.8em;
+  }
+}
+@media (prefers-reduced-motion: reduce), (forced-colors: active) {
+  #jump-loading *,
+  #jump-loading *::before,
+  #jump-loading *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+#jump-loading[data-ld-static] *,
+#jump-loading[data-ld-static] *::before,
+#jump-loading[data-ld-static] *::after {
+  transition: none !important;
+  animation: none !important;
+}
+#jump-loading[data-ld-static] button:active:enabled svg {
+  transform: none !important;
+}
+@media (forced-colors: active) {
+  .ld-strips i,
+  .ld-matrix i,
+  .ld-signal i,
+  .ld-spark i {
+    border: 1px solid CanvasText;
+  }
+  .ld-strips [data-filled],
+  .ld-spark i,
+  .ld-signal i,
+  .ld-matrix i:not(.ld-failed) {
+    forced-color-adjust: none;
+    background: Highlight;
+  }
+}

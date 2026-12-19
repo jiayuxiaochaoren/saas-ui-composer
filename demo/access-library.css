@@ -106,7 +106,7 @@
   padding-inline: 12px 50px;
 }
 .ax-input input[aria-invalid="true"] {
-  border-color: var(--danger);
+  border-color: var(--danger-ink);
 }
 .ax-input .icon-btn {
   position: absolute;
@@ -258,8 +258,8 @@
   color: var(--success-ink);
 }
 #ax-stream [data-notice="export"] i {
-  color: var(--orbit-blue-ink);
-  background: color-mix(in srgb, var(--orbit-blue) 11%, var(--surface));
+  color: var(--accent);
+  background: var(--tint);
 }
 #ax-stream [open] summary > svg {
   transform: rotate(180deg);

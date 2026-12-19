@@ -40,6 +40,18 @@ const start = "预约到场",
   end = "预计结束",
   deadline = "合同截止";
 const cases = [
+  [
+    "edit",
+    { zone: "房间", geo: "分区图坐标", station: "灯号", setting: "亮度目标", metric },
+    "space",
+    false,
+  ],
+  [
+    "edit",
+    { budget: "预算", allocated: "已分配", committed: "已承诺金额", group: "科目" },
+    "allocation",
+    false,
+  ],
   ["lookup", { project: "项目", version: "版本", lock: "锁定状态", fps: "帧率" }, "studio", false],
   [
     "monitor",
@@ -691,4 +703,135 @@ test("新增控件按行为匹配可操作示例，维持只读限制和默认�
     assert.match(c.gates.join(""), /只读/);
     if (example) assert.ok(describe(p).includes("?tool=" + example));
   }
+});
+
+test("按组件操作和名称定位实例，链接不能改变权限", () => {
+  for (const [name, kind, link] of [
+    ["订单价格区间", "range", "precision&item=pk-price"],
+    ["预约时段", "collection", "choice&item=ck-book"],
+    ["二次确认开关", "switch", "flow&item=fk-guard"],
+    ["二次确认开关", "collection", null],
+    ["断点续传", "loading", "loading&item=ld-resume"],
+    ["三态复选", "batch", "tactile&item=tk-steps"],
+    ["按住确认", "command", "tactile&item=tk-hold"],
+    ["分时点阵", "collection", null],
+  ]) {
+    const p = plan("lookup", {}, { component: {name,kind} });
+    assert.equal(p.design.component.example, link);
+    assert.match(p.design.component.gates.join(""), /只读/);
+    if(link) assert.ok(describe(p).includes("?tool="+link));
+  }
+});
+
+test("排班区间、单日清单与剪辑轨道按不同证据反馈", () => {
+  const vehicle = plan("schedule", { start, end, group: "车牌" }, { access: "write" });
+  assert.equal(vehicle.design.motion.signal, "interval");
+  assert.match(vehicle.design.motion.feedback, /同一资源的重叠/);
+  assert.match(vehicle.design.motion.verify, /恢复原排期/);
+  assert.doesNotMatch(describe(vehicle), /播放|轨道|版本|时间码|片段/);
+  const mine = plan("schedule", { start, end, owner, group: owner }, { scope: "self" });
+  assert.equal(mine.design.motion.signal, "interval");
+  assert.doesNotMatch(mine.design.motion.feedback, /资源|预览|改排期/);
+  const point = plan("schedule", { start }, { component: { kind: "timeline", name: "预约" } });
+  assert.notEqual(point.design.motion.signal, "interval");
+  assert.doesNotMatch(point.design.motion.feedback, /播放|轨道|时间码|片段/);
+  const clip = compose({ ...require(script).templates.studio, intent: "edit" });
+  assert.equal(clip.design.motion.signal, "scrub");
+  assert.match(clip.design.motion.feedback, /播放/);
+});
+
+test("分组动效和场景链接沿用实际可见分组，变化趋势须有观测依据", () => {
+  const chart = (fields, scope = "self") =>
+    plan("analyze", fields, { scope, component: { kind: "chart", name: "统计" } }).design.motion;
+  for (const fields of [{ metric }, { metric, group: owner, owner }, { time, stage }]) {
+    const m = chart(fields);
+    assert.equal(m.signal, "static");
+    assert.equal(m.durationMs, 0);
+    assert.equal(m.scene, null);
+    assert.doesNotMatch(m.feedback, /首次可见/);
+  }
+  assert.equal(chart({ metric, stage }).signal, "group");
+  assert.match(chart({ metric, stage }).feedback, /首次可见/);
+  const mine = chart({ metric, time, owner, group: owner });
+  assert.equal(mine.signal, "cursor");
+  assert.match(mine.feedback, /首次可见/);
+  for (const value of [mine, chart({ metric, stage })]) {
+    assert.match(value.feedback, /逐位滚入/);
+    assert.match(value.reduced, /省略入场/);
+  }
+  assert.equal(mine.scene, null);
+  assert.equal(chart({ metric, time, owner }, "permitted").scene, "revenue");
+  assert.equal(chart({ metric, time, stage }).scene, "revenue");
+});
+
+for (const [layout, scene, signal] of [
+  ["space", "space", "adjust"],
+  ["allocation", "cash", "estimate"],
+]) {
+  const fields = cases.find(([, , name]) => name === layout)[1];
+  test(layout + " 按权限选择观察、调节与复核，缺任意关键字段时不推导调节范围", () => {
+    const read = plan("edit", fields);
+    assert.equal(read.layout, layout);
+    assert.equal(read.design.motion.signal, "selection");
+    assert.equal(read.design.component.kind, "collection");
+    assert.doesNotMatch(read.components.join("") + read.wide + read.mobile, /步进|调节|试算|上调/);
+    assert.match(describe(read), /示例操作不代表项目权限/);
+    for (const access of ["write", "review"]) {
+      const p = plan("edit", fields, { access });
+      assert.equal(p.permission, access);
+      assert.equal(p.design.motion.scene, scene);
+      assert.equal(p.design.motion.signal, signal);
+      assert.equal(p.design.component.kind, "range");
+      assert.match(p.design.component.keyboard, /方向键/);
+      assert.match(p.design.component.gates.join(""), /步长/);
+      assert.ok(p.design.motion.reduced && p.design.motion.verify);
+      if (access === "review") assert.match(p.components.join(""), /复核/);
+      for (const key of Object.keys(fields)) {
+        const partial = { ...fields };
+        delete partial[key];
+        const short = plan("edit", partial, { access });
+        assert.equal(short.layout, "form", key);
+        assert.equal(short.permission, "read", key);
+        assert.ok(short.warnings.length, key);
+        assert.equal(short.design.motion.scene, null, key);
+        assert.notEqual(short.design.motion.signal, "commit", key);
+        assert.doesNotMatch(short.components.join(""), /调节|试算|提交|复核|保存/);
+      }
+    }
+    if (layout === "allocation") {
+      const mine = plan(
+        "edit",
+        { ...fields, owner: fields.group },
+        { scope: "self", access: "write" },
+      );
+      assert.equal(mine.permission, "read");
+      assert.equal(mine.design.motion.scene, null);
+    }
+  });
+}
+
+test("任务动效只按有效计数展示进度，不用动画时长模拟成功", () => {
+  const options = { component: { kind: "loading", name: "导入进度" } };
+  const motion = (fields) => plan("lookup", fields, options).design.motion;
+  assert.equal(motion({ completed: "已导入", total: "总数" }).signal, "progress");
+  for (const fields of [{}, { total: "总数" }, { completed: "总数", total: "总数" }]) {
+    const m = motion(fields);
+    assert.equal(m.signal, "pending");
+    assert.equal(m.durationMs, 0);
+    assert.match(m.reduced, /静态/);
+  }
+});
+
+test("根据数据和权限分配局部反馈，避免整页套用同一效果", () => {
+  const loading = (fields) => plan("lookup", fields, { component: { name: "阶段进度", kind: "loading" } });
+  const measured = loading({ completed: "已处理", total: "待处理总数" });
+  assert.match(measured.design.component.treatment, /同源/);
+  assert.match(describe(loading({})), /视觉层次 · 只在等待区/);
+  const component = { name: "回执开关", kind: "switch" };
+  const read = plan("lookup", {}, { component });
+  const write = plan("lookup", {}, { component, access: "write" });
+  assert.equal(read.design.component.example, write.design.component.example);
+  assert.doesNotMatch(read.design.component.treatment, /等待时保持命中区/);
+  assert.match(write.design.component.treatment, /重试/);
+  assert.equal(read.design.system.name, write.design.system.name);
 });

@@ -1,0 +1,233 @@
+"use strict";
+// Keep the inspection cursor independent from the committed date and the working filters.
+const orbitMotionLab = (() => {
+  const scenes = [
+    ["revenue", "订阅分析", "ChartSpline"],
+    ["space", "空间控制", "PanelsTopLeft"],
+    ["cash", "资金计划", "Wallet"],
+  ];
+  const keys = ["新购", "续费", "增购"];
+  function mountRevenue(root) {
+    const find = (s) => root.querySelector(s);
+    let span = 30,
+      day = -2,
+      rows = [],
+      previous = [],
+      series = [],
+      peak = 0,
+      total = 0;
+    const included = new Set(keys);
+    const stamp = (n) => dayKey(n).slice(5).replace("-", "/");
+    const signed = (n) => (n < 0 ? "−" : n > 0 ? "+" : "") + currency(Math.abs(n));
+    const all = (sel, fn) => root.querySelectorAll(sel).forEach(fn);
+    root.innerHTML = `<div class="rev-grid">
+ <section class="rev-chart">
+ <div class="rev-head"><h3>订阅实收</h3>
+ <div class="ml-toggle" role="group" aria-label="分析时段">${[7, 14, 30].map((d) => `<button data-rev-span="${d}">${d} 天</button>`).join("")}</div></div>
+ <div class="rev-kpi"><strong></strong><span></span></div>
+ <div class="rev-meta"><span></span><span>上期 <b></b></span></div>
+ <div class="rev-line"><div class="rev-y" aria-hidden="true"></div>
+ <div class="rev-plot" role="slider" aria-label="按日查看实收，按左右方向键更改日期" tabindex="0" aria-valuemax="0">
+ <svg viewBox="0 0 700 200" preserveAspectRatio="none" aria-hidden="true">
+ <defs><linearGradient id="rev-wash" x1="0" y1="0" x2="0" y2="1"><stop stop-color="currentColor" stop-opacity=".30"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs>
+ <path class="rev-area" fill="url(#rev-wash)"/>
+ <path class="rev-history" fill="none" stroke="var(--muted)" stroke-dasharray="4 5" stroke-width="1.5" vector-effect="non-scaling-stroke"/>
+ <path class="rev-current" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>
+ <div class="rev-cursor"><i></i></div><div class="rev-tip"></div>
+ <div class="rev-dates" aria-hidden="true"></div></div></div>
+ </section>
+ <section class="rev-mix">
+ <div class="rev-head"><h3>回款构成</h3><button class="plain" data-rev-all>${icon("RotateCcw", 15)}全部类型</button></div>
+ <div class="rev-delta"></div>
+ <div class="rev-ratio" aria-hidden="true">${keys.map(() => "<i></i>").join("")}</div>
+ <div class="rev-key"><span>计入分析</span><span>本期金额</span><span>较上期</span></div>
+ ${keys.map((key, i) => `<button class="rev-type" data-rev-type="${key}" aria-pressed="true"><span><i>${icon("Check", 13)}</i>${key}</span><b></b><span></span></button>`).join("")}
+ <small class="rev-caption" role="status"></small></section>
+ <section class="rev-rows"><div class="rev-head"><h3></h3><div class="rev-controls">
+ <button class="icon-btn" aria-label="前一天" data-rev-step="-1">${icon("ChevronLeft", 16)}</button>
+ <button class="icon-btn" aria-label="后一天" data-rev-step="1">${icon("ChevronRight", 16)}</button></div></div>
+ <div class="rev-records"></div></section></div>`;
+    const plot = find(".rev-plot");
+    function point(d) {
+      const value = series[d + span - 1],
+        x = (100 * (d + span - 1)) / (span - 1),
+        y = 100 * (1 - value / peak);
+      plot.style.setProperty("--rx", x + "%");
+      plot.style.setProperty("--ry", y + "%");
+      find(".rev-tip").textContent = `${stamp(d)}  ${currency(value)}`;
+      find(".rev-tip").style.setProperty("--edge", x + "%");
+    }
+    function pin(d) {
+      day = Math.max(1 - span, Math.min(0, d));
+      point(day);
+      plot.setAttribute("aria-valuemin", 1 - span);
+      plot.setAttribute("aria-valuenow", day);
+      plot.setAttribute("aria-valuetext", `${dayKey(day)}，${currency(series[day + span - 1])}`);
+      const entries = rows.filter((r) => r.day === day);
+      find(".rev-rows h3").innerHTML =
+        `${stamp(day)} 入账明细 <small>${entries.length} 笔 · ${currency(sumAmounts(entries))}</small>`;
+      all("[data-rev-step]", (b) => {
+        const next = day + Number(b.dataset.revStep);
+        b.disabled = next > 0 || next <= -span;
+      });
+      find(".rev-records").innerHTML =
+        entries
+          .map(
+            (r) =>
+              `<button data-receipt="${r.id}">${mark(r.client)}<span><b>${clients[r.client]}</b><small>${r.type} · ${plans[r.plan].name}</small></span><strong>${currency(r.amount)}</strong>${icon("ChevronRight", 14)}</button>`,
+          )
+          .join("") ||
+        `<p>当日没有符合条件的回款。<button class="plain" data-rev-reset>查看全部类型</button></p>`;
+    }
+    function draw() {
+      const current = receipts.filter((r) => r.day > -span),
+        prior = receipts.filter((r) => r.day <= -span && r.day > -2 * span);
+      rows = current.filter((r) => included.has(r.type));
+      previous = prior.filter((r) => included.has(r.type));
+      total = sumAmounts(rows);
+      const before = sumAmounts(previous);
+      const daily = (list, offset) =>
+        Array.from({ length: span }, (_, i) =>
+          sumAmounts(list.filter((r) => r.day === i + 1 - span + offset)),
+        );
+      series = daily(rows, 0);
+      const history = daily(previous, -span);
+      peak = Math.max(4000, Math.ceil(Math.max(...series, ...history) / 4000) * 4000);
+      const line = (values) =>
+        values
+          .map((v, i) => `${i ? "L" : "M"}${(700 * i) / (span - 1)},${200 - (200 * v) / peak}`)
+          .join(" ");
+      const shape = line(series);
+      find(".rev-current").setAttribute("d", shape);
+      find(".rev-area").setAttribute("d", shape + " L700 200H0Z");
+      find(".rev-history").setAttribute("d", line(history));
+      find(".rev-kpi strong").textContent = currency(total);
+      find(".rev-kpi > span").innerHTML = percentChange(total, before);
+      find(".rev-meta span").textContent = `${stamp(1 - span)} – ${stamp(0)} · ${rows.length} 笔`;
+      find(".rev-meta b").textContent = currency(before);
+      find(".rev-dates").innerHTML = Array.from(
+        { length: 4 },
+        (_, i) => `<span>${stamp(Math.round((i * (span - 1)) / 3) + 1 - span)}</span>`,
+      ).join("");
+      find(".rev-y").innerHTML = Array.from(
+        { length: 5 },
+        (_, i) => `<span>${i === 4 ? 0 : (peak / 4000) * (4 - i) + "k"}</span>`,
+      ).join("");
+      all("[data-rev-span]", (b, i) => {
+        const selected = +b.dataset.revSpan === span;
+        b.setAttribute("aria-pressed", selected);
+        if (selected) b.parentElement.style.setProperty("--ml-index", i);
+      });
+      find(".rev-delta").innerHTML =
+        `<strong>${signed(total - before)}</strong><small>较上期净变化</small>`;
+      const bars = root.querySelectorAll(".rev-ratio i");
+      all(".rev-type", (b, i) => {
+        const k = keys[i],
+          on = included.has(k),
+          value = sumAmounts(current.filter((r) => r.type === k));
+        const diff = value - sumAmounts(prior.filter((r) => r.type === k));
+        b.setAttribute("aria-pressed", on);
+        b.querySelector("b").textContent = currency(value);
+        b.lastElementChild.textContent = signed(diff);
+        b.lastElementChild.dataset.sign = Math.sign(diff);
+        bars[i].style.width = on && total ? (100 * value) / total + "%" : "0%";
+      });
+      find(".rev-caption").textContent =
+        included.size === 3
+          ? "取消勾选可单独核对某类回款。"
+          : "仅统计" + keys.filter((k) => included.has(k)).join("、") + "，可恢复全部类型。";
+      find("[data-rev-all]").disabled = included.size === 3;
+      pin(day);
+    }
+    root.addEventListener("click", (e) => {
+      const b = e.target.closest("button");
+      if (!b) return;
+      // Some browsers do not focus a clicked button. Keep the receipt as the dialog return target.
+      if (b.hasAttribute("data-receipt")) return b.focus({ preventScroll: true });
+      if (b.hasAttribute("data-rev-step")) return pin(day + Number(b.dataset.revStep));
+      if (b.dataset.revSpan) span = +b.dataset.revSpan;
+      else if (b.hasAttribute("data-rev-all") || b.hasAttribute("data-rev-reset"))
+        keys.forEach((k) => included.add(k));
+      else if (b.dataset.revType) {
+        const key = b.dataset.revType;
+        if (included.has(key) && included.size === 1) {
+          find(".rev-caption").textContent = "请至少保留一种回款类型。";
+          return;
+        }
+        if (included.has(key)) included.delete(key);
+        else included.add(key);
+      } else return;
+      draw();
+      if (b.hasAttribute("data-rev-reset")) plot.focus({ preventScroll: true });
+    });
+    const dateAt = (e) => {
+      const rect = plot.getBoundingClientRect();
+      return (
+        Math.round(Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width)) * (span - 1)) +
+        1 -
+        span
+      );
+    };
+    plot.onpointermove = (e) => {
+      if (e.pointerType !== "touch" || plot.hasPointerCapture(e.pointerId)) point(dateAt(e));
+    };
+    plot.onpointerleave = () => point(day);
+    plot.onpointerdown = (e) => {
+      if (e.isPrimary && e.button === 0) {
+        plot.setPointerCapture(e.pointerId);
+        point(dateAt(e));
+      }
+    };
+    plot.onpointerup = (e) => {
+      if (plot.hasPointerCapture(e.pointerId)) pin(dateAt(e));
+    };
+    plot.onpointercancel = plot.onlostpointercapture = () => point(day);
+    plot.onkeydown = (e) => {
+      const target = {
+        ArrowLeft: day - 1,
+        ArrowDown: day - 1,
+        ArrowRight: day + 1,
+        ArrowUp: day + 1,
+        Home: 1 - span,
+        End: 0,
+      }[e.key];
+      if (target !== undefined) {
+        e.preventDefault();
+        pin(target);
+      }
+    };
+    draw();
+  }
+  function bind() {
+    const lab = document.querySelector("#jump-motion");
+    const buttons = lab.querySelectorAll("[data-ml-scene]");
+    const panels = lab.querySelectorAll(".ml-screen");
+    const current = new URL(location.href).searchParams.get("case");
+    const activate = (key, save = false) => {
+      const index = Math.max(
+        0,
+        scenes.findIndex((s) => s[0] === key),
+      );
+      buttons.forEach((b, i) => b.setAttribute("aria-pressed", index === i));
+      lab.querySelector(".ml-scenes").style.setProperty("--ml-index", index);
+      panels.forEach((root, i) => {
+        root.hidden = i !== index;
+        if (i === index && !root.firstChild)
+          [mountRevenue, orbitSpaceLab.mount, orbitCashLab.mount][i](root);
+      });
+      if (save && location.search.includes("tool=motion")) {
+        const u = new URL(location.href);
+        u.searchParams.set("case", key);
+        try {
+          history.replaceState(history.state, "", u);
+        } catch {}
+      }
+    };
+    buttons.forEach((b) => (b.onclick = () => activate(b.dataset.mlScene, true)));
+    activate(current);
+  }
+  const render =
+    () => `<div class="ml-scenes ml-toggle" role="group" aria-label="业务场景">${scenes.map(([key, label, glyph]) => `<button data-ml-scene="${key}" aria-controls="ml-${key}">${icon(glyph, 16)}${label}</button>`).join("")}</div>
+ ${scenes.map(([key, name]) => `<section id="ml-${key}" aria-label="${name}" class="ml-screen" hidden></section>`).join("")}`;
+  return { render, bind };
+})();

@@ -2,16 +2,7 @@
   box-sizing: border-box;
 }
 :root {
-  --ink: #1c2030;
-  --muted: #646c7e;
-  --hint: #737a8d;
-  --line: #e5e7ed;
-  --hair: #eceef2;
-  --soft: #f7f8fa;
-  --accent: #345cf0;
-  --tint: #eeedff;
   --rail: 226px;
-  --shadow: 0 1px 3px #17204306, 0 2px 5px #17204303;
   font:
     14px/1.5 -apple-system,
     BlinkMacSystemFont,
@@ -75,9 +66,7 @@ textarea,
 select,
 .find {
   border-radius: 8px;
-  background: white;
-  border: 1px solid #dadde6;
-  box-shadow: 0 1px 2px #26304e08;
+  border: 1px solid;
   font-size: 13px;
 }
 button,
@@ -101,11 +90,7 @@ button {
     color 0.14s,
     border-color 0.14s;
 }
-button:hover:enabled,
-select:enabled:hover {
-  background-color: #f6f7fa;
-  border-color: #c7cbd6;
-}
+
 button:disabled {
   opacity: 0.46;
   cursor: default;
@@ -115,10 +100,7 @@ textarea {
   padding: 9px 11px;
   line-height: 1.5;
 }
-input::placeholder,
-textarea::placeholder {
-  color: #788092;
-}
+
 textarea {
   resize: vertical;
   width: 100%;
@@ -140,9 +122,7 @@ button svg,
 .date-note svg {
   flex-shrink: 0;
 }
-button.primary {
-  color: white;
-}
+
 button.plain,
 .icon-btn,
 nav button,
@@ -169,7 +149,6 @@ button.plain:hover:enabled {
   padding: 6px;
   min-width: 32px;
   min-height: 32px;
-  color: #5d6475;
 }
 .spacer {
   flex: 1;
@@ -181,8 +160,6 @@ button.plain:hover:enabled {
   min-width: 21px;
   text-align: center;
   padding: 1px 6px;
-  color: #5a6374;
-  background: #e9ebf1;
 }
 .dot {
   width: 9px;
@@ -196,18 +173,18 @@ button.plain:hover:enabled {
   display: inline-grid;
   place-items: center;
   flex: none;
-  color: white;
-  background: var(--color);
   width: 30px;
   height: 30px;
   border-radius: 8px;
+}
+.mark {
+  background: var(--color);
+  color: white;
 }
 .mark svg {
   stroke-width: 2.3;
 }
 .avatar {
-  color: #4c469e;
-  background: #deddfb;
   font-size: 13px;
   font-weight: 600;
   border-radius: 50%;
@@ -228,7 +205,6 @@ button.plain:hover:enabled {
   display: flex;
   flex-direction: column;
   width: var(--rail);
-  background: #f8f9fb;
   border-right: 1px solid var(--line);
   padding: 0 14px;
   overflow: auto;
@@ -249,13 +225,11 @@ button.plain:hover:enabled {
   justify-content: flex-start;
   padding: 7px 10px;
   color: var(--muted);
-  border-color: #e0e3ea;
   margin: 12px 0 2px;
 }
 kbd {
   margin-left: auto;
   border: 1px solid var(--line);
-  color: #737b8c;
   line-height: 17px;
   font-family: inherit;
   font-size: 11px;
@@ -269,7 +243,6 @@ nav {
 .section-label {
   font-size: 12px;
   font-weight: 500;
-  color: #757d8e;
   padding: 0 12px;
   margin: 29px 0 9px;
 }
@@ -281,26 +254,17 @@ nav button,
   padding: 10px 12px;
   margin-bottom: 3px;
   font-size: 14px;
-  color: #495263;
 }
-nav button:hover:enabled,
-.explain:hover:enabled {
-  background: #eeeff4;
-}
+
 nav button[aria-current],
 nav button[aria-current]:hover:enabled {
-  background: #eaeafd;
-  color: #4440c9;
   font-weight: 600;
 }
 nav .count,
 .explain > svg:last-child {
   margin-left: auto;
 }
-nav [aria-current] .count {
-  background: #dbd9fa;
-  color: #4944bc;
-}
+
 .rail-bottom {
   margin-top: auto;
   padding-bottom: 10px;
@@ -323,9 +287,7 @@ nav [aria-current] .count {
   color: var(--muted);
   font-size: 13px;
 }
-#top > svg {
-  color: #aaaebe;
-}
+
 .divider {
   height: 16px;
   width: 1px;
@@ -393,7 +355,6 @@ nav [aria-current] .count {
   gap: 10px;
 }
 .card {
-  background: white;
   border: 1px solid var(--line);
   box-shadow: var(--shadow);
   border-radius: 15px;
@@ -432,23 +393,7 @@ nav [aria-current] .count {
   font-size: 12px;
   gap: 2px;
 }
-.delta,
-.续费 {
-  color: #087559;
-  background: #e3f7ef;
-}
-.delta.down {
-  color: #992a27;
-  background: #fff0e9;
-}
-.新购 {
-  color: #4740c2;
-  background: #eeedff;
-}
-.增购 {
-  color: #225aa0;
-  background: #e9f3ff;
-}
+
 .legend {
   display: flex;
   gap: 17px;
@@ -468,7 +413,7 @@ nav [aria-current] .count {
   border-top: 2.5px solid var(--accent);
 }
 .legend span + span:before {
-  border-top: 2px dashed #afb6c8;
+  border-top: 2px dashed;
 }
 .plot {
   height: clamp(215px, 25vh, 310px);
@@ -476,7 +421,6 @@ nav [aria-current] .count {
   overflow: hidden;
 }
 .plot text {
-  fill: #6e7688;
   font-size: 11.5px;
 }
 .points {
@@ -507,26 +451,21 @@ nav [aria-current] .count {
   display: grid;
   gap: 5px;
   top: 6px;
-  color: #e4e5ec;
-  background: #202334;
   font-size: 12px;
   width: 142px;
   padding: 10px;
   border-radius: 8px;
-  box-shadow: 0 3px 12px #292f4918;
 }
 .tip div {
   display: flex;
   justify-content: space-between;
 }
-.tip b {
-  color: white;
-}
+
 .guide {
   width: 0;
   top: 12px;
   bottom: 31px;
-  border-left: 1px dashed #9b9ddd;
+  border-left: 1px dashed;
 }
 .guide i {
   position: absolute;
@@ -534,7 +473,7 @@ nav [aria-current] .count {
   width: 10px;
   height: 10px;
   background: var(--accent);
-  border: 2px solid white;
+  border: 2px solid;
   border-radius: 10px;
 }
 .breakdown,
@@ -631,13 +570,11 @@ th {
   font-size: 12px;
   font-weight: 500;
   color: var(--muted);
-  background: #f8f9fb;
   border-top: 1px solid var(--hair);
   height: 38px;
 }
 td {
   height: 55px;
-  color: #434a5a;
 }
 th:first-child,
 td:first-child {
@@ -647,7 +584,6 @@ td:first-child {
 th:last-child,
 td:last-child {
   padding-right: 21px;
-  color: #848b9b;
   text-align: right;
   width: 38px;
 }
@@ -666,9 +602,7 @@ tr:last-child td {
 tbody tr {
   cursor: pointer;
 }
-tbody tr:hover {
-  background: #fafaff;
-}
+
 td svg {
   vertical-align: middle;
 }
@@ -748,7 +682,6 @@ th button {
 }
 .case p {
   margin: 8px 0;
-  color: #4b5468;
   white-space: pre-wrap;
 }
 .case textarea {
@@ -779,9 +712,7 @@ html:has(dialog[open]) {
 dialog {
   padding: 0;
   border: 0;
-  box-shadow: 0 16px 64px #0d153035;
   border-radius: 17px;
-  background: white;
   color: inherit;
   width: min(490px, 95vw);
   max-width: 96vw;
@@ -789,7 +720,6 @@ dialog {
   overscroll-behavior: contain;
 }
 dialog::backdrop {
-  background: #12182b50;
   backdrop-filter: blur(3px);
 }
 .sheet-head,
@@ -798,7 +728,6 @@ footer {
   border-bottom: 1px solid var(--line);
   position: sticky;
   top: 0;
-  background: white;
   z-index: 2;
 }
 .sheet-head h2 {
@@ -836,9 +765,7 @@ dialog nav {
 #suggest button b {
   margin-left: auto;
 }
-#suggest button.plain:hover {
-  background: #f7f8fb;
-}
+
 .search-box .find {
   width: 100%;
   margin-bottom: 10px;
@@ -880,7 +807,6 @@ dialog nav {
 }
 .plan svg + p {
   margin-top: 14px;
-  color: #32384d;
 }
 .plan-title {
   margin: 0 0 15px;
@@ -890,7 +816,6 @@ dialog nav {
 }
 .plan-title span {
   background: var(--tint);
-  color: #4742b7;
   font-size: 12px;
   padding: 3px 9px;
   border-radius: 6px;
@@ -907,9 +832,7 @@ dl div {
   font-size: 13px;
   line-height: 1.6;
 }
-dd {
-  color: #353d50;
-}
+
 dt {
   color: var(--muted);
   flex: none;
@@ -921,8 +844,6 @@ dt {
   align-items: flex-start;
   gap: 8px;
   font-size: 13px;
-  color: #934805;
-  background: #fff5e6;
   padding: 10px;
   margin: 12px 0;
 }
@@ -966,11 +887,8 @@ dt {
   position: fixed;
   bottom: 23px;
   left: 50%;
-  background: #21263a;
   border-radius: 10px;
-  box-shadow: 0 4px 22px #0002;
   padding: 11px 16px;
-  color: white;
   font-size: 13px;
   transform: translate(-50%, 20px);
   opacity: 0;
@@ -1148,9 +1066,7 @@ dt {
     transition: none !important;
   }
 }
-#examples {
-  color: #4742b7;
-}
+
 #result {
   scroll-margin-top: 56px;
 }

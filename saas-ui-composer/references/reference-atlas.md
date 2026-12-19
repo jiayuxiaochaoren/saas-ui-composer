@@ -38,9 +38,14 @@
 ```js
 const audit = require("./scripts/geometry-audit.js");
 await page.evaluate(() => document.fonts.ready.then(() => true));
-const report = await page.evaluate(audit, { workspace: "#workspace", main: "#content", discoverRows: true });
+const report = await page.evaluate(audit, {
+  workspace: "#workspace", main: "#content", discoverRows: true,
+  // 替换为当前页面或已打开弹窗中预期可见的控件。此处以共享下拉框为例。
+  requiredControls: ["#filter"], minInset: 12, minGap: 8,
+});
 console.table(report.controls);
 console.table(report.rows);
+if (report.controlIssues.length) throw new Error(report.controlIssues.join("\n"));
 if (report.rowIssues.length) throw new Error(report.rowIssues.join("\n"));
 console.log(report.pageOverflow, report.whitespace, report.issues);
 ```
@@ -49,6 +54,7 @@ console.log(report.pageOverflow, report.whitespace, report.issues);
 
 - `pageOverflow` 是整页横溢，表格内部滚动不算。工作区应从侧栏后开始。主内容取实际铺排区，脚本从盒宽扣除主内容自身边框、内边距后计算左右空白和 `usedRatio`。宽度 ≥1280 px 且利用率低于 `minRatio`（默认 0.85）提示复查，阅读页可另设阈值。脚本看不见面板内部的无效留白。
 - 默认查当前模态框或文档内已布局的单选框、组合框，可用 `scope` 和 `controls` 指定选择器。独立图标可标 `data-select-arrow`，若边框在父层则标 `data-select-shell`。支持固定像素尺寸的单张背景箭头。测得的 `inset` 小于 `minInset`（默认 8 px）会提示。长文字估算保留 `minGap`（默认 6 px）。原生系统箭头、复杂背景和伪元素需看截图。
+- 为每个预期控件提供一个稳定的 CSS 选择器，分别检查默认、悬停、键盘聚焦和禁用态。每个 `requiredControls` 选择器必须命中至少一个实际测量的控件。缺失、不可测、贴边或文字余量不足会写入 `controlIssues` 和 `issues`。逐页运行，切换到弹窗后重新指定预期项。可先故意删去一个控件或将箭头移到边缘，确认测试能拦截，再恢复复测。
 - 双端操作行默认检查 `[data-action-row],[data-inset-row]`。检查首尾内容到行背景的实际距离，默认每侧至少 12 px、差值不超过 2 px，可以按项目规范设置 `minRowInset` 和 `rowTolerance`。传入 `rows` 选择器可指定目标，找不到可见匹配项时会报错。分组分别断言预期数量，避免一个可见模块掩盖另一个模块缺失。
 - 开启 `discoverRows` 会额外扫描含文字的按钮、链接、折叠标题和常见交互角色。宽度至少 120 px、占父级内容宽度至少 86%、高度 32–120 px 的候选行，任一侧不足 `discoveryInset`（默认 8 px）就提示复查，不假定单边标题也要左右对称。这个阈值只用于发现遗漏。确认是双端行后按双端规则验证。结果见 `rows`、`rowIssues`，问题也合并进 `issues`。图标控件、内嵌的整宽包装、刻意通栏的图像等用下方 `surfaces` 另行指定内容。
 - 按实际容器宽度和会改变布局的数据状态复测。比如销售管道主区小于 1540 px 时侧栏隐藏，需另测刚好出现时和大屏时的两组操作行。短队列会露出更多内容的页面还要切换到少数据状态。抽查每组首、中、末行的高亮、分隔线、焦点和选中态。

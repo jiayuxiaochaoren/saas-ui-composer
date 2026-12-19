@@ -158,6 +158,28 @@
 }
 .lib-range {
   margin-bottom: 15px;
+  flex-wrap: wrap;
+}
+#catalog .lib-replay {
+  min-height: 34px;
+  padding: 7px 10px;
+  color: var(--orbit-secondary);
+  gap: 6px;
+  font-size: 12px;
+}
+#jump-cards .lib-replay {
+  margin-inline-start: auto;
+}
+#catalog .lib-replay:is(:hover,:focus-visible) {
+  color: var(--ink);
+  background: var(--soft);
+}
+@container surface (max-width: 408px) {
+  #catalog .lib-replay { order: 1; }
+  .lib-replay span { display: none; }
+}
+@media (prefers-reduced-motion: reduce), (forced-colors: active) {
+  #catalog .lib-replay { display: none; }
 }
 .lib-range .segmented {
   border: 1px solid var(--line);
@@ -209,12 +231,18 @@
 .lib-share button svg {
   color: var(--muted);
 }
-.lib-ring {
+.lib-ring > i {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
   background: conic-gradient(
     var(--accent) 0 var(--lib-angle),
     var(--chart-2) 0 var(--lib-stop),
     var(--chart-3) 0
   );
+}
+.lib-ring {
+  position: relative;
   border-radius: 50%;
   width: min(40%, 150px);
   aspect-ratio: 1;
@@ -222,6 +250,7 @@
   place-items: center;
 }
 .lib-ring b {
+  position: relative;
   background: var(--surface);
   width: 74%;
   aspect-ratio: 1;
@@ -693,8 +722,8 @@ body[data-view="catalog"] .page-head {
   place-items: center;
   width: 30px;
   height: 30px;
-  color: var(--dot);
-  background: color-mix(in srgb, var(--dot) 15%, var(--surface));
+  color: var(--sc-deep);
+  background: var(--sc-pale);
   border-radius: 50%;
 }
 .live-stream button:not(:last-child) i:after {
@@ -787,14 +816,11 @@ body[data-view="catalog"] .page-head {
 }
 .lib-signal svg {
   background: var(--signal);
-  color: #131711;
+  color: var(--on-signal);
   padding: 5px;
   width: 26px;
   height: 26px;
   border-radius: 7px;
-}
-.lib-signal[data-status="danger"] svg {
-  color: white;
 }
 .lib-signal small {
   margin-left: auto;
