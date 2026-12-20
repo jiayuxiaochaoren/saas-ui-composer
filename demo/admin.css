@@ -31,34 +31,23 @@ html[data-template="studio"][data-admin-compact] {
 html[data-template="studio"] #admin-side button[aria-current] {
   color: #fff;
 }
-html[data-template="production"] {
-  --ad-side: #061f23;
-  --ad-ink: #eff9fa;
-  --ad-muted: #9bb6bc;
-  --ad-link: #c0d4d7;
-  --ad-rule: #b5d0d525;
-  --ad-panel: #0c3236;
-  --ad-border: #c4e0e12b;
-  --ad-current: #163c3b;
-  --ad-hover: #b6e2e214;
-  --ad-tile: #24403a;
-  --ad-avatar: #264e56;
-  --ad-shine: #bdedf7;
+html:is([data-template="production"], [data-template="hiring"]) {
+  --ad-side: var(--canvas);
+  --ad-ink: var(--ink);
+  --ad-muted: var(--muted);
+  --ad-link: color-mix(in srgb, var(--ink) 70%, var(--muted));
+  --ad-rule: var(--hair);
+  --ad-panel: var(--surface);
+  --ad-border: var(--line);
+  --ad-focus: var(--accent);
+  --ad-current: var(--surface);
+  --ad-hover: var(--hover);
+  --ad-tile: var(--tint);
+  --ad-avatar: var(--tint);
+  --ad-shine: var(--accent);
 }
-html[data-template="hiring"] {
-  --ad-side: #f0f4ef;
-  --ad-ink: #182b1f;
-  --ad-muted: #506354;
-  --ad-link: #344a3b;
-  --ad-rule: #183b201a;
-  --ad-current: #fff;
-  --ad-panel: #fff;
-  --ad-border: #183b2021;
-  --ad-hover: #1841200d;
-  --ad-focus: #184120;
-  --ad-tile: #d7edcc;
-  --ad-avatar: #edddc7;
-  --ad-shine: #683810;
+html[data-template="production"] {
+  --ad-current: var(--selected);
 }
 @media (min-width: 1600px) {
   html[data-template] {
@@ -96,7 +85,7 @@ html[data-admin-compact] {
     sans-serif;
   letter-spacing: normal;
 }
-:is(#admin-side, #admin-mobile, #admin-modal) button {
+:is(#admin-side, #admin-mobile, #admin-modal) button:where(:not(.orbit-pager *)) {
   border: 1px solid transparent;
   display: flex;
   align-items: center;
@@ -112,7 +101,7 @@ html[data-admin-compact] {
   cursor: pointer;
   min-width: 0;
 }
-:is(#admin-side, #admin-mobile, #admin-modal) button:is(:hover, :focus-visible) {
+:is(#admin-side, #admin-mobile, #admin-modal) button:is(:hover, :focus-visible):where(:not(.orbit-pager *)) {
   background: var(--ad-hover);
 }
 :is(#admin-side, #admin-mobile, #admin-modal) button:focus-visible {

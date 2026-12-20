@@ -125,6 +125,7 @@ function pipeline() {
  </div><div id="pipe-results"></div></div>`;
   drawPipeline();
 }
+const dealPages = orbitListPages(".pipe-work", "商机", drawPipeline);
 function drawPipeline(chooseMatch = false) {
   const team = dealItems.filter((l) => state.owner === "all" || l.owner === state.owner);
   const rows = team.filter(
@@ -160,13 +161,14 @@ function drawPipeline(chooseMatch = false) {
     </section>`;
     })
     .join("");
-  const list = `<div class="deal-list card">${rows
+  const batch = dealPages.read(rows, [state.owner, dealState.query, dealState.due, dealState.sort]);
+  const list = `<div class="card"><div class="deal-list">${batch.items
     .map(
       (l) => `<button data-lead="${l.id}">
  <span class="client">${clientName(l.client)}</span><span>${esc(l.topic)}</span><strong>${currency(l.amount)}</strong>
  <span style="color:${stageColors[l.stage]}">${stages[l.stage]}</span><span>${l.owner}</span><span>${dealDate(l)}</span>${icon("ChevronRight", 15)}</button>`,
     )
-    .join("")}</div>`;
+    .join("")}</div>${batch.html}</div>`;
   $("#pipe-results").innerHTML = !rows.length
     ? `<div class="card empty">没有匹配的商机<button data-pipe="reset">重置筛选</button></div>`
     : `<div class="pipe-layout"><div class="pipe-work">

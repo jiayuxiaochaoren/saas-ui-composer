@@ -17,21 +17,14 @@
   --aw-gap: clamp(14px, 1.25vw, 24px);
   --aw-shadow: 0 1px 3px #00000008;
 }
-html[data-template="production"] {
-  --aw-bg: var(--pf-bg);
-  --aw-surface: var(--pf-card);
-  --aw-ink: var(--pf-light);
-  --aw-line: var(--pf-line);
-  --aw-muted: #a4bdc2;
-}
-html[data-template="hiring"] {
-  --aw-bg: #f6f8f6;
-  --aw-surface: #fff;
-  --aw-on: #fff;
-  --aw-warn: #994e15;
-  --aw-success: #167448;
-  --aw-soft: #f4f7f4;
-  --aw-tint: #e5f2e5;
+html:is([data-template="production"], [data-template="hiring"]) {
+  --aw-surface: var(--surface);
+  --aw-on: var(--on-accent);
+  --aw-warn: var(--warning-ink);
+  --aw-success: var(--success-ink);
+  --aw-soft: var(--soft);
+  --aw-tint: var(--tint);
+  --aw-shadow: var(--surface-shadow);
 }
 html[data-template="studio"] {
   --aw-bg: var(--canvas);
@@ -69,7 +62,7 @@ html[data-template="studio"] {
 #admin-work :where(h1, h2, h3, p, dl, dd) {
   margin: 0;
 }
-#admin-work :where(button) {
+#admin-work :where(button:not(.orbit-pager *)) {
   background: none;
   border: 0;
   color: inherit;
@@ -152,7 +145,7 @@ html[data-template="studio"] {
   box-shadow: var(--aw-shadow);
   min-width: 0;
 }
-#admin-work :where(.aw-field, .aw-btn, select) {
+#admin-work :where(.aw-field, .aw-btn, select:not([data-page-size])) {
   min-height: 36px;
   font-size: 0.94em;
   line-height: 20px;
@@ -266,4 +259,14 @@ html[data-template="studio"] {
   #admin-work .aw-tabs button {
     min-height: 32px;
   }
+}
+
+:is(#admin-work, #admin-modal) .orbit-pager {
+  --primary: var(--aw-accent);
+  --on-primary: var(--aw-on);
+  --surface: var(--aw-surface);
+  --ink: var(--aw-ink);
+  --line: var(--aw-line);
+  --muted: var(--aw-muted);
+  --soft: var(--aw-soft);
 }

@@ -68,13 +68,13 @@ body {
   background: #d2f336;
   color: #101109;
 }
-#scene :is(select, input) {
+#scene :is(select, input):where(:not([data-page-size])) {
   min-height: 38px;
   border: 1px solid #41413f;
   border-radius: 9px;
   background-color: var(--field-bg);
 }
-#scene select:not([multiple]):not([size]) {
+#scene select:not([multiple]):not([size]):where(:not([data-page-size])) {
   min-width: 116px;
 }
 .toolbar,
@@ -84,7 +84,6 @@ body {
 .plot-head,
 .headline,
 .order-filters,
-.pager,
 .sku,
 .stage,
 .order-item,
@@ -317,7 +316,8 @@ button.series::before {
 }
 .day-tip {
   position: absolute;
-  top: -2px;
+  inset: 0 auto auto 0;
+  transition-property: none;
   display: grid;
   gap: 3px;
   background: #333330;
@@ -332,11 +332,17 @@ button.series::before {
 .day-tip span {
   color: #d2caff;
 }
-.early .day-tip {
-  left: 0;
+.day-tip:not([data-compact]) time {
+  margin-right: 0.55em;
 }
-.late .day-tip {
-  right: 0;
+.day-tip[data-compact] {
+  padding: 5px 7px;
+  font-size: 11px;
+  text-align: left;
+}
+.day-tip[data-compact] time {
+  display: block;
+  font-weight: 400;
 }
 .points :is(i, .day-tip),
 .points button::before {
@@ -658,16 +664,14 @@ button.series::before {
 .summary b {
   color: var(--ink);
 }
-.pager {
-  justify-content: flex-end;
-  gap: 16px;
-  padding-top: 10px;
+#shop .orbit-pager {
+  --surface: var(--paper);
+  --primary: var(--accent);
+  --on-primary: var(--canvas);
 }
-#scene .pager button {
-  width: 38px;
-  height: 38px;
-  border: 1px solid #414140;
-  border-radius: 8px;
+#shop .orbit-pager .op-bar {
+  padding-inline: 0;
+  padding-bottom: 0;
 }
 .no-orders {
   display: grid;
@@ -1020,10 +1024,6 @@ button.series::before {
   }
   #scene .headline > button {
     min-height: 38px;
-  }
-  #scene .pager button {
-    width: 44px;
-    height: 44px;
   }
   #scene .segment button {
     min-height: 36px;
@@ -1937,5 +1937,24 @@ button.series::before {
   }
   #scene .overview [data-shop="mode"] svg {
     display: none;
+  }
+}
+
+/* Stable order columns. Reserve room for the product thumbnail in narrow tables. */
+@media (min-width: 681px) {
+  .orders #results {container: orders / inline-size}
+  .orders #results table {table-layout: fixed}
+  .orders #results th:first-child {width: 13%}
+  .orders #results table:has(td.sku-cell) th:nth-child(2) {width: 21%}
+  .orders #results th:nth-last-child(4) {width: 15%}
+  .orders #results th:nth-last-child(3) {width: 14%}
+  .orders #results th:nth-last-child(2) {width: 13%}
+  .orders #results th:last-child {width: 40px}
+  @container orders (max-width: 744px) {
+    .orders #results th:first-child {width: 86px}
+    .orders #results table:has(td.sku-cell) th:nth-child(2) {width: 145px}
+    .orders #results th:nth-last-child(4) {width: 110px}
+    .orders #results th:nth-last-child(3) {width: 90px}
+    .orders #results th:nth-last-child(2) {width: 86px}
   }
 }

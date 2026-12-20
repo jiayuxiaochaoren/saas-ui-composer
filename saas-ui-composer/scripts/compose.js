@@ -61,7 +61,83 @@
     candidate: "候选人标识",
     job: "应聘岗位",
     interviewer: "面试官或面试资源",
+    account: "账户标识",
+    currency: "币种",
+    customer: "客户标识",
+    run: "执行批次标识",
+    step: "执行步骤标识",
+    tool: "调用工具",
+    receipt: "工具执行回执",
+    dependency: "前置任务标识",
   };
+  // Each brief describes one operation in a larger workflow. Editing its fields
+  // reuses the same layout, permission and presentation decisions as any project.
+  const workflowPresets = {
+    finance: {
+      role: "财务主管", entity: "财务与资产管理", intent: "edit", access: "review",
+      goal: "按账户核对预算与实际支出，调整科目分配并复核差额",
+      fields: { account: "账户 ID", currency: "记账币种", group: "支出科目", budget: "期间预算",
+        allocated: "已分配金额", committed: "已承诺金额", metric: "实际支出", record: "流水号" },
+    },
+    crm: {
+      role: "销售负责人", entity: "CRM 客户管理", intent: "advance", access: "write",
+      goal: "对照客户跟进记录，确认下一步并推进当前商机",
+      fields: { customer: "客户 ID", record: "商机编号", stage: "销售阶段", owner: "销售负责人",
+        deadline: "下次跟进时间", thread: "客户跟进记录", time: "联系时间" },
+    },
+    agent: {
+      role: "任务运营专员", entity: "AI Agent 工作台", intent: "reply", access: "review",
+      goal: "按会话追踪执行步骤，定位失败的工具调用并复核结果",
+      style: "workstation", fields: { thread: "对话记录", run: "运行 ID", step: "步骤 ID",
+        stage: "执行状态", tool: "工具名称", receipt: "调用结果", time: "事件时间" },
+    },
+    collaboration: {
+      role: "项目负责人", entity: "项目协作", intent: "schedule", access: "review",
+      goal: "核对前置任务和成员负载，复核改期影响",
+      fields: { project: "项目 ID", record: "任务 ID", dependency: "前置任务 ID", owner: "成员",
+        start: "计划开始", end: "计划结束", load: "期间计划工时", capacity: "期间可用工时", stage: "任务状态" },
+    },
+  };
+
+  function extendWorkflow(plan) {
+    const { layout, brief: { fields: f }, components, support, warnings } = plan;
+    const distinct = (...keys) => keys.every(Boolean) && new Set(keys).size === keys.length;
+    if (layout === "allocation" && f.account) {
+      support.push("先选账户与期间，金额按币种隔离。实际支出与已承诺金额分列，避免重复扣减。");
+      if (!f.currency) warnings.push("缺少币种，保持单一口径，不合并账户金额。");
+      if (f.currency && distinct(f.metric, f.allocated, f.committed)) components.push("预算与实际支出对照");
+      if (distinct(f.account, f.record)) {
+        components.push("关联流水");
+        support.push("从科目下钻到同一账户的流水，返回时保留试算草稿。");
+      }
+    }
+    if (["board","queue","table"].includes(layout) && f.customer) {
+      components.push("客户资料");
+      if (distinct(f.customer, f.record)) support.push("客户资料按客户共享，阶段、负责人和操作只属于当前记录。");
+      if (f.thread) components.push(f.time ? "跟进时间线" : "跟进记录");
+    }
+    if (layout === "conversation" && f.run) {
+      support.push("切换会话或执行批次时隔离草稿与回执。发送消息的权限不包含执行工具。");
+      if (distinct(f.run, f.step) && f.stage) {
+        components.push("执行步骤");
+        if (f.tool) {
+          components.push("工具调用详情");
+          if (f.receipt) components.push("执行回执");
+          else warnings.push("缺少工具回执，结果标为未知。先查执行记录，避免重复提交。");
+        }
+      } else warnings.push("缺少独立的步骤标识或状态，保留对话和批次，不推算进度。");
+    }
+    if (layout === "timeline" && f.project) {
+      if (distinct(f.project, f.record, f.dependency)) {
+        components.push("甘特图依赖线");
+        support.push("只连接同一项目内已确认的前置任务。缺失、循环或跨权限的依赖用文字标明，改期前复核受影响的任务。");
+      }
+      if (f.owner && distinct(f.capacity, f.load)) {
+        components.push("成员负载条");
+        support.push("按成员核对同一期间、同一单位的工时。可用工时为零时列明原因，省略比例。");
+      }
+    }
+  }
   const layouts = {
     ...patterns.layouts,
     space: [
@@ -232,6 +308,7 @@
   function referencesFor(layout, b) {
     const text = [b.entity, b.goal].join(" ");
     const base = {
+      facility: ["rentals", "calendar", "dashboard-3"],
       routes: ["maps", "dashboard-1"], hub: ["dashboard-3", "emails"],
       assignment: ["task-management", "emails"], shift: ["dashboard-5", "task-management"],
       studio: ["files", "projects-timeline", "task-management"],
@@ -797,6 +874,10 @@
       "device",
       "theme",
       "projectMode",
+      "style",
+      "emphasis",
+      "frequency",
+      "environment",
       "component",
       "system",
     ];
@@ -990,10 +1071,29 @@
       verify += "单渠道时撤掉恒为 100% 的渠道构成图。";
     if (admin.reference?.page === "log")
       verify = "展开中间行后核对来源，收起后筛选、页码和焦点不丢失。";
+    if (["table", "queue"].includes(mode) || plan.components.includes("分页器"))
+      verify += "结果超过一屏时核对分页入口。筛选变化回首页，跨页保持金额列轴和详情归属，明确本页勾选与全部筛选结果的范围。";
     verify += mode === "form"
       ? "宽屏限制字段行长，有关联依据时在旁边对照。"
       : "侧栏展开和收起后测 1920、2560、3440 px，业务网格至少占可用宽度的 85%。";
     return { mode, relation, scope, alignment, verify };
+  }
+
+  function choosePalette(brief, template) {
+    const palette = themeKit.recommend(brief, template);
+    // Only an explicit viewing environment can redirect a new project's
+    // automatic recommendation. Later pages retain the selected host palette.
+    if (!brief.environment || brief.theme || !["new", "redesign"].includes(brief.projectMode)) return palette;
+    // A control room can be day lit. Preserve the day palettes for airside and robot operations.
+    if (brief.environment === "control" && ["flight","robot"].includes(palette.key)) return palette;
+    const target = brief.environment === "office" ? "light" : "dark";
+    if (palette.mode === target) return palette;
+    const key = { office: "stats", editing: "commerce", control: "production", night: "glass", living: "glass" }[brief.environment];
+    const { name, mode, colors, usage } = themeKit.themes[key];
+    return {
+      key, name, mode, colors, source: "environment",
+      usage: `原推荐「${palette.name}」与指定的${target === "dark" ? "暗色" : "明亮"}环境不匹配。采用「${name}」保留业务结构。${usage}`,
+    };
   }
 
   function compose(input) {
@@ -1014,6 +1114,7 @@
       use("table", "保留可核对的「" + entity + "」，数据齐备后再启用专用视图。");
     }
     if (decision.layout) use(decision.layout, decision.reason);
+    else if (decision.fallback) fallback(decision.fallback);
     else if (
       f.project &&
       f.version &&
@@ -1198,14 +1299,6 @@
         : access === "review"
           ? "提交前复核对象、变更和影响范围，避免拖拽直接生效"
           : "仅呈现已授权且有接口的动作，成功后同步列表和详情");
-    const density =
-      device === "mobile"
-        ? "触控优先"
-        : layout === "form" || layout === "conversation"
-          ? "阅读优先"
-          : volume === "large" || layout === "table" || layout === "queue"
-            ? "紧凑"
-            : "适中";
     if (access === "read" && ["edit", "reply", "advance"].includes(intent))
       warnings.push("当前为只读范围，需核实执行权限。");
     const example = decision.layout ? {template:null,parameters:{}} : exampleFor(layout, brief, read);
@@ -1246,7 +1339,7 @@
       admin,
       references: referencesFor(layout, brief),
       visual: visual[layout],
-      palette: themeKit.recommend(brief, example.template),
+      palette: choosePalette(brief, example.template),
       action,
       mobile:
         mobile +
@@ -1257,7 +1350,6 @@
             : layout === "conversation"
               ? "，按对象隔离回复草稿"
               : ""),
-      density,
       warnings,
       ...destination,
       ...decision.presentation,
@@ -1289,8 +1381,12 @@
         mobile: "保留事件和对象，次要字段换行展示。筛选、展开和翻页始终可达。",
       });
     }
+    extendWorkflow(result);
     result.pageLayout = layoutReview(result, decision.page);
     result.design = componentKit.derive(result, group);
+    result.density = result.design.interaction.density;
+    if (brief.emphasis && brief.emphasis !== result.design.emphasis.key)
+      result.warnings.push(result.design.emphasis.reason);
     result.design.reuse = patterns.reuse(result);
     if (decision.layout && !brief.component) {
       const c = result.design.component;
@@ -1306,9 +1402,11 @@
       result.warnings.push(result.palette.usage);
     }
     if (result.palette.source === "project") {
+      const surfaces = ["surface", "canvas", "soft", "tint", "subtle", "recessed", "control", "hover", "selected", "raised"]
+        .filter(key => Object.hasOwn(sys, key));
       const pairs = [
         ...["ink", "muted", "accent", "danger-ink", "success-ink", "warning-ink", "info-ink",
-          "chart-2-ink", "chart-3-ink", "chart-neutral-ink"].map((key) => [key, ["surface", "canvas", "soft", "tint", "subtle"]]),
+          "chart-2-ink", "chart-3-ink", "chart-neutral-ink"].map((key) => [key, surfaces]),
         ["on-primary", ["brand"]],
         ...["accent", "feature", "danger", "success", "warning", "info"].map((key) => ["on-" + key, [key]]),
         ["feature-line", ["feature"], 3],
@@ -1326,6 +1424,8 @@
     const { brief: b, title, reason, main, support, action, mobile, density, warnings } = plan;
     const c = plan.design.component;
     const cards = plan.design.cards;
+    const { style, emphasis, interaction, acceptance, color, material } = plan.design;
+    const bindings = (roles) => Object.entries(roles).map(([part, token]) => part + " " + token).join("、");
     const mapping = Object.entries(b.fields)
       .map(([k, v]) => fields[k] + "「" + v + "」")
       .join("、");
@@ -1362,6 +1462,14 @@
       "数据归属 · " + plan.pageLayout.relation + " · " + plan.pageLayout.scope,
       "排版 · " + plan.pageLayout.alignment,
       "页面验收 · " + plan.pageLayout.verify,
+      "视觉风格 · " + style.name + " · " + style.reason + style.description,
+      "明暗策略 · " + color.guidance,
+      ...(color.series.length ? ["数据系列 · 按需取用，排序或筛选后保留分类与图例对应。" +
+        color.series.map(s => s.color + " " + s.mark + " / " + s.shape).join("，")] : []),
+      "中性色阶 · " + bindings(color.neutrals),
+      "撞色策略 · " + emphasis.name + " · " + emphasis.reason + emphasis.description +
+        `可从强调面积 ${emphasis.area}% 和装饰饱和度倍率 ${emphasis.saturation}% 试排，按内容调整。`,
+      "操作节奏 · " + interaction.guidance,
       ...(main === plan.admin.composition.join("，") ? [] : ["主区 · " + main]),
       "组件 · " + plan.components.join("、"),
       ...plan.design.reuse.items.map(i => `复用 · ${i.name}  ${Object.values(i.bindings).join("、")}  ${i.apply}${i.fallback} assets/orbit.html?tool=${i.example}`),
@@ -1378,6 +1486,9 @@
       "控件参照 · " + c.name + " → " + c.anchor,
       "构成 · " + c.structure,
       "间距与对齐 · " + c.spacing,
+      "内部自适应 · " + c.fit.guidance + `仅内部组试用最大宽度 ${c.fit.maxInlineSize}、间距 ${c.fit.gap}，外层随业务布局展开。`,
+      "组件材质 · " + material.target + " · " + material.name +
+        `（底色 ${material.background}、文字 ${material.foreground}、阴影 ${material.shadow}）。` + material.guidance,
       "视觉层次 · " + c.treatment,
       "状态 · " + c.states.join("、"),
       "等待反馈 · " + c.loading.guidance,
@@ -1417,8 +1528,17 @@
         plan.palette.colors.join(" / ") +
         "。" +
         plan.palette.usage,
-      "组件用色 · " + Object.entries(plan.design.color.bindings).map(([part, role]) => part + " " + role).join("、"),
-      "换肤验收 · " + plan.design.color.verify,
+      ...(Object.keys(color.page).length ? [
+        "本页用色 · " + Object.entries(color.page)
+          .map(([role, value]) => (role === "brand" ? "--brand / --primary" : "--" + role) + " " + value).join("、") + "。仅在本页使用，跨页保留项目基色。",
+      ] : []),
+      "组件用色 · " + bindings(color.bindings),
+      "换肤验收 · " + color.verify,
+      "首屏验收 · " + acceptance.verify + acceptance.checks.join(" "),
+      "对照状态 · " + acceptance.states.join("、"),
+      "遮挡检查 · " + acceptance.occlusion,
+      "材质验收 · " + acceptance.material,
+      "容器验收 · " + acceptance.fit,
       "操作 · " + action,
       "超宽屏 · " + plan.wide,
       "小屏 · " + mobile,
@@ -1426,7 +1546,7 @@
       "按实际路由、接口和业务规则调整。若需要实现，用真实渲染检查主流程、空态、失败恢复、超宽屏和窄屏。",
     ].join("\n");
   }
-  const api = { compose, describe, intents, fields, layouts, templates, moduleNames, presets: patterns.presets };
+  const api = { compose, describe, intents, fields, layouts, templates, workflowPresets, moduleNames, presets: patterns.presets, resourcePresets: patterns.resourcePresets };
   if (typeof module !== "undefined" && module.exports) {
     module.exports = api;
     if (require.main === module) {
@@ -1444,7 +1564,7 @@
         if (args.includes("--css") && plan.palette.provisional) console.error(plan.palette.usage);
         console.log(
           args.includes("--css")
-            ? componentKit.css(plan.design.system)
+            ? componentKit.css(plan.design.system, plan.design)
             : args.includes("--text")
               ? describe(plan)
               : JSON.stringify(plan, null, 2),

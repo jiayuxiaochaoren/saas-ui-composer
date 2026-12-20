@@ -271,30 +271,34 @@ const Admin = (() => {
     if (drawer.open) drawer.close();
     AdminDialog.show(modal, title, content);
   }
+  const searchPages = orbitListPages("#admin-matches", "搜索结果", find, [8, 16, 32]);
   function find() {
     const input = $("#admin-query");
     const q = input.value.trim().toLowerCase();
     const pages = [...config.pages, ...shared]
       .filter((p) => p.label.toLowerCase().includes(q))
       .map((p) => ({ ...p, detail: p.group || product, run: () => enter(p.id) }));
-    const items = (config.search?.(q) || []).slice(0, 16);
-    choices = [...pages, ...items];
+    const batch = searchPages.read([...pages, ...(config.search?.(q) || [])], q);
+    choices = batch.items;
+    $("#admin-pagebar").innerHTML = batch.html;
+    $("#admin-results").scrollTop = 0;
     $("#admin-results").innerHTML =
       choices
         .map(
           (
             item,
             i,
-          ) => `${i === pages.length ? "<small>业务记录</small>" : i === 0 ? "<small>模块</small>" : ""}
+          ) => `${i === 0 && pages.length > batch.start ? "<small>模块</small>" : (i === 0 || i + batch.start === pages.length) ? "<small>业务记录</small>" : ""}
       <button data-admin-result="${i}">${icon(item.icon || "file-text", 19, "duotone")}
       <span>${esc(item.label)}<small>${esc(item.detail || "")}</small></span>${icon("arrow-right", 16)}</button>`,
         )
         .join("") || '<p role="status">未找到结果，请换个关键词。</p>';
   }
   function search() {
+    searchPages.reset();
     show(
       "全局搜索",
-      `<div class="ad-input">${icon("magnifying-glass", 19)}<input type="search" id="admin-query" aria-label="搜索模块和业务记录" placeholder="搜索模块、${hint}" maxlength="70" autocomplete="off"></div><div id="admin-results"></div>`,
+      `<div class="ad-input">${icon("magnifying-glass", 19)}<input type="search" id="admin-query" aria-label="搜索模块和业务记录" placeholder="搜索模块、${hint}" maxlength="70" autocomplete="off"></div><div id="admin-matches"><div id="admin-results"></div><div id="admin-pagebar"></div></div>`,
     );
     $("#admin-query").oninput = find;
     find();
@@ -311,7 +315,7 @@ const Admin = (() => {
       search();
       return;
     }
-    if (!modal.open || !$("#admin-query")) return;
+    if (!modal.open || !$("#admin-query") || e.target.closest(".orbit-pager")) return;
     const index = Number(e.target.dataset.adminResult ?? -1);
     if (e.key === "Enter" && index < 0 && e.target.id === "admin-query") {
       e.preventDefault();

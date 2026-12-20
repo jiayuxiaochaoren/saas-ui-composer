@@ -100,6 +100,22 @@ async function run() {
       Number((total(all) / all.length).toFixed(2)),
     ]);
     assert.equal(number(await page.innerText(".turnover strong")), total(all));
+    for (const width of [320, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      for (const day of [30, 40, 44, 57, 59]) {
+        const trigger = find("day", day);
+        await trigger.hover();
+        const clear = await trigger.evaluate((el) => {
+          const dot = el.querySelector("i").getBoundingClientRect();
+          const tip = el.querySelector(".day-tip").getBoundingClientRect();
+          const plot = el.parentElement.getBoundingClientRect();
+          return tip.width && tip.left >= plot.left - 1 && tip.right <= plot.right + 1 &&
+            (tip.right <= dot.left || tip.left >= dot.right);
+        });
+        assert.ok(clear, "Sales readout must leave the selected point visible: " + width + "/" + day);
+      }
+    }
+    await page.mouse.move(0, 0);
     assert.equal(await page.innerText('[data-admin-page="fulfillment"] .ad-count'), "18");
     assert.equal(await page.locator(".sku-trend").count(), 5);
     await click("mode", 1);
@@ -252,7 +268,7 @@ async function run() {
       group.filter((r) => r[1].includes("11-29")),
     );
     await click("clear", "day");
-    await click("page", 1);
+    await page.locator(".orders [data-page-step=next]").click();
     assert.equal(await find("order").getAttribute("data-value"), group[12][0]);
     await click("view", 1);
     await click("sort", 1);

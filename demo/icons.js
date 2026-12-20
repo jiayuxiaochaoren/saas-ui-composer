@@ -9,6 +9,7 @@ const symbolsByCommand = {
   Target: "target",
   ArrowUpRight: "arrow-up-right",
   Palette: "palette",
+  Lab: "columns",
   PanelLeft: "sidebar",
   ChevronDown: "caret-down",
   Search: "magnifying-glass",

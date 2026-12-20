@@ -1,5 +1,6 @@
 // One signed consignment is one observation. The trend retains its seven-day context.
 const dispatchReports = (() => {
+  window.bindChartHint({ trigger: ".rp-day", tip: ".rp-tip", plot: ".rp-plot", marks: "i, .rp-column b" });
   const fmt = (v) => v.toLocaleString("zh-CN", { maximumFractionDigits: 1 });
   const money = (n) => "¥" + fmt(n);
   const percent = (n, total) => (total ? ((100 * n) / total).toFixed(1) + "%" : "—");

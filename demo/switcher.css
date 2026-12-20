@@ -51,6 +51,9 @@ body #scene-picker {
   width: min(440px, calc(100vw - 26px));
   height: fit-content;
   max-height: 90dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-padding-block: 65px 12px;
   border-radius: 20px;
   background: var(--pick-bg);
   color: var(--pick-text);
@@ -73,10 +76,15 @@ html[data-palette] #scene-picker a[aria-current] .scene-mark {
   color: var(--on-accent);
 }
 #scene-picker .pick-head {
+  position: sticky;
+  z-index: 1;
+  top: -12px;
+  margin-top: -12px;
+  background: var(--pick-bg);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 5px 8px 11px 12px;
+  padding: 17px 8px 11px 12px;
   font-weight: 600;
   font-size: 17px;
 }
@@ -103,7 +111,7 @@ html[data-palette] #scene-picker a[aria-current] .scene-mark {
   border-radius: 12px;
   font-size: 15px;
 }
-#scene-picker a:is(:hover, [aria-current]),
+#scene-picker a:is(:hover, :focus-visible, [aria-current]),
 #scene-picker button:hover {
   background: var(--pick-row);
 }
@@ -137,6 +145,14 @@ body:has(#scene-picker[open]) {
   overflow: hidden;
 }
 @media (max-width: 600px) {
+  #scene-picker a {
+    gap: 10px;
+    padding: 10px;
+  }
+  #scene-picker .scene-mark {
+    width: 34px;
+    height: 34px;
+  }
   body button[data-scene-menu] {
     font-size: 15px;
     gap: 6px;
@@ -146,12 +162,15 @@ body:has(#scene-picker[open]) {
     width: 28px;
   }
 }
-#rail [data-template-link] > svg:last-child {
+nav [data-template-link] > svg:last-child {
   margin-left: auto;
   color: var(--muted);
 }
-#rail [data-template-link] > svg:first-child {
+nav [data-template-link] > svg:first-child {
   color: var(--accent);
+}
+#sheet:has(nav [data-template-link]) {
+  scroll-padding-top: 76px;
 }
 #rail .section-label {
   margin-top: 17px;
@@ -173,7 +192,7 @@ body:has(#scene-picker[open]) {
   font-size: 13px;
   padding: 5px;
 }
-@media (max-height: 1080px) {
+@media (max-height: 1290px) {
   #rail nav button {
     min-height: 34px;
     padding-block: 7px;
@@ -183,7 +202,7 @@ body:has(#scene-picker[open]) {
   }
 }
 /* Keep the monthly target reachable when the template menu grows. */
-@media (min-height: 971px) and (max-height: 1016px) {
+@media (max-height: 1210px) {
   #rail .month {
     padding-block: 9px;
   }
@@ -197,6 +216,37 @@ body:has(#scene-picker[open]) {
   #rail .section-label,
   #rail .section-label:first-child {
     margin-top: 10px;
+  }
+}
+@media (max-height: 1160px) {
+  #rail .month {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 4px;
+    padding: 7px 10px;
+  }
+  #rail .month b {
+    font-size: 14px;
+    padding: 0;
+  }
+  #rail .month :is(.ticks, small, svg) {
+    display: none;
+  }
+  #rail .brand {
+    height: 60px;
+  }
+  #rail nav button {
+    margin-bottom: 1px;
+  }
+  #rail .rail-bottom {
+    padding-block: 5px 8px;
+  }
+}
+@media (max-height: 1040px) {
+  #rail nav button {
+    min-height: 32px;
+    padding-block: 5px;
   }
 }
 @media (max-height: 970px) {

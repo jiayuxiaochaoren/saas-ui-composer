@@ -56,8 +56,9 @@ async function run() {
     ]);
     await click('.keys [data-plan="0"]');
     assert.equal(await text(".total b"), "¥214,790");
-    await act("next");
-    assert.match(await text(".paging"), /2 \/ 3/);
+    await click(".transactions [data-page-step=next]");
+    assert.equal(await text(".transactions [aria-current=page]"), "2");
+    assert.match(await text(".transactions .op-range"), /11–20/);
     await act("clear");
     await p.fill("#query", "查无此项");
     assert.equal(await p.locator("tbody tr").count(), 0);
@@ -111,7 +112,7 @@ async function run() {
     await p.selectOption('select[name="volume"]', "large");
     assert.equal(await text(".plan-title h3"), "明细表");
     const layouts = new Set();
-    assert.equal(await p.locator("#examples option:not([disabled])").count(), 28);
+    assert.equal(await p.locator("#examples option:not([disabled])").count(), 36);
     for (let i = 0; i < 22; i++) {
       await select("examples", String(i));
       layouts.add(await text(".plan-title h3"));
@@ -135,6 +136,11 @@ async function run() {
     }
     assert.equal(layouts.size, 18);
     assert.match(await p.locator("#result .example-shot").getAttribute("href"), /home\.html$/);
+    await p.selectOption("#examples", { label: "医疗 · 门诊分诊叫号" });
+    assert.equal(await p.evaluate(() => activePlan.palette.key), "teal");
+    assert.match(await p.getAttribute("#result .example-shot", "href"), /medical\.html#queue$/);
+    await p.fill('[name="field-record"]', "");
+    assert.equal(await p.locator("#result .example-shot").count(), 0);
     await select("examples", "22");
     const cardLinks = p.locator('#result nav[aria-label="卡片组合示例"] a');
     assert.equal(await cardLinks.count(), 3);
@@ -212,7 +218,7 @@ async function run() {
     assert.equal(await p.inputValue("#stage-filter"), "2");
     assert.deepEqual(errors, []);
     console.log(
-      "Passed: metrics, drill-through, search, CSV, follow-up, pipeline, 28 briefs including operations, 18 baseline layouts, card plans, JSON/clipboard, narrow-screen flows, 5 viewport widths.",
+      "Passed: metrics, drill-through, search, CSV, follow-up, pipeline, 36 brief options including operations and clinic, 18 baseline layouts, card plans, JSON/clipboard, narrow-screen flows, 5 viewport widths.",
     );
   } finally {
     await browser.close();

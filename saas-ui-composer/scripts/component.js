@@ -9,7 +9,7 @@
   const patterns = typeof module !== "undefined" && module.exports
     ? require("./patterns.js") : globalThis.OrbitPatterns;
   const studio = {
-    name: "Orbit Studio",
+    name: "AICS",
     icons: "Phosphor",
     space: 8,
     controlHeight: 35,
@@ -33,6 +33,9 @@
   const colors = Object.keys(themeKit.themes.blue.tokens)
     .filter((key) => /^#[0-9a-f]{6}$/i.test(themeKit.themes.blue.tokens[key]))
     .map((key) => key === "primary" ? "brand" : key);
+  function colorRoles(tokens) {
+    return Object.fromEntries(colors.map(k => [k, k === "brand" ? tokens.primary : tokens[k]]));
+  }
   const kinds = {
     range: "精确调值",
     switch: "即时开关",
@@ -144,9 +147,125 @@
       "保留动词和对象，危险操作与常用动作分开",
     ],
   };
+  // Presentation changes never add a field, a permission or a workflow. The lab and
+  // the brief compiler use the same profiles. Percentages are starting points only.
+  function style(key, name, description, space, controlHeight, controlRadius, panelRadius, shadow, border) {
+    return Object.freeze({ key, name, description, space, controlHeight, controlRadius, panelRadius, shadow, border });
+  }
+  const styles = Object.freeze({
+    minimal: style("minimal", "极简专业", "细线分组，小圆角，数值按列对齐。仅浮层和控件局部使用阴影。", 8, 34, 6, 10, "none", 1),
+    soft: style("soft", "柔和悬浮", "宽松留白和柔和投影分层，渐变限于重点区域。", 10, 40, 11, 20, "var(--surface-shadow, 0 2px 4px #17223806, 0 10px 26px #17223810)", .55),
+    industrial: style("industrial", "精密工业", "紧凑分区，等宽数字配刻度，状态常显并带文字。", 6, 32, 4, 6, "none", 1),
+    immersive: style("immersive", "沉浸暗色", "用表面明度和弱边线区分层次，保留当前操作的局部高亮。", 8, 36, 9, 16, "var(--surface-shadow, 0 6px 20px #00000024)", .65),
+    workstation: style("workstation", "编辑工作站", "工具栏紧贴工作区，面板可调宽并独立滚动，保留定位刻度。", 6, 32, 5, 8, "var(--control-shadow, 0 1px 2px #0000000c)", 1),
+    spatial: style("spatial", "空间控制", "实物与位置对应，读数和目标并置，调节时只反馈当前对象。", 12, 44, 12, 24, "var(--surface-shadow, 0 4px 16px #00000012, 0 12px 36px #0000000a)", .6),
+  });
+  function emphasis(key, name, description, area, saturation) {
+    return Object.freeze({ key, name, description, area, saturation });
+  }
+  const emphases = Object.freeze({
+    micro: emphasis("micro", "微强调", "颜色集中在主操作、当前项和关键值，正文与大面积背景保持中性。", 5, 100),
+    dual: emphasis("dual", "双强调", "主色标当前数据，辅色标对照。全页保持相同含义，并配直接标签或不同线型。", 12, 100),
+    feature: emphasis("feature", "大面积撞色", "只给一张主卡完整色面，卡内文字和图形用配对前景色，其余区域保持平静。", 24, 100),
+    glow: emphasis("glow", "局部光影", "环境色跟随当前对象，预览与实际回报分开，离线撤光并保留状态文字。", 14, 95),
+    series: emphasis("series", "多系列撞色", "系列色配合线型、标记或纹理，固定图例顺序，标注名称与数值。", 18, 100),
+    muted: emphasis("muted", "低饱和撞色", "弱化装饰色，浅淡分区配清晰文字，状态用图标和标签复述。", 8, 60),
+  });
+  const frequencies = { high: "高频", normal: "常规", low: "低频" };
+  const environments = { office: "日常办公", night: "低光值守", control: "监控调度", editing: "专业编辑", living: "空间控制" };
+  const visualOptions = { style: styles, emphasis: emphases, frequency: frequencies, environment: environments };
+  function exampleFor(component) {
+    return component && examplesByAction.find(([type, label]) => type.test(component.kind) && label.test(component.name));
+  }
+  function localOnly(component, mode) {
+    if (exampleFor(component)?.[3]) return true;
+    return !!component && !["collection", "chart", "timeline"].includes(component.kind)
+      && !(["space", "allocation"].includes(mode) && ["range", "switch"].includes(component.kind));
+  }
+  function validateVisual(input) {
+    for (const [key, options] of Object.entries(visualOptions)) {
+      if (key in input && (typeof input[key] !== "string" || !Object.hasOwn(options, input[key])))
+        throw Error(key + " 可选 " + Object.keys(options).join(", "));
+    }
+  }
+
+  // Resolve layout first. A missing time axis that became a table cannot inherit
+  // multi-track decoration just because the brief mentioned editing.
+  function visualPlan(options = {}) {
+    validateVisual(options);
+    const { template, intent, kind, device, volume, fields, group } = options;
+    const mode = options.mode || ({ analyze: "comparison", monitor: "monitor", lookup: "table" }[intent]) ||
+      ({ home: "space", production: "monitor", medical: "facility", commerce: "comparison", dispatch: "shift" }[template]);
+    const sensitive = ["medical", "hiring"].includes(template) || /医院|病区|床位|门诊|住院|医疗|招聘|候选人|协作/.test(options.entity || "");
+    const comparison = ["comparison", "ranking", "routes", "hub"].includes(mode);
+    const operational = ["monitor", "assignment", "shift", "routes", "hub", "facility"].includes(mode);
+    const urgent = ["monitor", "queue", "map", "shift"].includes(mode) && !!fields?.alert;
+    const environment = options.environment || (mode === "space" ? "living"
+      : ["track", "music"].includes(mode) ? "editing" : operational ? "control" : "office");
+    const frequency = options.frequency || (["track", "queue", "assignment", "facility", "matrix"].includes(mode) ||
+      ["batch", "range"].includes(kind) ? "high" : "normal");
+    const styleKey = options.style || ({ night: "immersive", editing: "workstation", living: "spatial", control: "industrial" }[environment]) ||
+      (frequency !== "high" && volume !== "large" && (comparison || sensitive || mode === "allocation") ? "soft" : "minimal");
+    const density = device === "mobile" ? "触控优先"
+      : frequency === "high" ? "紧凑"
+      : ["form", "conversation"].includes(mode) ? "阅读优先"
+      : volume === "large" ? "紧凑"
+      : frequency === "low" ? "舒展"
+      : ["table", "queue"].includes(mode) || ["industrial", "workstation"].includes(styleKey) ? "紧凑" : "适中";
+
+    // A standalone preview can sample every combination. A real brief must have
+    // evidence for a comparison, a large surface or a controllable device.
+    const local = localOnly(options.component, mode) || (kind === "chart" && fields && !fields.metric);
+    const canCompare = !local && comparison && (!fields || group || mode === "routes" || mode === "hub");
+    const canFeature = !local && (urgent || mode === "allocation" || (comparison && (!fields || fields.metric)));
+    const automatic = local ? "micro" : mode === "track" ? "series" : mode === "space" ? "glow"
+      : mode === "allocation" || urgent ? "feature"
+      : canCompare ? "dual" : sensitive ? "muted" : "micro";
+    const eligible = {
+      dual: canCompare, feature: canFeature, glow: !local && mode === "space",
+      series: !local && (mode === "track" || canCompare || (mode === "time" && group)),
+      micro: true, muted: true,
+    };
+    const fallback = fields && options.emphasis && !eligible[options.emphasis];
+    const key = !fallback && options.emphasis || automatic;
+    const reason = fallback ? "缺少适合「" + emphases[options.emphasis].name + "」的可用数据或承载区域，按实际布局回退。"
+      : options.emphasis ? "按指定方式分配强调范围。"
+      : { micro: "以定位单项或核对数值为主。", dual: "同屏需要辨认两组数据。", feature: "当前有一个优先核对的对象或总额。",
+        glow: "当前设备的目标与实测可分别读取。", series: "多个轨道共享同一时间基准。", muted: "多人协作或连续处理需要保留清晰的状态层级。" }[key];
+    const profile = styles[styleKey];
+    return {
+      style: {
+        ...profile,
+        controlHeight: device === "mobile" ? Math.max(44, profile.controlHeight) : profile.controlHeight,
+        reason: options.style ? "使用指定风格。" : environments[environment] + "，" + density + "。",
+      },
+      emphasis: { ...emphases[key], reason },
+      interaction: {
+        frequency, environment, density, durationMs: { high: 80, normal: 180, low: 220 }[frequency],
+        guidance: environments[environment] + " · " + frequencies[frequency] + "操作 · " + density + "。" +
+          { high: "原位更新，跳过重复入场。", normal: "只反馈发生变化的局部。", low: "保留上下文，必要时用短过渡提示前后关系。" }[frequency],
+      },
+      acceptance: {
+        grayscale: true, reducedMotion: true, hover: false,
+        checks: ["页面各区怎样关联？", "当前对象与范围是什么？", "哪里异常或受限？", "下一步可以做什么？"],
+        states: ["常态", "悬停", "聚焦", "选中", "禁用", "异常"],
+        verify: "关闭颜色和动效，指针移出工作区，首屏逐项记录依据。恢复主题后再检查六态、文字对比度及图形辨识度。",
+        occlusion: "实测悬停、按下、点击选中、移出和键盘往返，确认目标可见且相邻操作仍能命中。" +
+          (kind === "chart" || comparison
+            ? "只读提示避开当前数据点，不拦截指针。窄栏放不下时改用独立读数区。"
+            : kind === "timeline" || kind === "media" || ["space", "monitor", "facility", "track", "map", "shift"].includes(mode)
+              ? "叠在图形上的透明热区保留底图，高亮只作用于对象或标记。复查通用按钮样式与伪元素。"
+              : "浮层避开触发控件，吸顶栏不盖焦点。关闭浮层后恢复原操作位置。"),
+        material: "固定数据、组件、尺寸与交互状态，对照明暗两版。撤去阴影后仍能识别可操作部位、选中标记和键盘焦点。",
+        fit: "在窄栏、宽卡和侧栏开合前后试最长标签、最大位数与报错。确认命中区和焦点环完整，相邻内容不跳动。",
+      },
+    };
+  }
+
   const text = (x) => typeof x === "string" && x.trim().length > 0 && x.length <= 100;
   const record = (x) => !!x && typeof x === "object" && !Array.isArray(x);
   function validate(b) {
+    validateVisual(b);
     if ("component" in b) {
       const c = b.component;
       if (
@@ -175,41 +294,206 @@
       }
     }
   }
-  function css(system) {
+
+  // The material belongs to one part. A panel can contain a recessed track and a
+  // raised thumb without inheriting either treatment across the whole page.
+  const materials = {
+    flat: { name: "平面", background: "--surface", foreground: "--ink", shadow: "none",
+      guidance: "靠留白和细分隔线分组，行内状态保留图标或文字。" },
+    raised: { name: "悬浮", background: "--raised", foreground: "--ink", shadow: "var(--surface-shadow)",
+      guidance: "只抬起独立面板，面板内的数据共享一层底色。" },
+    inset: { name: "内嵌", background: "--recessed", foreground: "--ink", shadow: "var(--inset-shadow)",
+      guidance: "底槽收进容器，活动部件用 --control 与 --control-shadow 单独分层。" },
+    solid: { name: "实体操作", background: "--control", foreground: "--ink", shadow: "var(--control-shadow)",
+      guidance: "按下时收轻投影，保留轮廓与焦点。主操作另用 --primary 与 --on-primary。" },
+    feature: { name: "重点展示", background: "--feature", foreground: "--on-feature", shadow: "none",
+      guidance: "仅主值使用完整色面，图形用 --feature-line，旁边的明细保持平面。" },
+  };
+  function materialFor(plan, { kind, style, cards, loading, operation, fit }) {
+    const primary = cards.items[0];
+    const part = (key, target) => ({ key, target, ...materials[key] });
+    if (operation?.enabled === false || (kind === "chart" && !plan.brief.fields.metric))
+      return part("flat", "来源信息");
+    if (fit.key === "choices") return part("flat", "选项组");
+    if (fit.key === "storage") return part("inset", "单位切换底槽");
+    if (fit.key === "range" && kind === "collection") return part("inset", "区间筛选底槽");
+    if (["solid", "texture"].includes(primary?.key) && (!plan.brief.component || ["collection", "chart"].includes(kind)))
+      return part("feature", primary.name);
+    if (kind === "loading") return loading.mode === "measured"
+      ? part("inset", "进度底槽") : part("flat", "阶段提示");
+    if (kind === "login") return part("inset", "认证字段");
+    if (["command", "switch", "range", "form", "import"].includes(kind)) {
+      if (plan.permission === "read") return part("flat", "只读值");
+      if (fit.key === "rating") return part("flat", "评分组");
+      if (fit.key === "stepper") return part("inset", "步进器底槽");
+      if (kind === "command") return part("solid", "可执行按钮");
+      return part("inset", { switch: "开关底槽", range: "调值区", form: "字段输入区", import: "文件放置区" }[kind]);
+    }
+    if (style.key === "soft" && (primary || plan.pageLayout.mode === "gallery"))
+      return part("raised", primary?.name || "独立预览区");
+    return part("flat", "内容区");
+  }
+
+  // Size the inner group, never the workspace. Bind known control anatomy only
+  // after matching both the requested kind and the gallery example.
+  const compactGap = "clamp(4px, 2cqi, var(--space))";
+  function fit(maxInlineSize, guidance, gap = "var(--space)") {
+    return { maxInlineSize, gap, guidance };
+  }
+  const fits = {
+    fluid: fit("100%", "沿数据列展开，工具按钮按内容成组，多余宽度留给数据。"),
+    action: fit("fit-content", "图标与文字成组居中，按最长状态预留宽度，窄栏按整项换行。"),
+    setting: fit("min(100%, 32rem)", "说明可折行，开关或勾选框保持自身尺寸，按同一列对齐。"),
+    field: fit("min(100%, 28rem)", "字段按典型输入长度试排，标签、帮助和错误共用起始线。"),
+    range: fit("100%", "滑轨与刻度共宽，首尾各留半个手柄的命中宽度，窄栏把读数移到上行。"),
+    progress: fit("100%", "进度与当前对象对齐，数值和单位留槽，窄栏将说明换行。"),
+    storage: fit("100%", "容量刻度随容器展开，单位切换按内容成组，读数与单位相邻。"),
+    stepper: fit("min(100%, calc(2 * var(--control-h) + 10ch + 4 * var(--space)))", "加减键等宽，数值按最大位数留槽，整组居中。", compactGap),
+    rating: fit("fit-content", "星标按命中宽度等距成组，宽卡居中，窄栏优先压缩间距。", compactGap),
+    code: fit("min(100%, 20rem)", "按实际位数均分一行，窄栏先缩间距，再缩分格，保留单一输入焦点。", compactGap),
+    money: fit("min(100%, 28ch)", "按最大金额、分隔符与币种留足宽度，金额和税额按小数位对齐。"),
+    choices: fit("min(100%, 24rem)", "选项紧邻排列，等长项等宽，长标签按项换行。", compactGap),
+  };
+  // Some discrete inputs share the range or form contract but have no drag handle.
+  // Supply their own anatomy, keyboard path and feedback without changing permission.
+  const inputs = {
+    stepper: ["数值框与加减键", "当前数量、单位、步长与上下限", "可直接输入，方向键按步长调整",
+      "数量居中，保留两端按键", "按键只反馈当前一步，数值随输入更新，到达上下限时禁用对应按键。"],
+    rating: ["星级单选组", "可选等级、当前分值与含义", "Tab 进入选项组，方向键选择，空格确认",
+      "保留各等级的命中区，说明另起一行", "预览和已选等级分开标识，选中时同步分值与文字。"],
+    storage: ["容量刻度与单位切换", "原始容量、显示单位、已用量与可选总量", "Tab 定位单位，空格切换",
+      "切换单位时保留完整数值", "只换算显示值，原始容量和占用比例不变。缺少有效总量时省略比例。"],
+    money: ["带币种的金额框", "原始金额、币种、精度与校验结果", "支持键入和粘贴，格式化时保持光标位置",
+      "币种与金额保持相邻，错误提示换行", "按已确认的精度更新金额，保留输入中的小数和错误原值。"],
+    choices: ["选项组", "可选范围、当前选择和限制说明", "Tab 进入选项组，键盘可选择和取消",
+      "按整项换行，保留已选标记", "仅更新变化项和关联的选择结果，选中标记不挤动相邻项。"],
+  };
+  function fitFor(kind, special, loading) {
+    const key = special || {
+      command: "action", tag: "action", form: "field", login: "field", switch: "setting", range: "range",
+      loading: loading.mode === "measured" ? "progress" : "action",
+    }[kind] || "fluid";
+    return { key, ...fits[key] };
+  }
+  function css(system, visual) {
     validate({ system });
-    const { tokens, mode } = themeKit.project(system);
+    const { tokens: base, mode } = themeKit.project(system);
+    const emphasis = visual?.emphasis?.key;
+    const tokens = !visual || visual.color?.inherited || !Object.hasOwn(emphases, emphasis)
+      ? base : themeKit.pageTokens(base, emphases[emphasis]);
     const variables = Object.entries(sizes)
       .filter(([k]) => Object.hasOwn(system, k))
       .map(([k, key]) => `  --${key}: ${system[k]}px;`);
     for (const [key, value] of Object.entries({ brand: tokens.primary, ...tokens })) {
       variables.push(`  --${key}: ${value};`);
     }
-    return `:root {\n  color-scheme: ${mode};\n` + variables.join("\n") + "\n}";
+    if (visual) {
+      const style = visual.style.key;
+      const emphasis = visual.emphasis.key;
+      const frequency = visual.interaction.frequency;
+      const profile = visualPlan({ style, emphasis, frequency });
+      variables.push(
+        "  --panel-shadow: " + (visual.style.inherited && !visual.style.explicit ? "var(--shadow)" : profile.style.shadow) + ";",
+        "  --panel-border-opacity: " + profile.style.border + ";",
+        "  --panel-border: color-mix(in srgb, var(--line) " + Math.round(profile.style.border*100) + "%, var(--surface));",
+        "  --panel-radius: var(--radius);",
+        "  --control-radius: var(--radius-sm);",
+        "  --emphasis-area: " + profile.emphasis.area + "%;",
+        "  --emphasis-saturation: " + profile.emphasis.saturation + "%;",
+        "  --feedback-limit: " + profile.interaction.durationMs + "ms;",
+      );
+      // Re-resolve exported values from trusted profiles, never from CSS in a brief.
+      const material = visual.material?.key;
+      const fitKey = visual.component?.fit?.key;
+      if (Object.hasOwn(materials, material)) {
+        const m = materials[material];
+        variables.push(
+          "  --component-bg: var(" + m.background + ");",
+          "  --component-fg: var(" + m.foreground + ");",
+          "  --component-shadow: " + m.shadow + ";",
+        );
+      }
+      if (Object.hasOwn(fits, fitKey)) {
+        variables.push(
+          "  --component-max-inline-size: " + fits[fitKey].maxInlineSize + ";",
+          "  --component-gap: " + fits[fitKey].gap + ";",
+        );
+      }
+    }
+    return `:root {\n  color-scheme: ${mode};\n` + variables.join("\n") + "\n}" +
+      (visual ? "\n@media (prefers-reduced-motion: reduce) { :root { --feedback-limit: 0ms; } }" : "");
   }
 
   // The same bindings apply when a project invents a control that isn't in the gallery.
-  function colorPlan(kind, mode) {
+  function colorPlan({ kind, mode, emphasis, cards, fields, timelineMode, fit, tokens, inherited }) {
     const parts = {
+      stepper: ["步进底槽 / 加减键 / 数值", "recessed", "control", "ink"],
+      storage: ["单位底槽 / 已选单位 / 用量刻度 / 读数", "recessed", "control", "chart-2-ink", "ink"],
+      code: ["分格 / 当前格焦点 / 错误", "recessed", "accent", "danger-ink"],
+      rating: ["已选星标 / 未选轮廓 / 分值", "accent", "muted", "ink"],
+      money: ["金额框 / 币种 / 金额 / 校验", "recessed", "muted", "ink", "danger-ink"],
+      choices: ["选项 / 悬停 / 已选 / 勾选标记", "control", "hover", "selected", "accent"],
       range: ["滑轨 / 已调区 / 手柄", "line", "primary", "on-primary"],
-      switch: ["开关底 / 滑块 / 焦点", "accent", "on-accent", "accent"],
-      login: ["输入框 / 焦点 / 登录按钮 / 按钮文字", "surface", "accent", "primary", "on-primary"],
-      chart: ["主线 / 对照 / 另一系列 / 标注", "accent", "chart-2", "chart-3", "chart-2-ink"],
+      switch: ["关闭底 / 关闭滑块 / 开启底 / 开启滑块 / 焦点", "recessed", "muted", "accent", "on-accent", "accent"],
+      login: ["输入框 / 焦点 / 登录按钮 / 按钮文字", "recessed", "accent", "primary", "on-primary"],
+      chart: fields.metric ? ["主值 / 标注", "accent", "ink"] : ["来源 / 缺项提示", "ink", "muted"],
       collection: ["选中行 / 标题 / 次要值", "tint", "accent", "muted"],
-      timeline: ["时间刻度 / 选区 / 游标", "muted", "tint", "accent"],
+      timeline: timelineMode === "list" ? ["时间 / 当前项", "muted", "tint"] : ["时间刻度 / 选区 / 游标", "muted", "tint", "accent"],
       media: ["波形 / 已播放 / 播放键", "chart-neutral", "accent", "primary"],
-      form: ["字段 / 边界 / 焦点 / 校验", "surface", "line", "accent", "danger-ink"],
+      form: ["字段 / 边界 / 焦点 / 校验", "recessed", "surface-edge", "accent", "danger-ink"],
       command: ["主按钮 / 文字 / 焦点", "primary", "on-primary", "accent"],
-      tag: ["已选标签 / 文字 / 移除图标", "tint", "accent", "accent"],
+      tag: ["已选标签 / 文字 / 移除图标", "selected", "accent", "accent"],
       loading: ["骨架 / 高光 / 进度", "subtle", "surface", "accent"],
-      batch: ["已选行 / 复选框 / 勾选标记", "tint", "accent", "on-accent"],
-      import: ["放置区 / 进度 / 错误行提示", "soft", "accent", "danger-ink"],
+      batch: ["已选行 / 复选框 / 勾选标记", "selected", "accent", "on-accent"],
+      import: ["放置区 / 进度 / 错误行提示", "recessed", "accent", "danger-ink"],
     };
-    const [label, ...keys] = parts[kind];
+    const [label, ...keys] = parts[fit.key] || parts[kind];
     const bindings = Object.fromEntries(label.split(" / ").map((part, i) => [part, "--" + keys[i]]));
+    if (emphasis.key === "muted") {
+      bindings["分区底色"] = "--soft";
+      bindings["分区文字"] = "--ink";
+      if (kind === "collection") bindings["标题"] = "--ink";
+    }
+    if (emphasis.key === "series" && ["chart", "timeline"].includes(kind)) {
+      bindings["系列一"] = "--accent";
+      bindings["系列二"] = "--chart-2";
+      bindings["系列三"] = "--chart-3";
+      bindings["系列文字"] = "--ink";
+    }
+    if (emphasis.key === "dual" && ["collection", "chart"].includes(kind)) {
+      bindings["当前标记"] = "--accent";
+      bindings["对照标记"] = "--chart-2";
+      bindings["对照文字"] = "--chart-2-ink";
+    }
+    if (cards.items.some(i => i.key === "glow")) bindings["局部光源"] = "--primary";
+    if (cards.items.some(i => i.key === "solid" || i.key === "texture")) {
+      bindings["主卡底色"] = "--feature";
+      bindings["主卡文字"] = "--on-feature";
+      bindings["主卡线条"] = "--feature-line";
+    }
+    const page = inherited ? tokens : themeKit.pageTokens(tokens, emphasis);
+    const chart = !!fields.metric && (kind === "chart" || cards.items.length || fields.group || fields.time)
+      || kind === "timeline" && timelineMode !== "list";
     return {
-      mode,
+      mode, inherited,
+      // Only the changed roles belong to the page. Never carry them to the next brief as project colors.
+      page: Object.fromEntries(Object.entries(colorRoles(page)).filter(([k,v])=>v!==tokens[k==="brand"?"primary":k])),
+      series: chart ? [
+        { color:"--accent", mark:"实线", shape:"圆点" },
+        { color:"--chart-2", mark:"虚线", shape:"方块" },
+        { color:"--chart-3", mark:"点线", shape:"菱形" },
+        { color:"--chart-4", mark:"斜纹", shape:"斜纹色块" },
+        { color:"--chart-5", mark:"点阵", shape:"点阵色块" },
+      ] : [],
+      guidance: mode === "light"
+        ? "浅色用低彩度画布托起白色卡面。底槽内收，活动件用短阴影，浮层以细边和柔影分开。强色限于主操作、当前项或单张重点卡。"
+        : "深色靠表面明度和弱边缘分层，把高亮留给焦点、活动部件和关键值，减少大面积阴影。",
+      neutrals: {
+        页面: "--canvas", 分组: "--soft", 卡片: "--surface", 内嵌: "--recessed", 控件: "--control",
+        悬停: "--hover", 选中: "--selected", 浮层: "--raised", 边缘: "--surface-edge",
+      },
       bindings,
-      verify: "同一数据切换同明度和相反明度的主题，核对实际文字、控件、伪元素和图形颜色。保留选择、输入和任务进度。",
+      verify: "同一数据切换同明度和相反明度的主题，核对控件与伪元素。按合成背景复核正文对比度 4.5∶1、关键图形及大号文字 3∶1。保留选择、输入和任务进度。",
     };
   }
 
@@ -246,11 +530,11 @@
     };
   }
   // Choose feedback from the actual action and available evidence. Timing never controls state.
-  function motionFor(plan, kind, loading, group, timelineMode, operation) {
+  function motionFor(plan, kind, loading, group, timelineMode, operation, input) {
     const { layout, permission, brief: b, pageLayout } = plan;
     const f = b.fields;
     const scene =
-      layout === "space"
+      input ? null : layout === "space"
         ? "space"
         : layout === "allocation"
           ? "cash"
@@ -260,6 +544,11 @@
     function motion(signal, duration, feedback, reduced, verify) {
       return { scene, signal, durationMs: duration, feedback, reduced, verify };
     }
+    if (input && permission === "read" && kind !== "collection")
+      return motion("static", 0, "只读时保留原值和限制原因。", "直接显示原值。", "键盘和指针都不能触发写入。");
+    if (input)
+      return motion("adjust", 100, input[4] + (permission === "review" ? "写入前先复核。" : ""),
+        "直接显示当前值与状态文字。", "复查键盘路径与边界，预览和切换显示方式不直接写入。");
     if (kind === "loading")
       return loading.mode === "measured"
         ? motion(
@@ -276,6 +565,9 @@
             "静态等待图标与状态文字同在。",
             "快速完成不闪烁，失败后停止忙碌提示。",
           );
+    if (layout === "facility" && ["collection", "chart", "timeline"].includes(kind)) {
+      return motion("group", 140, "切换范围只更新受影响的统计和选中项，详情同步位置。", "直接显示新范围和状态文字。", "核对同名对象、筛空与返回，提交结果只随回执改变。");
+    }
     if (kind === "chart") {
       if (operation?.enabled)
         return motion("group", 140, "选中时只强调当前分组与对应明细。", "直接显示选择结果。", "切换时数据范围和所选对象一致。");
@@ -413,7 +705,7 @@
   const cardExample = (key) => "cards&item=card-" + key;
 
   // Evaluate the resolved destination, including fallbacks to tables and read-only access.
-  function cardPlan({ brief: b, pageLayout: { mode }, permission, palette }, group) {
+  function cardPlan({ brief: b, pageLayout: { mode }, permission, palette }, group, emphasis) {
     const f = b.fields;
     const items = [];
     const compact = b.device === "mobile" || b.volume === "large";
@@ -431,17 +723,18 @@
     const shippingTask = !/预约|自提网点|预约人|排班|日历|考勤|操作记录|权限/.test(b.entity);
     const reference = page && shippingTask && (patterns.layouts[mode] || /物流|货运|运单|配送|运输调度|在途|车队|\b(?:logistics|shipping|shipments?|freight)\b/i.test(b.role + " " + b.entity))
       ? { template: "dispatch", page } : null;
-    const control = ["space", "allocation"].includes(mode) && ["range", "switch"].includes(b.component?.kind);
-    if (b.component && !control && !["chart", "collection"].includes(b.component.kind)) {
+    if (localOnly(b.component, mode) || b.component?.kind === "timeline" || (b.component?.kind === "chart" && !f.metric)) {
       return { items, reference, guidance: "沿用当前控件的容器，不为单项操作添加展示卡。" };
     }
-    if (mode === "routes" && f.load) {
+    if (mode === "facility") {
+      use("integrated", `用「${f.zone}」归组，对齐「${f.stage}」和数量，点选后追溯「${f.resource}」并保留范围。`);
+    } else if (mode === "routes" && f.load) {
       use("integrated", `用同一刻度并列两个方向的「${f.load}」，过滤后保留刻度。`);
     } else if (mode === "hub" && f.deadline && f.load) {
       use("integrated", `选中「${f.site}」后按「${f.deadline}」汇总「${f.load}」，点选时段定位记录。`);
     } else if (mode === "assignment") {
       use("cutout", `只突出当前「${f.resource}」的核对入口，先比较「${f.load}」与「${f.capacity}」。`);
-    } else if (["monitor", "queue", "map", "shift"].includes(mode) && f.alert) {
+    } else if (["monitor", "queue", "map", "shift"].includes(mode) && f.alert && emphasis.key === "feature") {
       // A flag or a category is not an ordered severity scale.
       if (/等级|级别|优先|严重度|severity|priority|level/i.test(f.alert)) {
         use("solid", `按「${f.alert}」突出最高优先级，定位同一范围的来源记录。无异常时收回强调。`);
@@ -453,23 +746,32 @@
     } else if (mode === "queue" && f.stage && f.deadline) {
       use("cutout", `用「${f.stage}」限定队列，按「${f.deadline}」定位下一条，返回保留筛选。`);
     } else if (mode === "space") {
-      use("glow", `只照亮选中的「${f.station}」，分开标注「${f.metric}」与「${f.setting}」。离线或无回报时撤光。`);
+      if (emphasis.key === "glow")
+        use("glow", `只照亮选中的「${f.station}」，分开标注「${f.metric}」与「${f.setting}」。离线或无回报时撤光。`);
       if (trend && !compact)
         use("integrated", `在设备旁按「${f.time}」查看「${f.metric}」历史。实测曲线独立于目标值。`);
     } else if (mode === "allocation") {
-      use("texture", `将「${f.budget}」与「${f.allocated}」归入同一账期摘要，纹理避开数值和调节区。`);
+      if (emphasis.key === "feature")
+        use("texture", `将「${f.budget}」与「${f.allocated}」归入同一账期摘要，纹理避开数值和调节区。`);
       if (!compact)
         use("integrated", `按「${f.group}」对齐分配额、构成条与「${f.committed}」，总额为零时只列金额。`);
     } else if (mode === "comparison" && trend) {
-      if (group) {
+      const spotlight = emphasis.key === "feature" ||
+        (emphasis.key === "dual" && f.project && f.version && !compact);
+      if (spotlight)
+        use("solid", `仅强调当前范围的「${f.metric}」，同时标注「${f.time}」和单位，不能直接累加跨期比率。`);
+      if (group && (!spotlight || !compact)) {
         use("integrated", `合并「${f.metric}」趋势和「${group}」图例，选中分组后同步期间与明细。`);
-      } else {
+      } else if (!spotlight) {
         use("gradient", `用柔和底色归拢按「${f.time}」观察的「${f.metric}」，没有可比期间时省略变化率。`);
       }
-      if (f.order && !compact)
+      if (f.order && !compact && !spotlight)
         use("cutout", `仅给来源订单一个次级入口，沿用筛选并按「${f.order}」定位，返回保留所选期间。`);
     } else if (mode === "ranking" && f.metric && group) {
-      use("integrated", `按「${group}」并排显示「${f.metric}」的排名、数值和条形，共用刻度。`);
+      if (emphasis.key === "feature")
+        use("solid", `仅强调当前选中的「${group}」与对应「${f.metric}」，不汇总无合计依据的快照。`);
+      else
+        use("integrated", `按「${group}」并排显示「${f.metric}」的排名、数值和条形，共用刻度。`);
     } else if (mode === "gallery" && f.preview && b.volume !== "large") {
       use("cutout", `仅当前选中项使用一个详情入口，保留「${f.preview}」和对象名称，返回恢复位置。`);
     }
@@ -482,8 +784,9 @@
     return { items, guidance, reference };
   }
 
-  // A match only changes the reference link. The brief still owns behavior and access.
+  // A match can refine presentation. The brief still owns behavior and access.
   const examplesByAction = [
+    [/^collection$/, /分页器|列表分页|表格分页|页码跳转|pagination/i, "fields&item=list-pagination"],
     [/^(?:switch)$/, /专注开关|专注模式/i, "tactile&item=tk-focus"],
     [/^(?:batch|form|collection)$/, /三态勾选|三态复选|部分选中/i, "tactile&item=tk-steps"],
     [/^(?:range|timeline|media)$/, /波形滑块|音频定位/i, "tactile&item=tk-wave"],
@@ -493,7 +796,7 @@
     [/^(?:range)$/, /档位滑块|离散滑块|刻度滑块/i, "tactile&item=tk-tier"],
     [/^(?:command)$/, /快捷操作组|快捷操作菜单/i, "tactile&item=tk-tools"],
     [/^(?:switch)$/, /联动开关|父子开关|总开关/i, "tactile&item=tk-linked"],
-    [/^(?:form|batch)$/, /依赖勾选|依赖复选/i, "tactile&item=tk-deps"],
+    [/^(?:form|batch)$/, /依赖勾选|依赖复选/i, "tactile&item=tk-deps", "setting"],
     [/^(?:range|media)$/, /对比滑块|分屏对比/i, "tactile&item=tk-split"],
     [/^(?:command)$/, /连点按钮|累计投票/i, "tactile&item=tk-vote"],
     [/^(?:loading|import)$/, /分片续传|断点续传/i, "loading&item=ld-resume"],
@@ -508,18 +811,18 @@
     [/^(?:chart)$/, /容量刻度卡|占用率卡/i, "cards&item=dc-capacity"],
     [/^(?:chart)$/, /点阵时段卡|分时点阵/i, "cards&item=dc-wait"],
     [/^(?:collection|command)$/, /AI\s*摘要卡|值班摘要卡|交接摘要/i, "cards&item=dc-summary"],
-    [/^(?:range|form)$/, /席位步进|数量步进|席位数量/i, "precision&item=pk-quantity"],
-    [/^(?:range|collection)$/, /价格区间|双端滑块|价格范围/i, "precision&item=pk-price"],
-    [/^(?:range|form|switch)$/, /比例锁|锁定比例|宽高比/i, "precision&item=pk-aspect"],
-    [/^(?:range|form|chart)$/, /容量换算|存储用量/i, "precision&item=pk-storage"],
-    [/^(?:form|range)$/, /金额输入|含税金额/i, "precision&item=pk-money"],
-    [/^(?:login|form)$/, /验证码|OTP/i, "precision&item=pk-code"],
-    [/^(?:form|command)$/, /快捷键录制|录制快捷键/i, "precision&item=pk-shortcut"],
-    [/^(?:form|range)$/, /星级评分|服务评分|满意度评分/i, "precision&item=pk-rating"],
-    [/^(?:collection|form|range)$/, /日期范围|日期区间|对账周期/i, "choice&item=ck-period"],
-    [/^(?:form|collection)$/, /每周重复|重复日期|每周计划/i, "choice&item=ck-repeat"],
+    [/^(?:range|form)$/, /席位步进|数量步进|席位数量|步进器|stepper/i, "precision&item=pk-quantity", "stepper"],
+    [/^(?:range|collection)$/, /价格区间|双端滑块|价格范围/i, "precision&item=pk-price", "range"],
+    [/^(?:range|form|switch)$/, /比例锁|锁定比例|宽高比/i, "precision&item=pk-aspect", "field"],
+    [/^(?:range|form|chart)$/, /容量换算|存储用量/i, "precision&item=pk-storage", "storage"],
+    [/^(?:form|range)$/, /金额输入|含税金额/i, "precision&item=pk-money", "money"],
+    [/^(?:login|form)$/, /验证码|OTP/i, "precision&item=pk-code", "code"],
+    [/^(?:form|command)$/, /快捷键录制|录制快捷键/i, "precision&item=pk-shortcut", "field"],
+    [/^(?:form|range)$/, /星级评分|服务评分|满意度评分|星标评分/i, "precision&item=pk-rating", "rating"],
+    [/^(?:collection|form|range)$/, /日期范围|日期区间|对账周期/i, "choice&item=ck-period", "choices"],
+    [/^(?:form|collection)$/, /每周重复|重复日期|每周计划/i, "choice&item=ck-repeat", "choices"],
     [/^(?:range|form)$/, /免打扰|静默时段/i, "choice&item=ck-quiet"],
-    [/^(?:collection|tag|batch)$/, /搜索多选|标签多选/i, "choice&item=ck-tags"],
+    [/^(?:collection|tag|batch)$/, /搜索多选|标签多选/i, "choice&item=ck-tags", "choices"],
     [/^(?:batch|collection)$/, /组织树|部门树|组织多选/i, "choice&item=ck-team"],
     [/^(?:form|collection)$/, /地址级联|地区级联|省市区/i, "choice&item=ck-area"],
     [/^(?:collection|form|timeline)$/, /预约时段|时段预约/i, "choice&item=ck-book"],
@@ -541,20 +844,11 @@
     const { tokens, mode } = palette.source === "project"
       ? themeKit.project(b.system)
       : themeKit.themes[palette.key];
-    const system = {
-      name: refresh ? palette.name : "项目默认值",
-      icons: refresh ? "Phosphor" : "沿用项目图标",
-      space: 8,
-      controlHeight: 36,
-      controlRadius: 8,
-      panelRadius: 12,
-      ...source,
-      ...Object.fromEntries(colors.map((k) => [k, k === "brand" ? tokens.primary : tokens[k]])),
-    };
     const kind =
       b.component?.kind ||
       (["allocation", "space"].includes(layout) &&
         (plan.permission === "read" ? "collection" : "range")) ||
+      (plan.resourceView === "res-timeline" && "timeline") ||
       (template === "studio"
         ? { music: "media", timeline: "timeline", projects: "collection" }[admin.entry]
         : ["trend", "ranking", "commerce"].includes(layout)
@@ -564,33 +858,68 @@
             : layout === "form"
               ? "form"
               : "collection");
+    const visual = visualPlan({ ...b, mode: plan.pageLayout.mode, template, kind, group });
+    const { style, emphasis, interaction } = visual;
+    style.inherited = !refresh && (!!source || b.projectMode === "existing");
+    style.explicit = !!b.style;
+    // Host sizes have priority. Keep neutral fallbacks stable across partial briefs
+    // so that e.g. switching from a list to a detail never resizes existing controls.
+    const defaults = style.inherited
+      ? { space: 8, controlHeight: 36, controlRadius: 8, panelRadius: 12 }
+      : style;
+    const system = {
+      name: refresh ? palette.name : "项目默认值",
+      icons: refresh ? "Phosphor" : "沿用项目图标",
+      ...Object.fromEntries(Object.keys(sizes).map(k => [k, defaults[k]])),
+      ...source,
+      ...colorRoles(tokens),
+    };
+    for (const key of Object.keys(sizes)) style[key] = system[key];
+    if (style.inherited && !style.explicit) {
+      style.shadow = "var(--shadow)";
+      style.reason += "优先使用项目的尺寸、边线及阴影，缺失值需向相邻控件核实。";
+    } else if (style.inherited) style.reason += "保留项目尺寸，按指定风格试排边线和阴影。";
+    if (style.key === "immersive" && mode === "light")
+      style.reason += "保留当前浅色板，靠层次和局部对比表现沉浸感。";
     // A resource schedule and a media editor share a time axis but not their controls.
     const timelineMode =
       kind !== "timeline"
         ? null
-        : f.start && f.end && plan.pageLayout.mode !== "track"
+        : plan.pageLayout.mode === "facility" && f.now && f.forecast && f.now !== f.forecast
+          ? "turnover"
+          : f.start && f.end && plan.pageLayout.mode !== "track"
           ? "interval"
           : f.frame && f.duration && f.track && f.fps
             ? "track"
             : "list";
+    const operation = b.component && patterns.named(plan, kind, b.component.name);
+    const match = !operation && exampleFor(b.component);
+    const loading = loadingFor(kind, f);
+    const fit = fitFor(kind, match?.[3], loading);
+    const input = kind === "chart" && !f.metric ? null : inputs[fit.key];
     const [anchor, structure, keyboard, compact] =
-      timelineMode === "interval"
+      match?.[2] === "fields&item=list-pagination"
+        ? ["筛选结果底部，放在横向滚动区外", "结果范围、总数、每页条数、页码和前后页",
+           "回车翻页，焦点留在可用的翻页键或当前页。首末页禁用越界操作。",
+           "窄栏保留前后页和当前页，按可用宽度折叠远端页码。"]
+      : timelineMode === "turnover"
+        ? ["分区目录与时间刻度", "分区汇总、单项状态、当前线与预计时刻", "展开分组，回车查看资源，退出恢复组内位置", "固定对象与状态，只滚动时段"]
+        : timelineMode === "interval"
         ? [
             "日期导航、区间条和安排详情",
             "日期范围、对象、时区、起止时间和选中安排",
             "方向键切换安排，回车查看详情，退出后聚焦原区间",
             "先列当天安排，选中后显示起止时间，提供清单替代",
           ]
-        : anatomy[timelineMode === "list" ? "collection" : kind];
-    const operation = b.component && patterns.named(plan, kind, b.component.name);
+        : input || anatomy[timelineMode === "list" ? "collection" : kind];
     const gates = [];
     if (operation && !operation.enabled) gates.push("当前任务或字段不适用该组件。" + operation.fallback);
     if (plan.permission === "read" && !["login", "chart"].includes(kind))
       gates.push("当前只读，保留已知值和查看入口，禁用写入并说明原因。");
     if (kind === "range")
-      gates.push(
-        "确认单位、合法区间、步长和授权。无依据时仅显示原值。焦点和滑块移动不能直接触发高影响操作。",
-      );
+      gates.push(input
+        ? "确认单位、有效选项或区间、步长和授权。无依据时仅显示原值，预览不触发写入。"
+        : "确认单位、合法区间、步长和授权。无依据时仅显示原值。焦点和滑块移动不能直接触发高影响操作。");
     if (kind === "tag")
       gates.push("状态用文字和图形表达，计数说明范围。没有删除权限时隐藏移除键。");
     if (kind === "batch")
@@ -621,7 +950,9 @@
       );
     if (timelineMode)
       gates.push(
-        timelineMode === "track"
+        timelineMode === "turnover"
+          ? "当前时间和预计时刻共用时区，未知时刻单列。仅凭计划不能释放资源。"
+          : timelineMode === "track"
           ? "起始帧加帧数得到排他终点，使用项目帧率。锁定轨道禁止写入。"
           : timelineMode === "interval"
             ? "通过起止时间展示区间，统一时区并标明跨日边界。"
@@ -634,26 +965,34 @@
     if (kind === "tag") states.push("只读状态", "可选与已选");
     if (kind === "batch") states.push("半选", "全选", "范围变化", "空结果");
     if (kind === "import") states.push("已选文件", "字段不匹配", "部分有效", "重新选择");
-    if (plan.permission !== "read" && !["chart", "collection", "loading"].includes(kind))
+    if (plan.permission !== "read" && fit.key !== "storage" && !["chart", "collection", "loading"].includes(kind))
       states.push("提交中", "成功", "失败保留原值");
-    const loading = loadingFor(kind, f);
-    const motion = motionFor(plan, kind, loading, group, timelineMode, operation);
-    if (kind === "range" && plan.permission !== "read") states.push("局部试算", "边界", "取消调节");
+    const motion = motionFor(plan, kind, loading, group, timelineMode, operation, input);
+    motion.durationMs = Math.min(motion.durationMs, interaction.durationMs);
+    if (interaction.frequency === "high" && kind === "chart" && ["cursor", "group"].includes(motion.signal))
+      motion.feedback = "直接显示精确值，跳过数据入场。切换时仅更新当前标记与关联明细。";
+    const cards = cardPlan(plan, group, emphasis);
+    if (kind === "range" && plan.permission !== "read" && !input) states.push("局部试算", "边界", "取消调节");
     const name = b.component?.name || (template === "studio" ? plan.title : plan.title + "主区");
     const namedCard = b.component && Object.keys(cardNames).find((key) => cardNames[key] === name);
+    visual.acceptance.fit += fit.maxInlineSize === "100%"
+      ? "加宽时数据区继续延展，操作组保留原间距。"
+      : "加宽至内容上限后，操作组停止拉伸。";
     return {
       system,
-      color: colorPlan(kind, mode),
-      cards: cardPlan(plan, group),
+      ...visual,
+      color: colorPlan({ kind, mode, emphasis, cards, fields: f, timelineMode, fit, tokens, inherited: palette.source === "project" }),
+      material: materialFor(plan, { kind, style, cards, loading, operation, fit }),
+      cards,
       motion,
       component: {
         name,
         kind,
         loading,
-        treatment: treatmentFor(plan, kind, loading, motion.signal),
+        fit,
+        treatment: input ? "当前值与单位或说明相邻，保留可见焦点和状态文字。" : treatmentFor(plan, kind, loading, motion.signal),
         example: operation ? operation.example :
-          (namedCard && cardExample(namedCard)) ||
-          (b.component && examplesByAction.find(([type, label]) => type.test(kind) && label.test(name))?.[2]) ||
+          (namedCard && cardExample(namedCard)) || match?.[2] ||
           {
             range: motion.scene ? null : "motion&case=space",
             command: "actions",
@@ -673,7 +1012,7 @@
             ? "固定行标题，按起止刻度对齐区间。选中不改变行高。"
             : timelineMode === "list"
               ? "时间与事项各占一列，缺时间时保留列位，焦点与选中态不改变行距。"
-              : alignment[kind]),
+              : input ? "值和说明对齐，状态改变时保留组内间距。" : alignment[kind]),
         keyboard: kind === "command" && (plan.permission === "read" || operation?.enabled === false)
           ? "仅查看状态和限制原因，禁用执行快捷键。" : keyboard,
         compact,
@@ -683,7 +1022,7 @@
       baseline: `${system.name} · 间距基数 ${system.space}px · 控件高 ${system.controlHeight}px · 控件圆角 ${system.controlRadius}px · 面板圆角 ${system.panelRadius}px · ${system.icons}`,
     };
   }
-  const api = { derive, validate, css, kinds, studio };
+  const api = { derive, validate, colorRoles, css, kinds, studio, styles, emphases, visualPlan };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else globalThis.OrbitComponents = api;
 })();

@@ -10,6 +10,7 @@ const orbitCatalog = (() => {
         ...Object.values(scenarios).map((s) => s.brief),
         ...examples.map((e) => e[1]),
         ...Object.values(SaaSComposer.templates),
+        SaaSComposer.resourcePresets.beds,
         ...Object.values(SaaSComposer.presets).filter(b => b.intent !== "analyze"),
       ].map((b) => [compose(b).layout, b]),
     );
@@ -119,7 +120,8 @@ const orbitCatalog = (() => {
       .join("");
   }
   function fieldsDemo() {
-    return `<div class="lib-demo">
+    return `<article class="lib-demo" id="list-pagination" tabindex="-1" aria-labelledby="lib-page-title">
+      <div class="lib-between"><h3 id="lib-page-title">列表分页</h3><small id="lib-total" aria-live="polite"></small></div>
       <form id="lib-filter">
         <label class="find">${icon("Search", 16)}<input name="term" type="search" aria-label="查找客户或单号" placeholder="查找客户或单号" maxlength="48"></label>
         <select aria-label="筛选订阅套餐" name="plan"><option value="all">全部套餐</option>${options(plans.map((p) => p.name))}</select>
@@ -127,13 +129,37 @@ const orbitCatalog = (() => {
         <button type="reset">重置</button>
         <button type="submit" class="primary">${icon("Download", 15)}导出结果</button>
       </form>
-      <div id="lib-matches"></div></div>`;
+      <div id="lib-matches"></div></article>`;
   }
   function bindFields() {
     const form = $("#lib-filter");
-    let result,
-      page = 0;
-    function draw() {
+    const area = $("#lib-matches");
+    let result, pager;
+    function show(page, size) {
+      pager = orbitPagination({ total: result.length, page, size, sizes: [5, 10, 20], label: "回款记录" });
+      area.innerHTML = result.length
+        ? `<div class="lib-page-rows">${payments(result.slice(pager.start, pager.end))}</div>${pager.html}`
+        : `<div class="lib-empty">${icon("Search", 22)}没有匹配的回款记录<button type="reset" form="lib-filter">清空筛选</button></div>`;
+    }
+    area.onclick = (event) => {
+      const button = event.target.closest("button[data-page-to]");
+      if (!button) return;
+      const step = button.dataset.pageStep;
+      show(Number(button.dataset.pageTo), pager.size);
+      const repeat = step && area.querySelector(`[data-page-step="${step}"]:enabled`);
+      (repeat || area.querySelector('[aria-current="page"]'))?.focus();
+    };
+    area.onchange = (event) => {
+      if (!event.target.matches("select[data-page-size]")) return;
+      const first = pager.start;
+      const size = Number(event.target.value);
+      show(Math.floor(first / size) + 1, size);
+      // Retain the previous first receipt inside the scrollable example.
+      const rows = area.querySelector(".lib-page-rows");
+      rows.scrollTop = rows.children[first - pager.start].offsetTop;
+      area.querySelector("select[data-page-size]").focus();
+    };
+    function filter() {
       const input = Object.fromEntries(new FormData(form));
       result = receipts.filter(
         (r) =>
@@ -142,36 +168,18 @@ const orbitCatalog = (() => {
           (input.plan === "all" || r.plan === Number(input.plan)) &&
           (!input.fresh || r.type === "新购"),
       );
-      const pages = Math.ceil(result.length / 5);
       form.querySelector("[type=submit]").disabled = !result.length;
-      $("#lib-matches").innerHTML =
-        `<div class="lib-between"><h3>近 30 天回款</h3><small aria-live="polite">${result.length} 笔 · ${currency(sumAmounts(result))}</small></div>` +
-        (result.length
-          ? payments(result.slice(page * 5, page * 5 + 5)) +
-            `
-          <div class="lib-pages">
-            <button aria-label="上一页" ${!page ? "disabled" : ""}>${icon("ChevronLeft", 15)}</button>${page + 1} / ${pages}
-            <button aria-label="下一页" ${page === pages - 1 ? "disabled" : ""}>${icon("ChevronRight", 15)}</button>
-          </div>`
-          : `<div class="lib-empty">${icon("Search", 22)}没有匹配的回款记录<button type="reset" form="lib-filter">清空筛选</button></div>`);
-      document.querySelectorAll(".lib-pages button").forEach(
-        (b, i) =>
-          (b.onclick = () => {
-            page += i ? 1 : -1;
-            draw();
-          }),
-      );
+      $("#lib-total").textContent = `近 30 天回款 · ${result.length} 笔 · ${currency(sumAmounts(result))}`;
+      show(1, pager?.size || 5);
     }
-    form.oninput = () => {
-      page = 0;
-      draw();
-    };
+    form.oninput = filter;
     form.onreset = (event) => {
       event.preventDefault();
       form.elements.term.value = "";
       form.elements.plan.value = "all";
       form.elements.fresh.checked = false;
-      form.oninput();
+      filter();
+      form.elements.term.focus();
     };
     form.onsubmit = (e) => {
       e.preventDefault();
@@ -184,7 +192,7 @@ const orbitCatalog = (() => {
       ].join("\r\n");
       download("\ufeff" + csv, "回款筛选结果.csv", "text/csv;charset=utf-8");
     };
-    draw();
+    filter();
   }
   function widgets() {
     const first = leads
@@ -272,8 +280,15 @@ const orbitCatalog = (() => {
     choice: orbitChoiceKit,
     flow: orbitFlowKit,
     operations: orbitOperationsKit,
+    resources: orbitResourcesKit,
   };
-  const searchable = { ...kits, cards: orbitCardLibrary, loading: orbitLoading };
+  const searchable = {
+    ...kits, cards: orbitCardLibrary, loading: orbitLoading,
+    fields: { items: [{
+      id: "list-pagination", title: "列表分页", icon: "Rows3",
+      keywords: "分页器 翻页 页码 每页条数 页容量 上一页 下一页 表格 记录 pagination pager",
+    }] },
+  };
   const cleanupKits = [];
   const groups = {
     featured: "业务卡片",
@@ -282,6 +297,7 @@ const orbitCatalog = (() => {
     tactile: "开关与滑块",
     precision:"精细输入", choice:"选择与排期", flow:"操作与反馈",
     operations: "物流调度",
+    resources: "空间与资源",
     loading: "加载与进度",
     motion: "场景动效",
     fields: "表单与筛选",
@@ -314,12 +330,13 @@ const orbitCatalog = (() => {
     choice: ["calendar-dots", "日期、周期、时段、层级与多项选择", "日程 选择器"],
     flow: ["list-checks", "排序、确认、撤销、版本与通知", "交互 反馈"],
     operations: ["truck", "双向线路卡与地图、分时货量与运力、时限与异常联动", "运输线路 仓网 站点 车队 派车 运单 处置"],
+    resources: ["buildings", "楼层容量、病区定位、床位分布、周转与跨区转移", "资源查找 床位管理 医疗 病房 资源卡片 酒店 会议室 工位"],
     loading: [
       "clock-countdown",
       "骨架屏、加载指示器、分片续传、阶段进度与重试",
       "等待 动效 转圈 进度条 重置 暂停 skeleton spinner loading progress",
     ],
-    fields: ["funnel", "搜索、下拉选择、筛选、分页和业务状态", "异常 导出 表单 select"],
+    fields: ["funnel", "搜索、下拉选择、筛选和业务状态", "异常 导出 表单 select"],
     batch: [
       "list-checks",
       "全选、半选、排序、列显隐、批量复核和撤销",
@@ -341,8 +358,9 @@ const orbitCatalog = (() => {
     icons: ["shapes", "Phosphor 图标、线性与双色、下载 SVG", "图标库"],
     templates: [
       "buildings",
-      "物流调度、智能家居、生产、电商、招聘、操作记录和角色权限",
-      "模板 物流 调度 派车 车队 仓网 站点 运输线路 双向卡片 线路地图 运单 异常 经营分析 全屋 住宅 照明 用电分析 自动化 设备 栖光",
+      Scene.templates.map((key) => Scene.profiles[key][0]).join("、"),
+      "模板 操作记录 角色权限 物流 调度 派车 车队 仓网 站点 运输线路 双向卡片 线路地图 运单 异常 经营分析 全屋 住宅 照明 用电分析 自动化 设备 栖光 清和医疗 住院管理 床位管理 周转时间轴 药房管理 收费结算 经营分析 预约登记 就诊档案 分诊叫号 医生排班" +
+        (Scene.online ? "" : " 弦光 客户档案 线索管理 联系人 销售管道 商机 跟进日程 合同管理 回款管理 销售分析"),
     ],
     layouts: ["layout", "按业务任务切换布局和编排简报", "布局 自定义"],
   };
@@ -424,41 +442,70 @@ const orbitCatalog = (() => {
     target.focus({preventScroll:true});
     syncMenu();
   }
+  const compare = window !== parent && new URLSearchParams(location.search).get("kitCompare") === "1";
+  const comparisonGroups = ["precision","tactile","choice"];
   function kitSection(key){
-    const items=kits[key].items;
+    let items=kits[key].items;
+    if (compare && key==="tactile") items=[...items.slice(-4),...items.slice(0,-4)];
     return `<section class="lib-group" id="jump-${key}"><h2>${groups[key]}<span class="kit-count">${items.length} 项</span></h2><div class="kit-grid">${items.map(item=>`<article tabindex="-1" class="kit-cell" id="${item.id}" aria-labelledby="${item.id}-heading"><h3 id="${item.id}-heading">${icon(item.icon,18)}${esc(item.title)}</h3><div class="kit-body">${item.render()}</div></article>`).join("")}</div></section>`;
   }
-  const homeModules = { overview: "全屋总览", devices: "设备管理", rules: "自动化", energy: "用电分析" };
-  const dispatchModules = { overview: "调度总览", dispatch: "派车工作台", orders: "运单管理", tracking: "在途追踪", exceptions: "异常中心", depots: "仓网管理", routes: "双向卡片", "route-map": "线路地图", reports: "经营分析" };
-  const demoModules = key => {
-    if (key === "dispatch") return dispatchModules;
-    if (key === "home") return homeModules;
-    return Scene.modules(key);
+  const standalone = {
+    crm: {
+      modules: { overview: "销售工作台", customers: "客户档案", pipeline: "销售管道", tasks: "跟进日程", reports: "销售分析" },
+      links: [["leads", "线索管理", "user-plus"], ["contracts", "合同管理", "signature"]],
+      shots: () => crmShots,
+      brief: SaaSComposer.workflowPresets.crm,
+    },
+    finance: {
+      modules: { overview: "财务总览", accounts: "资金账户", reconcile: "银行对账", budget: "预算管理", assets: "资产台账" },
+      links: [["approvals", "费用审批", "receipt"], ["inventory", "资产盘点", "list-checks"]],
+      shots: () => financeShots,
+      brief: SaaSComposer.workflowPresets.finance,
+    },
+    dispatch: {
+      modules: {
+        overview: "调度总览", dispatch: "派车工作台", orders: "运单管理", tracking: "在途追踪",
+        exceptions: "异常中心", depots: "仓网管理", routes: "双向卡片", "route-map": "线路地图", reports: "经营分析",
+      },
+      links: [["activity", "操作记录", "clock"], ["fleet", "车辆管理", "truck"]],
+      shots: () => dispatchShots,
+      brief: dispatchBrief,
+    },
+    home: {
+      modules: { overview: "全屋总览", devices: "设备管理", rules: "自动化", energy: "用电分析" },
+      links: [["log", "操作记录", "clock"], ["rules", "定时计划", "timer"]],
+      shots: () => homeShots,
+      brief: homeBrief,
+    },
+    medical: {
+      modules: {
+        ...(!Scene.online && {hospital: "全院概览", beds: "床位管理", admissions: "住院管理", pharmacy: "药房管理", billing: "收费结算", reports: "经营分析"}),
+        overview: "门诊总览", appointments: "预约登记", queue: "分诊叫号", schedule: "医生排班",
+      },
+      links: [["activity", "操作记录", "clock"], ["patients", "就诊档案", "identification-card"]],
+      shots: () => medicalShots,
+      brief: medicalBrief,
+    },
   };
-  const demoShot = (key,id) => {
-    if (key === "dispatch" && !Scene.online) return dispatchShots[id || "overview"];
-    if (key === "home" && !Scene.online) return homeShots[id || "overview"];
-    return scenePreviews[key + (id ? "#" + id : "")];
-  };
-  const demoProfile = key => {
-    if (key === "dispatch") return ["物流调度","truck",null,null,"运输调度 · 运单、车辆、异常处置与经营分析"];
-    if (key === "home") return ["智能家居","lightbulb",null,null,"全屋控制 · 房间、定时场景与用电"];
-    return Scene.profiles[key];
-  };
+  const demoModules = (key) => standalone[key]?.modules || Scene.modules(key);
+  const demoShot = (key, id) =>
+    standalone[key] && !Scene.online
+      ? standalone[key].shots()[id || Object.keys(standalone[key].modules)[0]]
+      : scenePreviews[key + (id ? "#" + id : "")];
   function workspaceLinks(key, name, url) {
-    const actions = [
-      [key === "dispatch" ? "activity" : "log", "操作记录", "clock"],
-      key === "dispatch" ? ["fleet", "车辆管理", "truck"]
-        : key === "home" ? ["rules", "定时计划", "timer"] : ["access", "角色与权限", "identification-card"],
+    const actions = standalone[key]?.links || [
+      ["log", "操作记录", "clock"],
+      ["access", "角色与权限", "identification-card"],
     ];
     return `<div class="domain-links" role="group" aria-label="${name}工作区">${actions.map(([id, label, glyph]) =>
       `<a href="${url}#${id}" ${Scene.online ? 'target="_blank" rel="noopener"' : ""} aria-label="${name} · ${label}">${Scene.icon(glyph,16)}${label}${icon("ArrowUpRight",14)}</a>`
     ).join("")}</div>`;
   }
   function templateCards() {
-    return `<div class="domain-grid">${["dispatch","home","production","commerce","hiring"]
+    const keys = Scene.templates.slice().sort((a, b) => Number(!!standalone[b]) - Number(!!standalone[a]));
+    return `<div class="domain-grid">${keys
       .map((key) => {
-        const [name, glyph, , , summary] = demoProfile(key);
+        const [name, glyph, , , summary] = Scene.profiles[key];
         const url = Scene.url(key);
         return `<article><a href="${url}" ${Scene.online ? 'target="_blank" rel="noopener"' : ""}>
         <img src="${demoShot(key)}" alt="${name}首屏">
@@ -494,7 +541,7 @@ const orbitCatalog = (() => {
             tag,
             description,
           ]) => `<div class="lib-signal" data-status="${id}" style="--signal:var(--${id});--on-signal:var(--on-${id});--readable:var(--${id}-ink)">
-        <div>${icon(ic, 18)}<b>${tag}</b><small>${OrbitThemes.signals[id]}</small></div>
+        <div>${icon(ic, 18)}<b>${tag}</b><small>${OrbitThemes.themes[orbitLook.current].tokens[id]}</small></div>
         <span>${description}</span></div>`,
         )
         .join("")}
@@ -504,7 +551,7 @@ const orbitCatalog = (() => {
   let bottomTab, disposeLoading;
   function alignIndex() {
     const bar = $("#catalog .lib-index"),
-      active = bar?.querySelector("[aria-current]");
+      active = bar?.querySelector(":focus-visible") || bar?.querySelector("[aria-current]");
     if (!active) return;
     const rect = active.getBoundingClientRect(),
       bounds = bar.getBoundingClientRect();
@@ -519,8 +566,20 @@ const orbitCatalog = (() => {
     bar.toggleAttribute("data-after", bar.scrollWidth - bar.scrollLeft - bar.clientWidth > 2);
   }
   const barResize = new ResizeObserver(alignIndex);
+  function bindKits(keys) {
+    for (const key of keys) {
+      const cleanup = kits[key].bind(document.getElementById("jump-"+key));
+      if (typeof cleanup==="function") cleanupKits.push(cleanup);
+    }
+  }
   function render() {
     bottomTab = null;
+    if (compare) {
+      $("#main").innerHTML = `<div id="content"><div id="catalog" class="kit-compare">
+        <h1 class="sr-only">组件参考</h1>${comparisonGroups.map(kitSection).join("")}</div></div>`;
+      bindKits(comparisonGroups);
+      return;
+    }
     const seeds = layoutSeeds();
     const names = Object.entries(groups);
     const section = (k, content) =>
@@ -567,14 +626,23 @@ const orbitCatalog = (() => {
     bindFields();
     const index = $("#catalog .lib-index");
     index.onscroll = fadeIndex;
+    index.addEventListener("focusin", alignIndex);
+    // WebKit can reveal a text caret at y=0 even when its input has a scroll margin.
+    const directory = index.closest(".lib-directory");
+    $("#catalog").addEventListener("focusin", ({ target }) => {
+      if (!target.matches("input:focus-visible") || target.closest("[popover]")) return;
+      requestAnimationFrame(() => {
+        if (document.activeElement !== target) return;
+        const box = target.getBoundingClientRect();
+        if (box.top < directory.getBoundingClientRect().bottom && box.bottom > 0)
+          target.scrollIntoView({ block: "nearest" });
+      });
+    });
     barResize.observe(index);
     disposeLoading = orbitLoading.bind();
     orbitCardLibrary.bind($("#jump-cards"));
     orbitActions.bind();
-    for (const [key,kit] of Object.entries(kits)) {
-      const cleanup = kit.bind(document.getElementById("jump-"+key));
-      if(typeof cleanup==="function") cleanupKits.push(cleanup);
-    }
+    bindKits(Object.keys(kits));
     orbitMotionLab.bind();
     orbitBatch.bind();
     orbitImport.bind();
@@ -587,7 +655,7 @@ const orbitCatalog = (() => {
     syncMenu();
   }
   function syncMenu() {
-    if (!state.catalog || !$("#catalog")) return;
+    if (compare || !state.catalog || !$("#catalog")) return;
     // Multiple headings can share the final scroll position on large displays.
     const atEnd = window.scrollY + innerHeight >= document.documentElement.scrollHeight - 1;
     if (!atEnd) bottomTab = null;
@@ -621,7 +689,7 @@ const orbitCatalog = (() => {
       link.href = Scene.url(key, id);
       link.querySelector("img").src = demoShot(key,id);
       link.querySelector("img").alt = label + "界面";
-      link.querySelector("b").textContent = demoProfile(key)[0] + " · " + label;
+      link.querySelector("b").textContent = Scene.profiles[key][0] + " · " + label;
       return;
     }
     if (d.libTab) {
@@ -638,10 +706,7 @@ const orbitCatalog = (() => {
       $(`[data-lib-jump="${chosenEvent}"]`)?.focus({ preventScroll: true });
     }
     if (b.hasAttribute("data-lib-form")) planner(layoutSeeds().get("form"));
-    if (d.layoutChoice) {
-      if (d.layoutChoice === "dispatch") planner(dispatchBrief);
-      else planner(d.layoutChoice === "home" ? homeBrief : layoutSeeds().get(d.layoutChoice));
-    }
+    if (d.layoutChoice) planner(standalone[d.layoutChoice]?.brief || layoutSeeds().get(d.layoutChoice));
     if (d.libLead) {
       openLead(Number(d.libLead));
     }
@@ -706,6 +771,7 @@ const orbitCatalog = (() => {
     updateAppointments,
     dispose,
     searchComponents,focusItem,
+    comparisonGroups: comparisonGroups.map(key => [key, groups[key]]),
     hasGroup: (key) => Object.hasOwn(groups, key),
   };
 })();

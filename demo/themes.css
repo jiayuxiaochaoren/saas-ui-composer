@@ -44,7 +44,7 @@
 }
 .look-grid {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 12px;
 }
 .look-grid:first-of-type {
@@ -194,6 +194,16 @@
   padding: 14px 0;
   flex-wrap: wrap;
 }
+.plan-theme a {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  padding: 9px 12px;
+  border-radius: 8px;
+  background: var(--soft);
+  overflow-wrap: anywhere;
+}
+.plan-theme a svg {flex: none}
 .plan-theme select {
   margin-left: auto;
 }

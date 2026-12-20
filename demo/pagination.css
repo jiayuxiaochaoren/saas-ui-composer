@@ -1,0 +1,56 @@
+/* Outside the horizontal table scroller. Scope these rules to list navigation only. */
+.orbit-pager{
+  container:pagebar / inline-size;
+  min-width:0;
+  color:var(--muted);
+  border-top:1px solid var(--hair,var(--line));
+  font-size:12px;
+  font-variant-numeric:tabular-nums;
+  white-space:nowrap;
+  --op-height:32px;
+}
+.orbit-pager .op-bar,.orbit-pager .op-pages{display:flex;align-items:center;flex-wrap:wrap}
+.orbit-pager .op-bar{gap:10px 18px;padding:14px var(--pad,18px);justify-content:space-between}
+.orbit-pager .op-range{margin-right:auto}
+.orbit-pager .op-pages{gap:4px;justify-content:center}
+.orbit-pager .op-pages button,.orbit-pager select[data-page-size]{
+  display:inline-flex;justify-content:center;align-items:center;box-sizing:border-box;
+  height:var(--op-height);min-height:var(--op-height);font-size:12px;
+  margin:0;line-height:18px;border:1px solid var(--line);border-radius:7px;
+  background-color:var(--surface);color:var(--ink);box-shadow:none;font-weight:500;
+}
+.orbit-pager select[data-page-size]{width:auto;min-width:94px;max-width:100%;padding-block:4px;--select-inset:12px}
+.orbit-pager .op-pages button{min-width:var(--op-height);width:auto;padding:0 6px;cursor:pointer}
+.orbit-pager .op-pages .op-number{border-color:transparent;background:transparent}
+.orbit-pager .op-pages button:hover:enabled{background:var(--soft,var(--tint));border-color:var(--line)}
+.orbit-pager .op-pages button[aria-current=page],
+.orbit-pager .op-pages button[aria-current=page]:hover:enabled{font-weight:650;color:var(--on-primary);background:var(--primary);border-color:var(--primary)}
+.orbit-pager .op-pages button:disabled{opacity:.48;cursor:default}
+.orbit-pager .op-pages button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.orbit-pager .op-ellipsis{display:inline-block;text-align:center;width:20px}
+.op-compact .op-bar{padding:12px 14px;gap:9px}
+@container pagebar (max-width:610px){
+  .orbit-pager .op-bar{padding:12px;gap:10px}
+  .orbit-pager .op-pages{width:100%}
+}
+@container pagebar (min-width:360px) and (max-width:610px){
+  .op-compact .op-range{display:none}
+  .op-compact .op-pages{width:auto}
+}
+@container pagebar (max-width:359px){
+  .orbit-pager .op-pages{gap:2px}
+  .orbit-pager .op-pages button{min-width:min(31px,11cqi);padding-inline:4px}
+  .orbit-pager .op-pages:has(> :nth-child(8)) .op-number:not([aria-current=page], :nth-child(2), :nth-last-child(2)){display:none}
+}
+@media(max-width:760px){
+  .orbit-pager{--op-height:36px}
+}
+@media(forced-colors:active){
+  .orbit-pager .op-pages button[aria-current=page]{outline:2px solid Highlight;outline-offset:-3px}
+}
+/* Keep both arrows on the same line when larger result sets reveal the ellipsis. */
+@container pagebar (min-width:360px) and (max-width:500px){
+  .orbit-pager:has(.op-pages > :nth-child(8)) .op-range{display:inline}
+  .orbit-pager .op-pages:has(> :nth-child(8)){width:100%;gap:2px}
+  .orbit-pager .op-pages:has(> :nth-child(8)) button{min-width:31px;padding-inline:4px}
+}

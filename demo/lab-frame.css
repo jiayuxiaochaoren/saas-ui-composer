@@ -1,0 +1,183 @@
+/* Only the working surface is in the comparison. Each demo still owns its own controls. */
+html[data-lab-frame] {
+  --rail: 0px;
+  --ad-width: 0px;
+  --elevation: var(--panel-shadow);
+  --depth: var(--panel-shadow);
+  --shadow: var(--panel-shadow);
+  --field-bg: var(--surface);
+  --surface-muted: var(--soft);
+  --brand-soft: var(--tint);
+  --brand-hover: color-mix(in srgb, var(--brand) 93%, var(--ink));
+  --line-dark: var(--line);
+  --green: var(--success-ink);
+  --amber: var(--warning-ink);
+  --red: var(--danger-ink);
+  --card: var(--surface);
+  --bg: var(--canvas);
+  --p0: var(--chart-2);
+  --p1: var(--chart-3);
+  --p2: var(--chart-neutral);
+  --gutter: clamp(16px, 2vw, 32px);
+  --border: color-mix(in srgb, var(--line) var(--lab-line), var(--surface));
+  background: var(--canvas);
+  scrollbar-color: var(--line) var(--canvas);
+  scrollbar-width: thin;
+  & body {
+    --gap: calc(2 * var(--space));
+    --pad: calc(2 * var(--space) + 2px);
+    --elevation: var(--panel-shadow);
+    color: var(--ink);
+  }
+  & :is(#rail, #top, #admin-side, .vs-top, [data-do="lab"]) { display: none !important; }
+  & :is(#workspace, .work, #scene) {
+    margin: 0 !important;
+    width: 100% !important;
+    border: 0;
+    border-radius: 0;
+  }
+  & body[data-view="overview"] #main { background: var(--canvas); }
+  & :is(.metric, .box, .panel, .card, .vs-project, .vs-timeline, .vs-panel) {
+    border-radius: var(--panel-radius);
+    border-color: var(--border);
+    box-shadow: var(--panel-shadow);
+  }
+  & :is(.btn, button.primary, button.cta, .vs-btn, select, input[type="search"], .find) {
+    border-radius: var(--control-radius);
+    min-height: var(--control-h);
+  }
+  & :is(button, a, input, select) { transition-duration: var(--feedback-limit); }
+  & :is(a, button, input, select, textarea):focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; }
+  & :is(.money-tiles button[aria-pressed=true], .metric.feature, .metric.total, .wb-total) {
+    background: var(--feature);
+    color: var(--on-feature);
+    --spark: var(--on-feature);
+    --spark-label: var(--on-feature);
+  }
+  & :is(.money-tiles button[aria-pressed=true], .metric.total, .metric.feature, .wb-total) :is(b, small, .value, .number, .compare, .money-name span, .money-name svg, .k-title, .k-note, .delta) {
+    color: inherit;
+  }
+  & .money-tiles button[aria-pressed=true] {
+    box-shadow: inset 0 -3px var(--feature-line);
+    & :is(.money-name, .headline, strong) { color: var(--on-feature); }
+    &:focus-visible { outline-color: var(--feature-line); }
+  }
+  & .money-tiles button[aria-pressed=true] .delta { background: transparent; padding-left: 0; }
+  & .metric.total .art { --on-primary: var(--on-feature); }
+  & .wb-switch button[aria-pressed=false] {color:color-mix(in srgb,var(--muted) 75%,var(--ink))}
+  & :is(.metrics .metric:nth-child(2), .money-tiles button:nth-child(2):not([aria-pressed=true])) {
+    background-image: linear-gradient(110deg,transparent calc(100% - var(--lab-reach)),
+      color-mix(in srgb, var(--chart-2) var(--lab-secondary), transparent));
+  }
+  & :is(.metric:not(.feature,.total),.vs-project,.wb-counts,.money-tiles) {
+    border-color:color-mix(in srgb,var(--accent) var(--lab-edge),var(--border));
+  }
+  & :is(.vs-project,.usage, .h-box, .wb-counts, .plot-panel, .money-grid > section):focus-within {
+    outline: 1px solid var(--accent);
+    outline-offset: 2px;
+  }
+  & :is(.panel, .box, .card) :is(button[aria-current="page"], button[aria-pressed="true"]:not(.toggle, [data-money], .icon-btn)) {
+    font-weight: 650;
+  }
+  &[data-style="industrial"] :is(.headline strong, .number .value, .metric b, .wb-total strong, .charttop strong, .vs-stats strong) {
+    font-family: ui-monospace, "SFMono-Regular", monospace;
+    letter-spacing: -.05em;
+  }
+  &[data-style="industrial"] .metric {
+    background-image: repeating-linear-gradient(to right, currentColor 0 1px, transparent 1px 8px);
+    background-size: 44px 2px;
+    background-repeat: no-repeat;
+    background-position: right 16px top 0;
+  }
+  &[data-style="workstation"] :is(.box,.panel,.card) :is(.card-head,.card-top,.heading) {
+    background-color: var(--soft);
+    border-bottom: 1px solid var(--hair);
+  }
+  &[data-style="workstation"] :is(.money-grid, .metrics) { gap: var(--space); }
+  &[data-style="immersive"] body {
+    background: color-mix(in srgb, var(--ink) 5%, var(--canvas));
+  }
+  &[data-style="soft"] :is(.metric.feature, .metric.total),
+  &[data-style="spatial"] :is(.metric.feature, .metric.total) {
+    background-image: linear-gradient(125deg, transparent 50%, color-mix(in srgb, var(--on-feature) 5%, transparent));
+  }
+  &[data-emphasis="glow"] :is(.metric.feature,.metric.total,.wb-total,.money-tiles button[aria-pressed=true],.vs-project:focus-within),
+  &[data-style="spatial"] .remote {
+    background-image: radial-gradient(ellipse at 92% 90%, color-mix(in srgb, var(--brand) var(--lab-glow), transparent), transparent 72%);
+  }
+  &[data-emphasis="series"] .metric:nth-child(3) .metric-icon { --tone: var(--chart-3-ink); }
+  &[data-emphasis="dual"] .metric:nth-child(2) { --tone: var(--chart-2-ink); }
+  &[data-template="studio"] {
+    & .vs-project { background: var(--surface); }
+    & #scene .vs-channel button {
+      background: var(--tint);
+      color: var(--accent);
+      border-radius: min(6px,var(--radius-sm));
+    }
+    & #scene [data-kind="bgm"] button { color: var(--chart-2-ink); background: color-mix(in srgb, var(--chart-2) 11%, var(--surface)); }
+    & #scene .vs-btn.primary { color: var(--on-primary); background: var(--primary); }
+  }
+  &[data-template="home"] {
+    & :is(#topbar, .segments, .control, dialog) { background: var(--soft); color: var(--ink); }
+    & .segments::before { background: var(--surface); box-shadow: 0 1px 5px var(--line); }
+    & :is(nav a, .level small, .more, .entry, .room-reading) { color: var(--muted); }
+    /* Pins sit on a dark photograph. Keep their paired foreground and fill,
+       and let switches own their track in both states. */
+    & button:enabled:hover:where(:not(.pin, .toggle)) { color: var(--ink); background-color: var(--tint); }
+    & :is(nav [aria-current], .ok) { color: var(--accent); background: var(--tint); }
+    & :is(.brand > span, button.cta:enabled,.presets button[aria-pressed=true],.toggle[aria-checked=true]) {
+      background: var(--primary); color: var(--on-primary);
+    }
+    & .control[data-panel="0"]:has([aria-checked=true]) {
+      background-image: radial-gradient(ellipse at 75% 38%, color-mix(in srgb, var(--chart-3) calc(var(--light) * var(--lab-glow)), transparent), transparent 65%);
+    }
+  }
+  &[data-lab-still] {
+    &, & *, & *::before, & *::after {
+      animation: none !important;
+      transition: none !important;
+      scroll-behavior: auto !important;
+      pointer-events: none !important;
+    }
+  }
+}
+
+html[data-lab-frame][data-template="home"] {
+  /* Keep the floor's material and labels together on the photographed dark ground. */
+  & .floor {
+    --muted:#c3cbc7;
+    color:#f4f5f2;
+  }
+  & .floor :is(.more, .pin:not([aria-pressed=true])) {color:#eef0ef}
+  & .floor :is(.pin[aria-pressed=true], .presets button[aria-pressed=true]) {
+    background:var(--primary); color:var(--on-primary);
+  }
+  & .floor :is(.presets button:not([aria-pressed=true]),.more:hover) {
+    color:var(--ink);background:var(--soft);
+  }
+  & .segments button[aria-pressed=true], & .charttop strong, & .legend em {color:var(--ink)}
+  & .remote .control:not([data-panel="0"]) {background:transparent;color:var(--ink)}
+  & .control[data-panel="0"]::before {
+    background:radial-gradient(ellipse 126px 103px at calc(100% - var(--source)) 42%,color-mix(in srgb,var(--chart-3) 26%,transparent),transparent);
+    box-shadow:inset 0 0 0 1px var(--line);
+  }
+  & .control[data-panel="0"]:has([aria-checked=true]) {background-color:var(--tint);color:var(--ink)}
+  & .control:is([data-panel="0"],[data-panel="1"],[data-panel="2"]) {--switch-color:var(--accent)}
+  & .control[data-panel="0"] {--switch-color:var(--chart-3-ink)}
+  & .control[data-panel="1"] {--switch-color:var(--chart-2-ink)}
+  & .toggle[aria-checked=true]::before {background:var(--on-primary)}
+  & .toggle[aria-checked=false] {background:var(--muted)}
+  & .toggle[aria-checked=false]:hover {background:color-mix(in srgb,var(--muted) 85%,var(--ink))}
+  & .toggle[aria-checked=false]::before {background:var(--surface)}
+  & .entry .emblem {background:var(--tint);color:var(--accent)}
+  & .chart button:not([aria-pressed=true]) i {background:var(--chart-neutral)}
+}
+html[data-lab-frame][data-template="studio"] {
+  & #scene :is(.vs-tabs span, .vs-title h1 small, .vs-heading small) {color:var(--ink);background:var(--subtle)}
+  & #scene .vs-tabs button[aria-pressed=true] {color:var(--accent)}
+  & [data-kind="bgm"] .vs-audio {background:color-mix(in srgb,var(--chart-2) 10%,var(--surface));color:var(--chart-2-ink)}
+  & [data-kind="bgm"] .vs-audio b {background:var(--surface)}
+  & [data-kind="tts"] .vs-audio {color:var(--chart-3-ink);border:1px dashed var(--chart-3-ink)}
+  & .vs-project:focus-within {outline:2px solid var(--accent);outline-offset:2px}
+  & .vs-project:is(:focus-within,:hover) {box-shadow:0 3px 16px color-mix(in srgb,var(--brand) 18%,transparent)}
+}

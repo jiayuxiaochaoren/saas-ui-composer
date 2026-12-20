@@ -30,13 +30,47 @@ async function run() {
     });
     const page = await ctx.newPage(),
       keys = Object.keys(templates);
+    const shortcuts = ["production", "commerce", "hiring", "dispatch", "home", "medical", "finance", "crm"];
+    const checkLinks = async (container) => {
+      const links = page.locator(container + " [data-template-link]");
+      assert.deepEqual(await links.evaluateAll((els) => els.map((el) => el.dataset.templateLink)), shortcuts);
+      const insets = await links.evaluateAll((buttons) => buttons.map((b) => {
+        const right = b.getBoundingClientRect().right;
+        return right - b.querySelector("svg:last-child").getBoundingClientRect().right;
+      }));
+      assert.ok(Math.min(...insets) >= 10 && Math.max(...insets) - Math.min(...insets) < 1, container + " " + insets);
+    };
     const testEntry = async (base) => {
       await page.goto(base);
-      assert.equal(await page.locator('#rail [data-template-link="studio"]').count(), 0);
-      for (const key of ["production", "commerce", "hiring", "dispatch"]) {
-        const button = page.locator('#rail [data-template-link="' + key + '"]');
-        assert.ok(await button.isVisible());
+      await checkLinks("#rail");
+      await page.click("[data-scene-menu]");
+      for (const key of [...shortcuts, "studio"]) {
+        const link = page.locator('#scene-picker a[href$="/' + key + '.html"], #scene-picker a[href="' + key + '.html"]');
+        assert.equal(await link.evaluate((a) => a.href), local(key));
       }
+      await page.setViewportSize({ width: 320, height: 530 });
+      const picker = page.locator("#scene-picker");
+      await picker.locator("a").last().scrollIntoViewIfNeeded();
+      assert.ok(await picker.evaluate((el) => {
+        const close = el.querySelector("button").getBoundingClientRect();
+        return close.top >= el.getBoundingClientRect().top && el.scrollWidth <= el.clientWidth;
+      }));
+      await page.keyboard.press("Escape");
+      await page.click('#top [data-do="menu"]');
+      await checkLinks("#sheet");
+      await page.locator('#sheet [data-template-link="medical"]').press("Enter");
+      await page.waitForURL(local("medical"));
+      await page.waitForSelector('#main[data-view="hospital"]');
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await page.goto(base);
+      await page.click('#rail [data-template-link="crm"]');
+      await page.waitForSelector('html[data-template="crm"] #main h1');
+      assert.match(await page.innerText("#main h1"), /销售工作台/);
+      await page.goto(base);
+      await page.click('#rail [data-template-link="home"]');
+      await page.waitForURL(local("home"));
+      await page.waitForSelector(".floor");
+      await page.goto(base);
       await page.click('[data-template-link="production"]');
       for (const key of [...keys, "orbit"]) {
         await page.waitForURL(local(key));
@@ -49,7 +83,22 @@ async function run() {
       await page.goto(base + "?tool=templates");
       await page.waitForSelector('[data-lib-tab="templates"][aria-current]');
       const {studio, ...otherModules} = moduleNames;
-      const gallery = {dispatch:{overview:1,dispatch:1,orders:1,tracking:1,exceptions:1,reports:1,depots:1,routes:1,"route-map":1},home:{overview:1,devices:1,rules:1,energy:1},...otherModules};
+      const gallery = {
+        crm: {overview:1,customers:1,pipeline:1,tasks:1,reports:1},
+        finance: {overview:1,accounts:1,reconcile:1,budget:1,assets:1},
+        dispatch: {overview:1,dispatch:1,orders:1,tracking:1,exceptions:1,reports:1,depots:1,routes:1,"route-map":1},
+        home: {overview:1,devices:1,rules:1,energy:1},
+        medical: {hospital:1, beds:1, admissions:1, pharmacy:1, billing:1, reports:1, overview:1,appointments:1,queue:1,schedule:1},
+        ...otherModules,
+      };
+      assert.deepEqual(
+        await page.locator(".domain-grid article [data-layout-choice]").evaluateAll((els) => els.map((el) => el.dataset.layoutChoice).sort()),
+        shortcuts.slice().sort(),
+      );
+      for (const id of ["activity", "patients"])
+        assert.equal(await page.locator('.domain-links a[href$="medical.html#' + id + '"]').count(), 1);
+      for (const id of ["leads", "contracts"])
+        assert.equal(await page.locator('.domain-links a[href$="crm.html#' + id + '"]').count(), 1);
       assert.equal(await page.locator('.domain-grid [data-demo-module^="studio#"]').count(), 0);
       assert.ok(!(await page.locator('.domain-grid').innerText()).includes("视频解说"));
       for (const key of Object.keys(gallery))
@@ -71,6 +120,15 @@ async function run() {
           );
         }
       }
+      await page.goto(base + "?tool=planner&scene=crm");
+      const crmPreview = page.locator("#result .example-shot");
+      for (const [intent, id] of [["advance", "pipeline"], ["lookup", "customers"], ["schedule", "tasks"]]) {
+        await page.selectOption("#brief [name=intent]", intent);
+        assert.equal(await crmPreview.evaluate(a => a.href), local("crm")+"#"+id);
+        await crmPreview.locator("img").evaluate(img => img.decode());
+      }
+      await page.selectOption("#brief [name=access]", "read");
+      assert.equal(await crmPreview.evaluate(a => a.href), local("crm")+"?access=read#tasks");
       await page.goto(base + "?tool=planner&scene=dispatch");
       for (const [intent, id] of [["triage","exceptions"],["lookup","orders"]]) {
         await page.selectOption("#brief [name=intent]", intent);
@@ -122,7 +180,7 @@ async function run() {
           },
         }[key];
         if (key === "hiring") {
-          await page.locator("#brief details.more-fields:not(.component-form) summary").click();
+          await page.locator("#brief details.more-fields:not(.component-form,.visual-form) summary").click();
           await page.fill("[name=field-metric]", "收到的申请数");
           await page.fill("[name=field-time]", "申请时间");
         }
@@ -189,14 +247,15 @@ async function run() {
           ]);
           // The planner opens a new project. The original studio's 35px controls are opt-in.
           assert.equal(await page.inputValue('[name="projectMode"]'), "new");
-          assert.match(fs.readFileSync(await file.path(), "utf8"), /--control-h: 36px;/);
+          const height = await page.evaluate(() => activePlan.design.style.controlHeight);
+          assert.ok(fs.readFileSync(await file.path(), "utf8").includes(`--control-h: ${height}px;`));
         }
       }
     };
     for (const url of [file("index.html"), local("orbit")]) await testEntry(url);
     assert.deepEqual(errors, []);
     console.log(
-      "Both entries: picker, 4 workspace shortcuts, gallery modules including smart home and both route views, 32 symbols × 4 weights, SVG license, 4 field & access driven page variants passed.",
+      "Both entries: picker, 8 desktop and mobile shortcuts, gallery modules including CRM, smart home, medical and both route views, 32 symbols × 4 weights, SVG license, 4 field & access driven page variants passed.",
     );
   } finally {
     await browser.close();

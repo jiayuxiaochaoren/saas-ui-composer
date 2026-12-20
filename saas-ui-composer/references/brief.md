@@ -2,7 +2,7 @@
 
 先从项目提炼角色、任务与字段。脚本离线按规则选择，不扫描仓库。没有 Node 时打开[自定义编排](../assets/orbit.html?tool=planner)或按下表推演。每份简报只描述一个角色的一项任务，只填字段名或业务口径。
 
-先读 `pageLayout`。`mode` 是实际入口模式，`relation` 说明区域关系，`scope` 说明联动范围，`alignment` 区分共用轴和独立布局，`verify` 给出操作检查。按[页面验收流程](page-layout.md)补齐断点和应保持不变的量。
+先读 `pageLayout`。`mode` 是实际入口模式，`relation` 说明区域关系，`scope` 说明联动范围，`alignment` 区分共用轴和独立布局，`verify` 给出操作检查。再看[逐页视觉选择](#逐页视觉选择)，按[页面验收流程](page-layout.md)补齐断点和应保持不变的量。
 
 按 `design.reuse.items` 查候选交互。用 `name` 搜索或将 `example` 拼到 `assets/orbit.html?tool=` 后。把 `bindings` 中的字段逐一核对到项目接口，按 `apply` 实现联动，按 `fallback` 检查缺字段时的退路。再结合 `design.reuse.scope`、`permission` 和服务端授权限制操作，按 `design.reuse.verify` 复测。空映射只提供交互参照。无合适候选时从[项目控件](component-design.md)组合。
 
@@ -32,9 +32,56 @@ JSON
 node -p 'JSON.stringify(require("./scripts/compose.js").presets.routes)' | node scripts/compose.js -
 ```
 
-## 五个业务预设
+## 逐页视觉选择
 
-`require("./scripts/compose.js").presets` 提供下面五份输入。规则按任务和字段匹配，跨行业迁移见[布局与回退](domain-layouts.md#物流调度与跨业务复用)。其中 `record` 为业务记录标识，`site` 为当前站点，`station` 专指设备或工位。
+下列字段位于简报顶层。未指定时按业务与已有规范推导，库外控件也使用同一份项目 `system`。指定色板后仍然可以只改变页面的强调方式。
+
+| 可选输入 | 可选值 | 复核输出 |
+| --- | --- | --- |
+| `environment` | `office` 日常办公、`night` 低光值守、`control` 监控调度、`editing` 专业编辑、`living` 空间控制 | 用 `palette.mode` 对照实际光照条件，按 `design.style` 处理空间层级 |
+| `frequency` | `high` 高频、`normal` 常规、`low` 偶尔 | 用 `design.interaction` 对照密度和反馈强度，按 `design.motion` 落实终态 |
+| `style` | [六种风格](themes.md#视觉风格) `minimal`、`soft`、`industrial`、`immersive`、`workstation`、`spatial` | 查 `design.style.reason` 与实际间距、控件高度、圆角、边界和阴影，保留宿主已有规格 |
+| `emphasis` | [六种撞色](themes.md#场景选择与撞色) `micro`、`dual`、`feature`、`glow`、`series`、`muted` | 查 `design.emphasis.reason` 与 `design.color.bindings`。面积和饱和度只用于试排，按实测对比度调整 |
+
+新建或重新设计且未指定色板时，显式传入 `environment` 会校正自动推荐的明暗。`office` 试浅色。`control` 下航空调度与机械臂监控保留日间浅色，生产与船舶监控沿用各自深色。低光值守传 `night`。若实际照明不同，可指定 `theme`。已有项目保持原色板，`design.style.inherited` 提醒优先核实项目尺寸与阴影。
+
+指定撞色仍需数据与布局支持。看 `design.emphasis.key` 和 `reason` 核实实际采用的方案。比如列表无法提供设备实测和目标值时，撤回 `glow`。`area` 是建议强调面积百分比，`saturation` 是装饰饱和度倍率，100 表示原饱和度。实验室允许跨场景试色，应用到业务时仍要核对字段和状态。
+
+以下示例固定同一套媒体制作配色，分别生成分类趋势、项目列表、时间轴的建议。
+
+```sh
+node - <<'JS'
+const { compose, templates } = require("./scripts/compose.js")
+const base = templates.studio
+const fields = { ...base.fields, metric: "完成项目数", time: "完成日期", group: "分类" }
+const home = compose({ ...base, fields, intent: "analyze", goal: "按分类查看完成趋势",
+  projectMode: "new", theme: "commerce" })
+const shared = { ...base, fields, projectMode: "existing", system: home.design.system }
+const list = compose({ ...shared, intent: "lookup", goal: "查找项目", frequency: "high" })
+const edit = compose({ ...shared, intent: "edit", goal: "调整音轨", environment: "editing" })
+for (const { pageLayout, design: d } of [home, list, edit]) {
+  console.log(pageLayout.mode, d.system.accent, d.style.key, d.emphasis.key, d.interaction.density)
+}
+JS
+```
+
+检查主色保持一致。首页建议柔和悬浮与双强调，按 `design.cards` 突出一个主值。项目列表建议极简专业与微强调，时间轴建议编辑工作站与多系列撞色。再撤去轨道或帧定位依据，核对编辑入口及依赖轨道的配色一并退出。用 [Orbit 主题实验室](../assets/orbit.html?tool=lab) 比较候选方案，按 `design.acceptance` 做[静态首屏验收](themes.md#静态首屏验收)及六态检查。
+
+## 同一组件比较明暗
+
+复制一份简报，只把 `theme` 分别设为 `ink` 与 `glass`。保留相同的 `component`、字段、风格和容量。库外控件也按子动作复核以下输出。
+
+| 输出 | 用途 |
+| --- | --- |
+| `design.color.mode`、`guidance` 和 `neutrals` | 核对明暗策略和[中性色层级](themes.md#中性色层级)。主题标识 `ink` 与正文颜色变量 `--ink` 分开使用 |
+| `design.material.key`、`target` 和 `guidance` | 按[材质与部位](component-design.md#组件材质与内部自适应)将 `--component-bg`、`--component-fg`、`--component-shadow` 只用于目标部位 |
+| `design.component.fit` | 根据 `maxInlineSize`、`gap` 和 `guidance`，将 `--component-max-inline-size` 与 `--component-gap` 仅用于对应内部操作组，保留外层网格宽度 |
+| `design.acceptance.occlusion` | 按当前任务执行[交互遮挡检查](craft.md#交互遮挡检查)，记录激活、离开和键盘返回时仍可见的业务对象与操作 |
+| `design.acceptance.material`、`design.acceptance.fit` | 在[明暗对照](../assets/orbit.html?tool=lab&scene=components)试排，再在项目中[实测状态和尺寸](craft.md#组件明暗与宽度验收) |
+
+## 八个业务预设
+
+`require("./scripts/compose.js").presets` 提供五份物流输入，`resourcePresets` 提供三份[空间资源输入](domain-layouts.md#多区域资源管理)。物流跨行业迁移见[布局与回退](domain-layouts.md#物流调度与跨业务复用)。其中 `record` 为业务记录标识，`site` 为当前站点，`station` 专指设备或工位。
 
 | 预设与任务 | 选型依据 | 布局与限制 |
 | --- | --- | --- |
@@ -43,6 +90,11 @@ node -p 'JSON.stringify(require("./scripts/compose.js").presets.routes)' | node 
 | [shift](../assets/orbit.html?tool=planner&scene=shift) 当班时限 | `monitor`，`record`、`stage`、截止时间 `deadline` 和独立业务时钟 `now` | `shift` 只读，另有 `alert` 可联查异常。缺时钟或阶段时只列已知时刻 |
 | [capacity](../assets/orbit.html?tool=planner&scene=capacity) 派车核载 | `triage`，`record`、`stage`、单项需求 `load`、资源标识 `resource`、可用状态 `available` 与同单位单项上限 `capacity` | `assignment` 核对候选，预设要求复核。依据不全时停止推荐 |
 | [reports](../assets/orbit.html?tool=planner&scene=reports) 经营分析 | `analyze`，按 `time` 观察 `metric`，用 `group` 归因，按 `record` 查来源 | 复用 `trend`，`pageLayout.mode` 为 `comparison`。缺历史时用可靠分组比较或核对明细 |
+| [beds](../assets/orbit.html?tool=planner&scene=beds) 多区定位 | `browse`，独立的 `zone`、`resource`、`stage` 标识区域、资源与状态 | `facility` 默认按区列卡片。`building` 与 `floor` 齐备时提供层级选择，再有 `available` 才比较楼层容量 |
+| [turnover](../assets/orbit.html?tool=planner&scene=turnover) 资源周转 | `schedule`，在上述三个基础字段上增加业务时钟 `now` 和预计释放时刻 `forecast` | `facility` 优先展开时间轴。缺任一时间依据时按当前状态分组 |
+| [transfer](../assets/orbit.html?tool=planner&scene=transfer) 跨区转移 | `triage`，再给出业务记录 `record`、当前占用 `sourceResource` 和目标可用性 `available`，有变更权限 | `facility` 固定来源并复核目标，预设为 `review`。缺少依据或只读时仅核对 |
+
+试把 `beds` 的任务从 `browse` 换成 `locate`。大批量浏览或监控时优先比较楼层容量，定位时有房间 `room` 与实际位置 `position` 才优先显示房间分布图。去掉 `position` 应改用分组卡片。去掉 `transfer` 的 `sourceResource` 后确认转移入口消失。位置、时间和转移条件分别判断，单项变更只影响有依赖的组件。
 
 ## 输入与输出
 
@@ -50,11 +102,13 @@ node -p 'JSON.stringify(require("./scripts/compose.js").presets.routes)' | node 
 
 用同一份含订单标识、商品、支付时间、金额和阶段的简报，分别输入 analyze、lookup、browse、triage，可比较店铺概览、订单管理、商品表现与订单履约。缺时间时不推荐分时点阵，缺商品时不推荐商品表现。URL 只带预定义展示选项与模块标识。更多对照见 [后台组合](admin-composition.md)。
 
-必填 `role`、`entity`、`goal` 和 `intent`。`fields` 默认空对象，键从 45 个可用字段中按任务选，值为非空字符串，未知项省略。`access`、`volume` 和 `device` 分别默认 `read`、`normal`、`desktop`。
+必填 `role`、`entity`、`goal` 和 `intent`。`fields` 默认空对象，键从编排器的 `fields` 中按任务选，值为非空字符串，未知项省略。`access`、`volume` 和 `device` 分别默认 `read`、`normal`、`desktop`。
 
-用 `system` 传项目规格，`component` 传组件名、交互类型和现有参照。查 `design.system` 的尺寸与颜色、`design.color.bindings` 的部位变量和 `design.color.verify` 的换肤检查。`design.component` 说明结构、状态、键盘和窄屏行为，`spacing` 说明对齐与间距。详见[完整输入示例](component-design.md)。若单独接入编排器，保持 `themes.js`、`patterns.js`、`component.js` 和 `compose.js` 同目录，浏览器按此顺序加载。
+从[跨页业务编排](templates.md#跨页业务编排)或 `workflowPresets` 载入可编辑简报。财务用 `account`、`currency` 分隔金额口径，`metric` 表示实际支出。CRM 用 `customer` 关联客户、`record` 定位商机。Agent 用 `run`、`step` 定位批次及步骤，`tool` 与 `receipt` 区分调用和回执。项目任务以 `project`、`record` 定位，`dependency` 指向前置任务，`load` 与 `capacity` 使用同一期间的工时。只取实际可用的映射。
 
-按[控件索引](dawn-patterns.md#60-个可检索示例)确认 `component.kind`。例如在 `routes` 输入中增加 `"component":{"name":"线路地图","kind":"collection"}`。再去掉 `geo`，查看 `design.component.gates` 的限制，`design.component.example` 应为 null。进度控件的 `fields.completed` 和 `fields.total` 只绑定同一任务、阶段和单位，依据不足时用不定进度。
+用 `system` 传项目规格，`component` 传组件名、交互类型和现有参照。用 `design.system` 确认项目级尺寸和基色，`design.color.page` 只列本页有变化的颜色。按 `design.color.bindings` 绑定组件部位，按 `design.color.series` 配对图例和数据系列，再按 `design.color.verify` 检查换肤。`design.component` 说明结构、状态、键盘和窄屏行为，`spacing` 说明对齐与间距。详见[完整输入示例](component-design.md)。若单独接入编排器，保持 `themes.js`、`patterns.js`、`component.js` 和 `compose.js` 同目录，浏览器按此顺序加载。
+
+按[控件索引](dawn-patterns.md#66-个可检索示例)确认 `component.kind`。例如在 `routes` 输入中增加 `"component":{"name":"线路地图","kind":"collection"}`。再去掉 `geo`，查看 `design.component.gates` 的限制，`design.component.example` 应为 null。进度控件的 `fields.completed` 和 `fields.total` 只绑定同一任务、阶段和单位，依据不足时用不定进度。
 
 用 `projectMode` 表达项目阶段，`theme` 指定[场景色板](themes.md)中的英文标识。
 
@@ -90,7 +144,7 @@ node -p 'JSON.stringify(require("./scripts/compose.js").presets.routes)' | node 
 
 输出中的 `admin.placement` 说明主任务和详情分别放在哪里。检索「操作记录」和核对「角色与权限」时，`admin.reference` 可指向样例的独立页面。对象名只用于匹配展示参考，不能据此推断用户有权查看日志或调整权限。用实际字段、路由和接口复核。详情见[页面选择](admin-composition.md#独立页面页内详情与弹框)。
 
-`template` 指向离线样例，未匹配时为 null。`parameters` 只包含允许的显示选项。`references` 提供可查阅的 [Square UI 目录名](square-atlas.md)。附加参数仅调整样例中已实现的区域，不能用于授权。产线、店铺、招聘和视频的四份输入由 `require("./scripts/compose.js").templates` 提供，物流输入另见 `presets`。
+`template` 指向离线样例，未匹配时为 null。`parameters` 只包含允许的显示选项。`references` 提供可查阅的 [Square UI 目录名](square-atlas.md)。附加参数仅调整样例中已实现的区域，不能用于授权。产线、店铺、招聘和视频的四份输入由 `require("./scripts/compose.js").templates` 提供，物流和空间资源输入分别见 `presets`、`resourcePresets`。
 
 | intent | 选择依据 | 证据有限时 |
 | --- | --- | --- |

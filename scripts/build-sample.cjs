@@ -20,6 +20,8 @@ const source = read("index.html")
     const js =
       pages && src === "demo/scene-previews.js"
         ? "const scenePreviews = " + JSON.stringify(require("./pages-gallery.cjs").gallery) + ";"
+        : pages && src === "demo/medical-shots.js" ? "const medicalShots = {};"
+        : pages && src === "demo/crm-shots.js" ? "const crmShots = {};"
         : pages && src === "demo/home-shots.js" ? "const homeShots = {};"
         : pages && src === "demo/dispatch-shots.js" ? "const dispatchShots = {};" : read(src);
     if (/<\/script/i.test(js)) throw new Error(src);

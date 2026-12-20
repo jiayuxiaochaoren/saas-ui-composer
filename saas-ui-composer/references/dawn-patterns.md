@@ -2,14 +2,20 @@
 
 页面先做[首屏与归属判断](page-layout.md)，再选一个最容易操作错误或看不懂结果的动作。优先读下方对应业务或任务行，结合[项目控件规格](component-design.md)实现。找不到同名组件时，找相同的输入方式、状态变化和撤回条件。产品界面无需显示上游编号或设计说明。
 
-## 60 个可检索示例
+## 66 个可检索示例
 
-从[物流调度](../assets/orbit.html?tool=operations)、[展示卡片](../assets/orbit.html?tool=cards)、[开关与滑块](../assets/orbit.html?tool=tactile)、[加载与进度](../assets/orbit.html?tool=loading)、[精细输入](../assets/orbit.html?tool=precision)、[选择与排期](../assets/orbit.html?tool=choice)、[操作与反馈](../assets/orbit.html?tool=flow)进入。以下示例由 Orbit 独立实现，按交互任务组织。上游的 205 项是检索范围。可在组件参考按 ⌘ K 或 Ctrl K 输入下表名称，回车定位到控件。
+从[空间与资源](../assets/orbit.html?tool=resources)、[物流调度](../assets/orbit.html?tool=operations)、[展示卡片](../assets/orbit.html?tool=cards)、[开关与滑块](../assets/orbit.html?tool=tactile)、[加载与进度](../assets/orbit.html?tool=loading)、[精细输入](../assets/orbit.html?tool=precision)、[选择与排期](../assets/orbit.html?tool=choice)、[操作与反馈](../assets/orbit.html?tool=flow)进入。以下示例由 Orbit 独立实现，按交互任务组织。上游的 205 项是检索范围。可在组件参考按 ⌘ K 或 Ctrl K 输入下表名称，回车定位到控件。
 
 使用编排器时，填写组件名称和匹配的交互方式。比如 `{"name":"订单价格区间","kind":"range"}` 的 `design.component.example` 会指向双端滑块。匹配只推荐交互示例，不授予权限或增加业务字段。迁移时把固定样本、区域与时间范围、上限、演示码和模拟回执替换成项目真实约束。没有同名示例时先找同一操作方式，结合项目已有输入、反馈和焦点规则重组。
 
 | 控件 | 适用的交互方式 | 迁移与验收 |
 | --- | --- | --- |
+| [楼栋楼层容量卡](../assets/orbit.html?tool=resources&item=res-capacity) | `chart` / `collection` | 比较楼层余量，按 Enter 选层后核对区域列表。开放量剔除停用，预留与待清洁不计入可分配。 |
+| [多层级空间选择器](../assets/orbit.html?tool=resources&item=res-location) | `collection` / `form` | 用键盘换楼、换层、选区。同步更新分布、卡片与时间轴，排除上一层的同号对象。 |
+| [房间资源分布图](../assets/orbit.html?tool=resources&item=res-map) | `collection` / `chart` | 在房间中选择资源，核对状态文字和完整位置。缺位置时按区域列出，示意图注明用途。 |
+| [多密度资源卡片](../assets/orbit.html?tool=resources&item=res-cards) | `collection` | 切换标准与紧凑密度，核对选中项和键盘焦点。收紧布局仍能辨认编号和状态。 |
+| [可展开的资源时间轴](../assets/orbit.html?tool=resources&item=res-timeline) | `collection` / `chart` / `timeline` | 展开房间，核对汇总、单项与当前时刻。用斜纹区分预计时段，预计释放不增加当前余量。 |
+| [跨区域资源转移面板](../assets/orbit.html?tool=resources&item=res-transfer) | `command` / `collection` / `form` | 固定来源，选另一栋可用目标。取消后状态不变，重新确认后查两端与容量。真实写入前复核权限和占用冲突。 |
 | [双向线路卡](../assets/orbit.html?tool=operations&item=ops-routes) | `collection` / `chart` | 切对端仓或反向时，地图与货量行使用相同的起讫顺序。只显示有依据的方向。 |
 | [线路地图](../assets/orbit.html?tool=operations&item=ops-map) | `collection` / `chart` | 在地图选点后核对清单选择和箭头。缺路网时标明直线示意，缺坐标时保留清单。 |
 | [分时货量](../assets/orbit.html?tool=operations&item=ops-volume) | `chart` / `collection` | 选要求送达时段，核对总量与最大单票重量，过期预选同时清除。 |

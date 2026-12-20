@@ -410,19 +410,23 @@ document.addEventListener("click", (event) => {
     panel.replaceChildren();
     return;
   }
-  const index = Number(control.dataset.window);
+  drawWindow(Number(control.dataset.window));
+});
+function drawWindow(index, current = 1, size = 10) {
+  const panel = $("#shift-details");
   const rows = shiftBuckets()[index].sort((a, b) => a.due - b.due);
+  const slice = listPage(rows, { key: "shift", label: "时限运单", current, size });
   panel.innerHTML =
     head(shiftWindows[index][0] + "应送达", "<small>按要求送达时间排序</small>", rows.length) +
-    rows
+    slice.rows
       .map(
         (o) => `<div class="shift-detail">
       <time>${time(o.due)}</time>${ref(o)}${line(o)}
       <span>${esc(o.plate || o.client)}</span>${badge(o.issue || o.status)}${orderAction(o)}
     </div>`,
       )
-      .join("");
-});
+      .join("") + slice.bar;
+}
 function overview() {
   const pending = ordersWith("待调度").sort((a, b) => a.due - b.due);
   return (
@@ -477,14 +481,25 @@ function orderTable(rows, simple = false) {
     ),
   );
 }
+// Paginate only the projected records. Aggregates, downloads and map pins keep their full scope.
+function listPage(list, {
+  key = "records", label = tabs[page][0], selected = -1, sizes = [10, 20, 50],
+  current = Number(arg("p")), size = Number(arg("size")),
+} = {}) {
+  if (!sizes.includes(size)) size = sizes[0];
+  const result = orbitPagination({
+    total: list.length, size, sizes, label, compact: key === "queue" || key === "jobs",
+    page: selected >= 0 ? Math.floor(selected / size) + 1 : current,
+  });
+  const show = key === "records" || list.length > Math.min(...sizes);
+  const bar = show && result.html
+    ? `<div data-sheet="${key}" data-first="${result.start}">${result.html}</div>`
+    : "";
+  return { rows: list.slice(result.start, result.end), bar };
+}
 function pager(list, content) {
-  const len = list.length,
-    n = Math.max(1, Math.ceil(len / 10)),
-    p = Math.min(Math.max(1, parseInt(arg("p")) || 1), n);
-  return (
-    content(list.slice((p - 1) * 10, p * 10)) +
-    `<div class="pager"><span>共 ${len} 条</span><div class="hgroup">${p > 1 ? link(query({ p: p - 1 }), "上一页", "arrow-left") : ""}<b>${p} / ${n}</b>${p < n ? link(query({ p: p + 1 }), "下一页", "arrow-right") : ""}</div></div>`
-  );
+  const slice = listPage(list);
+  return content(slice.rows) + slice.bar;
 }
 function filter(selects = {}, placeholder = "运单号、客户、车牌或司机") {
   return `<form class="filter" id="filters">

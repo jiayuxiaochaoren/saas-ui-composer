@@ -84,10 +84,11 @@ async function capture() {
       await page.close();
     }
     const strip = await browser.newPage({ viewport: { width: 2560, height: 458 } });
+    const { themes } = require("../saas-ui-composer/scripts/themes.js");
     const captions = [
-      ["生产监控", "定位工位 · 处置报警", "#042529", "#C1E704"],
+      ["生产监控", "定位工位 · 处置报警", themes.production.tokens.canvas, themes.production.tokens.primary],
       ["电商仪表盘", "分析销售 · 核对订单", "#0F0F0F", "#C1E704"],
-      ["招聘台", "筛选候选人 · 安排面试", "#E0E7E0", "#184120"],
+      ["招聘台", "筛选候选人 · 安排面试", themes.hiring.tokens.canvas, themes.hiring.tokens.primary],
       ["视频解说", "选片段 · 校字幕 · 配乐", "#f1f6ff", "#2053dd"],
     ];
     const cards = examples.map((name, i) => {

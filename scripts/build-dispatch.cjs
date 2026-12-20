@@ -6,6 +6,8 @@ const base = path.resolve(__dirname, "..");
 const read = (name) => fs.readFileSync(path.join(base, name), "utf8").trimEnd();
 const { tokens } = require("../saas-ui-composer/scripts/themes").themes.logistics;
 const files = [
+  "pagination",
+  "chart-hint",
   "dispatch-map",
   "dispatch-data",
   "dispatch-analytics",
@@ -40,6 +42,7 @@ const css = [
   read("demo/dispatch-map.css"),
   read("demo/route-plot.css"),
   read("demo/dispatch-routes.css"),
+  read("demo/pagination.css"),
 ].join("\n");
 const html = `<!doctype html>
 <html lang="zh-CN" data-template="dispatch">
@@ -47,7 +50,8 @@ const html = `<!doctype html>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>行川物流 · 调度总览</title>
 <!-- ${read("demo/PHOSPHOR-LICENSE.txt")} -->
-<style>${css}</style>
+<style>${css}
+${read("demo/lab-frame.css")}</style>
 </head>
 <body data-orbit>
 <a class="skip" href="#main">跳到工作区</a>
@@ -58,6 +62,7 @@ const html = `<!doctype html>
 "use strict";
 const glyphs=${JSON.stringify(glyphs)};
 ${js}
+${read("demo/lab-frame.js")}
 </script></body></html>
 `;
 const asset = "saas-ui-composer/assets/dispatch.html";

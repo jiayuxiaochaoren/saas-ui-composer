@@ -118,7 +118,7 @@ async function run() {
       }
       if (i === 3) break;
       const previous = await cards.first().elementHandle();
-      await get(".rt-pager a").filter({ hasText: "下一页" }).click();
+      await get(".rt-summary [data-page-step=next]").click();
       await previous.waitForElementState("hidden");
     }
     assert.equal(seen.size, 48);

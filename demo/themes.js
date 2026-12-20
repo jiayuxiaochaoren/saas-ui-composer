@@ -6,7 +6,8 @@ const orbitLook = (() => {
   const defaultTheme = "glass";
   let current = Object.hasOwn(themes, requested) ? requested : defaultTheme;
   let density = "normal";
-  const main = Object.keys(themes).slice(0, 10);
+  const classic = ["blue", "violet", "teal", "amber"];
+  const main = Object.keys(themes).filter(k => !classic.includes(k));
   function swatch(key) {
     const { colors, tokens: t } = themes[key];
     return `<span class="orb-colors" aria-hidden="true">${[colors[0], colors[1] || t["chart-2"], colors[2] || t.primary].map((c) => `<i style="background:${c}"></i>`).join("")}</span>`;
@@ -29,6 +30,9 @@ const orbitLook = (() => {
       .querySelectorAll("[data-density-choice]")
       .forEach((b) => b.setAttribute("aria-pressed", b.dataset.densityChoice === density));
     document.querySelectorAll("[data-look-name]").forEach((el) => (el.textContent = name));
+    document.querySelectorAll(".lib-signal[data-status]").forEach((el) => {
+      el.querySelector("small").textContent = tokens[el.dataset.status];
+    });
     if ($("#look-current"))
       $("#look-current").innerHTML =
         `${swatch(key)}<b>${name}</b><span>${colors.join(" · ")}</span><small>${usage}</small>`;
@@ -52,7 +56,7 @@ const orbitLook = (() => {
   }
   function preview(key) {
     const { tokens: t, name, colors } = themes[key];
-    const highlight = colors[2] && key === "robot" ? colors[2] : t.primary;
+    const highlight = t.primary;
     const sample = dailyAmounts.slice(-12);
     return `<button class="theme-choice" data-palette-choice="${key}" aria-pressed="${current === key}" title="${colors.join(" · ")}">
       <span class="theme-art" style="--art:${t.canvas};--paper:${t.surface};--paint:${t.primary};--text:${t.ink};--quiet:${t.muted};--frame:${t.line}">
@@ -70,19 +74,18 @@ const orbitLook = (() => {
       .map(([k, ic, label]) => `<button data-density-choice="${k}">${icon(ic, 15)}${label}</button>`)
       .join("")}</div></div>
     ${[
-      ["深色", main.slice(0, 4), "Moon"],
-      ["浅色", main.slice(4), "Sun"],
+      ["深色", main.filter(k => themes[k].mode === "dark"), "Moon"],
+      ["浅色", main.filter(k => themes[k].mode === "light"), "Sun"],
     ]
       .map(
         ([name, group, ic]) =>
           `<h3>${icon(ic, 15)}${name}</h3><div class="look-grid">${group.map(preview).join("")}</div>`,
       )
       .join("")}
-    <div class="look-original"><h3>经典配色</h3>${Object.keys(themes)
-      .slice(10)
+    <div class="look-original"><h3>经典配色</h3>${classic
       .map((k) => `<button data-palette-choice="${k}">${swatch(k)}${themes[k].name}</button>`)
       .join("")}</div>
-    </div><footer><button class="plain" data-look-reset>${icon("RotateCcw", 15)}恢复默认</button><div class="spacer"></div><button data-lib="tokens">${icon("Download", 15)}导出 CSS</button><button class="primary" data-do="close">完成</button></footer>`,
+    </div><footer><button class="plain" data-look-reset>${icon("RotateCcw", 15)}恢复默认</button><div class="spacer"></div>${Scene.online ? "" : `<button data-do="lab">${icon("Lab", 15)}主题实验室</button>`}<button data-lib="tokens">${icon("Download", 15)}导出 CSS</button><button class="primary" data-do="close">完成</button></footer>`,
       "look-dialog",
     );
     apply();

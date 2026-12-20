@@ -24,8 +24,10 @@ const html = `<!doctype html>
 <style>${read("demo/scene.css")}
 ${read("saas-ui-composer/assets/controls.css")}
 ${homeCSS}
+${read("demo/pagination.css")}
 :root { --select-arrow: ${arrow}; }
-${read("saas-ui-composer/assets/chart-intro.css")}</style>
+${read("saas-ui-composer/assets/chart-intro.css")}
+${read("demo/lab-frame.css")}</style>
 </head>
 <body data-orbit><header id="topbar"></header><main id="home"></main><dialog aria-labelledby="rule-title"></dialog><div role="status" id="notice"></div>
 <script>
@@ -33,7 +35,10 @@ ${read("saas-ui-composer/assets/chart-intro.css")}</style>
 const glyphs=${JSON.stringify(paths)};
 const floor="data:image/jpeg;base64,${jpeg}";
 ${read("saas-ui-composer/assets/chart-intro.js")}
+${read("demo/pagination.js")}
+${read("demo/list-pages.js")}
 ${js}
+${read("demo/lab-frame.js")}
 </script></body></html>
 `;
 const out = path.join(base, "saas-ui-composer/assets/home.html");

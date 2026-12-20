@@ -32,6 +32,30 @@ function wireframe(layout, tokens) {
   bar(393, 15, 25, paper);
 
   switch (layout) {
+    case "facility":
+      panel(12,36,416,29);
+      repeat(5,i=>{
+        dot(26+i*83,50,3,i===1?blue:lilac);
+        bar(33+i*83,48,24,grey);
+        bar(64+i*83,47,14,ink,6);
+      });
+      repeat(3,i=>{
+        const x=12+i*141;
+        panel(x,73,134,100);
+        bar(x+10,84,50,ink,5);
+        bar(x+100,84,22,blue,5);
+        repeat(4,j=>{
+          const y=100+j*17;
+          bar(x+10,y,10,grey);
+          repeat(2,k=>{
+            const left=x+27+k*51;
+            rect(left,y-3,46,11,i===0&&j===1&&k===0?tint:bg);
+            bar(left+4,y,16,grey,3);
+            bar(left+26,y,6+((i+j+k)*5%10),blue,3);
+          });
+        });
+      });
+      break;
     case "trend":
       panel(12, 36, 268, 137);
       bar(26, 49, 40, grey);

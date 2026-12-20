@@ -287,8 +287,8 @@
   display: none;
   position: absolute;
   min-width: 154px;
-  left: 63%;
-  top: 8%;
+  left: 0;
+  top: 0;
   background: var(--surface);
   border-radius: 10px;
   box-shadow: 0 6px 24px color-mix(in srgb, var(--ink) 12%, transparent);
@@ -309,9 +309,12 @@
 .rp-tip b {
   color: var(--ink);
 }
-.rp-day:nth-child(n + 5) .rp-tip {
-  left: auto;
-  right: 63%;
+.rp-day:is(:hover, :focus-visible) .rp-tip[data-compact] {
+  min-width: 0;
+  font-size: 11px;
+  line-height: 1.25;
+  padding: 5px 8px;
+  gap: 1px;
 }
 .rp-day:focus-visible .rp-tip {
   display: grid;
@@ -833,14 +836,12 @@ a.rp-cell:is(:hover, [aria-current]) {
   .rp-panel .heading {
     min-height: 60px;
   }
-  .rp-day .rp-tip {
-    display: none;
-  }
   .rp-date {
     font-size: 10px;
     padding-inline: 1px;
   }
   .rp-plot {
+    min-height: 172px;
     margin-left: calc(39px + var(--pad));
     margin-bottom: 39px;
   }

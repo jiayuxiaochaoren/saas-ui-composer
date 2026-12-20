@@ -66,7 +66,7 @@ async function run() {
     assert.equal(await get(".wh-id h2").textContent(), "钱塘物流园");
     assert.equal(await get(".wh-site:focus").count(), 1);
     assert.equal(await get(".wh-dir [aria-current]").textContent(), "发货 11");
-    await get(".wh-orders .pager a").click();
+    await get(".wh-orders [data-page-step=next]").click();
     await p.waitForFunction(() => document.querySelectorAll(".wh-client").length === 1);
     await pick("site-west");
     await get(".wh-free").click();

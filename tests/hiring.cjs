@@ -31,7 +31,7 @@ async function run() {
     const click = (sel) => page.locator(sel).click();
     const text = (sel) => page.innerText(sel);
     const count = async (n) => {
-      assert.equal(await page.locator("#profiles .profile").count(), n);
+      assert.equal(await page.locator("#profiles .profile").count(), Math.min(n, 6));
       assert.equal(await text("#h-total"), n + " 人");
     };
     const close = async () => {
@@ -120,6 +120,16 @@ async function run() {
     assert.equal(await page.locator('[data-metric][aria-pressed=true]').getAttribute("aria-controls"), "h-trend");
     await click('[data-span="7"]');
     assert.equal(await page.locator("[data-point]").count(), 7);
+    await size(320);
+    const middle = page.locator('[data-point="3"]');
+    await middle.hover();
+    assert.ok(await middle.evaluate((el) => {
+      const tip = document.querySelector("#h-pop").getBoundingClientRect();
+      const r = el.getBoundingClientRect(), x = r.left + r.width / 2;
+      return el.hasAttribute("data-lit") && (tip.left >= x + 7 || tip.right <= x - 7);
+    }), "The narrow trend label must clear the highlighted day");
+    await page.mouse.move(0, 0);
+    await size(1440);
     await page.focus('[data-point="6"]');
     await page.keyboard.press("ArrowLeft");
     assert.match(await text("#h-pop"), /11\/28/);
@@ -187,17 +197,15 @@ async function run() {
     assert.match(await text("#h-dialog"), /林知夏/);
     await close();
     await count(12);
-    assert.equal(
-      await page
-        .locator("#profiles img")
-        .evaluateAll(
-          (images) =>
-            new Set(
-              images.filter((img) => img.complete && img.naturalWidth > 0).map((img) => img.src),
-            ).size,
-        ),
-      12,
-    );
+    const portraits = new Set();
+    for (const number of [1, 2]) {
+      await click(`#h-pages [data-page-to="${number}"].op-number`);
+      await page.locator("#profiles img").evaluateAll(images => Promise.all(images.map(img => img.decode())));
+      for (const src of await page.locator("#profiles img").evaluateAll(images => images.map(img => img.src)))
+        portraits.add(src);
+    }
+    assert.equal(portraits.size, 12);
+    await click("#h-pages [data-page-step=prev]");
     for (const width of [320, 390, 680, 864, 1031, 1280, 1440, 1920, 2150, 2560, 3440]) {
       await size(width);
       await check();
@@ -370,6 +378,7 @@ async function run() {
       await size(width);
       await check();
       if (width === 390) {
+        await click("#h-pages [data-page-step=next]");
         await page
           .locator("[data-profile='9']")
           .evaluate((el) => el.scrollIntoView({ block: "center" }));

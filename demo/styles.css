@@ -610,7 +610,6 @@ th button {
   font-size: 12px;
 }
 .filters,
-.paging,
 .tabs {
   display: flex;
   gap: 10px;
@@ -646,14 +645,10 @@ th button {
   font-size: 14px;
   color: var(--ink);
 }
-.paging {
-  justify-content: flex-end;
-  font-size: 13px;
-  border-top: 1px solid var(--line);
-}
-.paging button {
-  min-height: 30px;
-  padding: 6px;
+#suggest {
+  max-height: min(420px, 46dvh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 .empty {
   display: flex;

@@ -1,0 +1,82 @@
+/* Keep the full grid fluid. Bound only controls whose value or hit count has a fixed length. */
+.kit-cell {
+  border-color: var(--surface-edge);
+  box-shadow: var(--surface-shadow);
+}
+.kit-cell > h3 { letter-spacing: -.015em }
+.pk-qty, .pk-stars, .pk-digits, .pk-recorder {
+  align-self: center;
+  max-width: 100%;
+}
+.pk-qty {
+  width: min(100%, calc(2 * 44px + 10ch + 40px));
+  padding: 6px;
+  background: var(--recessed);
+  box-shadow: var(--inset-shadow);
+}
+.pk-qty input { min-width: 0; font-variant-numeric: tabular-nums }
+.pk-qty button, .pk-meter button[aria-pressed="true"] {
+  background: var(--control);
+  border-color: var(--surface-edge);
+  box-shadow: var(--control-shadow);
+  transition: transform .15s, background-color .15s, box-shadow .15s;
+}
+.pk-qty button:hover:enabled {
+  background: var(--raised);
+  border-color: var(--orbit-control-hover);
+  transform: translateY(-1px);
+}
+.pk-qty button:active:enabled {
+  box-shadow: var(--inset-shadow);
+  background: var(--selected);
+}
+.pk-stars { width: min(100%, 244px); gap: clamp(0px, 1.5cqi, 6px) }
+.pk-stars button[role="radio"] { min-width: 0; min-height: 44px }
+.pk-digits { width: min(100%, 20rem) }
+.pk-recorder { width: min(100%, 23rem) }
+.pk-recorder kbd { background: var(--control); box-shadow: 0 2px var(--surface-edge), var(--control-shadow) }
+.pk-meter div, .pk-recorder:not([aria-pressed=true]), .pk-digits input:not(.pk-ok) ~ span {
+  background: var(--recessed);
+  box-shadow: var(--inset-shadow);
+}
+#pk-money .kit-body { width: min(100%, 24rem); align-self: center }
+#jump-tactile .kit-body { width: min(100%, 32rem); align-self: center }
+#jump-choice .kit-body { width: min(100%, 24rem); align-self: center }
+#jump-choice .ck-three button[aria-pressed=true] { background: var(--selected); font-weight: 600 }
+#jump-choice .ck-options button[aria-pressed=true] { font-weight: 600 }
+#jump-tactile .tk-toggle:has(:enabled):hover, #jump-tactile .tk-check:has(:enabled):hover {
+  background: var(--hover);
+}
+#jump-tactile .ui-switch:before, .tk-tick > span { box-shadow: var(--control-shadow) }
+#jump-tactile .ui-switch:not(:checked) { box-shadow: var(--inset-shadow) }
+#jump-tactile .tk-vote-box { background: var(--recessed); box-shadow: var(--inset-shadow) }
+#jump-tactile .tk-vote { box-shadow: var(--control-shadow) }
+#jump-tactile .tk-vote:active { scale: .95 }
+#jump-precision .pk-track button:active::before { transform: scale(1.18); box-shadow: var(--control-shadow) }
+
+/* The stand-alone catalog and the lab use exactly the same cards and control mechanics. */
+[data-lab-frame] #main:has(.kit-compare) { padding: clamp(14px, 2.4vw, 26px) }
+.kit-compare > h1 {
+  position: absolute; width: 1px; height: 1px;
+  overflow: hidden; clip-path: inset(50%);
+}
+.kit-compare .lib-group:first-of-type { margin-top: 0 }
+.kit-compare .lib-group h2 { font-size: 17px; margin-bottom: 14px }
+.kit-compare .kit-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(10px, calc(1.6 * var(--space)), 20px);
+}
+.kit-compare .kit-cell {
+  border-radius: var(--panel-radius);
+  padding: clamp(14px, calc(1.4 * var(--space) + .55vw), 25px);
+  gap: clamp(12px, calc(1.6 * var(--space)), 20px);
+  box-shadow: var(--panel-shadow);
+  border-color: var(--border);
+}
+.kit-compare .kit-body { gap: clamp(8px, calc(1.2 * var(--space)), 14px) }
+@media (min-width: 1200px) {
+  .kit-compare .kit-grid { grid-template-columns: repeat(4, minmax(0, 1fr)) }
+}
+@media (max-width: 619px) {
+  .kit-compare .kit-grid { grid-template-columns: minmax(0, 1fr) }
+}

@@ -242,7 +242,7 @@
           </div>
         </div>
       </div>
-      <div id="profiles"></div>
+      <div id="h-results"><div id="profiles"></div><div id="h-pages"></div></div>
     </section>
 </div>`;
   }
@@ -362,10 +362,11 @@
       <div class="h-plot">
         ${[0, 1, 2, 3].map((n) => `<div class="h-gridline" style="top:${(100 * n) / 3}%"><span>${fmt((top * (3 - n)) / 3)}</span></div>`).join("")}
         <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-          <defs><linearGradient id="h-spectrum"><stop stop-color="#739a88"/><stop offset=".43" stop-color="#aa94cf"/><stop offset="1" stop-color="#ec823d"/></linearGradient>
-          <linearGradient id="h-fade" x2="0" y2="1"><stop stop-color="white" stop-opacity=".48"/><stop offset="1" stop-color="white" stop-opacity=".025"/></linearGradient>
-          <mask id="h-area"><rect width="100" height="100" fill="url(#h-fade)"/></mask></defs>
-          <path d="${path} L100 100 L0 100 Z" fill="url(#h-spectrum)" mask="url(#h-area)"/>
+          <defs>
+            <linearGradient id="h-spectrum"><stop stop-color="var(--chart-2-ink)"/><stop offset="1" stop-color="var(--accent)"/></linearGradient>
+            <linearGradient id="h-fade" x2="0" y2="1"><stop stop-color="var(--accent)" stop-opacity=".2"/><stop offset="1" stop-color="var(--accent)" stop-opacity="0"/></linearGradient>
+          </defs>
+          <path d="${path} L100 100 L0 100 Z" fill="url(#h-fade)"/>
           <path d="${path}" fill="none" stroke="url(#h-spectrum)" stroke-width="3" vector-effect="non-scaling-stroke"/>
         </svg>
         ${marker >= 0 ? `<span class="h-marker" style="left:${x(marker)}%"><span>启动集中初筛</span></span>` : ""}
@@ -450,16 +451,15 @@
     const filled = target - vacancies;
     const rate = (100 * filled) / target;
     const count = stages.map((_, i) => group.filter((p) => p.stage === i).length);
-    const colors = ["#c3dcc7", "#75b8a6", "#a89bd6", "#efac72", "#397c48"];
     return `<section class="h-capacity h-box">
       <div class="h-quota">
         <div class="h-head"><h2>招聘计划</h2><button data-page="jobs">岗位名额 ${icon("arrow-up-right", 15)}</button></div>
         <div class="h-gauge">
           <div class="h-dial">
             <svg viewBox="0 0 100 100" aria-hidden="true">
-              <circle cx="50" cy="50" r="44" fill="none" stroke="#ffffff2e" stroke-width="9"/>
-              <circle cx="50" cy="50" r="44" fill="none" stroke="#beef96" stroke-width="9" transform="rotate(-90 50 50)" pathLength="100" stroke-dasharray="${rate} 100"/>
-              <circle cx="50" cy="50" r="35" fill="none" stroke="#ffffff7a" pathLength="120" stroke-dasharray=".55 1.45" stroke-width="2.5"/>
+              <circle cx="50" cy="50" r="44" fill="none" stroke="var(--on-feature)" stroke-opacity=".18" stroke-width="9"/>
+              <circle cx="50" cy="50" r="44" fill="none" stroke="var(--feature-line)" stroke-width="9" transform="rotate(-90 50 50)" pathLength="100" stroke-dasharray="${rate} 100"/>
+              <circle cx="50" cy="50" r="35" fill="none" stroke="var(--on-feature)" stroke-opacity=".48" pathLength="120" stroke-dasharray=".55 1.45" stroke-width="2.5"/>
             </svg>
             <b>${+rate.toFixed(1)}%</b>
           </div>
@@ -469,14 +469,14 @@
       </div>
       <div class="h-stage-summary">
         <div class="h-head"><h2>候选人分布</h2><button data-pool="-1">查看 ${group.length} 人 ${icon("arrow-up-right", 15)}</button></div>
-        <div class="h-stage-strip" aria-hidden="true">${count.map((n, i) => (n ? `<i style="flex:${n};background:${colors[i]}"></i>` : "")).join("")}</div>
+        <div class="h-stage-strip" aria-hidden="true">${count.map((n, i) => (n ? `<i class="step-${i}" style="flex:${n}"></i>` : "")).join("")}</div>
         <div class="h-stage-cells">${stages
           .map(
             (
               label,
               i,
             ) => `<button data-pool="${i}" aria-label="查看${jobs[portfolio]} · ${label} ${count[i]} 人">
-          <span><i style="background:${colors[i]}"></i>${label}</span><strong>${count[i]}</strong>
+          <span><i class="step-${i}"></i>${label}</span><strong>${count[i]}</strong>
         </button>`,
           )
           .join("")}</div>
@@ -591,6 +591,8 @@
       </div>`;
   }
   function render() {
+    // Keep the selected range in sight when WebKit replaces the full page on touch.
+    const top = window.scrollY;
     $("#h-page").innerHTML =
       page === "overview"
         ? overview()
@@ -606,6 +608,7 @@
     } else if (page === "overview") highlight(point);
     $("h1").tabIndex = -1;
     Admin.sync(page, { candidates: people.length, schedule: agenda().length });
+    if (top && window.scrollY !== top) window.scrollTo({ top, behavior: "instant" });
   }
   function go(id) {
     if (!["overview", "candidates", "jobs", ...(hasCalendar ? ["schedule"] : [])].includes(id))
@@ -737,7 +740,8 @@
         (!q || [p.name, p.city, p.skills, jobs[p.job]].some((v) => v.toLowerCase().includes(q))),
     );
   }
-  function drawPeople() {
+  const peoplePages = orbitListPages("#h-results", "候选人", drawPeople, [6, 12, 24]);
+  function drawPeople(revealId) {
     if (page !== "candidates") return;
     const found = matches();
     const all = matches(false);
@@ -758,13 +762,16 @@
     );
     $("#h-job").value = filter.job;
     $("[data-saved]")?.setAttribute("aria-pressed", filter.saved);
+    const batch = peoplePages.read(found, filter, found.findIndex((person) => person.id === revealId));
+    $("#h-pages").innerHTML = batch.html;
     $("#profiles").className = view;
     $("#profiles").innerHTML =
-      found.map(card).join("") ||
+      batch.items.map(card).join("") ||
       `<div class="h-empty">${icon("users-three", 42, "duotone")}<h2>没有匹配的候选人</h2>
         <button class="h-btn" data-reset>清空筛选</button></div>`;
   }
   function reset(job = 0) {
+    peoplePages.reset();
     Object.assign(filter, { job, stage: -1, saved: false, query: "" });
     if ($("#h-query")) $("#h-query").value = "";
     drawSide();
@@ -951,7 +958,12 @@
   }
   function sibling(n) {
     const p = queue[queue.indexOf(active) + n];
-    if (p) details(p);
+    if (!p) return;
+    if (page === "candidates" && /^\[data-(profile|detail|plan)=/.test(returnTo)) {
+      drawPeople(p.id);
+      returnTo = `[data-profile="${p.id}"]`;
+    }
+    details(p);
   }
   root.addEventListener("click", (e) => {
     const b = e.target.closest("button");
@@ -1150,6 +1162,7 @@
             run() {
               reset();
               go("candidates");
+              drawPeople(p.id);
               returnTo = `[data-profile="${p.id}"]`;
               queue = people;
               details(p);

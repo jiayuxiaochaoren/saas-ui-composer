@@ -54,6 +54,54 @@
 
 从常态开始依次触发悬停、Tab 聚焦、按下、选中、禁用、加载与错误。对同一对象量背景到内容的四边距离、控件尺寸与相邻元素坐标。反馈优先用填充、轮廓或阴影。显示新操作时预留稳定槽位。说明展开、校验错误等确需增高时让内容自然排开，保护焦点和滚动位置。宽度和高度分别缩小，复查 flex 挤压、文字换行和触屏命中范围。见[跨状态测量](reference-atlas.md#跨状态测量)。
 
+## 交互遮挡检查
+
+按 `design.acceptance.occlusion` 复核本页。先记下控件、稳定业务键、需要看清的数据点或动作，以及允许出现的浮层。图形与透明按钮可以重叠，展开菜单也可以覆盖无关区域。验收依据是用户仍能识别当前对象、读出所需内容和继续操作。
+
+1. 在实际构建产物中定位同一对象。依次观察常态、指针移入、按住未松开、松开选中、移到邻项、移出和取消。用 Tab 和 Shift+Tab 穿过吸顶栏、滚动区与末行，用键盘激活并返回。先聚焦 A 再悬停 B，核对提示归属和退出后保留的选择。手机用轻触验证同一路径。切换图表、周期或筛选后直接测量新状态，避免自动滚回目标掩盖跳顶。若设计会转到详情，检查新目标与焦点。禁用项、只读项和加载中的按钮不能因测试而被强制激活。
+2. **透明热区**。图上工位、时间轨、点位等允许扩大命中区域。让通用按钮的悬停、按下和选中底色避开这类热区，改在图元、轮廓或标签上反馈。检查层叠优先级、背景图、投影、遮罩和伪元素。保留整个操作区与键盘焦点，避免通过禁用指针或移除焦点隐藏问题。普通按钮照常使用背景反馈。
+3. **只读提示**。用首、中、末和峰值试排，避开当前标记、数值、图例和必要操作。只读提示不接管指针。换轴、缩放、滚动、切换主题或更换输入方式后再测，不应留下双份提示。窄栏放不下可把读数移到固定区域。
+4. **可操作浮层**。按触发点上下空间选择方向，检查边缘、层级与滚动裁切。可操作的菜单保留指针事件，关闭后焦点回到合理位置。模态框打开时改查框内标题、输入、关闭与确认操作，背景本就应不可操作。核对焦点环和按钮内的图标、文本在不同底色上仍清晰。
+5. 同一个组件在原页、复用页和换肤容器分别实测。覆盖有问题的尺寸、窄栏、宽屏、明暗和正常动效。检查按下瞬间、过渡中和终态截图。记录未测到的入口与原因。
+
+[交互检查脚本](../scripts/interaction-audit.js) 可以传给 Playwright 的 `page.evaluate`。它只读当前文档，不模拟点击。把下例替换成实际路由、选择器和允许执行的本地操作。重排后用稳定键重新定位。
+
+```js
+const check = require("./scripts/interaction-audit.js")
+const target = '[data-station="2"]'
+const station = page.locator(target)
+const verify = async options => {
+  const result = await page.evaluate(check, { target, maxAlpha: 0, ...options })
+  if (result.issues.length) throw Error(result.issues.join(" / "))
+  return result.box
+}
+await station.scrollIntoViewIfNeeded()
+const previous = await verify({})
+await station.hover()
+await verify({ expect: ":hover", previous })
+await page.mouse.down()
+try {
+  await verify({ expect: ":active", previous })
+} finally {
+  await page.mouse.up()
+}
+await page.mouse.move(0, 0)
+await verify({ expect: '[aria-pressed="true"]' })
+```
+
+- `target` 与从零开始的 `index` 定位控件。`expect` 指定应命中的状态选择器。`previous` 传入同一滚动位置的常态矩形，只用于应保持位置的控件。
+- 仅对独立热区指定允许的背景不透明度上限 `maxAlpha`。伪元素检查针对覆盖宽高各约八成以上的背景。可对实色按钮用 `minContrast` 检查文字与自身底色，照片、透明材质和渐变需人工复核实际合成颜色。
+- 为浮层指定 `overlay` 选择器。用 `marks` 选择目标内的当前数据点，用 `protect` 选择文档内需避让的元素。只读提示设 `passive: true`，菜单可设 `avoidTarget: true`。应收起时设 `cleared: true`。缺目标、缺标记、数量异常、遮挡或越界均检查 `issues`。例如财务趋势悬停时传入 `{ target: ".hd-bin", index: 2, expect: ":hover", overlay: ".hd-tip", marks: "i", passive: true, maxAlpha: 0 }`。
+- 脚本检查中心命中、指定矩形和部分绘制属性，无法判断所有像素或遮罩。检查图表边缘、SVG、Canvas、粘性定位和切换时的短暂覆盖仍应看真实截图。正常加载反馈、刻意隐藏的隐私内容和模态遮罩按各自用途验收。
+
+修改内置模板或组件时，在有 Playwright 和浏览器的环境中，从技能目录运行 `node scripts/interaction-states.cjs`。可用 `ENGINE=webkit` 换浏览器。脚本只打开本地模拟页面，按登记的风险点抽测，新增模板和组件分组时补充对应场景。
+
+## 组件明暗与宽度验收
+
+1. 在[明暗对照](../assets/orbit.html?tool=lab&scene=components)固定组件、记录、容器宽度、风格与状态，分别看页面与卡片、底槽与手柄、悬停与选中是否可区分。关闭阴影，键盘聚焦已选项，再把指针移到邻项。应同时认出当前值与焦点，文字和相邻元素位置保持稳定。
+2. 回到目标页面，在同一视口把组件放入宽面板和窄侧栏，或切换分栏宽度。记录容器、操作组和轨道的实测宽度。宽度增加时，评分和步进器到达内容上限后保持组内距离，轨道继续增长。收窄时，最长值、单位、错误提示和两端手柄均可读可操作。
+3. 核对 `design.acceptance.material` 与 `design.acceptance.fit`。对照[静态首屏和六态](themes.md#静态首屏验收)复测，记录每种明暗下的失败部位和未测项。外层工作区利用率和组件内部间距分别验收。
+
 ## 逐个检查控件
 
 - 卡片里有多行可点击内容时，先定标题与内容的对齐线，再定每行背景。参照 [销售管道](../assets/orbit.html?theme=production#pipeline) 的宽屏侧栏，卡片内距 22 px，其中 8 px 留在高亮外侧、14 px 留在高亮内侧。常态、悬停和聚焦共用这一几何关系。不同密度按实际空间分配，尤其要确认最窄可见宽度时标题与右侧金额没有碰撞。

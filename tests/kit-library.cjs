@@ -32,19 +32,25 @@ async function run() {
           el.closest(".lib-group").id.slice(5),
         ]),
       );
-    assert.equal(new Set(items.map((i) => i[0])).size, 42);
-    assert.equal(new Set(items.map((i) => i[1])).size, 42);
+    assert.equal(new Set(items.map((i) => i[0])).size, 48);
+    assert.equal(new Set(items.map((i) => i[1])).size, 48);
     const extra = await p.evaluate(() =>
       [
         ["cards", orbitCardLibrary],
         ["loading", orbitLoading],
-      ].flatMap(([key, lib]) => lib.items.map(({ id, title }) => [id, title, key])),
+      ].flatMap(([key, lib]) =>
+        lib.items.map(({ id, title }) => [id, title, key]),
+      ),
     );
     assert.equal(extra.length, 18);
     items.push(...extra);
-    assert.equal(new Set(items.map((i) => i[0])).size, 60);
-    assert.equal(new Set(items.map((i) => i[1])).size, 60);
-    const { compose, presets } = require("../saas-ui-composer/scripts/compose.js");
+    assert.equal(new Set(items.map((i) => i[0])).size, 66);
+    assert.equal(new Set(items.map((i) => i[1])).size, 66);
+    const {
+      compose,
+      presets,
+      resourcePresets,
+    } = require("../saas-ui-composer/scripts/compose.js");
     const operationBriefs = {
       "ops-routes": presets.routes,
       "ops-map": presets.routes,
@@ -55,11 +61,22 @@ async function run() {
     };
     for (const [id, title, group] of items) {
       const brief =
-        group === "operations"
-          ? operationBriefs[id]
-          : { role: "管理员", goal: "校对", entity: "成员", intent: "lookup" };
+        group === "resources"
+          ? id === "res-transfer"
+            ? resourcePresets.transfer
+            : resourcePresets.beds
+          : group === "operations"
+            ? operationBriefs[id]
+            : {
+                role: "管理员",
+                goal: "校对",
+                entity: "成员",
+                intent: "lookup",
+              };
       assert.ok(brief, id);
-      const kinds = Object.keys(require("../saas-ui-composer/scripts/component.js").kinds);
+      const kinds = Object.keys(
+        require("../saas-ui-composer/scripts/component.js").kinds,
+      );
       assert.ok(
         kinds.some(
           (kind) =>
@@ -75,12 +92,18 @@ async function run() {
       const q = p.locator(".lib-find-body input");
       await q.fill(title);
       assert.equal(
-        await p.locator(".lib-found button").first().getAttribute("data-found-item"),
+        await p
+          .locator(".lib-found button")
+          .first()
+          .getAttribute("data-found-item"),
         id,
       );
       await q.press("Enter");
       await p.waitForFunction((id) => document.activeElement.id === id, id);
-      assert.equal(await p.getAttribute("[data-lib-tab][aria-current]", "data-lib-tab"), group);
+      assert.equal(
+        await p.getAttribute("[data-lib-tab][aria-current]", "data-lib-tab"),
+        group,
+      );
       const rect = await p.locator("#" + id).boundingBox();
       assert.ok(rect.y > 0 && rect.y < 300, JSON.stringify([id, rect]));
     }
@@ -89,7 +112,9 @@ async function run() {
       await p.goto(url + "?tool=flow&item=fk-team");
       await p.waitForSelector("#fk-team:focus");
       assert.equal(
-        await p.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1),
+        await p.evaluate(
+          () => document.documentElement.scrollWidth > innerWidth + 1,
+        ),
         false,
         "overflow " + w,
       );
@@ -99,7 +124,10 @@ async function run() {
     await p.waitForSelector("[data-lib-tab=templates][aria-current]");
     const dispatch = p.locator(".domain-grid article").first();
     const href = (ending) => new RegExp("dispatch[.]html#" + ending + "$");
-    assert.equal(await dispatch.locator("[data-layout-choice=dispatch]").count(), 1);
+    assert.equal(
+      await dispatch.locator("[data-layout-choice=dispatch]").count(),
+      1,
+    );
     for (const key of [
       "overview",
       "dispatch",
@@ -120,21 +148,30 @@ async function run() {
       await preview.locator("img").evaluate((img) => img.decode());
     }
     for (const key of ["activity", "fleet"])
-      assert.equal(await dispatch.locator(`a[href$="dispatch.html#${key}"]`).count(), 1);
+      assert.equal(
+        await dispatch.locator(`a[href$="dispatch.html#${key}"]`).count(),
+        1,
+      );
     await p.click("[data-layout-choice=dispatch]");
     assert.match(
-      await p.getAttribute('#result [aria-label="卡片组合"] a[href*="dispatch.html"]', "href"),
+      await p.getAttribute(
+        '#result [aria-label="卡片组合"] a[href*="dispatch.html"]',
+        "href",
+      ),
       href("exceptions"),
     );
     await p.keyboard.press("Escape");
     await p.click("[data-layout-choice=home]");
-    assert.match(await p.getAttribute("#result .example-shot", "href"), /home\.html$/);
+    assert.match(
+      await p.getAttribute("#result .example-shot", "href"),
+      /home\.html$/,
+    );
     await p.fill('[name="field-geo"]', "");
     assert.equal(await p.locator("#result .example-shot").count(), 0);
     assert.deepEqual(errors, []);
     console.log(
       engine.name(),
-      "60 distinct searchable examples, focus, width, deep links, dispatch and residential previews and field fallback passed",
+      "66 distinct searchable examples, focus, width, deep links, dispatch and residential previews and field fallback passed",
     );
   } finally {
     await browser.close();

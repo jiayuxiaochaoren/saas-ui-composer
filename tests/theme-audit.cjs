@@ -33,7 +33,7 @@ async function run() {
     ];
     await page.goto(base + "?tool=cards");
     let previous;
-    for (const k of ["glass", "fleet", "hiring", "blue", "glass"]) {
+    for (const k of ["glass", "ink", "fleet", "hiring", "blue", "glass"]) {
       await page.evaluate((key) => orbitLook.apply(key), k);
       const result = await page.evaluate(audit, { checks, previous });
       assert.deepEqual(result.issues, [], k + " " + result.issues);
@@ -77,7 +77,8 @@ async function run() {
         .locator(".plan-bindings i")
         .evaluateAll((nodes) => nodes.map((n) => getComputedStyle(n).backgroundColor));
       const expected = Object.values(plan.design.color.bindings).map((variable) => {
-        const hex = themes[key].tokens[variable.slice(2)];
+        const role = variable.slice(2);
+        const hex = plan.design.color.page[role === "primary" ? "brand" : role] || themes[key].tokens[role];
         return (
           "rgb(" +
           hex
@@ -90,10 +91,12 @@ async function run() {
       });
       assert.deepEqual(swatches, expected);
       // Verify each browser export and download a light and a dark file via the visible button.
-      const generated = await page.evaluate(() => OrbitComponents.css(activePlan.design.system));
-      assert.equal(generated, css(plan.design.system));
+      const generated = await page.evaluate(() => OrbitComponents.css(activePlan.design.system, activePlan.design));
+      assert.equal(generated, css(plan.design.system, plan.design));
+      assert.match(generated, /--component-max-inline-size:/);
+      assert.match(generated, /--component-bg:/);
       assert.equal(await page.getAttribute("html", "data-palette"), "glass");
-      if (key !== "glass" && key !== "hiring") continue;
+      if (!["ink", "glass", "hiring"].includes(key)) continue;
       const [download] = await Promise.all([
         page.waitForEvent("download"),
         page.click("#system-export"),
@@ -104,7 +107,7 @@ async function run() {
     assert.deepEqual(errors, []);
     console.log(
       engine.name(),
-      "theme audit, negative controls, 14 planner previews and exports passed",
+      "theme audit, negative controls, " + Object.keys(themes).length + " planner previews and exports passed",
     );
   } finally {
     await browser.close();

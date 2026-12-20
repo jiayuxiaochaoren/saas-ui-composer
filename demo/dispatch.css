@@ -7,9 +7,9 @@ body {
   --gutter: clamp(16px, 2vw, 38px);
   --gap: 18px;
   --pad: 21px;
-  --paper: color-mix(in srgb, var(--primary) 1.5%, var(--soft));
-  --edge: color-mix(in srgb, var(--ink) 9%, var(--surface));
-  --elevation: 0 2px 4px #15223805, 0 5px 18px #15223803;
+  --paper: var(--canvas);
+  --edge: var(--surface-edge);
+  --elevation: var(--surface-shadow);
   margin: 0;
   background: var(--paper);
   color: var(--ink);
@@ -342,7 +342,6 @@ b {
 .title,
 .heading,
 .between,
-.pager,
 .submit,
 .issue-name {
   display: flex;
@@ -769,11 +768,39 @@ tr:last-child td {
 tbody tr:hover {
   background: var(--paper);
 }
-.pager {
-  min-height: 64px;
-  padding: 12px var(--pad);
-  border-top: 1px solid var(--hair);
-  font-size: 13px;
+/* Stable header axes when the last page has shorter names and fewer states.
+   Keep horizontal scrolling inside the table; the pager stays outside it. */
+main:not([data-view="overview"]) .scroll table {
+  table-layout: fixed;
+}
+main:not([data-view="overview"]) .scroll td {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+@media (min-width:561px) {
+  main[data-view="activity"] table { min-width: 800px; }
+  main[data-view="activity"] th:first-child { width: 11%; }
+  main[data-view="activity"] th:nth-child(2) { width: 13%; }
+  main[data-view="activity"] th:nth-child(3) { width: 15%; }
+  main[data-view="activity"] th:nth-child(4) { width: 18%; }
+  main[data-view="activity"] th:last-child { text-align: left; }
+  main:is([data-view="fleet"], [data-view="drivers"]) table { min-width: 940px; }
+  main:is([data-view="fleet"], [data-view="drivers"]) th:nth-child(3) { width: 11%; }
+  main:is([data-view="fleet"], [data-view="drivers"]) th:nth-child(6) { width: 15%; }
+  main:is([data-view="orders"], [data-view="receipts"]) table { min-width: 970px; }
+  main:is([data-view="orders"], [data-view="receipts"]) th:first-child { width: 15%; }
+  main[data-view="orders"] th:nth-child(4) { width: 18%; }
+  main[data-view="orders"] th:nth-child(5) { width: 13%; }
+  main[data-view="receipts"] th:nth-child(3) { width: 14%; }
+}
+@container dispatch (min-width:761px) {
+  #rp-records table { min-width: 1090px; }
+  #rp-records[data-mode="orders"] th:first-child { width: 13%; }
+  #rp-records[data-mode="orders"] th:nth-child(4) { width: 12%; }
+  #rp-records[data-mode="orders"] th:nth-child(7) { width: 11%; }
+  #rp-records[data-mode="orders"] th:nth-child(8) { width: 10%; }
+  #rp-records[data-mode="orders"] th:nth-child(9) { width: 10%; }
+  #rp-records[data-mode="orders"] th:last-child { width: 10%; }
 }
 .empty {
   min-height: 154px;
@@ -1647,16 +1674,6 @@ dialog .find {
   .top-actions {
     gap: 1px;
   }
-  .pager {
-    gap: 4px;
-  }
-  .pager .btn {
-    font-size: 12px;
-    padding-inline: 7px;
-  }
-  .pager b {
-    white-space: nowrap;
-  }
   dialog .heading,
   .inspect .heading {
     flex-wrap: wrap;
@@ -1691,9 +1708,6 @@ dialog .find {
   }
   .pick small {
     font-size: 11px;
-  }
-  .pager .btn svg {
-    display: none;
   }
 }
 /* Alerts use one strong surface. Show forecasts only for the selected trip. */
@@ -1782,20 +1796,20 @@ dialog .find {
   .box:not(.queue) .filter select {
     order: 1;
   }
-  main:is([data-view="orders"], [data-view="receipts"], [data-view="overview"]) .scroll {
+  main:not([data-view="reports"], [data-view="depots"]) .scroll {
     border-top: 1px solid var(--hair);
   }
-  main:is([data-view="orders"], [data-view="receipts"], [data-view="overview"]) thead {
+  main:not([data-view="reports"], [data-view="depots"]) thead {
     position: absolute;
     clip-path: inset(50%);
     height: 1px;
     width: 1px;
     overflow: hidden;
   }
-  main:is([data-view="orders"], [data-view="receipts"], [data-view="overview"]) :is(table, tbody) {
+  main:not([data-view="reports"], [data-view="depots"]) :is(table, tbody) {
     display: block;
   }
-  main:is([data-view="orders"], [data-view="receipts"], [data-view="overview"]) tbody tr {
+  main:not([data-view="reports"], [data-view="depots"]) tbody tr {
     display: grid;
     grid-template-columns: 1fr 1fr;
     align-items: center;
@@ -1803,7 +1817,7 @@ dialog .find {
     padding: 11px var(--pad);
     border-bottom: 1px solid var(--hair);
   }
-  main:is([data-view="orders"], [data-view="receipts"], [data-view="overview"]) td {
+  main:not([data-view="reports"], [data-view="depots"]) td {
     display: block;
     white-space: normal;
     overflow-wrap: anywhere;
@@ -1812,11 +1826,23 @@ dialog .find {
     height: auto;
     font-size: 12px;
   }
-  main:is([data-view="orders"], [data-view="receipts"]) td:nth-child(7),
+  main:is([data-view="orders"], [data-view="receipts"], [data-view="drivers"], [data-view="fleet"]) td:nth-child(7),
   main[data-view="overview"] td:nth-child(5) {
     grid-column: 2;
     grid-row: 1;
     text-align: right;
+  }
+  main:is([data-view="fleet"], [data-view="drivers"]) td:is(:nth-child(3), :nth-child(5), :last-child),
+  main[data-view="activity"] td:nth-child(even) {
+    text-align: right;
+  }
+  main[data-view="activity"] td.wrap {
+    grid-column: 1 / -1;
+    min-width: 0;
+    color: var(--muted);
+  }
+  main:is([data-view="fleet"], [data-view="drivers"]) td:nth-child(n+2):nth-child(-n+5) {
+    color: var(--muted);
   }
   main:is([data-view="orders"], [data-view="receipts"], [data-view="overview"]) td:nth-child(3),
   main:is([data-view="orders"], [data-view="receipts"]) td:nth-child(5) {

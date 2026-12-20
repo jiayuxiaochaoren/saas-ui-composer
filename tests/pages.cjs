@@ -89,7 +89,7 @@ async function run() {
       await p
         .locator("#scene-picker a:not([aria-current])")
         .evaluateAll((els) => els.map((el) => el.getAttribute("href"))),
-      [...plannerKeys.map((k) => gallery[k]), "dispatch.html"],
+      [...plannerKeys.map((k) => gallery[k]), "dispatch.html", gallery.home, gallery.medical],
     );
     const verified = new Set();
     async function openShot(key, selector) {
@@ -105,7 +105,7 @@ async function run() {
     }
     await openShot("studio", `#scene-picker a[href="${gallery.studio}"]`);
     await p.keyboard.press("Escape");
-    for (const key of stills) await openShot(key, `#rail [data-template-link=${key}]`);
+    for (const key of [...stills, "home", "medical"]) await openShot(key, `#rail [data-template-link=${key}]`);
     const [logistics] = await Promise.all([
       c.waitForEvent("page"),
       p.click("#rail [data-template-link=dispatch]"),
@@ -162,7 +162,7 @@ async function run() {
     await goto("?tool=templates");
     await p.waitForSelector("[data-lib-tab=templates][aria-current]");
     const buttons = await p.locator("[data-demo-module]").all();
-    assert.equal(buttons.length, 25);
+    assert.equal(buttons.length, 29);
     assert.equal(await buttons[0].getAttribute("data-demo-module"), "dispatch#overview");
     assert.equal(await p.locator('[data-demo-module^="dispatch#"]').count(),9);
     assert.deepEqual(
@@ -191,6 +191,9 @@ async function run() {
       await p.getAttribute('#result [aria-label="卡片组合"] a[href^="dispatch.html"]', "href"),
       "dispatch.html#exceptions",
     );
+    await p.keyboard.press("Escape");
+    await p.click('[data-layout-choice="medical"]');
+    assert.equal(await p.getAttribute("#result .example-shot","href"), gallery["medical#queue"]);
     await p.keyboard.press("Escape");
     await p.click('[data-layout-choice="home"]');
     assert.equal(await p.getAttribute("#result .example-shot","href"), gallery.home);

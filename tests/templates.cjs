@@ -53,12 +53,46 @@ async function run() {
       await page.locator("#catalog svg[viewBox='0 0 440 185'], dialog[open]").count(),
       0,
     );
-    await click("[data-lib-tab=fields]");
+    await click("[data-lib-find]");
+    await page.fill(".lib-find-body input", "列表分页");
+    await page.keyboard.press("Enter");
+    assert.equal(await page.evaluate(() => document.activeElement.id), "list-pagination");
     await click("#lib-switch");
     assert.equal(await page.locator(".lib-signal:visible").count(), 2);
+    const entries = page.locator("#lib-matches [data-receipt]");
+    const firstId = () => entries.first().getAttribute("data-receipt");
+    const total = await txt("#lib-total");
+    assert.equal(await entries.count(), 5);
+    assert.ok(await page.isDisabled('#lib-matches [data-page-step="prev"]'));
+    await click('#lib-matches [data-page-step="next"]');
+    await page.keyboard.press("Enter");
+    assert.equal(await txt('#lib-matches [aria-current="page"]'), "3");
+    const firstOnThird = await firstId();
+    await page.selectOption("#lib-matches [data-page-size]", "10");
+    assert.equal(await txt('#lib-matches [aria-current="page"]'), "2");
+    assert.equal(await firstId(), firstOnThird);
+    assert.equal(await entries.count(), 10);
+    assert.equal(await txt("#lib-total"), total);
+    await page.selectOption("#lib-matches [data-page-size]", "20");
+    const anchor = page.locator(`#lib-matches [data-receipt="${firstOnThird}"]`);
+    assert.ok(await anchor.evaluate(row => {
+      const area = row.parentElement.getBoundingClientRect();
+      const rect = row.getBoundingClientRect();
+      return rect.top >= area.top - 1 && rect.bottom <= area.bottom + 1;
+    }));
+    await page.selectOption("#lib-matches [data-page-size]", "10");
+    await click('#lib-matches .op-number[data-page-to="9"]');
+    assert.ok(await page.isDisabled('#lib-matches [data-page-step="next"]'));
+    await page.fill("#lib-filter [name=term]", firstOnThird);
+    assert.equal(await entries.count(), 1);
+    assert.equal(await firstId(), firstOnThird);
+    assert.equal(await txt('#lib-matches [aria-current="page"]'), "1");
     await page.fill("#lib-filter [name=term]", "不存在的回款");
     assert.match(await txt("#lib-matches"), /没有匹配/);
+    assert.ok(await page.isDisabled("#lib-filter [type=submit]"));
     await click("#lib-filter [type=reset]");
+    assert.equal(await entries.count(), 10);
+    assert.equal(await txt("#lib-total"), total);
     await click("[data-lib-tab=feedback]");
     assert.equal(
       await page.getAttribute("[data-lib-tab][aria-current]", "data-lib-tab"),
@@ -76,11 +110,20 @@ async function run() {
     const layouts = await page
       .locator("[data-layout-choice]")
       .evaluateAll((bs) => bs.map((b) => b.dataset.layoutChoice));
-    assert.equal(layouts.length, 23);
+    assert.equal(layouts.length, 27);
     for (const id of layouts) {
       await click(`[data-layout-choice="${id}"]`);
-      const expected = { home: "space", dispatch: "queue" }[id] || id;
+      const expected = { home: "space", dispatch: "queue", medical: "queue", finance: "allocation", crm: "board" }[id] || id;
       assert.equal(await page.evaluate(() => activePlan.layout), expected);
+      if (id === "finance") {
+        assert.match(await page.getAttribute("#result .example-shot", "href"), /finance\.html#budget$/);
+        await page.locator("#result .example-shot img").evaluate(img => img.decode());
+      }
+      if (id === "crm") {
+        assert.match(await page.getAttribute("#result .example-shot", "href"), /crm\.html#pipeline$/);
+        assert.match(await page.getAttribute("#result .plan-theme a", "href"), /scene=crmPipeline/);
+        await page.locator("#result .example-shot img").evaluate(img => img.decode());
+      }
       if (id === "dispatch") {
         assert.match(await txt("#result"), /物流调度参考/);
         assert.equal(await page.inputValue('[name="entity"]'), "异常运单");
@@ -88,6 +131,11 @@ async function run() {
       if (id === "home") {
         assert.match(await page.getAttribute("#result .example-shot","href"), /home\.html$/);
         assert.match(await txt("#result"), /智能家居/);
+      }
+      if (id === "medical") {
+        assert.match(await page.getAttribute("#result .example-shot", "href"), /medical\.html#queue$/);
+        assert.equal(await page.evaluate(() => activePlan.palette.key), "teal");
+        await page.locator("#result .example-shot img").evaluate((img) => img.decode());
       }
       if (id === "trend") {
         await page.selectOption("#brief-theme", "commerce");
@@ -103,7 +151,7 @@ async function run() {
       await close();
       assert.ok(await page.isVisible("#catalog"));
     }
-    assert.ok(layouts.includes("home") && layouts.includes("dispatch") && !layouts.includes("studio"));
+    assert.ok(layouts.includes("home") && layouts.includes("medical") && layouts.includes("dispatch") && !layouts.includes("studio"));
     await click("[data-layout-choice=home]");
     await page.selectOption("#examples", "19");
     await page.waitForSelector("#result .example-shot");
@@ -117,7 +165,7 @@ async function run() {
       page.waitForEvent("download"),
       click("#sheet [data-lib=tokens]"),
     ]);
-    assert.match(fs.readFileSync(await palette.path(), "utf8"), /--accent: #007969/);
+    assert.ok(fs.readFileSync(await palette.path(), "utf8").includes("--accent: " + require("../saas-ui-composer/scripts/themes.js").themes.teal.tokens.accent));
     await close();
     await nav("overview");
     await click("#rail [data-do=explain]");
@@ -182,7 +230,7 @@ async function run() {
     }
     assert.deepEqual(errors, []);
     console.log(
-      "Offline bundle passed: 23 layout recipes, filters, validation, retry, theme export, chart drill-through, drag/drop, create deal, schedule conflicts, mobile dialogs.",
+      "Offline bundle passed: 27 layout recipes, filters, validation, retry, theme export, chart drill-through, drag/drop, create deal, schedule conflicts, mobile dialogs.",
     );
   } finally {
     await browser.close();

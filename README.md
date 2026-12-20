@@ -1,6 +1,6 @@
 # SaaS UI Composer
 
-针对 **SaaS 和后台管理系统** 的 Codex Skill。读懂现有项目的角色、数据和操作，再决定首屏该展示什么、哪些区域随选择联动、哪些区域应独立排版。随附可离线操作的 Orbit 工作台和六套业务模板。
+针对 **SaaS 和后台管理系统** 的 Codex Skill。读懂现有项目的角色、数据和操作，再决定首屏该展示什么、哪些区域随选择联动、哪些区域应独立排版。随附可离线操作的 Orbit 工作台和七套业务模板。
 
 A Codex skill for designing and reviewing SaaS dashboards and internal tools. Includes offline, interactive templates, a rule-based layout planner and browser checks. The skill and examples are written in Chinese.
 
@@ -44,13 +44,17 @@ A Codex skill for designing and reviewing SaaS dashboards and internal tools. In
 
 打开[自定义编排中的运输异常调度](https://jiayuxiaochaoren.github.io/saas-ui-composer/?tool=planner&scene=dispatch)。桌面端的建议是先突出异常等级，再在当前运单旁展示延误趋势。移除「上报时间」或改用移动端，辅助图会收起。把主要动作改为「检索与核对」，页面改用明细表。命令行的 `design.cards` 也会给出[组合理由与适用条件](saas-ui-composer/references/component-design.md#卡片层次与操作反馈)。
 
-## 六套后台截图
+## 七套后台截图
 
 点击行川物流总览图进入交互演示，点击其他图片查看原图。也可以在订阅工作台的[业务模板](https://jiayuxiaochaoren.github.io/saas-ui-composer/?tool=templates)中切换业务模块，比较不同任务下的信息层级。
 
 **行川物流 · 杭州日班**　[在线体验](https://jiayuxiaochaoren.github.io/saas-ui-composer/dispatch.html) · [调度总览](previews/dispatch-overview.png) · [宽屏调度](previews/dispatch-wide.png) · [派车工作台](previews/dispatch-dispatch.png) · [运单管理](previews/dispatch-orders.png) · [在途追踪](previews/dispatch-tracking.png) · [异常中心](previews/dispatch-exceptions.png) · [仓网管理](previews/dispatch-depots.png) · [双向卡片](previews/dispatch-routes.png) · [线路地图](previews/dispatch-route-map.png) · [经营分析](previews/dispatch-reports.png) · [宽屏分析](previews/dispatch-reports-wide.png)
 
 [![行川物流调度总览，在途地图、异常待办与按送达时限排序的运单](previews/dispatch-overview.png)](https://jiayuxiaochaoren.github.io/saas-ui-composer/dispatch.html)
+
+**清和医疗 · 医院运营**　[全院概览](previews/medical-hospital.png) · [住院管理](previews/medical-admissions.png) · [床位管理](previews/medical-beds.png) · [药房管理](previews/medical-pharmacy.png) · [收费结算](previews/medical-billing.png) · [经营分析](previews/medical-reports.png) · [门诊总览](previews/medical-overview.png) · [预约登记](previews/medical-appointments.png) · [分诊叫号](previews/medical-queue.png) · [医生排班](previews/medical-schedule.png)
+
+[![清和医疗的病区分布、床位状态与分床申请](previews/medical-beds.png)](previews/medical-beds.png)
 
 **栖光智能家居 · 全屋总览**
 
@@ -64,7 +68,7 @@ A Codex skill for designing and reviewing SaaS dashboards and internal tools. In
 | [![销售趋势、商品表现、渠道贡献和订单履约](previews/commerce-overview.png)](https://jiayuxiaochaoren.github.io/saas-ui-composer/previews/commerce-overview.png) | [![岗位进度、面试安排、阶段停留与团队历史指标](previews/hiring-overview.png)](https://jiayuxiaochaoren.github.io/saas-ui-composer/previews/hiring-overview.png) |
 | [商品表现](previews/products.png) · [订单管理](previews/orders.png) · [履约分析](previews/fulfillment.png) | [候选人](previews/hiring-candidates.png) · [岗位](previews/hiring-jobs.png) · [面试日程](previews/interviews.png) |
 
-GitHub Pages 提供 Orbit 订阅工作台和行川物流调度的交互演示，其余五套业务模板以截图展示。视频解说截图来自新版 AICS Studio，使用公开版插画和模拟波形。下载包里的视频模板是轻量离线版。
+GitHub Pages 提供 Orbit 订阅工作台和行川物流调度的交互演示，其余模板可在本节查看截图。视频解说截图来自新版 AICS Studio，使用公开版插画和模拟波形。下载包里的视频模板是轻量离线版。
 
 ## 安装
 
@@ -125,10 +129,11 @@ test ! -e "$HOME/.codex/skills/saas-ui-composer" && cp -R saas-ui-composer "$HOM
 
 ### 离线业务模板
 
-保留技能目录中的七个 HTML 文件。智能家居和物流调度可分别打开 `home.html` 和 `dispatch.html`。在 Orbit、生产、电商、招聘和视频解说中，点击左上角的场景名切换，按 Ctrl K 或 ⌘ K 搜索模块和记录。打开下载版即可在本机操作，页面使用模拟数据。最新代码请使用仓库主分支，发行包按版本更新。
+保留技能目录中的八个 HTML 文件。智能家居、物流调度和医疗管理可分别打开 `home.html`、`dispatch.html` 和 `medical.html`。在 Orbit、生产、电商、招聘和视频解说中，点击左上角的场景名切换，按 Ctrl K 或 ⌘ K 搜索模块和记录。打开下载版即可在本机操作，页面使用模拟数据。最新代码请使用仓库主分支，发行包按版本更新。
 
 | 离线文件 | 可以尝试的操作 | 相关截图 |
 | --- | --- | --- |
+| [`medical.html`](saas-ui-composer/assets/medical.html) | 从排班表选空档，用虚构信息登记预约、报到取号、叫号并完成接诊。刷新后恢复示例 | [总览](previews/medical-overview.png) · [排班](previews/medical-schedule.png) · [分诊](previews/medical-queue.png) |
 | [`dispatch.html`](saas-ui-composer/assets/dispatch.html) | 在派车工作台选车，发车后上报并处置异常，完成签收和回单核验 | [总览](previews/dispatch-overview.png) · [派车](previews/dispatch-dispatch.png) · [异常](previews/dispatch-exceptions.png) · [分析](previews/dispatch-reports.png) |
 | `home.html` | 选择房间，调节设备，切换全屋场景，模拟定时计划 | [全屋总览](previews/home-overview.png) · [用电分析](previews/home-energy.png) |
 | `production.html` | 选产线与班次，确认告警、登记处置、复核恢复 | [移动端](previews/production-mobile.png) · [宽屏](previews/production-wide.png) · [设备清单](previews/equipment-hover.png) |
@@ -160,7 +165,7 @@ test ! -e "$HOME/.codex/skills/saas-ui-composer" && cp -R saas-ui-composer "$HOM
 | 查看细节与设计依据 | [日程](previews/schedule-detail.png) · [商机](previews/lead-detail.png) · [回款](previews/receipt-detail.png) · [Base UI 组件对照](saas-ui-composer/references/base-ui.md) |
 | 模拟登录、退出，切换通知，试验保存失败和重试 | [登录与开关](https://jiayuxiaochaoren.github.io/saas-ui-composer/?tool=access) · [预览](previews/access.png) |
 | 试用仪表、瀑布图、直方图、箱线图、交叉热力图并核对来源 | [回款分析](https://jiayuxiaochaoren.github.io/saas-ui-composer/?tool=charts) · [预览](previews/charts.png) |
-| 从 28 个场景切换 22 种布局，补充项目组件，导出 JSON 和 CSS | [自定义编排](https://jiayuxiaochaoren.github.io/saas-ui-composer/?tool=planner) |
+| 从 29 个场景切换 22 种布局，补充项目组件，导出 JSON 和 CSS | [自定义编排](https://jiayuxiaochaoren.github.io/saas-ui-composer/?tool=planner) |
 | 切换十套场景主题、四套经典配色与两种密度，导出主题 CSS | [外观设置](https://jiayuxiaochaoren.github.io/saas-ui-composer/?tool=appearance) · [配色说明](saas-ui-composer/references/themes.md) |
 | 核对数据与操作 | [回款概览](https://jiayuxiaochaoren.github.io/saas-ui-composer/#overview) · [明细](https://jiayuxiaochaoren.github.io/saas-ui-composer/#ledger) · [销售管道](https://jiayuxiaochaoren.github.io/saas-ui-composer/#pipeline) · [续费跟进](https://jiayuxiaochaoren.github.io/saas-ui-composer/#renewal) · [跟进日程](https://jiayuxiaochaoren.github.io/saas-ui-composer/#schedule) |
 | 检查超宽屏与下拉细节 | [销售管道](previews/pipeline-wide.png) · [续费详情](previews/renewal-wide.png) · [已跟进](previews/renewal-done.png) · [窄桌面](previews/renewal-narrow.png) · [2 倍下拉控件](previews/select-2x.png) |
@@ -290,6 +295,8 @@ node scripts/preview-themes.cjs
 `home.cjs` 逐页检查智能家居的设备筛选、操作记录与自动化弹窗，`activity.cjs` 覆盖另四套后台的操作记录。两者都检查打包后实际显示的下拉框，包含箭头内缩、文字余量与控件缺失。新增独立页面时，在页面和弹窗各自的测试中列出 `requiredControls`，并断言 `controlIssues` 为空。
 
 `dispatch.cjs` 检查物流调度的 12 个页面与 9 种视口，另测侧栏折叠及断点两侧。`dispatch-depots.cjs` 核对站点切换、时段与流向筛选、空闲运力和键盘操作。`dispatch-routes.cjs` 和 `dispatch-route-scale.cjs` 验证视图切换、坐标预览与密集站点。`dispatch-reports.cjs` 核对经营分析的准时率、仓间流向、分时签收、明细筛选与 CSV。`card-six.cjs` 验证新增卡片的操作与联动。
+
+改动医疗管理示例后依次运行 `node scripts/build-medical.cjs`、`node scripts/preview-medical.cjs` 和 `node scripts/build-sample.cjs`。使用 `node tests/medical.cjs` 测试预约、号源、接诊和记录，使用 `node tests/medical-layout.cjs` 检查六个页面的响应式布局。
 
 改动住宅示例后运行 `node scripts/build-home.cjs`、`node scripts/preview-home.cjs`、`node scripts/build-sample.cjs`，依次更新演示、五张截图与离线缩略图、工作台。
 

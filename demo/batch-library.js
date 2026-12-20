@@ -195,15 +195,7 @@ const orbitBatch = (() => {
     };
 
     // The native popover handles light dismissal, tab order and Escape.
-    menu.ontoggle = () => {
-      if (!menu.matches(":popover-open")) return;
-      const trigger = get("#bx-columns").getBoundingClientRect();
-      menu.style.left =
-        Math.max(8, Math.min(innerWidth - menu.offsetWidth - 8, trigger.right - menu.offsetWidth)) +
-        "px";
-      menu.style.top =
-        Math.max(8, Math.min(innerHeight - menu.offsetHeight - 8, trigger.bottom + 6)) + "px";
-    };
+    bindColumnMenu(get("#bx-columns"), menu);
     menu.onchange = syncColumns;
     get("[data-bx-reset]").onclick = () => {
       each("[data-bx-option]", (field) => (field.checked = true));

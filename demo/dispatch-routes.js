@@ -2,7 +2,6 @@
 // names both endpoints; it must remain stable when the ordering changes.
 const dispatchRoutes = (() => {
   const stages = ["异常", "待调度", "待发车", "运输中", "已签收"];
-  const size = 12;
   const byMap = () => arg("view") === "map";
   const fields = () => ({
     q: arg("q").trim(),
@@ -11,6 +10,7 @@ const dispatchRoutes = (() => {
     s: arg("s"),
     view: byMap() ? "map" : "",
     basis: arg("basis") === "in" ? "in" : "",
+    size: arg("size"),
   });
   const chosen = (route) => (route ? { start: route.from, end: route.to } : {});
   const url = (values) => "#" + esc(href("routes", values));
@@ -101,12 +101,11 @@ const dispatchRoutes = (() => {
     const requested = matches.findIndex((p) =>
       p.lanes.some((r) => r.visible && r.from === arg("start") && r.to === arg("end")),
     );
-    const pages = Math.ceil(matches.length / size);
-    const p =
-      requested >= 0
-        ? Math.floor(requested / size)
-        : Math.max(0, Math.min(pages - 1, (parseInt(arg("p"), 10) || 1) - 1));
-    const pair = matches[requested >= 0 ? requested : p * size];
+    const slice = listPage(matches, {
+      key: "cards", label: "线路组", sizes: [6, 12, 24, 48],
+      size: Number(arg("size")) || 12, selected: requested,
+    });
+    const pair = requested >= 0 ? matches[requested] : slice.rows[0];
     const selected = requested >= 0 ? pair.lanes.find((r) => r.from === arg("start")) : pair?.first;
     return {
       all,
@@ -116,8 +115,7 @@ const dispatchRoutes = (() => {
       maxKg,
       reverse: pair?.lanes.find((r) => r !== selected),
       matches,
-      p,
-      pages,
+      slice,
     };
   }
   function title() {
@@ -202,15 +200,11 @@ const dispatchRoutes = (() => {
       <h2><span>${short(first.a)}</span><i></i><small>${ic("truck", 16)}${distance(first)}</small><i></i><span>${short(first.b)}</span></h2>
       <div class="rt-legs">${rows}</div></article>`;
   }
-  function cards({ matches, p, pages, all }) {
-    const next = (page, label) =>
-      `<a class="btn" data-rt-key="pager" href="${url({ ...fields(), p: page + 1 })}">${label}</a>`;
-    return `<div><div class="rt-cards">${matches
-      .slice(p * size, (p + 1) * size)
+  function cards({ matches, slice, all }) {
+    return `<div class="rt-results"><div class="rt-cards">${slice.rows
       .map(card)
       .join("")}</div>
-    <div class="rt-pager"><span>${matches.length} 组线路 · ${all.length} 个方向</span>
-    ${pages > 1 ? `<div>${p ? next(p - 1, "上一页") : ""}${p + 1} / ${pages}${p + 1 < pages ? next(p + 1, "下一页") : ""}</div>` : ""}</div></div>`;
+    <div class="rt-summary"><span>${matches.length} 组线路 · ${all.length} 个方向</span>${slice.bar}</div></div>`;
   }
 
   function mapView({ all, selected }) {
@@ -282,6 +276,10 @@ const dispatchRoutes = (() => {
     const orders = r.orders
       .slice()
       .sort((a, b) => stages.indexOf(a.status) - stages.indexOf(b.status) || a.due - b.due);
+    const jobs = listPage(orders, {
+      key: "jobs", label: "关联运单", sizes: [6, 12, 24],
+      current: Number(arg("jobs")), size: Number(arg("jobSize")),
+    });
     const stats = [
       ["当班运单", orders.length, "单"],
       ["总重量", r.kg.toLocaleString("zh-CN"), "kg"],
@@ -315,7 +313,7 @@ const dispatchRoutes = (() => {
      ${
        orders.length
          ? `${head(ic("package", 18) + "关联运单", more(href("orders", { from: r.from, to: r.to }), "查看全部"))}
-       <div class="rt-jobs">${orders.map(jobRow).join("")}</div>`
+       <div class="rt-jobs">${jobs.rows.map(jobRow).join("")}</div>${jobs.bar}`
          : empty("该方向当班暂无运单", btn("new", "新建运单", "plus", "btn", r.from + "-" + r.to))
      }
     </section>`;
@@ -447,10 +445,7 @@ const dispatchRoutes = (() => {
     }
     focus?.focus({ preventScroll: true });
     if (!current.selected) return;
-    if (key === "pager") {
-      active.focus({ preventScroll: true });
-      $(".rt-work").scrollIntoView({ block: "start" });
-    } else if (pin || key?.startsWith("dir-")) revealDetail();
+    if (pin || key?.startsWith("dir-")) revealDetail();
     else if (key === "cards" || (key === "reverse" && !byMap())) {
       const rect = active.getBoundingClientRect();
       if (rect.bottom > innerHeight || rect.top < 0) active.scrollIntoView({ block: "center" });

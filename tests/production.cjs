@@ -148,6 +148,10 @@ async function run() {
     await hitArea(".pf-queue button");
     await click("[data-span='4']");
     assert.equal(await page.locator("[data-slot]").count(), 6);
+    await page.locator("[data-slot='2']").hover();
+    assert.match(await text(".pf-stack-tip"), /10:00 – 11:00/);
+    assert.ok(await page.locator(".pf-stack-tip").evaluate((el) =>
+      el.getBoundingClientRect().top >= document.querySelector(".pf-histogram .pf-axis").getBoundingClientRect().bottom));
     await click("[data-slot='2']");
     await click("[data-slot-line='1']");
     assert.match(await text("#pf-dialog"), /总装二线 · 白班 · 10:00 – 11:00/);
@@ -194,6 +198,25 @@ async function run() {
       );
     }
     await page.setViewportSize({ width: 1440, height: 900 });
+    // 工位按钮覆盖整台设备，悬浮时只高亮标签和设备，点击区保持透明。
+    const stations = page.locator(".pf-map [data-station]");
+    const selectedId = await text("#pf-selected b");
+    assert.equal(await stations.count(), 5);
+    for (const station of await stations.all()) {
+      await station.hover();
+      await page.waitForTimeout(175);
+      const fill = await station.evaluate((el) => {
+        const style = getComputedStyle(el);
+        return [style.backgroundColor, style.backgroundImage];
+      });
+      assert.deepEqual(fill, ["rgba(0, 0, 0, 0)", "none"], await station.getAttribute("aria-label"));
+      const tag = station.locator(".pf-tag");
+      assert.ok(await tag.isVisible());
+      const border = await tag.evaluate((el) => getComputedStyle(el).borderTopColor);
+      assert.notEqual(border, "rgba(0, 0, 0, 0)");
+      assert.equal(await text("[data-station][aria-pressed=true] .pf-station-id"), selectedId);
+      assert.equal(await text("#pf-selected b"), selectedId);
+    }
     for (const interval of [2, 4, 1]) {
       await click('[data-interval="' + interval + '"]');
       const bars = page.locator(".pf-bar");
@@ -207,6 +230,11 @@ async function run() {
       assert.equal(total, 4516);
       await bars.first().focus();
       assert.ok(await page.isVisible("#pf-tip"));
+      assert.match(await text("#pf-tip"), /08:00/);
+      assert.ok(await page.locator("#pf-tip").evaluate((el) => {
+        const axis = document.querySelector(".pf-chart .pf-axis").getBoundingClientRect();
+        return el.getBoundingClientRect().top >= axis.bottom && el.scrollWidth <= el.clientWidth;
+      }), "The period readout must leave the controls, matrix and axis uncovered");
       await page.keyboard.press("Enter");
       assert.equal(await page.locator(".pf-period-table tbody tr").count(), interval);
       await click("[data-step='1']");
@@ -303,7 +331,11 @@ async function run() {
       await page.setViewportSize({ width, height: Math.max(800, Math.round((width * 9) / 16)) });
       await checkLayout();
     }
-    assert.equal(await rows.count(), 15);
+    assert.equal(await rows.count(), 10);
+    assert.match(await text(".pf-admin .op-range"), /1–10 \/ 共 15 条/);
+    await click(".pf-admin [data-page-step=next]");
+    assert.equal(await rows.count(), 5);
+    assert.ok(await page.isDisabled(".pf-admin [data-page-step=next]"));
     await page.fill("#pf-search", "锁付");
     assert.equal(await rows.count(), 3);
     await page.selectOption("#pf-scope", "1");
@@ -311,7 +343,8 @@ async function run() {
     await click("[data-status='1']");
     assert.ok(await page.isVisible(".pf-empty"));
     await click("[data-pf=reset]");
-    assert.equal(await rows.count(), 15);
+    assert.equal(await rows.count(), 10);
+    assert.match(await text(".pf-admin .op-range"), /1–10 \/ 共 15 条/);
     await click("[data-status='4']");
     assert.equal(await rows.count(), 1);
     await click(".pf-table [data-pf=asset]");

@@ -7,7 +7,6 @@ const state = {
   plan: "all",
   day: null,
   query: "",
-  page: 0,
   amountOrder: 0,
   selected: 0,
   renewTab: "todo",
@@ -56,7 +55,7 @@ function navButton(key) {
   return `<button data-view="${key}" ${active ? 'aria-current="page"' : ""}>${icon(info.icon, 18)}${info.name}${count ? `<span class="count">${count}</span>` : active ? icon("ChevronRight", 15) : ""}</button>`;
 }
 function navigation() {
-  const templates = ["production", "commerce", "hiring", "dispatch"].map((key) => {
+  const templates = Scene.templates.map((key) => {
     const [name, glyph] = Scene.profiles[key];
     const live = Scene.online && Scene.interactive(key);
     const title = Scene.interactive(key) ? "打开" + name : "查看" + name + "截图";
@@ -74,6 +73,7 @@ function navigation() {
     <button data-do="planner">${icon("PanelsTopLeft", 18)}自定义编排</button>
     <button data-do="catalog" ${state.catalog ? 'aria-current="page"' : ""}>${icon("Blocks", 18)}组件参考</button>
     <button data-do="appearance">${icon("SwatchBook", 18)}主题配色</button>
+    ${Scene.online ? "" : `<button data-do="lab">${icon("Lab", 18)}主题实验室</button>`}
     ${state.catalog ? "" : `<button data-do="explain">${icon("Layers3", 18)}布局依据</button>`}</nav>`;
 }
 const avatarFor = (name) =>
@@ -131,7 +131,8 @@ window.addEventListener("hashchange", () => {
   if (Object.hasOwn(scenarios, key) && (state.catalog || state.view !== key)) go(key);
 });
 function clearFilters() {
-  Object.assign(state, { type: "all", plan: "all", day: null, query: "", page: 0, amountOrder: 0 });
+  ledgerPages.reset();
+  Object.assign(state, { type: "all", plan: "all", day: null, query: "", amountOrder: 0 });
 }
 function go(view) {
   if (sheet.open) sheet.close();
@@ -218,19 +219,36 @@ function syncColumns() {
       .forEach((cell) => (cell.hidden = hiddenColumns.has(idx + 2))),
   );
 }
-function attachDisplay() {
-  const menu = $("#column-panel"),
-    trigger = $("#display-ledger");
-  if (!menu) return;
+// Flip a native panel around its trigger. On short screens scroll inside the larger side.
+function placeOrbitPopover(trigger, panel, align = "end") {
+  const rect = trigger.getBoundingClientRect();
+  const edge = 8, gap = 6;
+  const top = Math.min(innerHeight - edge, rect.top - gap);
+  const bottom = Math.max(edge, rect.bottom + gap);
+  const above = top - edge;
+  const below = innerHeight - edge - bottom;
+  const width = panel.offsetWidth;
+  const x = align === "center" ? rect.left + (rect.width - width) / 2 : rect.right - width;
+  const height = panel.scrollHeight + panel.offsetHeight - panel.clientHeight;
+  const up = below < height && above > below;
+  panel.style.maxHeight = Math.max(0, up ? above : below) + "px";
+  panel.style.left = Math.max(edge, Math.min(x, innerWidth - width - edge)) + "px";
+  panel.style.top = (up ? top - panel.offsetHeight : bottom) + "px";
+}
+function bindColumnMenu(trigger, menu) {
+  menu.addEventListener("beforetoggle", (event) => {
+    if (event.newState === "open") menu.style.visibility = "hidden";
+  });
   menu.addEventListener("toggle", () => {
     if (!menu.matches(":popover-open")) return;
-    const rect = trigger.getBoundingClientRect();
-    menu.style.left =
-      Math.max(8, Math.min(innerWidth - menu.offsetWidth - 8, rect.right - menu.offsetWidth)) +
-      "px";
-    menu.style.top =
-      Math.max(8, Math.min(innerHeight - menu.offsetHeight - 8, rect.bottom + 6)) + "px";
+    placeOrbitPopover(trigger, menu);
+    menu.style.visibility = "";
   });
+}
+function attachDisplay() {
+  const menu = $("#column-panel");
+  if (!menu) return;
+  bindColumnMenu($("#display-ledger"), menu);
   menu.onchange = (e) => {
     const col = Number(e.target.dataset.col);
     if (e.target.checked) hiddenColumns.delete(col);
@@ -243,12 +261,16 @@ function attachDisplay() {
     syncColumns();
   };
 }
-function closeLedgerMenu() {
-  const menu = $("#column-panel");
-  if (menu?.matches(":popover-open")) menu.hidePopover();
+function followColumnMenu() {
+  const menu = $("#column-panel, #bx-options");
+  if (!menu?.hidePopover || !menu.matches(":popover-open")) return;
+  const trigger = $('button[popovertarget="' + menu.id + '"]');
+  const rect = trigger.getBoundingClientRect();
+  if (!rect.width || rect.bottom <= 0 || rect.top >= innerHeight) menu.hidePopover();
+  else placeOrbitPopover(trigger, menu);
 }
-window.addEventListener("resize", closeLedgerMenu);
-window.addEventListener("scroll", closeLedgerMenu, { passive: true });
+window.addEventListener("resize", followColumnMenu);
+window.addEventListener("scroll", followColumnMenu, { passive: true });
 function ledger() {
   $("#content").innerHTML = `<div class="ledger-layout"><section class="card transactions">
     <div class="filters">
@@ -266,20 +288,14 @@ function ledger() {
   drawResults();
   attachDisplay();
 }
+const ledgerPages = orbitListPages(".transactions", "回款明细", drawResults);
 function drawResults() {
-  const rows = filterRows(),
-    i = state.page * 10;
-  const last = Math.max(1, Math.ceil(rows.length / 10));
+  const rows = filterRows();
+  const batch = ledgerPages.read(rows, [state.days, state.type, state.plan, state.day, state.query, state.amountOrder]);
   $("#ledger-overview").innerHTML = ledgerSummary(rows);
   $("#results").innerHTML =
     `<div class="total" aria-live="polite">${rangeLabel()}<span>${rows.length} 笔 · 合计 <b>${currency(sumAmounts(rows))}</b></span></div>
-    ${table(rows.slice(i, i + 10), true)}
-    ${
-      last > 1
-        ? `<div class="paging"><button data-do="previous" aria-label="上一页" ${i ? "" : "disabled"}>${icon("ChevronLeft", 16)}</button>
-    ${state.page + 1} / ${last}<button data-do="next" aria-label="下一页" ${state.page + 1 >= last ? "disabled" : ""}>${icon("ChevronRight", 16)}</button></div>`
-        : ""
-    }`;
+    ${table(batch.items, true)}${batch.html}`;
   syncColumns();
 }
 function receipt(id) {
@@ -300,16 +316,21 @@ function downloadReceipts(rows, file) {
   download("\ufeff" + data.join("\r\n"), file, "text/csv;charset=utf-8");
   notify(`已导出 ${rows.length} 笔回款`);
 }
+const receiptSearch = orbitListPages(".search-box", "回款搜索", () => suggest($("#global").value), [7, 14, 28]);
 function search() {
+  receiptSearch.reset();
   if (state.catalog) return orbitCatalog.searchComponents();
   dialog(
     "搜索回款单",
-    `<section class="plan search-box"><label class="find">${icon("Search")}<input autofocus id="global" placeholder="输入客户名称或回款单号" type="search" aria-label="搜索所有示例回款"></label><div id="suggest"></div></section>`,
+    `<section class="plan search-box"><label class="find">${icon("Search")}<input autofocus id="global" placeholder="输入客户名称或回款单号" type="search" aria-label="搜索所有示例回款"></label><div id="suggest"></div><div id="suggest-pages"></div></section>`,
   );
   suggest("");
 }
 function suggest(q) {
-  const rows = receipts.filter((r) => matches(r, q)).slice(0, 7);
+  const batch = receiptSearch.read(receipts.filter((r) => matches(r, q)), q);
+  const rows = batch.items;
+  $("#suggest-pages").innerHTML = batch.html;
+  $("#suggest").scrollTop = 0;
   $("#suggest").innerHTML =
     rows
       .map(

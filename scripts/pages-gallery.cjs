@@ -14,6 +14,12 @@ const entries = {
     "route-map": "dispatch-route-map",
     reports: "dispatch-reports",
   },
+  medical: {
+    overview: "medical-overview",
+    appointments: "medical-appointments",
+    schedule: "medical-schedule",
+    queue: "medical-queue",
+  },
   home: { overview: "home-overview", devices: "home-devices", rules: "home-rules", energy: "home-energy", log: "home-log" },
   production: {
     overview: "production-overview",

@@ -2,6 +2,7 @@
 (() => {
   "use strict";
   const root = document.querySelector("#scene");
+  window.bindChartHint({ trigger: "[data-shop=day]", plot: ".points", tip: ".day-tip", marks: "i" });
   const options = new URLSearchParams(location.search);
   const readOnly = options.get("access") === "read";
   const hasProducts = options.get("product") !== "off";
@@ -197,7 +198,7 @@
   const metrics = (rows) => [sum(rows), rows.length, rows.length ? sum(rows) / rows.length : null];
   const titles = ["销售额", "订单数", "平均订单金额"];
   const views = ["店铺概览", "商品表现", "订单管理", "订单履约"];
-  const size = 12;
+  const orderPages = orbitListPages(".orders", "订单", refreshTable, [12, 24, 48]);
   const state = {
     view:
       options.get("view") === "orders"
@@ -220,7 +221,6 @@
     search: "",
     day: -1,
     product: -1,
-    page: 0,
   };
   const filtered = (offset = 0) =>
     db.filter(
@@ -338,12 +338,12 @@
           " " +
           format(v, m) +
           (compare ? "，上期 " + short(d - n) + " " + format(before[i], m) : "");
-        const tip = `<span class="day-tip"><b>${short(d)}　${format(v, m)}</b>${compare ? `<span>${short(d - n)}　${format(before[i], m)}</span>` : ""}</span>`;
+        const tip = `<span class="day-tip"><b><time>${short(d)}</time> ${format(v, m)}</b>${compare ? `<span><time>${short(d - n)}</time> ${format(before[i], m)}</span>` : ""}</span>`;
         return btn(
           "day",
           d,
           `${v === null ? "" : `<i style="top:${Y(v) / 2}%"></i>`}${tip}`,
-          `aria-label="${detail}，查看当日订单" class="${i / n < 0.27 ? "early" : i / n > 0.66 ? "late" : ""}" tabindex="${i === n - 1 ? 0 : -1}"`,
+          `aria-label="${detail}，查看当日订单" tabindex="${i === n - 1 ? 0 : -1}"`,
         );
       })
       .join("");
@@ -656,10 +656,12 @@
   });
 
   function table(rows, brief) {
+    const batch = brief ? null : orderPages.read(rows, [
+      state.days, state.channel, state.stage, state.search, state.product, state.day,
+    ]);
     if (!rows.length)
       return `<div class="no-orders"><h2>没有匹配的订单</h2>${btn("reset", 0, "清除订单筛选", 'class="lime"')}</div>`;
-    const from = brief ? 0 : state.page * size;
-    const entries = rows.slice(from, from + (brief ? 6 : size));
+    const entries = brief ? rows.slice(0, 6) : batch.items;
     const lines = entries
       .map(
         (o) =>
@@ -672,13 +674,7 @@
     return `<table aria-label="${state.view === 3 ? "待发货订单" : brief ? "最新订单" : "订单列表"}"><thead><tr>
       <th>订单号</th>${hasProducts ? "<th>商品</th>" : ""}<th class="buyer-cell">买家</th>${hasChannels ? '<th class="channel-cell">渠道</th>' : ""}<th>付款时间</th><th>实付金额</th><th>订单状态</th><th aria-label="查看订单">${state.view === 3 ? "操作" : ""}</th>
       </tr></thead><tbody>${lines}</tbody></table>
-      ${
-        brief
-          ? ""
-          : `<div class="pager">${btn("page", -1, Scene.icon("caret-left", 16), name("上一页") + (from ? "" : " disabled"))}
-        ${state.page + 1} / ${Math.ceil(rows.length / size)}
-        ${btn("page", 1, Scene.icon("caret-right", 16), name("下一页") + (from + size >= rows.length ? " disabled" : ""))}</div>`
-      }`;
+      ${batch?.html || ""}`;
   }
   function orders() {
     const searchLabel = hasProducts ? "订单号、商品或买家" : "订单号或买家";
@@ -702,6 +698,8 @@
   }
   const pageIds = ["overview", "products", "orders", "fulfillment"];
   function render() {
+    // WebKit can reset the viewport while replacing the dashboard on touch.
+    const top = window.scrollY;
     hideTip();
     const list = filtered();
     Admin.sync(pageIds[state.view], { fulfillment: list.filter((o) => o.stage === 0).length });
@@ -722,6 +720,7 @@
         <section class="panel recent"><div class="headline"><h2>最新订单</h2>${btn("view", 2, more("全部订单"))}</div>${table(list, true)}</section>
         ${showSplit ? channelSplit() : ""}</div>`);
     if (state.view === 2) refreshTable();
+    if (top && window.scrollY !== top) window.scrollTo({ top, behavior: "instant" });
   }
   function switchView(view, filters = {}) {
     if (view === 1 && state.sourceCell) state.channel = -1;
@@ -803,7 +802,8 @@
     notify("已生成 CSV · " + list.length + " 单 · " + cash(sum(list)));
   }
   function resetOrders() {
-    Object.assign(state, { day: -1, product: -1, stage: -1, search: "", page: 0, sourceCell: "" });
+    orderPages.reset();
+    Object.assign(state, { day: -1, product: -1, stage: -1, search: "", sourceCell: "" });
   }
   function focusFirst() {
     ($("#results [data-shop=order]") || $("#query") || $("h1")).focus();
@@ -841,7 +841,6 @@
         "#" + o.id + " · " + o.buyer + " · " + cash(o.amount),
       );
       receipt.close();
-      state.page = Math.max(0, Math.min(state.page, Math.ceil(matches().length / size) - 1));
       render();
       const anchor = $(`[data-value="${value}"]`);
       if (anchor) anchor.focus({ preventScroll: true });
@@ -869,20 +868,13 @@
       switchView(action === "view" ? n : 2, action === "view" ? {} : { [action]: n });
       return;
     }
-    if (action === "page") {
-      state.page += n;
-      refreshTable();
-      return focusFirst();
-    }
     if (action === "reset") resetOrders();
     if (action === "clear") {
       state[value] = -1;
-      state.page = 0;
     }
     if (action === "days") {
       state.days = n;
       state.day = -1;
-      state.page = 0;
     }
     if (["sort", "metric", "channelMetric"].includes(action)) state[action] = n;
     if (action === "compare") state.compare = !state.compare;
@@ -895,14 +887,12 @@
     if (!["stage", "channel"].includes(id)) return;
     state[id] = Number(e.target.value);
     if (id === "channel" && !state.sourceCell) state.compareChannels = false;
-    state.page = 0;
     render();
     $("#" + id).focus({ preventScroll: true });
   });
   root.addEventListener("input", (e) => {
     if (e.target.id !== "query") return;
     state.search = e.target.value;
-    state.page = 0;
     refreshTable();
   });
   root.addEventListener("keydown", (e) => {
@@ -971,7 +961,6 @@
             v.toLowerCase().includes(q),
           ),
         )
-        .slice(0, 8)
         .map((o) => ({
           label: "#" + o.id + " · " + o.buyer,
           detail: [short(o.d), cash(o.amount), stages[o.stage]].join(" · "),

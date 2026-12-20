@@ -176,11 +176,11 @@ async function run() {
     await shown('tbody .badge:text-is("已核验")');
     await go("fleet");
     await search("G0987");
-    await shown('.pager span:text-is("共 1 条")');
+    await shown('.op-range:text-is("1–1 / 共 1 条")');
     assert.equal(await text("tbody .badge"), "空闲");
     await go("activity");
     await search(id);
-    await shown('.pager span:text-is("共 7 条")');
+    await shown('.op-range:text-is("1–7 / 共 7 条")');
     assert.deepEqual(await field("tbody td:nth-child(3)").allTextContents(), [
       "回单核验",
       "签收",
@@ -191,7 +191,7 @@ async function run() {
       "新建运单",
     ]);
     await field("#filters select").selectOption("解除异常");
-    await shown('.pager span:text-is("共 1 条")');
+    await shown('.op-range:text-is("1–1 / 共 1 条")');
     assert.match(await text("tbody"), /定位恢复/);
     const [download] = await Promise.all([page.waitForEvent("download"), click('[data-act="export"]')]);
     const csv = await fs.readFile(await download.path(), "utf8");
@@ -215,15 +215,15 @@ async function run() {
     assert.equal(await text("#map-foot strong"), replacement);
     await go("drivers");
     await search("3D621");
-    await shown('.pager span:text-is("共 1 条")');
+    await shown('.op-range:text-is("1–1 / 共 1 条")');
     assert.equal(await text("tbody .badge"), "维保中");
 
     await go("routes");
     await field('#filters [name="from"]').selectOption("north");
-    await shown('.rt-pager span:text-is("4 组线路 · 4 个方向")');
+    await shown('.rt-summary span:text-is("4 组线路 · 4 个方向")');
     assert.equal(await field(".rt-lane[href]").count(), 4);
     await field('#filters [name="to"]').selectOption("south");
-    await shown('.rt-pager span:text-is("1 组线路 · 1 个方向")');
+    await shown('.rt-summary span:text-is("1 组线路 · 1 个方向")');
     assert.equal(await field(".rt-lane[href]").count(), 1);
     await click("#rt-detail .heading a");
     await expectView("orders");
@@ -235,8 +235,8 @@ async function run() {
     assert.equal(await field("tbody").count(), 0);
     await click(".empty a");
     await shown("tbody");
-    await click(".pager a");
-    await shown('.pager b:text-is("2 / 4")');
+    await click(".orbit-pager [data-page-step=next]");
+    await shown('.op-range:text-is("11–20 / 共 39 条")');
     await go("dispatch");
     await search("未录入的运单");
     await shown(".list .empty");
@@ -324,7 +324,7 @@ async function run() {
       // Tables, queues and tabs scroll locally. The active item must stay in view.
       const over = await page.evaluate(() => {
         const selectors =
-          ".work,#top,#main,.title,.box,.map,.filter,.inspect,.option,.metric,.pager,dialog[open]";
+          ".work,#top,#main,.title,.box,.map,.filter,.inspect,.option,.metric,.orbit-pager,.op-bar,dialog[open]";
         return [...document.querySelectorAll(selectors)].flatMap((node) => {
           const r = node.getBoundingClientRect();
           if (!r.width) return [];

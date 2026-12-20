@@ -8,9 +8,7 @@
 .al-kinds,
 .al-filters,
 .al-status,
-.al-foot,
 .al-note,
-.al-pager,
 .al-more td > div {
   display: flex;
   align-items: center;
@@ -18,7 +16,6 @@
 }
 .al-top,
 .al-filters,
-.al-foot,
 .al-note,
 .al-status {
   padding-inline: var(--aw-pad);
@@ -276,24 +273,11 @@
   border-bottom: 1px solid var(--aw-line);
 }
 .al-foot {
-  padding-block: 16px;
-  color: var(--aw-muted);
-  font-size: 0.96em;
-  gap: 16px;
-  flex-wrap: wrap;
+  grid-column: 1/-1;
+  --pad: var(--aw-pad);
 }
-.al-foot select {
-  margin-left: auto;
-}
-.al-pager {
-  color: var(--aw-ink);
-}
-.al-pager span {
-  min-width: 42px;
-  text-align: center;
-}
-#admin-work .al-pager button {
-  padding-inline: 9px;
+.al-foot:empty + .al-note {
+  padding-top: 14px;
 }
 .al-note {
   align-items: flex-start;
@@ -435,13 +419,9 @@
   .al-more dd {
     white-space: normal;
   }
-  .al-foot {
-    gap: 10px;
-  }
 }
 @container workspace (max-width:560px) {
-  .al-top,
-  .al-foot {
+  .al-top {
     display: contents;
   }
   .al-panel {
@@ -480,28 +460,8 @@
   .al-filters {
     padding-block: 13px;
   }
-  .al-foot [data-al-count] {
-    grid-column: 1;
-    grid-row: 6;
-    padding-left: var(--aw-pad);
-    align-self: center;
-    font-size: 12px;
-    color: var(--aw-muted);
-  }
-  .al-foot select {
-    grid-column: 2;
-    grid-row: 6;
-    margin: 13px var(--aw-pad) 13px auto;
-  }
-  .al-pager {
-    grid-column: 2;
-    grid-row: 7;
-    margin: 0 var(--aw-pad) 13px 0;
-  }
   .al-note {
     grid-row: 8;
-  }
-  .al-note {
     padding-bottom: 13px;
     font-size: 12px;
     min-height: 49px;

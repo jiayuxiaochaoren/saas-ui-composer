@@ -17,7 +17,8 @@
 }
 body {
   background: var(--bg);
-  color: #f4f5f2;
+  --ink: #f4f5f2;
+  color: var(--ink);
 }
 button,
 a {
@@ -838,13 +839,35 @@ input[type="range"]::-moz-range-thumb {
 .history-row span {
   color: var(--accent);
 }
-#home > .card:not(:has(#device-grid)) {
-  max-width: 1000px;
-  margin: auto;
-}
-#home:has(> .plans),
-#home:has(#history) {
-  max-width: 1000px;
+/* Use the same left and right edges as the top navigation and room grid. */
+@media (min-width: 1141px) {
+  #home > .plans {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(max(358px, 30%), 1fr));
+    gap: 14px;
+  }
+  #home > .plans > :is(.row, .orbit-pager, .blank) {
+    grid-column: 1/-1;
+    margin-bottom: 0;
+  }
+  #home > .plans > .entry {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 15px;
+    background: var(--soft);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 16px;
+  }
+  #home > .plans [data-edit] {
+    grid-column: 1/-1;
+    padding: 6px 4px;
+  }
+  #home > .plans .trial {justify-self: end}
+  .home-history .history-row {
+    grid-template-columns: 10% 14% minmax(0, 1fr) minmax(0, 1.2fr);
+    padding-block: 18px;
+  }
 }
 .room-reading {
   display: none;
@@ -1401,3 +1424,10 @@ fieldset :focus-visible + span {
     transition: none !important;
   }
 }
+
+#home .orbit-pager {
+  --surface: var(--card);
+  --primary: var(--accent);
+  --on-primary: var(--bg);
+}
+#home .op-bar {padding-inline: 0; padding-bottom: 0}

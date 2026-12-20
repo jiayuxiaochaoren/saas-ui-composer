@@ -1,0 +1,142 @@
+/* Result first, then the two questions a lead needs to resolve today. */
+.cs-stats{display:grid;grid-template-columns:1.31fr 1fr 1fr .91fr;gap:var(--gap);min-width:0}
+.cs-grid{display:grid;grid-template-columns:minmax(0,1.62fr) minmax(362px,1fr);gap:var(--gap);align-items:start}
+.cs-grid>.panel{min-width:0}
+button.cs-kpi{
+  display:flex;position:relative;flex-direction:column;align-items:stretch;justify-content:flex-start;
+  text-align:left;gap:0;padding:var(--pad);overflow:hidden;min-width:0;isolation:isolate;container-type:inline-size;
+  font-size:13px;line-height:1.5;font-weight:440;
+}
+button.cs-kpi:hover:enabled{background:var(--surface);border-color:color-mix(in srgb,var(--primary) 24%,var(--line));box-shadow:var(--lift)}
+button.cs-main,button.cs-main:enabled:hover{background:linear-gradient(110deg,var(--feature) 25%,color-mix(in srgb,var(--feature) 74%,var(--primary)));color:var(--on-feature);border-color:transparent;
+ box-shadow:0 5px 14px color-mix(in srgb,var(--feature) 14%,transparent)}
+.cs-main:enabled:hover .cs-ribbon{opacity:.78}
+.cs-ribbon{position:absolute;pointer-events:none;right:0;top:0;width:100%;height:98%;opacity:.58;z-index:-1;mask-image:linear-gradient(to bottom,#000 26%,#0007 60%,transparent 86%);transition:opacity .18s}
+.cs-label{display:flex;align-items:center;gap:8px;font-weight:550;font-size:14px}
+.cs-label svg{color:var(--muted)}
+.cs-main .cs-label svg{color:inherit}
+.cs-label svg:last-child{margin-left:auto;opacity:.85}
+.cs-kpi>strong{font-size:clamp(23px,13cqi,35px);margin:18px 0 13px;letter-spacing:-.044em;line-height:1.22;white-space:nowrap}
+.cs-kpi.cs-main>strong{font-size:clamp(25px,11.5cqi,40px);margin:16px 0 13px}
+.cs-kpi>strong small{font-size:15px;letter-spacing:normal;font-weight:500}
+.cs-foot{margin-top:auto;display:flex;gap:6px;align-items:center;justify-content:space-between;position:relative;font-size:12px;color:var(--muted)}
+.cs-foot b{color:var(--ink);font-size:13px}
+.cs-small{font-size:12px;color:var(--muted);margin-top:2px}
+.cs-main .cs-foot,.cs-main .cs-foot b{color:inherit}
+.cs-track{display:block;height:6px;margin:9px 0 3px;background:color-mix(in srgb,currentColor 20%,transparent);border-radius:10px}
+.cs-track i{display:block;max-width:100%;height:100%;border-radius:inherit;background:color-mix(in srgb,var(--chart-2) 73%,var(--on-feature))}
+.cs-dots,.cs-mini-bars,.cs-mini-curve{position:absolute;right:0;top:2px;width:clamp(50px,32%,88px);height:36px}
+.cs-dots{display:grid;grid-template-columns:repeat(8,1fr);gap:3px;height:31px}
+.cs-dots i{background:var(--recessed);border-radius:2px}
+.cs-dots .on{background:var(--chart-3)}
+.cs-mini-bars{display:flex;gap:3px;align-items:flex-end}
+.cs-mini-bars i{flex:1;background:color-mix(in srgb,var(--chart-2) 44%,var(--surface));border-radius:3px}
+.cs-mini-bars i:last-child{background:var(--chart-2)}
+.cs-mini-curve{color:var(--chart-5)}
+@container (width < 163px){
+  .cs-dots,.cs-mini-bars,.cs-mini-curve{width:40px;height:24px;gap:2px;top:10px}
+  .cs-label{font-size:12px;gap:5px}
+  .cs-foot,.cs-small,.cs-foot b{font-size:11px}
+}
+@container (width < 131px){
+  .cs-dots,.cs-mini-bars,.cs-mini-curve{display:none}
+  .cs-label svg:last-child{display:none}
+}
+.cs-grid .panel-head{min-height:66px;padding-block:16px}
+.cs-grid .panel-head h2{display:flex;gap:10px;align-items:center}
+button.crm-more{font-size:12px;font-weight:500;gap:3px;padding:3px 6px}
+.cs-trend{display:flex;flex-direction:column;align-self:stretch;min-height:350px}
+.cs-trend .panel-head{padding-bottom:10px}
+.cs-trend .tabs button{font-size:12px;min-height:26px;line-height:1.3}
+.cs-read{display:flex;align-items:center;gap:8px 22px;margin:0 var(--pad);font-size:12px;flex-wrap:wrap;color:var(--muted)}
+.cs-pair{display:flex;align-items:center;gap:6px}
+.cs-pair b{font-weight:580;color:var(--ink);font-size:14px;letter-spacing:-.015em}
+.cs-pair i{width:14px;border-top:3px solid var(--primary);border-radius:2px}
+.cs-pair+.cs-pair i{border-top:3px dashed var(--chart-2)}
+.cs-range{margin-left:auto;font-size:12px}
+.cs-plot{flex:1;min-height:172px;position:relative;margin:32px calc(var(--pad) + 14px) 54px calc(var(--pad) + 56px)}
+.cs-axis{position:absolute;width:100%;border-top:1px dashed var(--line);pointer-events:none}
+.cs-axis span{position:absolute;top:0;right:calc(100% + 12px);transform:translateY(-50%);color:var(--muted);font-size:11px;white-space:nowrap}
+.cs-lines{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+button.cs-point,button.cs-point:enabled:hover,button.cs-point:enabled:active{
+  touch-action:manipulation;position:absolute;top:0;height:100%;width:min(14%,46px);margin:0;transform:translateX(-50%);
+  background:none;box-shadow:none;padding:0;border:0;transition:none;color:var(--primary);
+}
+.cs-point.is-current:before{content:"";position:absolute;left:50%;inset-block:0;width:1px;border-left:1px dashed color-mix(in srgb,var(--primary) 42%,transparent)}
+.cs-point>span{position:absolute;top:calc(100% + 13px);color:var(--muted);font-size:12px;white-space:nowrap}
+.cs-point i{position:absolute;top:var(--x);left:50%;width:8px;height:8px;transform:translate(-50%,-50%);border-radius:50%;background:var(--surface);border:2px solid currentColor;pointer-events:none}
+.cs-point i+i{top:var(--y);color:var(--chart-2);border-radius:3px}
+.cs-point.is-current i{width:12px;height:12px;background:currentColor;border:2px solid var(--surface);box-shadow:0 0 0 4px color-mix(in srgb,currentColor 11%,transparent)}
+.cs-point.is-current span,.cs-point[aria-pressed=true] span{color:var(--accent);font-weight:650}
+.cs-today{display:grid;padding:0 calc(var(--pad) - 10px) 12px;gap:0}
+button.cs-to{justify-content:flex-start;text-align:left;gap:13px;padding:11px 10px;min-height:58px;width:100%;min-width:0;font-weight:400}
+.cs-to time{font-size:13px;letter-spacing:-.02em;color:var(--muted)}
+.cs-to>span:not(.crm-logo){display:grid;min-width:0;gap:3px}
+.cs-to small,.cs-to b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cs-to b,.cs-company b{font-weight:590;font-size:14px}
+.cs-to small,.cs-company small{display:block;font-size:12px;color:var(--muted);font-weight:400}
+.cs-to>.ph{margin-left:auto;color:var(--muted)}
+.cs-company{justify-content:flex-start;gap:10px;padding:3px 8px;text-align:left}
+.cs-company small{margin-top:4px}
+.cs-top td{padding-block:8px}
+.cs-stages{--s0:var(--chart-3);--s1:var(--chart-5);--s2:var(--chart-4);--s3:var(--chart-2)}
+.cs-stage-body{padding:5px var(--pad) var(--pad);display:grid;gap:5px}
+.cs-share{display:flex;gap:4px;height:44px;margin-bottom:16px}
+.cs-share i{border-radius:7px;background:color-mix(in srgb,var(--tone) 26%,var(--surface));border-bottom:4px solid var(--tone);font-style:normal;font-weight:600;display:grid;place-items:center}
+.cs-stage-body button{justify-content:flex-start;gap:11px;padding:10px 8px;min-height:46px}
+.cs-stage-body button i{height:9px;width:9px;background:var(--tone);border-radius:3px}
+.cs-stage-body small,.cs-stage-body .ph{font-size:12px;color:var(--muted)}
+.cs-stage-body button b{margin-left:auto}
+.cs-sum{border-top:1px solid var(--hair);font-size:13px;margin-top:9px;padding:16px 4px 2px}
+.cs-sum strong{font-size:18px}
+@media(min-width:1900px){
+  .cs-grid{grid-template-columns:minmax(0,1.65fr) minmax(350px,1fr) minmax(350px,.98fr)}
+  .cs-stages{grid-column:3;grid-row:1;align-self:stretch}
+  .cs-top{grid-column:1/3}
+  .cs-today{padding-bottom:14px}.cs-to{min-height:62px}
+  .cs-stage-body{gap:8px}
+}
+@media(max-width:1270px){.cs-grid{grid-template-columns:minmax(0,1.6fr) minmax(325px,1fr)}.cs-grid .cs-range{display:none}.cs-top :is(th,td){padding-inline:10px}.cs-grid .cs-to{gap:9px}}
+@media(max-width:1130px){.cs-stats{grid-template-columns:1.25fr 1fr 1fr 1fr}.cs-kpi>strong{font-size:clamp(18px,12.2cqi,24px)}.cs-kpi.cs-main>strong{font-size:clamp(19px,11.8cqi,28px)}.cs-top{grid-column:1/-1}.cs-stages{grid-column:1/-1}.cs-stage-body{grid-template-columns:1fr 1fr;column-gap:20px}.cs-share,.cs-sum{grid-column:1/-1}}
+@media(max-width:920px){.cs-stats{grid-template-columns:1fr 1fr}.cs-kpi>strong,.cs-kpi.cs-main>strong{font-size:clamp(18px,12.5cqi,32px)}.cs-grid{grid-template-columns:minmax(0,1fr)}.cs-grid .cs-range{display:block}}
+@media(max-width:570px){
+  .cs-read{gap:6px 14px}.cs-grid .cs-range{display:none}
+  .cs-stats{gap:10px}
+  .cs-kpi>strong,.cs-kpi.cs-main>strong{margin:12px 0;font-size:clamp(16px,14.6cqi,26px)}
+  button.cs-kpi{padding:13px}
+  .cs-main .cs-foot{flex-wrap:wrap;gap:1px 6px}
+  .cs-main .cs-foot b{margin-left:auto}
+  .cs-trend{min-height:312px}
+  .cs-trend .tabs button{padding-inline:8px}
+  .cs-stage-body{grid-template-columns:1fr}
+  .cs-plot{margin-left:58px;margin-right:30px;margin-top:24px}
+  .cs-point>span{font-size:10px}.cs-plot:has(button[data-id="7"]) button:nth-of-type(even):not(:last-child) span{display:none}
+  .cs-pair{font-size:11px;gap:4px}.cs-pair b{font-size:12px}
+}
+@media(max-width:360px){
+  .cs-read{display:grid;grid-template-columns:1fr 1fr;gap:5px}.cs-pair{flex-wrap:wrap}
+  .cs-pair b{width:100%}.cs-trend .panel-head{padding-inline:10px;gap:4px}.cs-trend h2{font-size:14px}
+  .cs-trend .tabs button{font-size:11px;padding-inline:6px}
+  .cs-kpi>strong,.cs-kpi.cs-main>strong{font-size:15.8px}
+}
+.cs-bills{display:none}
+@media(min-width:1900px){
+  .cs-bills{display:block}
+  .cs-bills>div{padding:0 calc(var(--pad) - 10px) 12px}
+  .cs-bills>div>button{width:100%;padding:14px 10px;min-height:73px;gap:12px;text-align:left;justify-content:flex-start}
+  .cs-bills>div>button>span:nth-child(2){min-width:0;overflow-wrap:anywhere}
+  .cs-bills small{display:block;font-size:12px;color:var(--muted);margin-top:4px}
+  .cs-bills .tag{margin-left:auto}
+  .cs-bills>div>button>b{min-width:82px;text-align:right}
+  .cs-bills .ph{color:var(--muted)}
+  .cs-agenda{align-self:stretch;display:flex;flex-direction:column}
+  .cs-today{flex:1;align-content:space-evenly}
+  .cs-kpi .cs-mini-curve,.cs-kpi .cs-mini-bars,.cs-kpi .cs-dots{width:94px}
+  .cs-kpi .cs-label{font-size:15px}
+  .cs-kpi .cs-small,.cs-kpi .cs-foot{font-size:13px}
+}
+@media(max-width:370px){
+  body[data-page=overview] #main .title .row>button{padding:6px 8px}
+  body[data-page=overview] #main .title .row>button svg{display:none}
+  .cs-plot:has(button[data-id="7"]) button:nth-of-type(7) span{display:none}
+}

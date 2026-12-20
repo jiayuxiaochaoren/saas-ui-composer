@@ -12,6 +12,12 @@
     capacity: "单资源可用上限",
     available: "可用状态",
     now: "当前业务时间",
+    building: "楼栋标识",
+    floor: "楼层标识",
+    room: "房间标识",
+    position: "房间内实际位置",
+    forecast: "预计释放时刻",
+    sourceResource: "当前占用的资源标识",
   };
   const endpoints = {
     record: "运单号",
@@ -73,7 +79,32 @@
       },
     },
   };
+  const bedFields = {
+    building: "住院楼编号", floor: "楼层编号", zone: "病区 ID", room: "病房 ID",
+    position: "床位位置", resource: "全院床位 ID", stage: "床位状态",
+    available: "当前可分配标记", now: "当班时间", forecast: "预计离床时间",
+  };
+  const resourcePresets = {
+    beds: {
+      role: "床位协调员", entity: "全院床位", intent: "browse", volume: "large",
+      goal: "比较各楼余床，逐层查找病区和空床", fields: { ...bedFields },
+    },
+    turnover: {
+      role: "病区护士站", entity: "病区床位", intent: "schedule",
+      goal: "按病区查看周转计划，核对实际在住状态", fields: { ...bedFields },
+    },
+    transfer: {
+      role: "住院登记员", entity: "跨病区转床", intent: "triage", access: "review", volume: "large",
+      goal: "锁定住院记录和原床，选择目标病区空床并复核",
+      fields: { ...bedFields, record: "住院号", sourceResource: "患者原床 ID" },
+    },
+  };
   const layouts = {
+    facility: [
+      "分区资源管理",
+      "先选范围，再按状态定位资源，详情显示完整归属",
+      "范围选择收为可搜索入口，先看分组再看单项，返回恢复筛选和位置",
+    ],
     routes: [
       "双向线路对照",
       "起讫点成对分组，按方向查看明细",
@@ -101,6 +132,70 @@
     f.resource && f.available && f.capacity && f.load && f.capacity !== f.load;
   const matchesResource = (intent, f) =>
     intent === "triage" && (f.capacity || f.available || f.resource);
+  const distinct = (...values) => values.every(Boolean) && new Set(values).size === values.length;
+  const spatialTask = (b) =>
+    ["browse", "lookup", "locate", "schedule", "triage", "monitor"].includes(b.intent) &&
+    (b.fields.zone || b.fields.building || b.fields.sourceResource) &&
+    (b.fields.resource || b.fields.position || b.fields.sourceResource);
+
+  // The order doubles as the default view and the order of local examples.
+  function resourceOrder({ fields: f, intent, volume, access }) {
+    const hierarchy = distinct(f.building, f.floor, f.zone);
+    const map = distinct(f.zone, f.room, f.position, f.resource);
+    const clock = distinct(f.now, f.forecast);
+    const transfer = intent === "triage" && access !== "read" && f.available &&
+      distinct(f.record, f.sourceResource, f.resource) &&
+      (!(f.load || f.capacity) || feasible(f));
+    const keys = ["cards"];
+    if (map) keys.push("map");
+    if (clock) keys.push("timeline");
+    if (hierarchy) keys.push("location");
+    if (hierarchy && f.available) keys.push("capacity");
+    if (transfer) keys.push("transfer");
+    const first = transfer ? "transfer"
+      : intent === "schedule" && clock ? "timeline"
+      : intent === "locate" && map ? "map"
+      : ["browse", "monitor"].includes(intent) && hierarchy && f.available && volume === "large"
+        ? "capacity" : "cards";
+    return [first, ...keys.filter(k => k !== first)].map(k => "res-" + k);
+  }
+  function facility(b) {
+    const keys = resourceOrder(b);
+    const transfer = keys.includes("res-transfer");
+    const labels = keys.map(key => operations[key][0]);
+    const warnings = [];
+    if (b.intent === "triage" && !transfer)
+      warnings.push("转移需要变更权限、业务记录、原资源标识及目标可用状态。涉及容量时还要核对同单位需求与上限。保留只读核对。");
+    if (b.intent === "schedule" && !keys.includes("res-timeline"))
+      warnings.push("缺少业务时钟或预计释放时间，按当前状态分组。");
+    if (b.intent === "locate" && !keys.includes("res-map"))
+      warnings.push("房间或实际位置不完整，用分组卡片代替平面图。");
+    const parts = ["范围与状态筛选", ...labels.slice(0, 3), "选中资源详情"];
+    const focus = transfer ? "锁定业务记录与原位置，在授权范围选目标，再核对两端状态。"
+      : operations[keys[0]][3];
+    return {
+      layout: "facility", limited: !transfer, warnings, reason: focus,
+      presentation: {
+        resourceView: keys[0], title: labels[0], main: focus, mobile: layouts.facility[2], components: parts,
+        wide: (b.volume === "large" ? "先按区汇总，按需展开和分页。" : "直接进入负责区域。") +
+          "左侧主区随可用宽度增列，选中后并列单项详情。未选时主区占满余宽。",
+        visual: "范围路径和选中名称常显，数字与状态文字并列。只对齐可比较的行，不拉伸短属性。",
+      },
+      admin: {
+        entry: null, modules: [], composition: parts,
+        placement: b.device === "mobile" ? "逐层进入，返回恢复原位置。" : "范围在上，主视图与详情并列。",
+        context: (b.scope === "self" ? "本人" : "已授权") + "范围内聚合。统计来自全量，不能加总当前页代替。",
+      },
+      page: {
+        mode: "facility", relation: layouts.facility[0],
+        scope: "视图和位置分开切换。按唯一资源 ID 同步筛选与详情，筛空时撤回选择。" +
+          (transfer ? "提交前重查原占用、目标可用性和权限，失败保留原记录。" : ""),
+        alignment: "同级状态共用顺序和刻度，详情显示完整路径。",
+        verify: "测试不同区域同名资源、零结果、分页返回、切换视图和其他页面的总计。" +
+          (transfer ? "测试目标被占用、撤销与成功回写，原资源按实际流程释放。" : ""),
+      },
+    };
+  }
   const special = (b) => {
     const { intent, fields: f } = b;
     if (intent === "browse" && f.site && f.record && (f.origin || f.destination)) return "hub";
@@ -114,6 +209,10 @@
     const { fields: f, intent, volume, device } = b;
     const layout = special(b);
     const warnings = [];
+    if ((!layout || f.sourceResource) && spatialTask(b)) {
+      if (distinct(f.zone, f.resource, f.stage)) return facility(b);
+      return { limited: true, fallback: "缺少独立的区域、资源标识或状态，仅按现有字段核对记录。", warnings };
+    }
     const limited = !!matchesResource(intent, f) && layout !== "assignment";
     if (limited)
       warnings.push("匹配需要任务标识、阶段、需求量、资源、可用状态和同单位上限。当前仅供核对。");
@@ -237,6 +336,36 @@
   }
 
   const operations = {
+    "res-capacity": [
+      "楼栋楼层容量卡", "chart|collection", "building floor zone resource stage available",
+      "先比较各楼层可用量，选层再查分区。按唯一资源去重，区分开放量与当前可用量。",
+      "缺层级或可用状态时列出现有分区，不估算余量。",
+    ],
+    "res-location": [
+      "多层级空间选择器", "collection|form", "building floor zone resource stage",
+      "按楼栋、楼层和区域逐层定位。同名结果展示完整路径，切换范围清掉失效选择。",
+      "层级不完整时按已知区域检索。",
+    ],
+    "res-map": [
+      "房间资源分布图", "collection|chart", "zone room position resource stage",
+      "按可靠位置展示房间与资源。选中后在详情重复完整位置和状态。",
+      "无位置的对象留在分组清单，不编造平面位置。",
+    ],
+    "res-cards": [
+      "多密度资源卡片", "collection", "zone resource stage",
+      "按区分组查找单项，标准与紧凑密度共用选中标识。大批量按组折叠、分页。",
+      "标识不可靠时仅核对文字记录，关闭跨页选择。",
+    ],
+    "res-timeline": [
+      "可展开的资源时间轴", "collection|chart|timeline", "zone resource stage now forecast",
+      "先按区查看周转计划，展开到单项。当前时刻与预计释放分开，预计释放不计入可用量。",
+      "没有可靠时钟或预计时刻时只列已知状态与时刻。",
+    ],
+    "res-transfer": [
+      "跨区域资源转移面板", "command|collection|form", "zone resource stage record sourceResource available",
+      "固定业务记录与原位置，跨区选择后核对目标。提交前重验两端状态，成功后同步来源、目标和统计。",
+      "缺原占用、目标可用性、权限或提交接口时仅保留核对。",
+    ],
     routes: [
       "双向线路卡",
       "collection|chart",
@@ -286,6 +415,7 @@
       brief: { intent, fields: f },
       pageLayout: { mode },
     } = plan;
+    if (mode === "facility") return resourceOrder({ ...plan.brief, access: plan.permission });
     const order =
       {
         routes: intent === "locate" ? ["map", "routes"] : ["routes", "map"],
@@ -299,6 +429,7 @@
         (key !== "deadlines" || timed(f)),
     );
   }
+  const exampleFor = key => key.startsWith("res-") ? "resources&item=" + key : "operations&item=ops-" + key;
   function named(plan, kind, name) {
     const key = Object.keys(operations).find(
       (k) => operations[k][0] === name && operations[k][1].split("|").includes(kind),
@@ -308,7 +439,7 @@
     return {
       key,
       enabled,
-      example: enabled ? "operations&item=ops-" + key : null,
+      example: enabled ? exampleFor(key) : null,
       fallback: operations[key][4],
     };
   }
@@ -340,11 +471,14 @@
           map: "record",
           volume: "origin destination",
           capacity: "record site",
+          "res-transfer": "building floor room load capacity",
+          "res-cards": "building floor room available",
+          "res-map": "building floor",
           exceptions: "stage deadline",
         }[key] || "";
       add(
         name,
-        "operations&item=ops-" + key,
+        exampleFor(key),
         keys + " " + extra,
         key === "routes" && !f.load ? "合并同一对端点，按方向查看，不推算货量。" : apply,
         fallback,
@@ -532,7 +666,7 @@
       verify: "对照实际控件的来源、字段、选中与返回。移除一项关键依据，再验证降级路径。",
     };
   }
-  const api = { fields, layouts, presets, named, decide, reuse };
+  const api = { fields, layouts, presets, resourcePresets, named, decide, reuse };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else globalThis.OrbitPatterns = api;
 })();

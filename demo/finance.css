@@ -122,6 +122,18 @@
 .points {
   bottom: 28px;
 }
+/* The chart heading already names the category. Keep both amounts next to the mark. */
+.plot .tip[data-compact] {
+  width: max-content;
+  gap: 2px;
+  padding: 5px 8px;
+}
+.plot .tip[data-compact] div {
+  gap: 6px;
+}
+.plot .tip[data-compact] > span > span {
+  display: none;
+}
 .donut {
   width: clamp(155px, 14cqw, 198px);
 }
@@ -296,6 +308,14 @@
   #ledger-overview {
     display: grid;
   }
+  /* Normal, full pages can share a bottom edge with the summary.
+     Sparse results and larger page sizes keep independent heights. */
+  .transactions:has(tbody tr:nth-child(10):last-child) + #ledger-overview {
+    align-self: stretch;
+    grid-template-rows: auto 1fr;
+  }
+  .transactions table {table-layout: fixed}
+
   .recent-list .rc-id {
     display: table-cell;
   }

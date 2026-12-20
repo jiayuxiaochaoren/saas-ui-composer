@@ -196,11 +196,16 @@ function drawPlot() {
   box.querySelectorAll("button").forEach((b, i) => {
     b.onfocus = b.onpointerenter = () => {
       hide();
-      const l = Math.max(0, Math.min(w - 144, x(i) + (x(i) > w - 155 ? -153 : 11)));
       box.insertAdjacentHTML(
         "beforeend",
-        `<div class="guide" style="left:${x(i)}px"><i style="top:${y(now[i]) - 17}px"></i></div><div class="tip" style="left:${l}px">${dates[i]} · ${paymentTypes[moneyChart.type]}<div>本期<b>${currency(now[i])}</b></div><div>上期<b>${currency(past[i])}</b></div></div>`,
+        `<div class="guide" style="left:${x(i)}px"><i style="top:${y(now[i]) - 17}px"></i></div><div class="tip"><span>${dates[i]}<span> · ${paymentTypes[moneyChart.type]}</span></span><div>本期<b>${currency(now[i])}</b></div><div>上期<b>${currency(past[i])}</b></div></div>`,
       );
+      window.placeChartHint({
+        trigger: b,
+        plot: b.parentElement,
+        tip: box.querySelector(".tip"),
+        marks: box.querySelectorAll(".guide i"),
+      });
     };
     b.onpointerleave = b.onblur = hide;
   });
@@ -221,7 +226,6 @@ document.addEventListener("click", (event) => {
     drawPlot();
   } else if (rank !== undefined && state.view === "ledger") {
     state.query = clients[rank];
-    state.page = 0;
     ledger();
   } else drill({ query: rank === undefined ? "" : clients[rank], type: moneyChart.type });
 });

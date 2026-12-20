@@ -267,21 +267,7 @@ const orbitFlowKit = (() => {
       root.querySelector(".fk-people-count").textContent = chosen.length + " 人";
       root.querySelector(".fk-people").textContent = chosen.map((i) => members[i]).join("、");
     }
-    function place() {
-      const box = open.getBoundingClientRect();
-      const w = panel.offsetWidth,
-        h = panel.offsetHeight;
-      panel.style.left =
-        Math.max(12, Math.min(innerWidth - w - 12, box.left + box.width / 2 - w / 2)) + "px";
-      panel.style.top =
-        Math.max(
-          12,
-          Math.min(
-            innerHeight - h - 12,
-            box.bottom + h + 20 < innerHeight ? box.bottom + 6 : box.top - h - 6,
-          ),
-        ) + "px";
-    }
+    const place = () => placeOrbitPopover(open, panel, "center");
     const selected = () => boxes.filter((el) => el.checked).map((el) => Number(el.value));
     panel.onchange = () => {
       apply.disabled = !selected().length;

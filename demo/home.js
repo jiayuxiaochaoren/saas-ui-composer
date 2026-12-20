@@ -111,6 +111,7 @@ function toast(text) {
 }
 function add(kind, title, msg) {
   const t = new Date();
+  historyPages.reset();
   actions.unshift([`${d(t.getHours())}:${d(t.getMinutes())}`, kind, title, msg]);
 }
 function setVal(i, k, v) {
@@ -311,16 +312,24 @@ const repeatDays = (days) =>
     : days.join() === "0,1,2,3,4"
       ? "工作日"
       : "周" + days.map((n) => dayNames[n]).join("、");
+const planPages = orbitListPages(".plans", "自动化计划", render, [6, 12, 24]);
+const historyPages = orbitListPages(".home-history", "操作记录", render);
+let savedPlan = -1;
 function rules(full = false) {
-  return `<section class="card pad plans"><div class="row"><h2>${full ? "全屋定时场景" : "自动化"}</h2>${full ? `<button class="cta" data-add>${I("plus", 16)}新建计划</button>` : next("rules", "管理计划")}</div>
- ${schedules.length ? "" : '<p class="blank">暂无定时计划</p>'}${schedules
+  const batch = full ? planPages.read(schedules, null, savedPlan) : {start: 0, items: schedules.slice(0, 3), html: ""};
+  savedPlan = -1;
+  return `<section class="card pad plans"><div class="row"><h2>${full ? "全屋定时场景" : "自动化"}</h2>${full ? `<button class="cta" data-add>${I("plus", 16)}新建计划</button>` : next("rules", schedules.length > 3 ? `全部 ${schedules.length} 项计划` : "管理计划")}</div>
+ ${schedules.length ? "" : '<p class="blank">暂无定时计划</p>'}${batch.items
    .map(
-     (r, i) => `<div class="entry">
+     (r, offset) => {
+       const i = batch.start + offset;
+       return `<div class="entry">
  <button data-edit="${i}" aria-label="编辑${r.time}的计划"><span class="emblem">${I(presets[r.preset][1], 20)}</span><span><b>${presets[r.preset][0]}模式</b><small>${repeatDays(r.days)}</small></span><strong>${r.time}</strong>${I("pencil-simple", 14)}</button>
  ${sw(r.time + " 定时计划", r.on, `data-rule="${i}"`)}
- ${full ? `<button class="trial" data-test="${i}" ${r.on ? "" : "disabled"}>模拟执行</button>` : ""}</div>`,
+ ${full ? `<button class="trial" data-test="${i}" ${r.on ? "" : "disabled"}>模拟执行</button>` : ""}</div>`;
+     }
    )
-   .join("")}</section>`;
+   .join("")}${batch.html}</section>`;
 }
 function openRule(i) {
   const r = schedules[i] || { time: "19:30", preset: 1, days: [0, 1, 2, 3, 4, 5, 6] };
@@ -374,6 +383,7 @@ function openRule(i) {
       return;
     }
     schedules[i] = { days, time, preset, on: r.on ?? true };
+    savedPlan = i;
     add("自动化", "保存" + presets[preset][0] + "计划", repeatDays(days) + " " + time);
     dialog.close();
     render();
@@ -405,14 +415,14 @@ function deviceGrid() {
     matches || '<p class="blank">没有匹配的设备 <button data-clear>重置筛选</button></p>';
 }
 function logList() {
-  return `<section class="card pad"><div class="row intro"><h2>本次演示</h2><select aria-label="筛选记录" id="history">${["全部记录", "场景", "设备", "自动化"].map((s, i) => `<option value="${i ? s : "all"}">${s}</option>`).join("")}</select></div>
- ${actions
-   .filter((a) => logKind === "all" || a[1] === logKind)
+  const batch = historyPages.read(actions.filter((a) => logKind === "all" || a[1] === logKind), logKind);
+  return `<section class="card pad home-history"><div class="row intro"><h2>本次演示</h2><select aria-label="筛选记录" id="history">${["全部记录", "场景", "设备", "自动化"].map((s, i) => `<option value="${i ? s : "all"}">${s}</option>`).join("")}</select></div>
+ ${batch.items
    .map(
      ([time, kind, title, msg]) =>
        `<div class="history-row"><small>${time}</small><span>${kind}</span><b>${title}</b><p>${msg}</p></div>`,
    )
-   .join("")}</section>`;
+   .join("") || '<p class="blank">暂无匹配记录</p>'}${batch.html}</section>`;
 }
 function render() {
   page = location.hash.slice(1);

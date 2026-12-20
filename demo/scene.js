@@ -7,15 +7,23 @@ const Scene = (() => {
       ? "saas-ui-composer/assets/"
       : "";
   const profiles = {
-    production: ["生产监控", "factory", "#C1E704", "#042529", "产线与设备 · 异常定位和处置"],
+    production: ["生产监控", "factory", "#EFE8DB", "#161616", "产线与设备 · 异常定位和处置"],
     commerce: ["电商仪表盘", "shopping-bag", "#C1E704", "#0F0F0F", "店铺经营 · 渠道、商品和订单"],
-    hiring: ["招聘台", "users-three", "#184120", "#C2FBAD", "在招岗位 · 候选人和面试排期"],
+    hiring: ["招聘台", "users-three", "#244A3B", "#EFF1ED", "在招岗位 · 候选人和面试排期"],
     studio: online
       ? ["视频解说", "film-slate", "#d83c19", "#ffffff", "AICS Studio · 制作、剪辑与审核"]
       : ["视频解说", "film-slate", "#2053dd", "#ffffff", "项目列表 · 时间轴和背景音乐库"],
-    dispatch: ["物流调度", "truck", "#1958c2", "#ffffff", "运单与派车 · 在途和异常处置"],
+    dispatch: ["物流调度", "truck", "#254776", "#ffffff", "运输调度 · 运单、车辆、异常处置与经营分析"],
+    home: ["智能家居", "lightbulb", "#d8f69a", "#101111", "全屋控制 · 房间、定时场景与用电"],
+    medical: ["医疗管理", "pulse", "#155F55", "#ffffff", online ? "门诊管理 · 预约登记、分诊叫号与医生排班" : "门诊、住院与床位周转 · 药房、结算和经营分析"],
+    ...(!online && {
+      finance: ["财务与资产", "wallet", "#432239", "#fffdfa", "衡序财务 · 资金、预算、往来与固定资产"],
+      crm: ["CRM 客户管理", "identification-card", "#5042A0", "#FFFFFF", "弦光 CRM · 从线索跟进、商机推进到签约回款"],
+    }),
     orbit: ["订阅工作台", "planet", "#5b54db", "#ffffff", "回款与续费 · 组件参考和自定义编排"],
   };
+  // The rail and catalog share the same set. The switcher also offers Studio and Orbit.
+  const templates = Object.keys(profiles).filter((key) => key !== "orbit" && key !== "studio");
   function escape(value) {
     return String(value).replace(
       /[&<>"']/g,
@@ -61,6 +69,10 @@ const Scene = (() => {
       hiring: "青禾科技 · 招聘管理",
       studio: online ? "映像工作室 · 视频解说" : "映潮工作室 · 视频解说",
       dispatch: "行川物流 · 运输调度",
+      home: "栖光 · 智能家居",
+      medical: "清和医疗 · 医院运营",
+      finance: "衡序财务 · 企业账本",
+      crm: "弦光 CRM · 客户管理",
       orbit: "Orbit · 订阅工作台",
     };
     const heading = current === "orbit" ? "业务模板" : "切换工作区";
@@ -77,7 +89,7 @@ const Scene = (() => {
             `<a href="${url(k)}" ${online && k !== current ? 'target="_blank" rel="noopener"' : ""} ${k === current ? 'aria-current="page"' : ""}>${mark(k)}<span><b>${current === "orbit" ? name : workspaces[k]}</b><small>${online ? (interactive(k) ? "可交互 · " : "截图 · ") : ""}${desc}</small></span>${icon(k === current ? "check" : "arrow-right", 18)}</a>`,
         )
         .join("")}
-      <div class="pick-foot">${online ? "订阅工作台和物流调度可直接操作，其他模板打开预览图。" : "均使用模拟数据。物流调度在本机保留操作，其他工作区切换后重置。"}</div>`;
+      <div class="pick-foot">${online ? "订阅工作台和物流调度可直接操作，其他模板打开预览图。" : "各模板均使用模拟数据。请在切换工作区前完成当前操作。"}</div>`;
     document.body.append(menu);
     menu.addEventListener("close", () => menu.remove(), { once: true });
     menu.addEventListener("click", (event) => {
@@ -112,6 +124,7 @@ const Scene = (() => {
     escape,
     url,
     profiles,
+    templates,
     avatar: (index) => scenePortrait(index),
   };
 })();

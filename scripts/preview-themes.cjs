@@ -14,7 +14,8 @@ async function capture() {
     page.setDefaultTimeout(6000);
     const file = pathToFileURL(path.resolve(__dirname, "../saas-ui-composer/assets/orbit.html")).href;
     await page.goto(file);
-    const samples = Object.values(themes).slice(0, 10);
+    const samples = Object.values(themes).slice(0, 11);
+    await page.setViewportSize({width:1600, height:480 * Math.ceil(samples.length/2)});
     await page.setContent(`<!doctype html><style>
       body {margin:0;display:grid;grid-template-columns:1fr 1fr}
       iframe {width:100%;height:480px;border:none;display:block}

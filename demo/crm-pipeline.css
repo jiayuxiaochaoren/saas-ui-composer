@@ -1,0 +1,253 @@
+/* Pipeline lanes are a shared stage comparison, with independent card stacks. */
+.cp-tools{gap:12px}
+.cp-search{position:relative;display:flex;align-items:center;min-width:0;max-width:100%;width:clamp(212px,17vw,330px)}
+.cp-search>.ph{position:absolute;left:12px;color:var(--muted);pointer-events:none}
+#cp-query{padding-left:38px;width:100%}
+.cp-tools .row{gap:10px}
+.cp-tools .row select{min-width:116px;flex-shrink:0}
+#cp-urgent[aria-pressed=true]{background-color:var(--tint);color:var(--accent);border-color:var(--accent)}
+.cp-board{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(12px,1.05vw,24px);align-items:start}
+.cp-lane{min-width:0;display:flex;flex-direction:column;gap:12px;container-type:inline-size;--lane-ink:color-mix(in srgb,var(--lane) 35%,var(--ink))}
+.cp-lane header{border-radius:var(--panel-radius);padding:12px 17px 15px;background-color:color-mix(in srgb,var(--lane) 16%,var(--surface));border:1px solid color-mix(in srgb,var(--lane) 12%,var(--hair))}
+.cp-lane h2{font-size:14px;display:flex;align-items:center;gap:8px}
+.cp-lane h2 .ph{color:var(--lane-ink)}
+.cp-lane h2 small{font-size:12px;line-height:1.35;color:var(--lane-ink);background:color-mix(in srgb,var(--surface) 68%,transparent);border-radius:6px;padding:2px 6px}
+.cp-lane button.square{background:transparent;width:30px;min-height:30px;height:30px}
+.cp-lane button.square:hover:enabled{background-color:color-mix(in srgb,var(--surface) 68%,transparent)}
+.cp-sub{margin-top:8px}
+.cp-sub b,.cp-value strong,.cp-stats b,.cp-aging strong{letter-spacing:-.035em;font-variant-numeric:tabular-nums}
+.cp-sub b{font-size:clamp(18px,7.1cqi,24px);line-height:1.35;overflow-wrap:anywhere}
+.cp-sub span{display:flex;gap:3px;align-items:center;flex:none;transform:skewX(-15deg);margin-right:9px}
+.cp-sub i{height:14px;width:6px;border-radius:2px;background:color-mix(in srgb,var(--lane) 12%,var(--surface))}
+.cp-sub .filled{background:var(--lane-ink)}
+.cp-stack{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+.cp-card{display:grid;align-content:start;grid-template-columns:minmax(0,1fr);gap:11px;padding:clamp(14px,5.8cqi,22px);cursor:pointer;transition:box-shadow .16s,border-color .16s}
+.cp-card[draggable=true]{cursor:grab}
+.cp-card:is(:hover,:focus-within){box-shadow:var(--lift);border-color:color-mix(in srgb,var(--lane) 68%,var(--line))}
+.cp-company.plain{padding:4px 8px;margin:-4px -8px;border:0;border-radius:10px;gap:10px;align-items:center;justify-content:start;text-align:left;max-width:100%;min-width:0;white-space:normal;overflow-wrap:anywhere}
+.cp-company>.crm-logo{flex-shrink:0}
+.cp-company>span:last-of-type{min-width:0}
+.cp-company b{font-size:14px;display:block;line-height:1.38}
+.cp-company small,.cp-value small,.cp-facts small,.cp-plan small,.cp-receipt small,.cp-events small,.cp-block,.cp-due-row small,.cp-meter small,.cp-contracts h2 small,.cp-payments h2 small,.cp-events-title small{display:block;font-size:12px;color:var(--muted);font-weight:400}
+.cp-company small,.cp-block{margin-top:3px}
+td .cp-company.plain{min-width:150px;max-width:310px}
+td .cp-company small{font-size:12px}
+.cp-value{display:flex;align-items:baseline;justify-content:space-between;gap:5px 10px;flex-wrap:wrap}
+.cp-value strong{font-size:clamp(19px,6.9cqi,24px);line-height:1.35;overflow-wrap:anywhere}
+.cp-next{display:flex;align-items:center;gap:6px;min-width:0;font-size:12px;color:var(--muted);line-height:1.55}
+.cp-when{white-space:nowrap;color:var(--ink);font-weight:550}
+.cp-next>span:last-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cp-late,.cp-value .cp-late{color:var(--danger-ink)}
+.cp-today{color:var(--accent)}
+.cp-card footer{display:flex;justify-content:space-between;align-items:center;gap:5px;flex-wrap:wrap;border-top:1px solid var(--hair);padding-top:10px;margin-bottom:-3px}
+.cp-card footer .row{gap:5px}
+.cp-card footer button.small{padding-inline:8px}
+.cp-card footer button[data-act=cp-move]{flex-direction:row-reverse;gap:4px}
+.cp-card footer button[data-act=cp-move] svg{width:14px}
+.cp-card footer button[data-act=cp-move]:is(:hover,:focus-visible){background:var(--primary);color:var(--on-primary);border-color:transparent}
+.cp-person{font-size:12px;white-space:nowrap}
+.cp-person img{pointer-events:none}
+.cp-note{font-size:12px;display:flex;align-items:baseline;white-space:normal;gap:8px;min-width:140px;max-width:290px;overflow-wrap:anywhere}
+.cp-clear{display:grid;place-items:center;color:var(--muted);padding:24px;border:1px dashed var(--line);border-radius:var(--panel-radius)}
+.cp-lane.cp-over{outline:2px dashed var(--accent);outline-offset:3px;border-radius:var(--panel-radius);background:var(--tint)}
+.cp-drag{opacity:.55}
+@container (min-width:620px){.cp-stack{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@container (max-width:246px){
+  .cp-card{padding:12px;gap:9px}
+  .cp-card footer button.small{padding-inline:6px}
+  .cp-card footer .row{gap:3px}
+  .cp-card footer button[data-act=cp-move] svg{display:none}
+}
+
+/* Object inspection and explicit confirmation before moving stages. */
+.cp-facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;font-size:13px}
+.cp-facts .cp-person{display:inline-flex}
+.cp-facts b{display:block;margin-top:4px}
+.cp-plan{padding:15px;border:1px solid var(--hair);border-radius:12px;background:var(--soft);font-size:13px}
+.cp-plan p,.cp-receipt p,.cp-events p{margin-top:4px;font-size:13px}
+.cp-plan .cp-facts{margin-top:13px}
+.cp-plan .bar{margin-top:14px}
+.cp-track{display:flex;gap:5px;list-style:none;padding:0;margin:6px 0}
+.cp-track li{flex:1;text-align:center;font-size:12px;color:var(--muted);padding-bottom:2px}
+.cp-track li::before{content:"";display:block;border-radius:6px;height:5px;background:var(--line);margin-bottom:6px}
+.cp-track li.done::before{background:var(--accent)}
+.cp-track li[aria-current]{font-weight:600;color:var(--accent)}
+.cp-track li[aria-current]::before{background:var(--chart-2)}
+.cp-events section{padding:0 0 15px 19px;border-left:1px solid var(--line);margin-left:5px;position:relative}
+.cp-events section:last-child{border-color:transparent;padding-bottom:0}
+.cp-events section::before{position:absolute;content:"";left:-5px;top:4px;width:9px;height:9px;border-radius:50%;background:var(--line)}
+.cp-events section:first-child::before{background:var(--accent)}
+.cp-shift{display:flex;gap:15px;align-items:center}
+.cp-shift select{flex:1}
+#cp-move-form fieldset{margin:0;padding:0;min-width:0;border:0}
+#cp-move-form fieldset[hidden]{display:none}
+.cp-pay-field button{white-space:nowrap;flex:none}
+.cp-receipt{padding-top:12px;border-top:1px dashed var(--line);overflow-wrap:anywhere}
+.cp-receipt>div{min-width:0}
+
+/* Contract balances and collection worklist. */
+.cp-contracts,.cp-payments{gap:var(--gap)}
+.cp-contracts h2 small,.cp-payments h2 small{display:inline-block}
+.cp-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:8px;gap:6px}
+.cp-stats button{justify-content:flex-start;text-align:left;border:1px solid transparent;gap:12px;padding:13px clamp(10px,1.25vw,24px);font-size:12px;color:var(--muted);background:none}
+.cp-stats button[aria-pressed=true]{background:color-mix(in srgb,var(--tone) 7%,var(--surface));border-color:color-mix(in srgb,var(--tone) 40%,var(--surface));color:var(--ink)}
+.cp-stats i{background:color-mix(in srgb,var(--tone) 13%,var(--surface));color:color-mix(in srgb,var(--tone) 68%,var(--ink));border-radius:12px;width:44px;height:44px;display:grid;place-items:center;flex:none}
+.cp-stats b{color:var(--ink);display:block;font-size:clamp(18px,1.5vw,26px);margin-top:4px;overflow-wrap:anywhere}
+.cp-meter{display:flex;align-items:center;gap:7px}
+.cp-meter .bar{height:5px;flex:1}
+.cp-meter small{min-width:36px;text-align:right}
+.cp-complete .bar i{background-color:var(--chart-5)}
+.cp-records{container-type:inline-size}
+.cp-records:not(:last-child){border-radius:0}
+.cp-deal-list,.cp-receipt-list{border-start-start-radius:inherit;border-start-end-radius:inherit}
+/* Keep the same column axes when the page, contract status or action count changes. */
+@media(min-width:761px){
+  .cp-records table{table-layout:fixed}
+  .cp-records td .cp-company.plain{min-width:0;max-width:min(310px,calc(100% + 16px))}
+  .cp-records .cp-money{text-align:right}
+  .cp-records .cp-note{min-width:0}
+  .cp-records :is(th,td):not(:first-child,:last-child){padding-inline:clamp(7px,1cqi,18px)}
+  .cp-records td:last-child button.link{margin-inline-end:-8px}
+  .cp-contract-list table{min-width:1000px}
+  .cp-contract-list td:nth-child(2),.cp-receipt-list td:nth-child(3){white-space:normal;overflow-wrap:anywhere}
+  .cp-contract-list th:nth-child(2){width:8%}
+  .cp-contract-list th:nth-child(3){width:9%}
+  .cp-contract-list th:nth-child(4){width:8%}
+  .cp-contract-list th.cp-money{width:max(136px,8cqi)}
+  .cp-contract-list th:nth-child(8){width:10%}
+  .cp-contract-list th.cp-deadline{width:8%}
+  .cp-contract-list th:nth-child(10){width:8%}
+  .cp-contract-list th:last-child{width:max(158px,8cqi)}
+  .cp-receipt-list table{min-width:820px}
+  .cp-receipt-list th:nth-child(1){width:15%}
+  .cp-receipt-list th:nth-child(3){width:14%}
+  .cp-receipt-list th:nth-child(4){width:13%}
+  .cp-receipt-list th:nth-child(5){width:22%}
+  .cp-receipt-list th:last-child{width:max(156px,15cqi)}
+  .cp-deal-list table{min-width:908px}
+  .cp-deal-list th:nth-child(2){width:11%}
+  .cp-deal-list th:nth-child(3){width:max(134px,12cqi)}
+  .cp-deal-list th:nth-child(4){width:11%}
+  .cp-deal-list th:nth-child(5){width:14%}
+  .cp-deal-list th:nth-child(6){width:21%}
+  .cp-deal-list th:last-child{width:max(105px,9cqi)}
+  @container(max-width:1500px){
+    .cp-contract-list .cp-deadline{display:none}
+    .cp-contract-list th:nth-child(2){width:7.6%}
+    .cp-contract-list th:nth-child(8){width:8.8%}
+    .cp-contract-list th:nth-child(10){width:8.5%}
+    .cp-contract-list :is(th,td):not(:first-child,:last-child){padding-inline:7px}
+    .cp-contract-list :is(th,td):last-child{padding-left:7px}
+    .cp-contract-list th.cp-money{width:max(112px,8.5cqi)}
+    .cp-contract-list td.cp-money{font-size:12px;letter-spacing:-.025em}
+    .cp-contract-list th:last-child{width:146px}
+    .cp-contract-list :is(th,td):first-child{padding-right:7px}
+  }
+  @container(max-width:1080px){
+    .cp-contract-list th:nth-child(2){width:82px}
+    .cp-contract-list th:nth-child(3){width:98px}
+    .cp-contract-list th:nth-child(4){width:62px}
+    .cp-contract-list th.cp-money{width:108px}
+    .cp-contract-list :is(th,td).cp-money{padding-inline:5px}
+    .cp-contract-list th:nth-child(8){width:66px;text-align:right}
+    .cp-contract-list th:nth-child(10){width:90px}
+    .cp-contract-list .cp-meter .bar,.cp-contract-list .cp-person img{display:none}
+    .cp-contract-list .cp-meter{justify-content:flex-end}
+    .cp-contract-list td .cp-company{gap:6px}
+    .cp-deal-list :is(th,td):first-child{padding-right:6px}
+  }
+}
+.cp-collections{display:grid;gap:var(--gap);align-items:start;grid-template-columns:minmax(234px,23%) minmax(0,1fr)}
+.cp-aging header{background:var(--feature);color:var(--on-feature);border-radius:var(--panel-radius) var(--panel-radius) 0 0;padding:var(--pad)}
+.cp-aging strong{display:block;font-size:clamp(23px,2vw,32px);margin:6px 0 20px;overflow-wrap:anywhere}
+.cp-aging p{font-size:12px;margin-top:11px;opacity:.82}
+.cp-stripes{display:flex;gap:3px;height:10px;border-radius:4px;overflow:hidden}
+.cp-breakdown{display:grid;gap:4px;padding:10px}
+.cp-breakdown>.between{padding:3px 5px 3px 10px}
+.cp-breakdown button.plain{align-items:flex-start;flex-direction:column;padding:11px 10px;gap:4px}
+.cp-breakdown button[aria-pressed=true]{background:var(--tint);border-color:color-mix(in srgb,var(--accent) 50%,var(--line))}
+.cp-breakdown button span{display:flex;gap:8px;align-items:center;width:100%;font-size:13px}
+.cp-breakdown button i{width:9px;height:9px;border-radius:3px}
+.cp-breakdown button small{margin-left:auto;color:var(--muted);font-size:12px}
+.cp-breakdown button b{margin-left:17px;font-size:17px;letter-spacing:-.025em}
+.cp-queue{container-type:inline-size}
+.cp-due-row{border-top:1px solid var(--hair);padding:15px var(--pad);display:grid;gap:12px;grid-template-columns:minmax(0,1.4fr) minmax(110px,1fr) minmax(0,1fr) minmax(0,1.25fr) auto;align-items:center;overflow-wrap:anywhere;font-size:13px}
+.cp-due-row:hover{background:var(--soft)}
+.cp-due-row:last-child{border-bottom-left-radius:var(--panel-radius);border-bottom-right-radius:var(--panel-radius)}
+.cp-due-row .cp-due small{margin-bottom:4px}
+.cp-due-row>div:not(.cp-due,.cp-row-actions) small{margin-bottom:5px}
+.cp-due-row .cp-row-actions{justify-content:flex-end}
+.cp-stage-tabs{display:none}
+@container(max-width:970px){
+  .cp-due-row{grid-template-columns:minmax(0,1.3fr) minmax(110px,1fr) minmax(0,1fr) minmax(0,1.5fr)}
+  .cp-row-actions{grid-column:1/-1;padding-top:6px}
+  .cp-row-actions .cp-person{margin-right:auto}
+}
+@container(max-width:610px){
+  .cp-due-row{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .cp-due-row .cp-due{text-align:right}
+  .cp-row-actions{gap:4px}
+  .cp-row-actions button.small{padding-inline:7px}
+}
+@media(min-width:981px) and (max-width:1180px),(max-width:920px){
+  .cp-board{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .cp-collections{grid-template-columns:minmax(0,1fr)}
+  .cp-aging{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr)}
+  .cp-aging header{border-radius:var(--panel-radius) 0 0 var(--panel-radius);align-content:center}
+  .cp-breakdown button.plain{padding-block:7px;flex-direction:row;align-items:center}
+  .cp-breakdown button b{font-size:14px;white-space:nowrap}
+  .cp-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:640px){
+  .cp-board{grid-template-columns:minmax(0,1fr)}
+  .cp-lane:not(.cp-current){display:none}
+  .cp-stage-tabs{display:block}
+  .cp-stage-tabs .tabs{width:100%;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:var(--recessed)}
+  .cp-stage-tabs .tabs button{padding:5px 1px;flex-wrap:wrap;gap:2px 5px;white-space:nowrap}
+  .cp-stage-tabs small{font-size:12px;color:var(--muted)}
+  .cp-tools .row,.cp-tools .cp-search,.cp-contracts .cp-search{width:100%;flex:auto}
+  .cp-tools .row select{flex:1}
+  #cp-urgent{flex:1}
+  .cp-aging{grid-template-columns:minmax(0,1fr)}
+  .cp-aging header{border-radius:var(--panel-radius) var(--panel-radius) 0 0}
+  .cp-aging strong{margin:3px 0 12px}
+  .cp-stats{padding:5px;gap:2px}
+  .cp-stats button{padding:10px 7px}
+  .cp-stats i{display:none}
+  .cp-stats b{font-size:clamp(15px,4.8vw,20px)}
+  .cp-card footer button.small,.cp-row-actions button.small,.cp-tabs button{min-height:39px}
+  .cp-facts{font-size:12px}
+  .cp-facts .row{flex-wrap:wrap}
+  .cp-track li{font-size:11px}
+  .cp-plan{padding:12px}
+  .cp-shift{gap:9px}
+}
+@media(max-width:475px){
+  .cp-facts{grid-template-columns:minmax(0,1fr);gap:6px}
+  .cp-facts>div{display:flex;gap:6px;align-items:center;justify-content:space-between}
+  .cp-facts b{margin:0}
+  .cp-plan .cp-facts{margin-top:8px}
+}
+
+/* The same amount, stage and actions stay in view on narrow screens. */
+@media(max-width:760px){
+  .cp-records table,.cp-records tbody{display:block}
+  .cp-records thead{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  .cp-records tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px 8px;align-items:center;padding:15px;border-top:1px solid var(--hair)}
+  .cp-records td,.cp-records td:first-child,.cp-records td:last-child{height:auto;border:none;padding:0;white-space:normal;overflow-wrap:anywhere}
+  .cp-records td[data-label]::before{content:attr(data-label);font-size:12px;color:var(--muted);display:block;margin-bottom:3px}
+  .cp-records td .cp-company.plain,.cp-records .cp-meter,.cp-records .cp-note{min-width:0}
+  .cp-records td .cp-company.plain{max-width:100%}
+  .cp-contract-list td:nth-child(2),.cp-deal-list td:nth-child(2){text-align:right}
+  .cp-records .cp-person{justify-content:flex-end}
+  .cp-contract-list td:nth-child(3),.cp-deal-list td:nth-child(5){font-size:12px}
+  .cp-contract-list .cp-deadline{display:none}
+  .cp-contract-list td:nth-child(6),.cp-contract-list td:nth-child(8){text-align:right}
+  .cp-contract-list .cp-meter{min-height:20px}
+  .cp-deal-list td:nth-child(6){grid-column:1/-1;grid-row:4}
+  .cp-deal-list td:nth-child(7){grid-column:2;grid-row:3}
+  .cp-contract-list td:last-child{display:flex;align-items:center;justify-content:flex-end;gap:4px;flex-wrap:wrap}
+  .cp-records td button:not(.cp-company){padding-inline:6px;min-height:38px}
+  .cp-receipt-list td:nth-child(2){grid-row:1}
+  .cp-receipt-list td:nth-child(1){grid-column:2;text-align:right}
+}

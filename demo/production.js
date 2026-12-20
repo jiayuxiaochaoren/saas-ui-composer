@@ -158,13 +158,11 @@
   // Oblique projection. Depth recedes towards the upper right.
   const repeat = (n, fn) => Array.from({ length: n }, (_, i) => fn(i)).join("");
   const shades = {
-    steel: ["#91a9b5", "#536f7e", "#d4e5ec"],
-    light: ["#c5d6dc", "#7892a0", "#eff7fa"],
-    mid: ["#4b6876", "#294657", "#859faa"],
-    dark: ["#1b3543", "#102b35", "#3b5869"],
-    black: ["#0c2430", "#071923", "#294956"],
-    lime: ["#bdda18", "#779623", "#e4ff5f"],
-    glass: ["#184b56", "#113642", "#517983"],
+    steel: ["var(--pf-steel)", "var(--pf-alloy)", "var(--pf-glint)"],
+    light: ["var(--pf-metal)", "var(--pf-alloy)", "var(--pf-white)"],
+    mid: ["var(--pf-iron)", "var(--pf-carbon)", "var(--pf-steel)"],
+    dark: ["var(--pf-rim)", "var(--pf-rim)", "var(--pf-iron)"],
+    black: ["var(--pf-rim)", "var(--pf-black)", "var(--pf-carbon)"],
   };
   const gradient = (name, from, to, vertical = false) =>
     `<linearGradient id="p-${name}" x2="${vertical ? 0 : 1}" y2="${vertical ? 1 : 0}"><stop stop-color="${from}"/><stop offset="1" stop-color="${to}"/></linearGradient>`;
@@ -172,23 +170,23 @@
     ${Object.entries(shades)
       .map(([k, [f, s, t]]) => gradient(k, f, s, true) + gradient(k + "lid", t, f))
       .join("")}
-    <linearGradient id="p-cylinder"><stop stop-color="#4e6b79"/><stop offset=".33" stop-color="#dbedf2"/><stop offset=".6" stop-color="#9eb6c0"/><stop offset="1" stop-color="#314957"/></linearGradient>
-    ${gradient("arm", "#ffcd60", "#dc6119", true)}
-    ${gradient("joint", "#758995", "#192d36", true)}
-    <pattern id="p-stripes" width="10" height="10" patternTransform="skewX(-32)" patternUnits="userSpaceOnUse"><rect width="10" height="10" fill="#273c42"/><rect width="5" height="10" fill="#d6e052"/></pattern>
+    <linearGradient id="p-cylinder"><stop stop-color="var(--pf-iron)"/><stop offset=".33" stop-color="var(--pf-glint)"/><stop offset=".6" stop-color="var(--pf-steel)"/><stop offset="1" stop-color="var(--pf-carbon)"/></linearGradient>
+    ${gradient("arm", "var(--pf-arm-lit)", "var(--pf-arm-shade)", true)}
+    ${gradient("joint", "var(--pf-alloy)", "var(--pf-rim)", true)}
+    <pattern id="p-stripes" width="10" height="10" patternTransform="skewX(-32)" patternUnits="userSpaceOnUse"><rect width="10" height="10" fill="var(--pf-rim)"/><rect width="5" height="10" fill="var(--pf-arm)"/></pattern>
   </defs>`;
   function box(x, y, w, d, h, c = "steel") {
     const [, s, t] = shades[c],
       dx = d * 0.66,
       dy = -d * 0.42;
-    return `<g transform="translate(${x} ${y})" stroke="#0a232d" stroke-width=".8" stroke-linejoin="round">
+    return `<g transform="translate(${x} ${y})" stroke="var(--pf-black)" stroke-width=".8" stroke-linejoin="round">
       <path d="M0 0h${w}v-${h}H0Z" fill="url(#p-${c})"/>
       <path d="M${w} 0l${dx} ${dy}v-${h}l-${dx} ${-dy}Z" fill="${s}"/>
       <path d="M0 -${h}l${dx} ${dy}h${w}l-${dx} ${-dy}Z" fill="url(#p-${c}lid)"/>
       <path d="M1 ${1 - h}h${w - 1}" stroke="${t}" opacity=".8"/></g>`;
   }
-  const cylinder = (x, y, r, h, fill = "url(#p-cylinder)", lid = "#bdd6df") =>
-    `<g stroke="#172f37" stroke-width="1"><path d="M${x - r} ${y - h}v${h}a${r} ${r * 0.36} 0 0 0 ${2 * r} 0v-${h}" fill="${fill}"/><ellipse cx="${x}" cy="${y - h}" rx="${r}" ry="${r * 0.36}" fill="${lid}"/></g>`;
+  const cylinder = (x, y, r, h, fill = "url(#p-cylinder)", lid = "var(--pf-metal)") =>
+    `<g stroke="var(--pf-black)" stroke-width="1"><path d="M${x - r} ${y - h}v${h}a${r} ${r * 0.36} 0 0 0 ${2 * r} 0v-${h}" fill="${fill}"/><ellipse cx="${x}" cy="${y - h}" rx="${r}" ry="${r * 0.36}" fill="${lid}"/></g>`;
   const boxGroup = (x, y, str) => `<g transform="translate(${x} ${y})">${str}</g>`;
   const path = (d, stroke, width = 1, extra = "") =>
     `<path d="${d}" stroke="${stroke}" stroke-width="${width}" fill="none" ${extra}/>`;
@@ -197,9 +195,9 @@
       x,
       y,
       `${cylinder(0, 0, 4, 23)}
-    <rect x="-5" y="-44" width="10" height="23" rx="2" fill="#334a4e"/>
-    <circle cy="-40" r="23" fill="currentColor" opacity=".26" style="filter:blur(7px)"/><rect x="-5" y="-45" width="10" height="10" rx="2" fill="currentColor"/>
-    <path d="M-4 -32h8m-8 5h8" stroke="#829595" stroke-width="3"/>`,
+    <rect x="-5" y="-44" width="10" height="23" rx="2" fill="var(--pf-carbon)"/>
+    <circle cy="-40" r="23" fill="currentColor" opacity=".26" style="filter:blur(7px)"/><rect x="-5" y="-45" width="10" height="10" rx="2" fill="currentColor" stroke="var(--pf-glint)" stroke-width=".8"/>
+    <path d="M-4 -32h8m-8 5h8" stroke="var(--pf-alloy)" stroke-width="3"/>`,
     );
   const display = (x, y) =>
     boxGroup(
@@ -207,11 +205,11 @@
       y,
       `
     ${box(0, 0, 32, 5, 24, "dark")}
-    <rect x="3" y="-21" width="26" height="14" fill="#0f242e"/>
-    <path d="M5 -15h4l2 2 3-5 2 6 3-3h7" stroke="#91ebdf" fill="none"/>
+    <rect x="3" y="-21" width="26" height="14" fill="var(--pf-black)"/>
+    <path d="M5 -15h4l2 2 3-5 2 6 3-3h7" stroke="var(--pf-beam)" fill="none"/>
     <circle cx="26" cy="-4" r="1.6" fill="currentColor"/>`,
     );
-  const vent = (x, y, w) => repeat(5, (i) => path(`M${x} ${y + i * 3}h${w}`, "#163442", 1.6));
+  const vent = (x, y, w) => repeat(5, (i) => path(`M${x} ${y + i * 3}h${w}`, "var(--pf-black)", 1.6));
   const pedestal = (x, y, w, d, h) =>
     boxGroup(
       x,
@@ -222,8 +220,8 @@
       boxGroup(
         i * (w / 2 - 2) + 4,
         0,
-        `<rect y="${5 - h}" width="${w / 2 - 6}" height="${h - 17}" fill="url(#p-steel)" stroke="#344e5f"/>
-      <rect x="${w / 2 - 14}" y="${12 - h}" width="3" height="11" rx="1" fill="#092230"/>
+        `<rect y="${5 - h}" width="${w / 2 - 6}" height="${h - 17}" fill="url(#p-steel)" stroke="var(--pf-carbon)"/>
+      <rect x="${w / 2 - 14}" y="${12 - h}" width="3" height="11" rx="1" fill="var(--pf-black)"/>
       ${i ? vent(6, -28, 16) : '<path d="M6 -23h17v7H6z" fill="url(#p-stripes)"/>'}`,
       ),
     )}
@@ -231,10 +229,10 @@
     );
   function feeder() {
     return `${pedestal(-78, 0, 124, 81, 67)}
-      ${box(-62, -78, 88, 30, 20, "dark")}${cylinder(-7, -87, 51, 14, "#2c4856")}
-      ${cylinder(-7, -100, 44, 8, "#a8c510")}${cylinder(-7, -108, 57, 29)}
-      ${cylinder(-7, -136, 65, 9)}${cylinder(-7, -145, 57, 1, "#334c56", "#314e59")}
-      ${repeat(4, (i) => `<ellipse cx="-7" cy="${-142 - i}" rx="${51 - i * 9}" ry="${18 - i * 3}" stroke="#829fae" fill="none" stroke-width="3"/>`)}
+      ${box(-62, -78, 88, 30, 20, "dark")}${cylinder(-7, -87, 51, 14, "var(--pf-carbon)")}
+      ${cylinder(-7, -100, 44, 8, "var(--pf-arm)")}${cylinder(-7, -108, 57, 29)}
+      ${cylinder(-7, -136, 65, 9)}${cylinder(-7, -145, 57, 1, "var(--pf-carbon)", "var(--pf-carbon)")}
+      ${repeat(4, (i) => `<ellipse cx="-7" cy="${-142 - i}" rx="${51 - i * 9}" ry="${18 - i * 3}" stroke="var(--pf-steel)" fill="none" stroke-width="3"/>`)}
       ${repeat(9, (i) => box(-13 + Math.cos(i * 0.6) * 45, -143 + Math.sin(i * 0.6) * 16, 7, 6, 4, "light"))}
       ${box(34, -116, 51, 17, 12, "mid")}${lamp(61, -82)}${display(-66, -36)}`;
   }
@@ -243,12 +241,12 @@
       ${box(-28, -105, 109, 14, 112, "mid")}
       ${box(-57, -80, 82, 46, 9, "dark")}${box(-38, -89, 44, 38, 10)}
       ${box(-16, -137, 35, 24, 36, "dark")}${cylinder(-2, -105, 11, 35)}
-      ${cylinder(-2, -103, 18, 10, "#28434b")}
+      ${cylinder(-2, -103, 18, 10, "var(--pf-carbon)")}
       ${[-70, 33].map((x) => box(x, -72, 14, 19, 118, "light") + box(x + 4, -74, 5, 2, 108, "mid")).join("")}
       ${box(-77, -174, 129, 79, 28, "light")}${box(-78, -168, 131, 1, 6, "dark")}
       ${box(-30, -210, 55, 53, 17, "mid")}${box(-23, -227, 41, 45, 15, "dark")}
       ${vent(-59, -196, 20)}${lamp(58, -216)}
-      <path d="M-24 -189h59" stroke="#263b47" stroke-width="5"/>
+      <path d="M-24 -189h59" stroke="var(--pf-rim)" stroke-width="5"/>
       <path d="M-43 -75h65" stroke="url(#p-stripes)" stroke-width="9"/>
       ${display(33, -115)}`;
   }
@@ -258,31 +256,31 @@
         x,
         y,
         `
-      <circle r="${r}" fill="#a14b12" stroke="#652f0d" stroke-width="2"/>
-      <circle r="${r - 2}" fill="url(#p-arm)" stroke="#ffc05e" stroke-width="2"/>
-      <circle r="${r * 0.67}" fill="url(#p-joint)" stroke="#502e1a" stroke-width="2"/>
-      <circle r="${r * 0.37}" fill="#142934" stroke="#859da8"/>
-      ${repeat(6, (i) => `<circle cx="${Math.cos(i * 1.047) * r * 0.53}" cy="${Math.sin(i * 1.047) * r * 0.53}" r="1.2" fill="#adbec8"/>`)}`,
+      <circle r="${r}" fill="var(--pf-arm-shade)" stroke="var(--pf-arm-rim)" stroke-width="2"/>
+      <circle r="${r - 2}" fill="url(#p-arm)" stroke="var(--pf-arm)" stroke-width="2"/>
+      <circle r="${r * 0.67}" fill="url(#p-joint)" stroke="var(--pf-arm-rim)" stroke-width="2"/>
+      <circle r="${r * 0.37}" fill="var(--pf-black)" stroke="var(--pf-steel)"/>
+      ${repeat(6, (i) => `<circle cx="${Math.cos(i * 1.047) * r * 0.53}" cy="${Math.sin(i * 1.047) * r * 0.53}" r="1.2" fill="var(--pf-metal)"/>`)}`,
       );
     return `${box(-89, 0, 103, 84, 17, "dark")}${box(-86, -17, 98, 80, 10)}
-      ${cylinder(-26, -39, 46, 14, "#334e59", "#496777")}${cylinder(-26, -53, 39, 19, "url(#p-arm)", "#e59033")}
+      ${cylinder(-26, -39, 46, 14, "var(--pf-carbon)", "var(--pf-iron)")}${cylinder(-26, -53, 39, 19, "url(#p-arm)", "var(--pf-arm)")}
       ${cylinder(-26, -72, 32, 15, "url(#p-joint)")}
       <g stroke-linejoin="round" stroke-linecap="round">
-        ${path("M-47 -89 Q-125 -210 -36 -223 C39 -238 84 -201 86 -174", "#142532", 11)}
-        ${path("M-47 -91 Q-125 -212 -36 -225 C39 -240 84 -203 86 -176", "#749099", 2)}
-        ${path("M-3 -93L-29 -184", "#102633", 12)}
-        ${path("M-3 -93L-29 -184", "#a5bbc4", 7)}
-        <path d="M-49 -72L-74 -191L-51 -214L-28 -201L-2 -91L-16 -72Z" fill="#a24b16" stroke="#673415"/>
-        <path d="M-57 -75L-74 -190L-41 -204L-13 -94L-26 -72Z" fill="url(#p-arm)" stroke="#ffd778" stroke-width="2"/>
-        ${path("M-37 -122L-49 -170", "#a8511e", 9)}
-        ${path("M-38 -124L-49 -170", "#f9bb63", 4)}
+        ${path("M-47 -89 Q-125 -210 -36 -223 C39 -238 84 -201 86 -174", "var(--pf-black)", 11)}
+        ${path("M-47 -91 Q-125 -212 -36 -225 C39 -240 84 -203 86 -176", "var(--pf-alloy)", 2)}
+        ${path("M-3 -93L-29 -184", "var(--pf-black)", 12)}
+        ${path("M-3 -93L-29 -184", "var(--pf-metal)", 7)}
+        <path d="M-49 -72L-74 -191L-51 -214L-28 -201L-2 -91L-16 -72Z" fill="var(--pf-arm-shade)" stroke="var(--pf-arm-rim)"/>
+        <path d="M-57 -75L-74 -190L-41 -204L-13 -94L-26 -72Z" fill="url(#p-arm)" stroke="var(--pf-arm-lit)" stroke-width="2"/>
+        ${path("M-37 -122L-49 -170", "var(--pf-arm-shade)", 9)}
+        ${path("M-38 -124L-49 -170", "var(--pf-arm)", 4)}
         ${joint(-34, -93, 26)}
-        <path d="M-50 -210L73 -191L85 -173L66 -158L-53 -173Z" fill="#9c4916" stroke="#612f18"/>
-        <path d="M-52 -215L64 -194L69 -165L-52 -182Z" fill="url(#p-arm)" stroke="#ffdf98" stroke-width="2"/>
-        ${path("M-17 -195l45 8", "#733614", 8)}${path("M-17 -196l45 8", "#a95315", 3)}
+        <path d="M-50 -210L73 -191L85 -173L66 -158L-53 -173Z" fill="var(--pf-arm-shade)" stroke="var(--pf-arm-rim)"/>
+        <path d="M-52 -215L64 -194L69 -165L-52 -182Z" fill="url(#p-arm)" stroke="var(--pf-arm-lit)" stroke-width="2"/>
+        ${path("M-17 -195l45 8", "var(--pf-arm-rim)", 8)}${path("M-17 -196l45 8", "var(--pf-arm-shade)", 3)}
         ${joint(-55, -196, 25)}
         ${box(51, -136, 23, 17, 43, "dark")}
-        ${cylinder(67, -124, 13, 20)}${cylinder(67, -113, 8, 11, "#193746")}
+        ${cylinder(67, -124, 13, 20)}${cylinder(67, -113, 8, 11, "var(--pf-rim)")}
         ${cylinder(67, -98, 3, 16)}${joint(62, -178, 17)}
       </g>
       ${box(46, -69, 37, 30, 11, "mid")}${box(51, -80, 31, 23, 9, "light")}
@@ -292,12 +290,12 @@
     return `${pedestal(-71, 0, 116, 84, 68)}
       ${box(-31, -98, 105, 18, 91, "mid")}${box(-19, -105, 82, 11, 78, "black")}
       ${box(-60, -75, 86, 59, 8, "dark")}${box(-32, -86, 43, 28, 8, "steel")}
-      ${box(-14, -150, 32, 27, 36, "light")}${cylinder(3, -135, 14, 15, "#0c2632")}${cylinder(3, -130, 11, 5, "#58eee1")}
-      <path d="M-5 -131H11L42 -89H-39Z" fill="#40f2d9" opacity=".22"/>
-      ${path("M-37 -89H41", "#77ffe2", 3)}
+      ${box(-14, -150, 32, 27, 36, "light")}${cylinder(3, -135, 14, 15, "var(--pf-black)")}${cylinder(3, -130, 11, 5, "var(--pf-beam)")}
+      <path d="M-5 -131H11L42 -89H-39Z" fill="var(--pf-beam)" opacity=".22"/>
+      ${path("M-37 -89H41", "var(--pf-beam)", 3)}
       ${box(-69, -67, 10, 11, 114, "steel")}${box(31, -67, 10, 11, 114, "steel")}
-      <rect x="-58" y="-179" width="88" height="105" fill="#37c9dc" opacity=".12"/>
-      <path d="M-54 -170h16l-12 71h-6zM-33 -170h5l-13 71h-5Z" fill="#efffff" opacity=".15"/>
+      <rect x="-58" y="-179" width="88" height="105" fill="var(--pf-beam)" opacity=".12"/>
+      <path d="M-54 -170h16l-12 71h-6zM-33 -170h5l-13 71h-5Z" fill="var(--pf-white)" opacity=".15"/>
       ${box(-73, -172, 119, 89, 18, "light")}${box(-36, -200, 55, 46, 10, "dark")}
       ${vent(-35, -208, 36)}${lamp(56, -205)}${display(23, -113)}`;
   }
@@ -306,8 +304,8 @@
       x,
       y,
       `${box(0, 0, 42, 37, 36, "steel")}
-    ${box(0, -34, 42, 37, 4, "light")}<path d="M21 0v-38l24 -15" fill="none" stroke="#344850" stroke-width="6"/>
-    <path d="M4 -10h12v5H4z" fill="#e8f7f8"/>`,
+    ${box(0, -34, 42, 37, 4, "light")}<path d="M21 0v-38l24 -15" fill="none" stroke="var(--pf-carbon)" stroke-width="6"/>
+    <path d="M4 -10h12v5H4z" fill="var(--pf-glint)"/>`,
     );
   function pack() {
     return `${pedestal(-79, 0, 134, 82, 67)}${box(-27, -99, 114, 12, 86, "dark")}
@@ -328,23 +326,23 @@
               122 + 232 * i,
               352,
               `
-            <path d="M-106 7l77 -49h182L76 7Z" fill="#061a20" opacity=".68"/>
+            <path d="M-106 7l77 -49h182L76 7Z" fill="var(--pf-black)" opacity=".68"/>
             ${box(-108, 0, 187, 123, 8, "dark")}
-            <path d="M-108 -8l81 -52h187L79 -8Z" fill="#13323a" stroke="#658288" stroke-width="1.4"/>
+            <path d="M-108 -8l81 -52h187L79 -8Z" fill="var(--pf-rim)" stroke="var(--pf-alloy)" stroke-width="1.4"/>
           `,
             ),
           )}
           ${repeat(6, (i) => boxGroup(22 + 227 * i, 307, `${box(0, 0, 10, 64, 55, "mid")}${box(-3, -1, 17, 13, 6, "black")}`))}
           ${box(18, 270, 1135, 59, 19, "mid")}
           ${repeat(111, (i) => box(21 + i * 10.2, 251, 8, 57, 3, "steel"))}
-          ${path("M18 260h1135", "#182f38", 10)}
-          ${path("M18 260h1135", "#bde72c", 3, 'class="pf-flow" stroke-dasharray="40 10"')}
+          ${path("M18 260h1135", "var(--pf-rim)", 10)}
+          ${path("M18 260h1135", "var(--pf-white)", 3, 'class="pf-flow" stroke-dasharray="40 10"')}
           ${repeat(4, (i) =>
             boxGroup(
               224 + i * 232,
               243,
               `${box(0, 0, 38, 29, 9, "dark")}${box(4, -9, 30, 23, 8, "steel")}
-            ${cylinder(26, -21, 10, 5)}${path("M-11 52l8 -5 -8 -5m16 10l8 -5 -8 -5m16 10l8 -5 -8 -5", "#b8da73", 3)}`,
+            ${cylinder(26, -21, 10, 5)}${path("M-11 52l8 -5 -8 -5m16 10l8 -5 -8 -5m16 10l8 -5 -8 -5", "var(--accent)", 3)}`,
             ),
           )}
           ${devices
@@ -362,8 +360,8 @@
         ${repeat(5, (i) => {
           const x = 133 + i * 232,
             y = [146, 74, 109, 127, 143][i];
-          return `<path d="M${x} 49v${y - 63}l-13 14" stroke="${active(i) ? "#ffa367" : "#7e9da5"}" fill="none" stroke-dasharray="4 3"/>
-            <circle cx="${x - 13}" cy="${y}" r="4" fill="${offline(i) ? "#98a9b4" : active(i) ? "#ffa367" : "#c1e704"}"/>`;
+          return `<path d="M${x} 49v${y - 63}l-13 14" stroke="${active(i) ? "var(--pf-signal)" : "var(--muted)"}" fill="none" stroke-dasharray="4 3"/>
+            <circle cx="${x - 13}" cy="${y}" r="4" stroke="var(--pf-card)" fill="${offline(i) ? "var(--muted)" : active(i) ? "var(--pf-signal)" : "var(--accent)"}"/>`;
         })}
       </svg>
       ${machines
@@ -443,12 +441,12 @@
     const linePath = vals.map((v, i) => `${i ? "L" : "M"}${i * 5} ${y(v).toFixed(2)}`).join("");
     return `<svg viewBox="0 0 300 120" preserveAspectRatio="none" role="img" aria-label="过去 ${range} 分钟，最低 ${Math.min(...vals)}，最高 ${Math.max(...vals)} ${m.unit}">
       <defs><linearGradient id="pf-fill" x2="0" y2="1"><stop stop-color="currentColor" stop-opacity=".3"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs>
-      ${repeat(5, (i) => path(`M${i * 75} 0v120`, "#bde2e51a"))}
-      ${repeat(3, (i) => path(`M0 ${i * 59 + 1}h300`, "#bde2e51a"))}
+      ${repeat(5, (i) => path(`M${i * 75} 0v120`, "var(--line)"))}
+      ${repeat(3, (i) => path(`M0 ${i * 59 + 1}h300`, "var(--line)"))}
       <path d="${linePath}V120H0Z" fill="url(#pf-fill)"/>
-      ${path(`M0 ${y(m.limit)}H300`, "#ffa367", 1, "stroke-dasharray='4 4'")}
+      ${path(`M0 ${y(m.limit)}H300`, "var(--pf-signal)", 1, "stroke-dasharray='4 4'")}
       ${path(linePath, "currentColor", 2, "vector-effect='non-scaling-stroke' stroke-linejoin='round'")}
-      <circle cx="300" cy="${y(vals[n])}" r="3.5" fill="currentColor" stroke="#173439" stroke-width="1"/>
+      <circle cx="300" cy="${y(vals[n])}" r="3.5" fill="currentColor" stroke="var(--surface)" stroke-width="1"/>
       </svg>
       <div class="pf-axis">${repeat(3, (i) => `<span>${clock(elapsed - (range * 60 * (2 - i)) / 2)}</span>`)}</div>`;
   }
@@ -526,7 +524,7 @@
     const onPlan = periods.filter((p) => p.total >= p.plan).length;
     return `<div class="pf-summary">
       <span>本线累计产量（件）</span><strong>${fmt(total)}</strong>
-      <small><em>${diff > 0 ? "+" : ""}${diff}</em> 较同期计划</small>
+      <small><em class="${diff < 0 ? "pf-hot" : ""}">${diff > 0 ? "+" : ""}${diff}</em> 较同期计划</small>
       <dl>
         <div><dt>合格</dt><dd>${fmt(total - rejectCount())}</dd></div>
         <div><dt>不合格</dt><dd>${rejectCount()}</dd></div>
@@ -538,25 +536,16 @@
         <div class="pf-tabs">${[1, 2, 4].map((k) => `<button data-interval="${k}" aria-pressed="${bucket === k}">${k === 4 ? "1 小时" : k * 15 + " 分钟"}</button>`).join("")}</div></div>
         <div class="pf-leg"><span>计划内</span><span>超计划</span><span>欠产</span></div>
         <div class="pf-chart" style="--cols:${bucket * 2};--groups:${periods.length}">
-          ${periods.map((p, i) => `<button type="button" data-period="${i}" class="pf-bar" aria-label="${p.time} 产量 ${p.total} 件，查看明细" aria-haspopup="dialog">${matrix(p)}</button>`).join("")}
+          ${periods.map((p, i) => `<button type="button" data-period="${i}" class="pf-bar" aria-label="${p.time} 产量 ${p.total} 件，查看明细" aria-haspopup="dialog" aria-controls="pf-tip">${matrix(p)}</button>`).join("")}
           <div class="pf-axis">${repeat(7, (i) => `<span>${clock((i - 6) * 3600)}</span>`)}</div>
-          <div id="pf-tip" role="tooltip" hidden></div>
         </div>
+        <div id="pf-tip">${periodReadout(periods.at(-1))}</div>
       </div>`;
   }
-  function periodTooltip(button) {
-    const p = period(+button.dataset.period),
-      tip = q("#pf-tip");
-    tip.innerHTML = `<div>${p.time}<strong>${p.total} 件</strong></div><div>计划 ${p.plan}　合格 ${p.passed}　不合格 ${p.rejected}</div>`;
-    tip.hidden = false;
-    tip.style.left =
-      Math.max(
-        0,
-        Math.min(
-          button.offsetLeft + (button.offsetWidth - tip.offsetWidth) / 2,
-          tip.parentElement.clientWidth - tip.offsetWidth,
-        ),
-      ) + "px";
+  // Keep values outside the plot so neither the current column nor interval controls disappear.
+  function periodReadout(p) {
+    return `<div>${p.time}<strong>${p.total} 件</strong></div>
+      <div><span>计划 <b>${p.plan}</b></span><span>合格 <b>${p.passed}</b></span><span>不合格 <b>${p.rejected}</b></span></div>`;
   }
   function periodDetail(index) {
     const p = period(index);
@@ -576,15 +565,15 @@
       <button data-step="${index + 1}" ${index === 24 / bucket - 1 ? "disabled" : ""}>下一时段${icon("caret-right", 16)}</button></div>`,
     );
   }
-  for (const type of ["pointerover", "focusin"])
+  for (const type of ["pointerover", "focusin", "pointerout", "focusout"])
     app.addEventListener(type, (e) => {
-      const button = e.target.closest("[data-period]");
-      if (button) periodTooltip(button);
-    });
-  for (const type of ["pointerout", "focusout"])
-    app.addEventListener(type, (e) => {
-      const button = e.target.closest("[data-period]");
-      if (button && !button.contains(e.relatedTarget)) q("#pf-tip").hidden = true;
+      const button = e.target.closest("[data-period], [data-slot]");
+      if (!button || button.contains(e.relatedTarget)) return;
+      const key = button.hasAttribute("data-period") ? "period" : "slot";
+      const active = type === "pointerout" ? q(`[data-${key}]:focus-visible`)
+        : type === "focusout" ? q(`[data-${key}]:hover`) : button;
+      const index = active ? Number(active.dataset[key]) : 24 / (key === "period" ? bucket : span) - 1;
+      q("#pf-tip").innerHTML = key === "period" ? periodReadout(period(index)) : slotReadout(productionSlot(index));
     });
   function alarms() {
     return `<div class="pf-ihead"><h2>${icon("warning", 20, "duotone")} 本线报警 <small>${pending().length} 未恢复</small></h2>
@@ -646,6 +635,9 @@
       }
     </header>`;
   }
+  const tablePages = orbitListPages(".pf-admin", "产线记录", () => {
+    q(".pf-results").innerHTML = adminTable();
+  });
   function adminTable() {
     const f = filters[page],
       events = page === "alerts";
@@ -653,6 +645,7 @@
       (row) => (!f.scope || row.l === f.scope - 1) && match(row.searchText, f.query),
     );
     const results = source.filter((row) => !f.state || row.state === states[page][f.state]);
+    const batch = tablePages.read(results, [page, shift, f.scope, f.query, f.state]);
     const fields = events
       ? ["报警内容", "设备", "产线", "触发时间", "状态", "操作"]
       : [
@@ -675,7 +668,7 @@
           ? `<div class="pf-empty">${icon("magnifying-glass", 34, "duotone")}没有符合条件的${events ? "报警" : "设备"}<button class="pf-device" data-pf="reset">清除筛选</button></div>`
           : `
         <table class="pf-table"><thead><tr>${fields.map((x) => `<th scope="col">${x}</th>`).join("")}</tr></thead>
-        <tbody>${results
+        <tbody>${batch.items
           .map(({ id, l, m, label, a, hint, state }) => {
             const data = `data-unit="${id}" data-line="${l}"`;
             const group = events ? "case" : "asset";
@@ -699,7 +692,7 @@
             <button data-pf="locate" ${data}>定位工位${icon("arrow-up-right", 14)}</button></td></tr>`;
           })
           .join("")}</tbody></table>
-        <div class="pf-total" role="status">共 ${results.length} ${events ? "条报警" : "台设备"} · ${fixedLine ? lines[0] : f.scope ? lines[f.scope - 1] : "全部产线"} · ${shifts[shift]}</div>`
+        ${batch.html || `<div class="pf-total" role="status">共 ${results.length} ${events ? "条报警" : "台设备"} · ${fixedLine ? lines[0] : f.scope ? lines[f.scope - 1] : "全部产线"} · ${shifts[shift]}</div>`}`
       }
     `;
   }
@@ -802,37 +795,20 @@
               (
                 { time, total, lots },
                 i,
-              ) => `<button data-slot="${i}" aria-haspopup="dialog" aria-label="${time} 产量 ${total} 件，查看分线产量">
+              ) => `<button data-slot="${i}" aria-controls="pf-tip" aria-haspopup="dialog" aria-label="${time} 产量 ${total} 件，查看分线产量">
             ${lots.map((lot, l) => `<span style="height:${(100 * lot.total) / ceiling}%;background:var(--line-${l})"></span>`).join("")}
           </button>`,
             )
             .join("")}
-          <div class="pf-stack-tip" hidden role="tooltip"></div>
         </div>
         <div class="pf-axis">${repeat(7, (i) => `<span>${clock((i - 6) * 3600)}</span>`)}</div>
+        <div id="pf-tip" class="pf-stack-tip">${slotReadout(slots.at(-1))}</div>
       </div>`;
   }
-  for (const type of ["pointerover", "focusin"])
-    app.addEventListener(type, (event) => {
-      const b = event.target.closest("[data-slot]");
-      if (!b) return;
-      const tip = q(".pf-stack-tip");
-      const { time, total, lots } = productionSlot(+b.dataset.slot);
-      tip.innerHTML = `<strong>${time}　${fmt(total)} 件</strong>${lots.map((lot, l) => `<span>${lineKey(l)}<b>${fmt(lot.total)}</b></span>`).join("")}`;
-      tip.hidden = false;
-      const x = b.offsetLeft + b.clientWidth / 2;
-      tip.style.left =
-        Math.max(
-          0,
-          Math.min(x - tip.offsetWidth / 2, b.parentElement.clientWidth - tip.offsetWidth),
-        ) + "px";
-    });
-  for (const type of ["pointerout", "focusout"])
-    app.addEventListener(type, (e) => {
-      const b = e.target.closest("[data-slot]");
-      if (b && !b.contains(e.relatedTarget)) q(".pf-stack-tip").hidden = true;
-    });
-
+  function slotReadout({ time, total, lots }) {
+    return `<div>${time}<strong>${fmt(total)} 件</strong></div>
+      <div>${lots.map((lot, l) => `<span>${lineKey(l)}<b>${fmt(lot.total)}</b></span>`).join("")}</div>`;
+  }
   function shiftOutput(scope) {
     const total = sum(scope.map((l) => sum(current(l).volume)));
     const plan = sum(scope.map((l) => current(l).goal));
@@ -1092,7 +1068,6 @@
       q(`[data-span="${span}"]`).focus({ preventScroll: true });
     }
     if (b.dataset.slot !== undefined) {
-      q(".pf-stack-tip").hidden = true;
       showSlot(+b.dataset.slot);
     }
     if (b.dataset.slotLine !== undefined) {
@@ -1103,7 +1078,6 @@
       periodDetail(+b.dataset.slotIndex);
     }
     if (periodIndex !== undefined || step !== undefined) {
-      if (q("#pf-tip")) q("#pf-tip").hidden = true;
       periodDetail(+(periodIndex ?? step));
     }
     if (state !== undefined) {

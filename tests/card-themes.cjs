@@ -52,7 +52,7 @@ async function run() {
     await flag.press("Enter");
     await p.waitForSelector('[data-dc-case="1"]:focus');
     await appearance.click();
-    assert.equal(await p.locator(".look-dialog [data-palette-choice]").count(), 14);
+    assert.equal(await p.locator(".look-dialog [data-palette-choice]").count(), Object.keys(themes).length);
     const samples = [];
     for (const [key, theme] of Object.entries(themes)) {
       await choice(key).click();

@@ -216,15 +216,13 @@
   pointer-events: none;
   font-variant-numeric: tabular-nums;
 }
-.dm-tag.dm-current,
-.dm-truck:is(:hover, :focus-visible) + .dm-tag {
+/* A keyboard selection can stay focused while a different truck is hovered.
+   Only the current readout may occupy a label slot. */
+.dm-viewport:not(:has(.dm-truck:is(:hover, :focus-visible))) .dm-current,
+.dm-viewport:not(:has(.dm-truck:hover)) .dm-truck:focus-visible + .dm-tag,
+.dm-truck:hover + .dm-tag {
   opacity: 1;
-}
-.dm-truck:is(:hover, :focus-visible) + .dm-tag {
   z-index: 6;
-}
-.dm-viewport:has(.dm-truck[aria-pressed="false"]:is(:hover, :focus-visible)) .dm-current {
-  opacity: 0;
 }
 .dm-legend,
 .dm-actions {

@@ -7,6 +7,7 @@ const actions = {
   },
   catalog: () => go("catalog"),
   appearance: () => appearance(),
+  lab: () => ThemeLab.open(),
   roles: rolePicker,
   search,
   close: () => sheet.close(),
@@ -33,20 +34,10 @@ const actions = {
   },
   undate() {
     state.day = null;
-    state.page = 0;
     ledger();
-  },
-  previous() {
-    state.page--;
-    drawResults();
-  },
-  next() {
-    state.page++;
-    drawResults();
   },
   sort() {
     state.amountOrder = state.amountOrder === -1 ? 1 : -1;
-    state.page = 0;
     drawResults();
     $('[data-do="sort"]').focus();
   },
@@ -76,7 +67,6 @@ document.addEventListener("input", (e) => {
   if (id === "global") suggest(value);
   if (id === "query") {
     state.query = value;
-    state.page = 0;
     drawResults();
   }
   if (id === "note") {
@@ -89,17 +79,14 @@ document.addEventListener("change", (e) => {
   if (id === "period") {
     state.days = Number(value);
     if (state.day !== null && state.day <= -state.days) state.day = null;
-    state.page = 0;
     state.view === "overview" ? overview() : ledger();
   }
   if (id === "filter-type") {
     state.type = value;
-    state.page = 0;
     drawResults();
   }
   if (id === "filter") {
     state.plan = value;
-    state.page = 0;
     drawResults();
   }
   if (id === "owner") {
@@ -142,14 +129,24 @@ if (orbitCatalog.hasGroup(toolOnLoad) && (!location.hash || location.hash === "#
   };
   if (document.readyState === "complete") jump();
   else window.addEventListener("load", jump, { once: true });
+} else if (toolOnLoad === "planner" && sampleKey === "timeline") {
+  planner({...SaaSComposer.templates.studio, intent:"edit"});
+} else if (toolOnLoad === "planner" && sampleKey === "home") {
+  planner(homeBrief);
+} else if (toolOnLoad === "planner" && sampleKey === "medical") {
+  planner(medicalBrief);
 } else if (toolOnLoad === "planner" && sampleKey === "dispatch") {
   planner(dispatchBrief);
+} else if (toolOnLoad === "planner" && Object.hasOwn(SaaSComposer.workflowPresets, sampleKey)) {
+  planner(SaaSComposer.workflowPresets[sampleKey]);
+} else if (toolOnLoad === "planner" && Object.hasOwn(SaaSComposer.resourcePresets, sampleKey)) {
+  planner(SaaSComposer.resourcePresets[sampleKey]);
 } else if (toolOnLoad === "planner" && Object.hasOwn(SaaSComposer.presets, sampleKey)) {
   planner(SaaSComposer.presets[sampleKey]);
 } else if (toolOnLoad === "planner" && Object.hasOwn(SaaSComposer.templates, sampleKey)) {
   planner(SaaSComposer.templates[sampleKey]);
 } else if (
-  ["catalog", "planner", "appearance"].includes(toolOnLoad) &&
+  ["catalog", "planner", "appearance", "lab"].includes(toolOnLoad) &&
   (!location.hash || toolOnLoad !== "catalog")
 )
   actions[toolOnLoad]();

@@ -1,15 +1,9 @@
 :root {
-  --accent: #184120;
-  --bright: #30d018;
-  --tint: #e0e7e0;
-  --muted: #57675a;
-  --ink: #15251a;
-  --line: #dfe6de;
   --h-gap: clamp(14px, 1.1vw, 26px);
   --h-pad: clamp(17px, 1.45vw, 32px);
 }
 body {
-  background: #f6f8f6;
+  background: var(--canvas);
   color: var(--ink);
 }
 #scene {
@@ -35,7 +29,7 @@ body {
 #scene :where(h1, h2, h3, p, ol) {
   margin: 0;
 }
-#scene button {
+#scene button:where(:not(.orbit-pager *)) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -53,26 +47,27 @@ body {
   cursor: not-allowed;
 }
 #scene button:where(:hover:enabled:not([aria-pressed="true"])) {
-  background: #1841200d;
+  background: var(--hover);
 }
 #scene .h-btn {
   padding: 10px 16px;
   min-height: 42px;
   font-weight: 550;
   border-radius: 13px;
-  background: #fff;
+  background: var(--control);
+  box-shadow: var(--control-shadow);
   line-height: 1.4;
   color: var(--accent);
 }
 #scene .h-btn:hover:enabled {
-  background: #f1f5ef;
+  background: var(--hover);
 }
 #scene .h-btn.primary {
-  background: var(--accent);
-  color: #fff;
+  background: var(--primary);
+  color: var(--on-primary);
 }
 #scene .h-btn.primary:hover:enabled {
-  background: #285d31;
+  background: color-mix(in srgb, var(--primary) 92%, var(--ink));
 }
 .h-header,
 .h-title,
@@ -118,7 +113,7 @@ body {
 .h-title span {
   font-weight: 550;
   color: var(--accent);
-  background: #cddccc;
+  background: var(--tint);
   padding: 3px 10px;
   border-radius: 20px;
   font-size: 13px;
@@ -126,17 +121,19 @@ body {
 .h-search {
   min-width: 0;
   gap: 9px;
-  background: #f8fbf8;
+  background: var(--recessed);
+  box-shadow: var(--inset-shadow);
   padding: 0 10px 0 14px;
   border-radius: 13px;
   color: var(--muted);
   width: clamp(248px, 19vw, 388px);
   height: 42px;
-  border: 1px solid transparent;
+  border: 1px solid var(--line);
 }
 .h-search:focus-within {
   border-color: var(--accent);
-  background: white;
+  background: var(--control);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent);
 }
 #scene .h-search input {
   outline: none;
@@ -152,15 +149,15 @@ body {
 }
 .h-search input::placeholder,
 #h-add input::placeholder {
-  color: #637066;
+  color: var(--muted);
   opacity: 1;
 }
 .h-search kbd {
   font: inherit;
   font-size: 12px;
   line-height: 20px;
-  border: 1px solid #d4ded5;
-  background: white;
+  border: 1px solid var(--line);
+  background: var(--control);
   border-radius: 5px;
   width: 21px;
   text-align: center;
@@ -173,8 +170,9 @@ body {
   grid-area: calendar;
 }
 .calendar {
-  background: var(--accent);
-  color: white;
+  background: var(--feature);
+  color: var(--on-feature);
+  box-shadow: var(--surface-shadow);
   border-radius: 22px;
   padding: var(--h-pad);
 }
@@ -196,7 +194,7 @@ body {
 .cal-title span {
   font-size: 12px;
   letter-spacing: 0.3px;
-  color: #d1dfcf;
+  color: var(--on-feature);
 }
 .week {
   display: grid;
@@ -209,13 +207,13 @@ body {
   gap: 4px;
   padding: 7px 0;
   font-size: 12px;
-  color: #d8e5d6;
+  color: var(--on-feature);
 }
 .week b {
   font-size: 17px;
   line-height: 1.35;
   font-weight: 550;
-  color: white;
+  color: var(--on-feature);
 }
 .week i {
   display: block;
@@ -224,30 +222,30 @@ body {
   height: 4px;
 }
 .week .booked {
-  background: var(--bright);
+  background: var(--feature-line);
 }
 #scene .week button[aria-pressed="true"] {
-  color: var(--accent);
-  background: #cbf9b8;
+  color: var(--feature);
+  background: var(--on-feature);
   font-weight: 550;
 }
 .week button[aria-pressed="true"] b {
-  color: var(--accent);
+  color: inherit;
 }
 .week button[aria-pressed="true"] .booked {
-  background: var(--accent);
+  background: currentColor;
 }
 #scene .calendar button:not([aria-pressed="true"]):hover:enabled {
-  background: #ffffff19;
+  background: color-mix(in srgb, var(--on-feature) 10%, transparent);
 }
 .calendar button:focus-visible {
-  outline-color: white;
+  outline-color: var(--on-feature);
 }
 .cal-note {
   padding: 16px 0 7px;
-  border-top: 1px solid #ffffff30;
+  border-top: 1px solid color-mix(in srgb, var(--on-feature) 20%, transparent);
   font-size: 12px;
-  color: #d7e7d3;
+  color: var(--on-feature);
 }
 #scene .event {
   width: calc(100% + 16px);
@@ -274,7 +272,7 @@ body {
   font-weight: 550;
 }
 .event-name small {
-  color: #d4e5d2;
+  color: var(--on-feature);
   font-size: 11px;
 }
 #scene .event .portrait {
@@ -283,12 +281,12 @@ body {
   font-size: 16px;
 }
 .event svg {
-  color: #d4e5d2;
+  color: var(--on-feature);
 }
 #scene .free {
   padding: 24px;
   text-align: center;
-  color: #e4eee2;
+  color: var(--on-feature);
 }
 .library {
   grid-area: library;
@@ -304,7 +302,7 @@ body {
 #phases button {
   font-size: 14px;
   font-weight: 510;
-  color: #435747;
+  color: var(--muted);
   min-height: 36px;
   padding: 6px clamp(8px, 0.9vw, 16px);
   border-radius: 24px;
@@ -314,11 +312,11 @@ body {
   line-height: 20px;
 }
 #phases button[aria-pressed="true"] {
-  background: var(--accent);
-  color: #fff;
+  background: var(--primary);
+  color: var(--on-primary);
 }
 #phases button[aria-pressed="true"] span {
-  color: #d6edce;
+  color: var(--on-primary);
 }
 #scene .view-tools {
   gap: 12px;
@@ -327,12 +325,13 @@ body {
   min-height: 36px;
   padding-inline: 10px;
   font-size: 13px;
-  color: #384e3d;
+  color: var(--muted);
 }
 #scene .modes {
   padding: 3px;
   border-radius: 12px;
-  background: #d2ded2;
+  background: var(--recessed);
+  box-shadow: var(--inset-shadow);
 }
 #scene .modes button {
   min-height: 30px;
@@ -341,8 +340,9 @@ body {
   padding: 0;
 }
 #scene .view-tools button[aria-pressed="true"] {
-  background: white;
+  background: var(--control);
   color: var(--accent);
+  box-shadow: var(--control-shadow);
 }
 #scene .mobile-calendar,
 .mobile-demo,
@@ -363,15 +363,16 @@ body {
   gap: 18px;
   min-width: 0;
   padding: var(--h-pad) var(--h-pad) 0;
-  background: #fff;
+  background: var(--surface);
+  border: 1px solid var(--surface-edge);
   border-radius: 22px;
-  box-shadow: 0 1px 2px #11281808;
+  box-shadow: var(--surface-shadow);
   transition: box-shadow 0.2s;
 }
-.profile:has(.person:hover) {
+.profile:has(.person:is(:hover, :focus-visible)) {
   box-shadow:
-    0 4px 15px #17332010,
-    0 0 0 1px #9eb2a1;
+    var(--surface-shadow),
+    0 0 0 1px color-mix(in srgb, var(--accent) 35%, transparent);
 }
 .phase {
   display: inline-flex;
@@ -381,6 +382,8 @@ body {
   font-weight: 540;
   border-radius: 24px;
   padding: 4px 10px;
+  background: color-mix(in srgb, var(--dot) 10%, var(--surface));
+  color: var(--ink);
 }
 .phase::before {
   content: "";
@@ -390,34 +393,24 @@ body {
   background: var(--dot);
 }
 .step-0 {
-  background: #f1f3ef;
-  color: #505b53;
-  --dot: #808b81;
+  --dot: var(--chart-neutral);
 }
 .step-1 {
-  background: #edf2ff;
-  color: #37578f;
-  --dot: #5884cb;
+  --dot: var(--chart-2);
 }
 .step-2 {
-  background: #f1ecfc;
-  color: #624493;
-  --dot: #9064d4;
+  --dot: var(--chart-2-ink);
 }
 .step-3 {
-  background: #fff1db;
-  color: #815324;
-  --dot: #db8925;
+  --dot: var(--chart-3);
 }
 .step-4 {
-  background: #e7f8e6;
-  color: var(--accent);
-  --dot: var(--bright);
+  --dot: var(--accent);
 }
 #scene .save {
   width: 34px;
   height: 34px;
-  color: #65766b;
+  color: var(--muted);
   position: relative;
   z-index: 1;
   flex: none;
@@ -449,7 +442,7 @@ button.person::after {
   flex: none;
   display: grid;
   place-items: center;
-  background: #e3edcd;
+  background: var(--tint);
   color: var(--accent);
   font-weight: 600;
   font-size: 30px;
@@ -460,7 +453,7 @@ button.person::after {
   gap: 3px;
   min-width: 0;
   overflow-wrap: anywhere;
-  color: #304036;
+  color: var(--ink);
 }
 .identity b {
   font-size: clamp(19px, 1.4vw, 26px);
@@ -482,7 +475,7 @@ button.person::after {
 .location i {
   width: 3px;
   height: 3px;
-  background: #9eaba0;
+  background: var(--chart-neutral);
   border-radius: 50%;
   margin-inline: 3px;
 }
@@ -491,16 +484,16 @@ button.person::after {
   flex-wrap: wrap;
 }
 .tags span {
-  background: #f3f6f2;
+  background: var(--subtle);
   padding: 5px 10px;
   border-radius: 8px;
   font-size: 12px;
-  color: #465549;
+  color: var(--muted);
   overflow-wrap: anywhere;
 }
 .profile footer {
   margin-top: auto;
-  border-top: 1px solid #e7ebe5;
+  border-top: 1px solid var(--hair);
   padding: 10px 0;
 }
 .source {
@@ -580,10 +573,11 @@ body:has(#h-dialog[open]) {
   width: min(460px, calc(100% - 24px));
   max-height: 92dvh;
   color: var(--ink);
-  box-shadow: 0 14px 55px #0e29122e;
+  background: var(--raised);
+  box-shadow: var(--surface-shadow), 0 14px 55px color-mix(in srgb, var(--ink) 17%, transparent);
 }
 #h-dialog::backdrop {
-  background: #0e221668;
+  background: color-mix(in srgb, var(--ink) 38%, transparent);
   backdrop-filter: blur(4px);
 }
 .h-dialog-header {
@@ -632,7 +626,7 @@ body:has(#h-dialog[open]) {
   margin: 6px 0 -10px;
 }
 .bio {
-  color: #374b3c;
+  color: var(--muted);
   line-height: 1.8;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -651,7 +645,7 @@ body:has(#h-dialog[open]) {
   padding-top: 8px;
 }
 #h-dialog li.reached {
-  border-color: #93c589;
+  border-color: var(--chart-2);
 }
 #h-dialog li[aria-current] {
   font-weight: 650;
@@ -680,7 +674,7 @@ body:has(#h-dialog[open]) {
 #h-dialog [data-release] {
   margin-right: auto;
   padding-block: 10px;
-  color: #963718;
+  color: var(--danger-ink);
   font-size: 13px;
 }
 #h-dialog .h-btn:not(.primary) {
@@ -698,13 +692,14 @@ body:has(#h-dialog[open]) {
   gap: 12px;
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
-#scene :is(select, textarea, #h-add input) {
+#scene :is(select, textarea, #h-add input):where(:not([data-page-size])) {
   width: 100%;
   min-width: 0;
   min-height: 40px;
-  border: 1px solid #ced9ce;
+  border: 1px solid var(--line);
   border-radius: 11px;
-  background-color: #fff;
+  background-color: var(--control);
+  box-shadow: var(--inset-shadow);
 }
 #scene :is(textarea, #h-add input, #h-goals input) {
   font-weight: 400;
@@ -716,23 +711,23 @@ body:has(#h-dialog[open]) {
   font-size: 13px;
   padding: 10px 12px;
   color: var(--accent);
-  background: #eef6e9;
+  background: var(--tint);
   border-radius: 10px;
   overflow-wrap: anywhere;
   gap: 7px;
   line-height: 1.65;
 }
 #scene .invalid {
-  background: #fff0e9;
-  color: #99370b;
+  background: color-mix(in srgb, var(--danger) 10%, var(--surface));
+  color: var(--danger-ink);
 }
 #h-toast:not(:empty) {
   position: fixed;
   bottom: 22px;
   left: 50%;
   transform: translateX(-50%);
-  background: var(--accent);
-  color: #fff;
+  background: var(--primary);
+  color: var(--on-primary);
   padding: 12px 20px;
   border-radius: 14px;
   z-index: 2;
@@ -909,7 +904,7 @@ body:has(#h-dialog[open]) {
     width: 100% !important;
   }
   #scene .view-tools button {
-    border: 1px solid #b9c8b9;
+    border: 1px solid var(--line);
     min-height: 40px;
   }
   .rows .profile {
@@ -995,13 +990,7 @@ body:has(#h-dialog[open]) {
 #h-stage {
   display: none;
 }
-#scene .profile {
-  border: 1px solid #e0e8df;
-}
-#scene .h-search {
-  border-color: #d7dfd8;
-  background: #fff;
-}
+
 #scene .candidates .h-header {
   flex-wrap: wrap;
 }
@@ -1107,7 +1096,7 @@ body:has(#h-dialog[open]) {
 #scene .h-faces .portrait {
   width: 34px;
   border-radius: 50%;
-  border: 2px solid #f7f9f7;
+  border: 2px solid var(--surface);
   font-size: 14px;
 }
 #scene .h-faces .portrait + .portrait {
@@ -1117,19 +1106,20 @@ body:has(#h-dialog[open]) {
   padding: 4px;
   gap: 0;
   border-radius: 24px;
-  background: #e6ebe6;
+  background: var(--recessed);
+  box-shadow: var(--inset-shadow);
 }
 #scene .h-range button,
 #scene .h-export {
   padding: 7px 14px;
   font-size: 14px;
   border-radius: 22px;
-  color: #4b594e;
+  color: var(--muted);
 }
 #scene .h-range [aria-pressed="true"],
 #scene .h-export {
-  background: white;
-  box-shadow: 0 2px 4px #142c1612;
+  background: var(--control);
+  box-shadow: var(--control-shadow);
   color: var(--ink);
 }
 #scene .h-export {
@@ -1137,7 +1127,7 @@ body:has(#h-dialog[open]) {
   padding: 9px 16px;
 }
 #scene .h-export:hover {
-  background: #f0f5ef;
+  background: var(--hover);
 }
 #h-page {
   --pad: clamp(18px, 1.48vw, 38px);
@@ -1148,12 +1138,10 @@ body:has(#h-dialog[open]) {
 .h-box {
   min-width: 0;
   padding: var(--pad);
-  background: #fff;
-  border: 1px solid #dde4dd;
+  background: var(--surface);
+  border: 1px solid var(--surface-edge);
   border-radius: clamp(18px, 1.5vw, 32px);
-  box-shadow:
-    0 2px 3px #0a261307,
-    0 14px 22px -18px #163b1a35;
+  box-shadow: var(--surface-shadow);
   font-size: var(--text);
 }
 #h-metrics {
@@ -1175,7 +1163,7 @@ body:has(#h-dialog[open]) {
   color: var(--muted);
 }
 #h-metrics button + button {
-  border-left: 1px solid #e6eae6;
+  border-left: 1px solid var(--hair);
 }
 #h-metrics b,
 .h-latest b {
@@ -1183,7 +1171,7 @@ body:has(#h-dialog[open]) {
   line-height: 1.17;
   letter-spacing: -0.043em;
   font-weight: 425;
-  color: #1d2b22;
+  color: var(--ink);
 }
 #h-metrics small,
 .h-box small,
@@ -1192,11 +1180,11 @@ body:has(#h-dialog[open]) {
   font-size: var(--small);
 }
 .up {
-  color: #156442;
+  color: var(--success-ink);
   font-weight: 580;
 }
 .down {
-  color: #973f24;
+  color: var(--danger-ink);
   font-weight: 580;
 }
 .ticks {
@@ -1212,19 +1200,19 @@ body:has(#h-dialog[open]) {
 .ticks i {
   flex: 1;
   border-radius: 6px;
-  background: #c3d9ca;
+  background: color-mix(in srgb, var(--chart-2) 48%, var(--surface));
 }
 .ticks i:nth-child(-n + 3) {
-  background: #e0e5e0;
+  background: var(--recessed);
 }
 .ticks i:last-child {
-  background: #e58a4c;
+  background: var(--chart-3);
 }
 #h-metrics [aria-pressed="true"] .ticks i:not(:last-child) {
-  background: #92bda4;
+  background: var(--chart-2);
 }
 #h-metrics [aria-pressed="true"] {
-  background: #f0f7ef;
+  background: var(--selected);
   box-shadow: inset 0 -3px var(--accent);
 }
 #h-metrics [aria-pressed="true"] > span:first-child {
@@ -1256,21 +1244,14 @@ body:has(#h-dialog[open]) {
 .h-latest small,
 .advice .h-head small {
   padding: 4px 11px;
-  background: #f0f4f0;
+  background: var(--subtle);
   border-radius: 20px;
 }
 #scene .h-head button:hover {
-  background: #dfecdf;
+  background: var(--hover);
 }
 .h-box.trend {
-  background:
-    radial-gradient(100% 100% at 103% 0%, #ffdfc5 0%, transparent 78%),
-    radial-gradient(95% 95% at 3% 100%, #dceae3 0%, transparent 75%),
-    linear-gradient(132deg, #efedf9 0%, #f6f2fb 53%, #fff4ea 100%);
-  border-color: #fff;
-  box-shadow:
-    0 1px 3px #352f371a,
-    0 10px 20px -15px #45372b39;
+  background: linear-gradient(150deg, var(--surface) 30%, color-mix(in srgb, var(--chart-2) 9%, var(--surface)));
   display: flex;
   flex-direction: column;
 }
@@ -1279,13 +1260,13 @@ body:has(#h-dialog[open]) {
   vertical-align: middle;
   width: 22px;
   height: 4px;
-  background: linear-gradient(90deg, #769f83, #b29cd7, #ee8d41);
+  background: linear-gradient(90deg, var(--chart-2-ink), var(--accent));
   border-radius: 9px;
   margin-right: 6px;
 }
 .h-latest {
   margin-top: 11px;
-  color: #5a5a60;
+  color: var(--muted);
 }
 .h-latest b {
   font-size: clamp(40px, 3.8vw, 78px);
@@ -1296,8 +1277,8 @@ body:has(#h-dialog[open]) {
 }
 .h-latest small,
 .advice .h-head small {
-  background: #ffffffcf;
-  color: #8a491d;
+  background: var(--control);
+  color: var(--accent);
   margin-left: auto;
 }
 .h-plot {
@@ -1316,14 +1297,14 @@ body:has(#h-dialog[open]) {
 }
 .h-gridline {
   position: absolute;
-  border-top: 1px solid #665f7229;
+  border-top: 1px solid var(--line);
   width: 100%;
 }
 .h-gridline span,
 .h-tick {
   position: absolute;
   font-size: var(--small);
-  color: #555c56;
+  color: var(--muted);
 }
 .h-gridline span {
   left: calc(100% + 10px);
@@ -1346,7 +1327,7 @@ body:has(#h-dialog[open]) {
   position: absolute;
   top: var(--y);
   height: calc(100% - var(--y));
-  border-left: 1.5px dashed #e48238;
+  border-left: 1.5px dashed var(--accent);
 }
 #scene [data-point][data-lit]::after {
   content: "";
@@ -1355,39 +1336,40 @@ body:has(#h-dialog[open]) {
   transform: translateY(-50%);
   width: 14px;
   height: 14px;
-  border: 3px solid #e68039;
-  background: #fff;
+  border: 3px solid var(--accent);
+  background: var(--surface);
   border-radius: 50%;
 }
 .h-marker {
   position: absolute;
   top: 0;
   height: 100%;
-  border-left: 1.5px dashed #665f6e9e;
+  border-left: 1.5px dashed var(--muted);
   pointer-events: none;
 }
 .h-marker span {
   position: absolute;
   top: -2.35em;
   transform: translateX(-50%);
-  background: #ffffffd9;
+  background: var(--raised);
+  box-shadow: var(--control-shadow);
   border-radius: 20px;
-  color: #545358;
+  color: var(--muted);
   padding: 4px 12px;
   white-space: nowrap;
   font-size: var(--small);
 }
 #h-pop {
-  --pop: clamp(146px, 10vw, 208px);
+  /* Keep the marker clear even while the active day crosses the centre. */
+  --pop: min(clamp(146px, 10vw, 208px), 50% - 14px);
+  transition-property: none;
   position: absolute;
   pointer-events: none;
   bottom: 7%;
   padding: 12px 14px;
-  background: white;
-  border: 1px solid #3a2d211a;
-  box-shadow:
-    0 8px 24px #532c2416,
-    0 1px 3px #483b3220;
+  background: var(--raised);
+  border: 1px solid var(--surface-edge);
+  box-shadow: var(--surface-shadow), var(--control-shadow);
   width: var(--pop);
   border-radius: 14px;
   font-size: var(--small);
@@ -1399,11 +1381,11 @@ body:has(#h-dialog[open]) {
 #h-pop span {
   display: flex;
   justify-content: space-between;
-  color: #434946;
+  color: var(--muted);
   margin-top: 5px;
 }
 #h-pop b {
-  color: #19211c;
+  color: var(--ink);
   font-weight: 590;
 }
 .h-box.dwell,
@@ -1435,7 +1417,7 @@ body:has(#h-dialog[open]) {
 }
 #scene .h-member + .h-member,
 .h-table button + button {
-  border-top: 1px solid #e8ede8;
+  border-top: 1px solid var(--hair);
 }
 .h-member > span:last-child,
 .h-table > * > span:last-child {
@@ -1470,14 +1452,14 @@ body:has(#h-dialog[open]) {
   top: 50%;
   transform: translateY(-50%);
   left: var(--avg);
-  border-left: 1.5px dashed #677d6a;
+  border-left: 1.5px dashed var(--muted);
   z-index: 1;
 }
 .h-track i {
   display: block;
   height: clamp(11px, 0.88vw, 18px);
   border-radius: 40px;
-  background: linear-gradient(90deg, #cfe8d9, #94c2a6);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--chart-2) 60%, var(--surface)), var(--chart-2));
 }
 .h-foot {
   gap: 6px;
@@ -1503,7 +1485,7 @@ body:has(#h-dialog[open]) {
 }
 #scene .h-table > div {
   color: var(--muted);
-  background: #f1f5f2;
+  background: var(--subtle);
   border-radius: 8px;
   font-size: var(--small);
   margin-top: 14px;
@@ -1514,13 +1496,10 @@ body:has(#h-dialog[open]) {
   overflow-wrap: anywhere;
 }
 .advice {
-  background:
-    radial-gradient(95% 105% at 100% 0%, #f8dfdf, transparent),
-    linear-gradient(135deg, #f6e8df, #f2efeb);
-  border-color: white;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--chart-3) 12%, var(--surface)), var(--surface));
 }
 #scene .h-lineup button {
-  background: #f2f6f2;
+  background: var(--subtle);
   padding: 10px 12px;
   text-align: left;
   justify-content: start;
@@ -1551,7 +1530,7 @@ body:has(#h-dialog[open]) {
   grid-template-columns: minmax(0, 1fr) clamp(300px, 34%, 550px);
 }
 .h-waiting {
-  grid-column: 1;
+  grid-column: 1/-1;
 }
 .h-waiting .h-lineup {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 350px), 1fr));
@@ -1594,12 +1573,12 @@ body:has(#h-dialog[open]) {
   margin-top: 16px;
 }
 #scene .h-lineup button {
-  background: #f5f8f5;
+  background: var(--subtle);
   min-width: 0;
 }
 #scene .h-lineup button:hover,
 #scene [data-advice]:hover {
-  background: #e5eee6;
+  background: var(--hover);
 }
 #h-goals input {
   border: 1px solid var(--line);
@@ -1645,7 +1624,7 @@ body:has(#h-dialog[open]) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   #h-metrics button:nth-child(n + 3) {
-    border-top: 1px solid #e6eae6;
+    border-top: 1px solid var(--hair);
   }
   .h-plot {
     min-height: 160px;
@@ -1686,7 +1665,7 @@ body:has(#h-dialog[open]) {
     font-size: 11px;
   }
   #h-pop {
-    --pop: 118px;
+    --pop: min(118px, 50% - 14px);
     padding: 8px;
     font-size: 11px;
   }
@@ -1754,7 +1733,7 @@ body:has(#h-dialog[open]) {
   min-width: 0;
 }
 #scene [data-weekday][aria-pressed="true"] {
-  background: #edf5ed;
+  background: var(--selected);
   box-shadow: inset 3px 0 var(--accent);
 }
 #scene [data-weekday][aria-pressed="true"] .h-day-key {
@@ -1773,13 +1752,13 @@ body:has(#h-dialog[open]) {
   height: 11px;
   position: relative;
   border-radius: 6px;
-  background: #dce5de;
+  background: var(--recessed);
   overflow: hidden;
 }
 .h-timebar i {
   position: absolute;
   height: 100%;
-  background: #509566;
+  background: var(--accent);
 }
 @container (max-width:980px) {
   #scene [data-weekday] {
@@ -1876,7 +1855,7 @@ body:has(#h-dialog[open]) {
 #scene .h-home-head #h-scope {
   width: auto;
   --control-h: 42px;
-  border: 1px solid #d8e2d9;
+  border: 1px solid var(--line);
   border-radius: 12px;
   min-width: 128px;
   font-size: 14px;
@@ -1895,20 +1874,20 @@ body:has(#h-dialog[open]) {
   padding: var(--pad);
 }
 .h-quota {
-  color: #fff;
-  background: linear-gradient(128deg, #184120, #205441 115%);
+  color: var(--on-feature);
+  background: linear-gradient(128deg, var(--feature), color-mix(in srgb, var(--feature) 93%, var(--chart-2)));
   border-radius: inherit;
   margin: -1px;
 }
-#scene .h-quota button {
-  color: #e1f8e2;
-  background: #ffffff14;
+#scene .h-quota .h-head button {
+  color: var(--on-feature);
+  background: color-mix(in srgb, var(--on-feature) 9%, transparent);
 }
-#scene .h-quota button:hover {
-  background: #ffffff29;
+#scene .h-quota .h-head button:hover {
+  background: color-mix(in srgb, var(--on-feature) 16%, transparent);
 }
-#scene .h-quota button:focus-visible {
-  outline-color: #beef96;
+#scene .h-quota .h-head button:focus-visible {
+  outline-color: var(--on-feature);
 }
 #scene .h-capacity .h-head button {
   min-height: 32px;
@@ -1919,11 +1898,11 @@ body:has(#h-dialog[open]) {
   justify-content: space-evenly;
   flex: 1;
   gap: 12px;
-  color: #dbeedf;
+  color: var(--on-feature);
 }
 .h-gauge strong {
   display: block;
-  color: white;
+  color: var(--on-feature);
   font-size: clamp(32px, 2.5vw, 56px);
   letter-spacing: -0.035em;
   font-weight: 500;
@@ -1932,7 +1911,7 @@ body:has(#h-dialog[open]) {
 }
 .h-gauge small {
   font-size: 0.5em;
-  color: #cce6d5;
+  color: var(--on-feature);
 }
 .h-dial {
   display: grid;
@@ -1960,6 +1939,16 @@ body:has(#h-dialog[open]) {
   height: clamp(15px, 1.42vw, 28px);
   border-radius: 6px;
   overflow: hidden;
+}
+.h-stage-strip i,
+.h-stage-cells i {
+  background-color: var(--dot);
+}
+.h-stage-strip .step-2,
+.h-stage-cells .step-2 {
+  background-image: repeating-linear-gradient(
+    125deg, transparent 0 3px, color-mix(in srgb, var(--surface) 55%, transparent) 3px 5px
+  );
 }
 .h-stage-strip i {
   border-radius: 3px;
@@ -1993,7 +1982,7 @@ body:has(#h-dialog[open]) {
   font-weight: 520;
 }
 #scene .h-stage-cells button:is(:hover, :focus-visible) {
-  background: #eef5ee;
+  background: var(--tint);
 }
 .h-page-turn,
 .h-clear {
@@ -2001,19 +1990,19 @@ body:has(#h-dialog[open]) {
   align-items: center;
   justify-content: center;
   gap: 9px;
-  color: #68432a;
+  color: var(--ink);
   font-size: var(--small);
 }
 #scene .h-page-turn button {
   width: 32px;
   height: 32px;
   padding: 0;
-  color: #68432a;
-  background: #ffffffde;
+  color: var(--ink);
+  background: var(--control);
 }
 #scene .h-page-turn button:enabled:hover {
-  background: #fffbf7;
-  box-shadow: 0 2px 5px #32200a16;
+  background: var(--hover);
+  box-shadow: var(--control-shadow);
 }
 .h-clear {
   flex: 1;
@@ -2029,11 +2018,11 @@ body:has(#h-dialog[open]) {
 #scene [data-advice] {
   padding: 12px 16px;
   gap: 14px;
-  background: #ffffffdc;
+  background: var(--control);
   text-align: left;
   min-width: 0;
   width: 100%;
-  box-shadow: 0 4px 9px #5f413510;
+  box-shadow: var(--control-shadow);
   border-radius: 14px;
 }
 #scene [data-advice] .portrait {
@@ -2048,13 +2037,13 @@ body:has(#h-dialog[open]) {
 }
 .h-action .h-foot {
   padding-inline: 2px;
-  color: #68432a;
+  color: var(--ink);
 }
 .h-action .h-foot button {
   font-size: var(--text);
 }
 .h-history {
-  border-top: 1px solid #d8e1d9;
+  border-top: 1px solid var(--line);
   margin-top: calc(var(--space) * 1.75);
   padding-top: calc(var(--space) * 1.45);
 }
@@ -2085,20 +2074,20 @@ body:has(#h-dialog[open]) {
   color: var(--muted);
 }
 .h-averages tbody :is(th, td) {
-  border-top: 1px solid #e9ede9;
+  border-top: 1px solid var(--hair);
 }
 .h-averages .chosen {
-  background: #eff6ee;
+  background: var(--selected);
   color: var(--accent);
 }
 #scene .h-peak {
   justify-content: flex-start;
   padding: 12px;
   color: var(--accent);
-  background: #eef5ee;
+  background: var(--tint);
 }
 #scene .h-peak:hover {
-  background: #e0eddf;
+  background: var(--hover);
 }
 .h-peak b {
   margin-left: auto;
@@ -2247,4 +2236,32 @@ body:has(#h-dialog[open]) {
 }
 #scene .h-action [data-advice] > span:not(.portrait) {
   margin-left: 0;
+}
+
+/* Filters span the working area. The first candidate and the agenda share one top edge. */
+@container (min-width: 1151px) {
+  #scene:not([data-no-calendar]) .candidates {
+    grid-template-areas: "title title" "filters filters" "people calendar";
+    gap: var(--h-gap);
+  }
+  #scene:not([data-no-calendar]) .candidates .library {display: contents}
+  #scene:not([data-no-calendar]) .candidates .tools {grid-area: filters; margin: 0}
+  #scene:not([data-no-calendar]) #h-results {grid-area: people; min-width: 0}
+}
+@container (min-width: 1311px) and (max-width: 2700px) {
+  #scene:not([data-no-calendar]) #profiles.cards {grid-template-columns: repeat(3, minmax(0,1fr))}
+}
+@container (min-width: 2701px) {
+  #profiles.cards {grid-template-columns: repeat(6, minmax(0,1fr))}
+}
+@container (min-width: 1151px) {
+  .candidates .tools .m-filter {margin-left: auto; margin-right: var(--h-gap)}
+}
+#h-pages .orbit-pager {
+  margin-top: var(--h-gap);
+  --pad: var(--h-pad);
+  border: 1px solid var(--surface-edge);
+  border-radius: 15px;
+  background: var(--surface);
+  box-shadow: var(--surface-shadow);
 }

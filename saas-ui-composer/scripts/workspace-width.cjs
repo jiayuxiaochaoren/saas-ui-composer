@@ -17,10 +17,13 @@ const minRatio = 0.85;
 // The denominator starts at the navigation edge. Measure a working grid and
 // the visible panels inside it, so a full-width but empty shell cannot pass.
 const templates = {
+  crm: { rail: "#rail", workspace: "#workspace", main: "#main .cs-stats", panels: ".cs-kpi" },
+  finance: { rail: "#rail", workspace: "#workspace", main: "#main .hd-metrics", panels: ".hd-card" },
   commerce: { rail: "#admin-side", workspace: "#scene", main: ".dashboard", panels: ".panel" },
   dispatch: { rail: "#rail", workspace: ".work", main: "#main .duo", panels: ".box" },
   hiring: { rail: "#admin-side", workspace: "#scene", main: "#h-page", panels: ".h-dash .h-box" },
   home: { workspace: "html", main: "#home", panels: ".card" },
+  medical: { rail: "#rail", workspace: "#workspace", main: "#main .dashboard", panels: ".panel" },
   orbit: { rail: "#rail", workspace: "#workspace", main: ".money-grid", panels: ".card" },
   production: { rail: "#admin-side", workspace: "#scene", main: ".pf-grid", panels: "section" },
   studio: { rail: "#admin-side", workspace: "#scene", main: "#vs-results", panels: ".vs-project" },

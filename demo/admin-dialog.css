@@ -267,3 +267,10 @@
     display: none;
   }
 }
+
+#admin-matches {
+  min-width: 0;
+}
+#admin-matches:has(.orbit-pager) #admin-results {
+  max-height: min(45dvh, max(150px, 100dvh - 315px));
+}

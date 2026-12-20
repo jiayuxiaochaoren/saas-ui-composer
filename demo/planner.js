@@ -57,9 +57,15 @@ const domainExamples = Object.entries(SaaSComposer.templates).map(([key, brief])
   brief,
 ]);
 const homeBrief = {
+  projectMode: "new", environment: "living",
   role: "家庭管理员", entity: "家居设备", intent: "edit", access: "write",
   goal: "选择房间调节设备，核对当前状态并设置全屋定时场景",
   fields: {zone: "房间", geo: "户型图热区", station: "设备名称", setting: "目标温度", metric: "实测温度"},
+};
+const medicalBrief = {
+  role: "门诊协调员", entity: "门诊候诊记录", intent: "triage", access: "write",
+  goal: "按科室核对到诊记录和接诊医生，依次叫号并跟踪候诊状态",
+  fields: { record: "就诊编号", group: "科室", stage: "候诊状态", time: "报到时间", owner: "接诊医生" },
 };
 const dispatchBrief = {
   role: "物流调度员", entity: "异常运单", intent: "triage", access: "write",
@@ -217,6 +223,11 @@ function explainPlan(p, editable = false) {
     ["排版", p.pageLayout.alignment],
     ["验收", p.pageLayout.verify],
     ["视觉", p.visual],
+    ["风格", p.design.style.name + " · " + p.design.style.description],
+    ["撞色", p.design.emphasis.name + " · " + p.design.emphasis.description],
+    ["节奏", p.design.interaction.guidance],
+    ["静态验收", p.design.acceptance.verify],
+    ["遮挡检查", p.design.acceptance.occlusion],
     ["动效", p.design.motion.feedback],
     ["弱动效", p.design.motion.reduced],
     ["复测", p.design.motion.verify],
@@ -225,16 +236,42 @@ function explainPlan(p, editable = false) {
     ["小屏", mobile],
   ];
   if (p.brief.device === "mobile") rows.unshift(rows.pop());
+  const finance = !Scene.online && p.layout === "allocation" && p.brief.fields.account;
+  const crm = !Scene.online && p.brief.entity === SaaSComposer.workflowPresets.crm.entity &&
+    p.brief.fields.customer && {
+      board: ["pipeline", "crmPipeline", "销售管道"],
+      table: ["customers", "crmCustomers", "客户档案"],
+      queue: ["customers", "crmCustomers", "客户档案"],
+      calendar: ["tasks", "crmTasks", "跟进日程"],
+      comparison: ["reports", "crmReports", "销售分析"],
+      trend: ["reports", "crmReports", "销售分析"],
+    }[p.layout];
+  const preview = crm ? crm[1] : finance ? "financeBudget" : p.template === "studio" ? (p.admin.entry === "timeline" ? "timeline" : "studio")
+    : p.layout === "facility" ? "beds" : p.template || (p.brief.entity === homeBrief.entity ? "home" :
+      /门诊|住院|医疗/.test(p.brief.entity) ? "medical" :
+      /物流|运单|调度|运输|线路/.test(p.brief.entity+p.brief.role) ? (p.pageLayout.mode === "routes" ? "routes" : "dispatch") :
+      p.layout === "board" ? "pipeline" : ["calendar", "timeline"].includes(p.layout) ? "schedule" :
+      p.layout === "table" ? "ledger" : p.layout === "conversation" ? "timeline" :
+      p.layout === "queue" ? "renewal" : "orbit");
+  const labQuery = new URLSearchParams({tool:"lab",scene:preview,style:p.design.style.key,
+    emphasis:p.design.emphasis.key,theme:p.palette.key});
   const params = new URLSearchParams(p.parameters).toString();
   const example = (id) => Scene.url(p.template, id, esc(params));
   const reference = p.admin.reference;
   const names = SaaSComposer.moduleNames[p.template];
+  const waitingRoom = p.layout === "queue" && p.brief.entity === medicalBrief.entity &&
+    p.brief.fields.record && p.brief.fields.stage;
+  const bedPreview = !Scene.online && p.layout === "facility" && /床位|转床/.test(p.brief.entity)
+    ? ({"res-capacity": ["beds","beds"], "res-timeline": ["turnover","beds?view=time"],
+        "res-transfer": ["transfer","beds?patient=ZY061801"],
+        "res-map": ["ward","beds?zone=W01"]}[p.resourceView] || ["bedcards","beds?view=cards"])
+    : null;
   const c = p.design.component;
   const cards = p.design.cards;
   const dispatch = cards.reference;
   const dispatchUrl = dispatch ? Scene.url(dispatch.template, dispatch.page) : "";
   const dispatchLabel = dispatch && {overview: "调度总览", depots: "仓网管理", routes: "双向卡片", "route-map": "线路地图", dispatch: "派车工作台", orders: "运单管理", tracking: "在途追踪", exceptions: "异常中心", reports: "经营分析"}[dispatch.page];
-  const projectColors = p.design.system;
+  const projectColors = {...p.design.system,...p.design.color.page};
   const paletteQuery = p.palette.source === "project" ? "" : "&amp;theme=" + p.palette.key;
   const bindings = Object.entries(p.design.color.bindings).map(([part, variable]) => {
     const role = variable.slice(2);
@@ -276,6 +313,16 @@ function explainPlan(p, editable = false) {
           : ""
       }
       ${changes.length ? `<small class="example-changes">${Scene.online ? "截图保留默认数据，以下调整写入简报" : "示例将按当前条件打开"} · ${changes.join(" · ")}</small>` : ""}`
+        : crm
+          ? `<a class="example-shot" href="${Scene.url("crm",crm[0],p.brief.access==="write"?"":"access=read")}" target="_blank" rel="noopener">
+            <img alt="弦光 CRM · ${crm[2]}" src="${crmShots[crm[0]]}">
+            <span>打开演示 · ${crm[2]} ${icon("ArrowUpRight", 14)}</span></a>
+            <small class="example-changes">演示使用模拟客户数据。${p.brief.access==="write"?"":"以只读身份打开。"}</small>`
+        : finance
+          ? `<a class="example-shot" href="${Scene.url("finance","budget")}" target="_blank" rel="noopener">
+            <img alt="衡序财务 · 预算管理" src="${financeShots.budget}">
+            <span>打开演示 · 预算管理 ${icon("ArrowUpRight", 14)}</span></a>
+            <small class="example-changes">使用模拟账本，调整仅写入简报。</small>`
         : dispatch
           ? `<a class="example-shot" href="${dispatchUrl}" target="_blank" rel="noopener">
             <img alt="行川物流 · ${dispatchLabel}" src="${Scene.online ? scenePreviews["dispatch#" + dispatch.page] : dispatchShots[dispatch.page]}">
@@ -285,13 +332,23 @@ function explainPlan(p, editable = false) {
           ? `<a class="example-shot" href="${Scene.url(reference.template, reference.page)}" target="_blank" rel="noopener">
           <img alt="${reference.label}页面" src="${scenePreviews[reference.template + "#" + reference.page]}">
           <span>参考${reference.label}布局 ${icon("ArrowUpRight", 14)}</span></a>`
+          : bedPreview
+            ? `<a class="example-shot" href="${Scene.url("medical", bedPreview[1])}" target="_blank" rel="noopener">
+              <img alt="清和医疗 · ${esc(p.title)}" src="${medicalShots[bedPreview[0]]}">
+              <span>打开演示 · ${esc(p.title)} ${icon("ArrowUpRight", 14)}</span></a>
+              <small class="example-changes">演示使用独立的模拟数据，业务字段与权限以简报为准。</small>`
+          : waitingRoom
+            ? `<a class="example-shot" href="${Scene.url("medical", "queue")}" target="_blank" rel="noopener">
+              <img alt="清和医疗 · 分诊叫号" src="${Scene.online ? scenePreviews["medical#queue"] : medicalShots.queue}">
+              <span>${Scene.online ? "查看截图" : "打开演示"} · 分诊叫号 ${icon("ArrowUpRight", 14)}</span></a>
+              <small class="example-changes">示例采用独立模拟数据，编排修改仅写入简报。</small>`
           : p.layout === "space" && p.brief.entity.includes("家居")
             ? `<a class="example-shot" href="${Scene.url("home")}" target="_blank" rel="noopener"><img alt="智能家居 · 全屋总览" src="${Scene.online ? scenePreviews.home : homeShots.overview}"><span>${Scene.online ? "查看截图" : "打开演示"} · 智能家居 ${icon("ArrowUpRight", 14)}</span></a>
               <small class="example-changes">示例采用独立模拟数据，编排修改仅写入简报。</small>`
           : ["space", "allocation"].includes(p.layout)
             ? `<a class="example-shot" href="${Scene.url("orbit")}?tool=motion&case=${p.design.motion.scene}${paletteQuery}" target="_blank" rel="noopener"><img alt="${esc(p.title)} · 模拟数据" src="${orbitLabShots[p.layout]}"><span>交互示例 · ${esc(p.title)} ${icon("ArrowUpRight", 14)}</span></a>
               <small class="example-changes">使用独立模拟数据，示例操作不代表项目权限。</small>`
-            : wireframe(p.layout, p.design.system)
+            : wireframe(p.layout, projectColors)
     }
     <p>${esc(reason)}</p>
     ${p.design.motion.scene === "revenue" ? `<nav class="plan-modules"><a href="${Scene.url("orbit")}?tool=motion&case=revenue${paletteQuery}" target="_blank" rel="noopener">体验分组与日期联动 ${icon("ArrowUpRight", 14)}</a></nav>` : ""}
@@ -309,6 +366,8 @@ function explainPlan(p, editable = false) {
     <div class="plan-theme">${p.palette.source === "project" ? `<span class="system-colors">${p.palette.colors.map((color) => `<i style="background:${color}"></i>`).join("")}</span>` : orbitLook.swatch(p.palette.key)}<b>${esc(p.palette.name)}</b>
       ${editable ? `<select aria-label="简报配色" id="brief-theme">${options({ auto: p.brief.projectMode === "existing" ? "沿用已有配色" : "按业务推荐", ...Object.fromEntries(Object.entries(OrbitThemes.themes).map(([k, t]) => [k, t.name])) }, p.brief.theme || "auto")}</select>` : ""}
       <small>${p.palette.usage}</small>
+      ${Scene.online || !Object.hasOwn(OrbitThemes.themes,p.palette.key) || p.palette.source==="project" ? "" :
+        `<a href="${Scene.url("orbit")}?${esc(labQuery.toString())}" target="_blank" rel="noopener">主题实验室 · ${esc(ThemeLab.sceneName(preview))}试色 ${icon("ArrowUpRight", 14)}</a>`}
     </div>
     ${cards.items.length || dispatch ? `<section aria-label="卡片组合">
       <p><strong>卡片组合</strong> · ${esc(cards.guidance)}</p>
@@ -322,7 +381,11 @@ function explainPlan(p, editable = false) {
     <div class="plan-bindings" role="group" aria-label="控件部位与配色变量">${bindings}</div>
     ${c.example ? `<nav class="plan-modules" aria-label="组件示例"><a href="${Scene.url("orbit")}?tool=${esc(c.example)}${paletteQuery}" target="_blank" rel="noopener">查看${c.example.includes("&item=") ? esc(c.name) : OrbitComponents.kinds[c.kind]}示例 ${icon("ArrowUpRight", 13)}</a>${["import", "batch"].includes(c.kind) ? `<a href="${Scene.url("orbit")}?tool=loading${paletteQuery}" target="_blank" rel="noopener">查看任务进度 ${icon("ArrowUpRight", 13)}</a>` : ""}</nav>` : ""}
     <dl>
-    ${[["沿用", c.anchor], ["构成", c.structure], ["间距", c.spacing], ["层次", c.treatment], ["换肤", p.design.color.verify], ["状态", c.states.join("、")], ["等待", c.loading.guidance], ["键盘", c.keyboard], ["小屏", c.compact], ...c.gates.map((g) => ["条件", g])].map(([key, value]) => `<div><dt>${key}</dt><dd>${esc(value)}</dd></div>`).join("")}
+    ${[["沿用", c.anchor], ["构成", c.structure], ["间距", c.spacing], ["层次", c.treatment],
+      ["明暗", p.design.color.guidance],
+      ...(p.design.color.series.length ? [["图例", "按实际系列取用，排序后保持对应。" + p.design.color.series.map(s => s.color + " " + s.mark).join(" · ")]] : []),
+      ["材质", p.design.material.target + " · " + p.design.material.name + "。" + p.design.material.guidance],
+      ["适配", c.fit.guidance], ["换肤", p.design.color.verify], ["状态", c.states.join("、")], ["等待", c.loading.guidance], ["键盘", c.keyboard], ["小屏", c.compact], ...c.gates.map((g) => ["条件", g])].map(([key, value]) => `<div><dt>${key}</dt><dd>${esc(value)}</dd></div>`).join("")}
     </dl><button class="plain" type="button" id="system-export">${icon("Download", 15)}导出控件 CSS 变量</button></details>
     ${warnings.map((w) => `<div class="warning">${icon("CircleAlert", 16)}${esc(w)}</div>`).join("")}
     <dl>${rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>`;
@@ -372,6 +435,9 @@ function planner(seed = briefsByPage[state.view] || scenarios[state.view].brief)
     ["住宅 · 智能家居",homeBrief],
     ["物流 · 运输异常调度", dispatchBrief],
     ...Object.entries(SaaSComposer.presets).map(([key, brief]) => ["物流 · " + operationLabels[key], brief]),
+    ["医疗 · 门诊分诊叫号", medicalBrief],
+    ...Object.values(SaaSComposer.resourcePresets).map(brief => ["医疗 · " + brief.entity, brief]),
+    ...Object.values(SaaSComposer.workflowPresets).map(brief => [brief.entity, brief]),
   ];
   dialog(
     "自定义编排",
@@ -393,6 +459,15 @@ function planner(seed = briefsByPage[state.view] || scenarios[state.view].brief)
         ${selectField("操作权限", "access", { read: "仅查看", write: "可操作", review: "需复核" }, b.access)}
         ${selectField("数据范围", "scope", { permitted: "已有授权范围", self: "仅本人" }, b.scope)}
       </div>
+      <details class="more-fields visual-form" ${b.style || b.emphasis || b.frequency || b.environment ? "open" : ""}>
+        <summary>${icon("ChevronRight", 15)}场景与视觉偏好</summary>
+        <div class="field-grid">
+          ${selectField("使用环境", "environment", { "": "按场景推荐", office: "日常办公", night: "低照度", control: "值班监控", editing: "内容制作", living: "居家控制" }, b.environment)}
+          ${selectField("操作频率", "frequency", { "": "按任务推荐", high: "高频", normal: "常规", low: "低频" }, b.frequency)}
+          ${selectField("视觉风格", "style", { "": "按环境推荐", ...Object.fromEntries(Object.entries(OrbitComponents.styles).map(([k,t]) => [k,t.name])) }, b.style)}
+          ${selectField("撞色方式", "emphasis", { "": "按数据推荐", ...Object.fromEntries(Object.entries(OrbitComponents.emphases).map(([k,t]) => [k,t.name])) }, b.emphasis)}
+        </div>
+      </details>
       <details class="more-fields component-form" ${b.component ? "open" : ""}><summary>${icon("ChevronRight", 15)}补充项目组件</summary>
        <div class="field-grid">
        <label>组件名称<input name="customName" placeholder="例如，自动降噪" maxlength="80" value="${esc(b.component?.name || "")}"></label>
@@ -469,13 +544,13 @@ function planner(seed = briefsByPage[state.view] || scenarios[state.view].brief)
 }
 function refreshPlan() {
   const data = Object.fromEntries(new FormData($("#brief")));
+  for (const key of ["environment", "frequency", "style", "emphasis"]) if (!data[key]) delete data[key];
   const theme = $("#brief").dataset.theme;
   if (theme !== "auto") data.theme = theme;
   if ($("#brief").designSystem) data.system = $("#brief").designSystem;
   else if (data.projectMode === "existing") {
     const host = OrbitThemes.themes[orbitLook.current];
-    const {primary, shadow, "select-arrow": arrow, ...roles} = host.tokens;
-    data.system = {name: "Orbit · " + host.name, brand: primary, ...roles};
+    data.system = {name: "Orbit · " + host.name, ...OrbitComponents.colorRoles(host.tokens)};
   }
   if (data.customName.trim())
     data.component = {
@@ -499,7 +574,7 @@ function refreshPlan() {
     $("#result").innerHTML = explainPlan(activePlan, true);
     if (wasOpen) $("#result .component-plan").open = true;
     $("#system-export").onclick = () =>
-      download(OrbitComponents.css(activePlan.design.system), "project-tokens.css", "text/css");
+      download(OrbitComponents.css(activePlan.design.system, activePlan.design), "project-tokens.css", "text/css");
     $("#brief-theme").onchange = (event) => {
       $("#brief").dataset.theme = event.target.value;
       refreshPlan();

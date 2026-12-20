@@ -1,0 +1,176 @@
+/* Selected bank and its ledger share a single persistent account key. */
+.jl-cards,.jl-bank-body,.jl-match-grid,.jl-totals,.jl-review,.jl-compare {display:grid;min-width:0}
+.jl-cards,.jl-bank-body,.jl-match-grid {gap:var(--gap)}
+.jl-cards {grid-template-columns:repeat(4,minmax(0,1fr))}
+button.jl-card {
+  position:relative;isolation:isolate;overflow:hidden;display:grid;grid-template-columns:minmax(0,1fr);justify-items:start;
+  text-align:left;gap:9px;white-space:normal;overflow-wrap:anywhere;padding:clamp(15px,1.5vw,26px);height:auto;
+  border:1px solid var(--line);border-radius:var(--panel-radius);color:var(--ink);box-shadow:var(--shadow);
+  background:linear-gradient(118deg,var(--surface) 47%,color-mix(in srgb,var(--jl-hue) 10%,var(--surface)));
+  transition:transform .16s ease,background-color .18s,border-color .18s;
+}
+button.jl-card:hover {border-color:var(--accent);transform:translateY(-2px)}
+button.jl-card[aria-pressed=true] {
+  color:var(--on-feature);border-color:transparent;
+  background:linear-gradient(116deg,var(--feature) 42%,color-mix(in srgb,var(--feature) 80%,var(--jl-hue)));
+}
+.jl-card .jl-guilloche {
+  position:absolute;height:114%;width:auto;right:-27px;bottom:-8%;z-index:-1;stroke:var(--jl-hue);stroke-width:.85;
+  fill:none;opacity:.56;pointer-events:none;mask-image:linear-gradient(90deg,transparent 15%,currentColor);
+}
+.jl-card .row {width:100%;font-size:15px}
+.jl-card .row b {margin-right:auto}
+.jl-card .sm {font-weight:400}
+.jl-card strong,.jl-totals strong,.jl-review strong,.jl-compare strong,.jl-receipt strong {
+  font-size:clamp(21px,1.65vw,32px);letter-spacing:-.035em;line-height:1.22;
+  font-weight:620;overflow-wrap:anywhere;white-space:normal;display:block
+}
+.jl-card strong {margin-top:15px}
+.jl-bank-body {grid-template-columns:minmax(0,1.85fr) minmax(300px,1fr)}
+.jl-chart-pad,.jl-summary {padding:0 var(--pad) var(--pad)}
+.jl-summary {display:grid;gap:10px}
+.jl-summary .bar {margin-bottom:4px;height:6px}
+.jl-summary .bar i {display:block;height:100%;border-radius:inherit}
+.jl-summary button.jl-recon-link {display:flex;gap:9px;background:var(--soft);border-color:transparent;margin-top:4px;height:auto;padding:12px}
+.jl-summary button.jl-recon-link:hover {background:var(--tint);border-color:var(--accent)}
+.jl-recon-link span {margin-left:auto;color:var(--accent);font-size:12px}
+.jl-chart-pad .amount {color:var(--ink)}
+.jl-graph {display:grid;grid-template-columns:auto minmax(0,1fr);gap:22px;padding:6px 10px 20px 0}
+.jl-plot {position:relative;height:147px}
+.jl-plot>svg {width:100%;height:100%;display:block}
+.jl-plot button {
+  position:absolute;left:var(--x);top:0;bottom:0;display:block;height:100%;border:0;min-width:0;min-height:0;width:var(--w);
+  padding:0;background:transparent;transform:translateX(-50%);box-shadow:none;overflow:visible;
+}
+.jl-plot button:first-of-type {width:calc(var(--w) / 2 + 8px);transform:translateX(-8px)}
+.jl-plot button:last-of-type {width:calc(var(--w) / 2 + 8px);transform:translateX(calc(-100% + 8px))}
+.jl-plot button::before,.jl-plot button::after {position:absolute;left:50%;opacity:0;transition:opacity .12s;content:""}
+.jl-plot button::before {inset-block:0;border-left:1px dashed var(--accent)}
+.jl-plot button::after {width:9px;height:9px;top:var(--y);border-radius:50%;background:var(--chart-2);border:2px solid var(--surface);box-shadow:0 0 0 1px var(--accent);transform:translate(-50%,-50%)}
+.jl-plot button:first-of-type::before,.jl-plot button:first-of-type::after {left:8px}
+.jl-plot button:last-of-type::before,.jl-plot button:last-of-type::after {left:calc(100% - 8px)}
+.jl-plot button:is([aria-pressed=true],:hover,:focus-visible)::before,.jl-plot button:is([aria-pressed=true],:hover,:focus-visible)::after {opacity:1}
+.jl-axis,.jl-dates {display:flex;justify-content:space-between;color:var(--muted);font-size:11px;font-variant-numeric:tabular-nums}
+.jl-axis {flex-direction:column;text-align:right;padding:8px 0}
+.jl-axis span:only-child {margin:auto 0}
+.jl-dates {margin:-1px -10px}
+.jl-totals {grid-template-columns:repeat(3,minmax(0,1fr))}
+.jl-review {grid-template-columns:minmax(0,1.6fr) repeat(3,minmax(0,1fr))}
+.jl-totals>div,.jl-review>div {margin:var(--pad) 0;padding-inline:var(--pad);border-left:1px solid var(--line)}
+.jl-totals>div:first-child,.jl-review>div:first-child {border:0}
+.jl-totals strong,.jl-review strong {margin-top:10px}
+.jl-totals>div:first-child strong {color:var(--success-ink)}
+.jl-totals>div:last-child strong {color:var(--accent)}
+.jl-review small {font-size:13px;font-weight:400}
+.jl-review .bar {margin-top:9px}
+.jl-filter input[type=search] {flex:1.5 1 157px;min-width:154px}
+.jl-filter input[type=date]:not([readonly]) {min-width:0;width:134px;padding-inline:8px}
+.jl-filter .jl-range {max-width:100%;gap:6px;color:var(--muted);font-size:12px}
+.jl-filter select {flex:auto}
+.jl-filter .jl-buttons {gap:4px}
+.jl-buttons button {padding-inline:10px}
+.jl-plot button:enabled:hover {background:transparent}
+.jl-plot button::before,.jl-plot button::after {display:none}
+.jl-plot button:is([aria-pressed=true],:hover,:focus-visible)::before,.jl-plot button:is([aria-pressed=true],:hover,:focus-visible)::after {display:block}
+.jl-sort {padding:10px var(--pad);border-top:1px solid var(--line)}
+.jl-sort select {font-size:12px}
+@media(min-width:761px) {
+  .jl-table:not(.jl-short) table {table-layout:fixed;min-width:910px}
+  .jl-table:not(.jl-short) th:first-child {width:14%}
+  .jl-table:not(.jl-short) th:nth-child(2) {width:23%}
+  .jl-table:not(.jl-short) th:nth-child(3) {width:16%}
+  .jl-table:not(.jl-short) th:nth-child(4) {width:12%}
+  .jl-table:not(.jl-short) th:nth-child(5) {width:16%}
+  .jl-table:not(.jl-short) th:last-child {width:10%}
+}
+.jl-table td,.jl-table th {white-space:nowrap}
+.jl-party {display:flex;gap:10px;align-items:center}
+.jl-party b {white-space:normal;word-break:break-word;display:block;max-width:24em;min-width:8em}
+.jl-party small,.jl-slip small,.jl-tasks small,.jl-verdict small {display:block;color:var(--muted);font-size:12px;margin-top:4px;font-weight:400}
+.jl-disc {display:inline-grid;place-items:center;width:31px;height:31px;flex-shrink:0;border-radius:50%;background:var(--tint);color:var(--accent)}
+.jl-disc.in {color:var(--success-ink);background:color-mix(in srgb,var(--success-ink) 10%,var(--surface))}
+.jl-facts {display:grid;gap:13px;margin:16px 0 0}
+.jl-facts>div {display:flex;align-items:baseline;gap:12px;justify-content:space-between}
+.jl-facts dt {color:var(--muted);flex-shrink:0}
+.jl-facts dd {margin:0;text-align:end;overflow-wrap:anywhere}
+.jl-receipt {background:var(--soft);display:grid;justify-items:center;padding:20px;gap:9px;border-radius:12px;overflow-wrap:anywhere}
+.jl-receipt strong {font-size:29px}
+.jl-error {color:var(--danger-ink)}
+.jl-error:empty {display:none}
+.jl-match-grid {grid-template-columns:clamp(304px,29%,450px) minmax(0,1fr);align-items:start}
+.jl-match-grid aside {padding:12px}
+.jl-match-grid .tabs {display:flex}
+.jl-match-grid .tabs button {flex:1}
+.jl-tasks {position:relative;display:grid;gap:4px;margin-top:12px}
+.jl-tasks button {
+  border:1px solid transparent;display:grid;grid-template-columns:minmax(0,1fr) max-content 14px;gap:10px;height:auto;
+  text-align:start;padding:14px 12px;min-width:0;box-shadow:none;background:transparent;
+}
+.jl-tasks button:hover {background:var(--soft)}
+.jl-tasks button[aria-pressed=true] {border-color:color-mix(in srgb,var(--accent) 55%,var(--line));color:var(--accent);background:var(--tint)}
+.jl-tasks button span:first-child {min-width:0}
+.jl-tasks button span:last-of-type {text-align:end}
+.jl-tasks button b {font-size:13px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.jl-tasks button svg {color:var(--muted)}
+.jl-match-grid:has(.jl-tasks .empty) {grid-template-columns:1fr}
+.jl-match-grid:has(.jl-tasks .empty) .tabs {max-width:400px}
+.jl-tasks {max-height:max(340px,55vh);overflow:auto}
+.jl-match-grid .panel-head h2 {overflow-wrap:anywhere}
+.jl-compare {grid-template-columns:repeat(2,minmax(0,1fr));padding:0 var(--pad) var(--pad);gap:var(--pad)}
+.jl-compare>div {min-width:0}
+.jl-compare>div+div {border-left:1px solid var(--line);padding-left:var(--pad)}
+.jl-compare h3 {font-size:14px;margin:0}
+.jl-compare strong {margin:18px 0 23px}
+.jl-compare p {overflow-wrap:anywhere}
+.jl-slip {display:flex;align-items:center;gap:12px;border:1px solid var(--line);padding:13px 14px;border-radius:10px;cursor:pointer;margin-top:8px;overflow-wrap:anywhere}
+.jl-slip:has(input:checked) {background:var(--soft);border-color:color-mix(in srgb,var(--line) 78%,var(--accent))}
+.jl-slip:has(input:disabled){cursor:default}
+.jl-slip input[type=checkbox] {height:17px;width:17px;min-height:0;padding:0;flex-shrink:0;accent-color:var(--accent)}
+.jl-verdict {padding:var(--pad);border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:14px}
+.jl-verdict b {display:flex;gap:6px;align-items:center}
+@media (max-width:1180px) {
+  .jl-cards {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .jl-compare {grid-template-columns:minmax(0,1fr)}
+  .jl-compare>div+div {border-left:0;padding:var(--pad) 0 0;border-top:1px solid var(--line)}
+}
+@media (max-width:790px) {
+  .jl-match-grid,.jl-bank-body {grid-template-columns:minmax(0,1fr)}
+  .jl-tasks {max-height:184px;overflow:auto}
+  .jl-totals {grid-template-columns:minmax(0,1fr)}
+  .jl-totals>div {display:flex;align-items:center;gap:10px;justify-content:space-between;border:0;margin:0;padding:14px var(--pad)}
+  .jl-totals>div+div {border-top:1px solid var(--line)}
+  .jl-totals strong {margin:0;font-size:19px}
+  .jl-totals .row {flex-shrink:0}
+  .jl-review {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .jl-review>div:nth-child(odd){border-left:0}
+  .jl-card strong {font-size:clamp(16px,4.5vw,21px);letter-spacing:-.04em}
+  button.jl-card {padding:13px}
+  .jl-card .row {font-size:13px;gap:5px}
+  .jl-card .sm {font-size:11px}
+}
+@media (max-width:390px){
+  .jl-graph {grid-template-columns:minmax(0,1fr);padding-inline:8px}
+  .jl-axis {display:none}
+  .jl-range {flex-wrap:wrap}
+  .jl-filter input[type=date]:not([readonly]) {width:100%;flex:1 1 106px}
+  .jl-card .row svg {width:14px}
+  .jl-card strong {font-size:15px}
+}
+@media (max-width:359px){.jl-cards {grid-template-columns:minmax(0,1fr)}}
+@media(max-width:760px){
+  .jl-table table,.jl-table tbody {display:block}
+  .jl-table thead {position:absolute;overflow:hidden;width:1px;height:1px;clip-path:inset(50%)}
+  .jl-table tr {display:grid;grid-template-columns:minmax(0,1fr) max-content;grid-template-areas:"party amount" "party status" "date detail" "account detail";align-items:center;gap:5px 8px;padding:13px var(--pad);border-top:1px solid var(--hair)}
+  .jl-table td {padding:0;height:auto;border:0}
+  .jl-name-cell {grid-area:party}
+  .jl-amount-cell {grid-area:amount;font-size:14px;font-weight:600}
+  .jl-date-cell {grid-area:date}
+  .jl-status-cell {grid-area:status;text-align:right}
+  .jl-detail-cell {grid-area:detail}
+  .jl-detail-cell .link {min-height:39px;padding-inline:12px;background:var(--soft)}
+  .jl-acct-cell,.jl-short .jl-cat-cell {grid-area:account}
+  .jl-acct-cell,.jl-short .jl-cat-cell,.jl-date-cell {color:var(--muted);font-size:12px}
+  .jl-table:not(.jl-short) .jl-cat-cell {display:none}
+  .jl-party b {min-width:0}
+  .jl-party .jl-disc {display:none}
+}

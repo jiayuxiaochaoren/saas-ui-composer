@@ -61,7 +61,7 @@
   padding: 19px 21px;
 }
 .lib-panel > .lib-between:first-child,
-#lib-matches > .lib-between {
+.lib-demo > .lib-between {
   margin-bottom: 12px;
 }
 .lib-entry {
@@ -115,7 +115,6 @@
 }
 #lib-filter,
 .lib-check,
-.lib-pages,
 .lib-range,
 .lib-info,
 .lib-kpi {
@@ -123,11 +122,15 @@
   align-items: center;
   gap: 10px;
 }
+#list-pagination {
+  container: list-page / inline-size;
+  scroll-margin-top: 120px;
+}
 #lib-filter {
-  padding-bottom: 17px;
+  padding-bottom: 12px;
   border-bottom: 1px solid var(--hair);
   flex-wrap: wrap;
-  margin-bottom: 19px;
+  margin-bottom: 0;
 }
 #lib-filter .find {
   flex: 1;
@@ -146,15 +149,41 @@
   accent-color: var(--accent);
   cursor: pointer;
 }
-.lib-pages {
-  justify-content: flex-end;
-  margin-top: 12px;
-  color: var(--muted);
-  font-size: 12px;
+.lib-page-rows {
+  position: relative;
+  max-height: 358px;
+  overflow: auto;
 }
-.lib-pages button {
-  min-height: 32px;
-  padding: 5px 8px;
+.lib-page-rows .lib-entry {
+  width: 100%;
+  margin-inline: 0;
+}
+.lib-page-rows button:focus-visible {
+  outline-offset: -2px;
+}
+#list-pagination .op-bar {
+  padding: 14px 0 0;
+}
+@container list-page (max-width: 560px) {
+  #lib-filter .find {
+    min-width: 100%;
+  }
+  #lib-filter select {
+    flex: 1;
+  }
+}
+@container list-page (max-width: 375px) {
+  #lib-filter {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #lib-filter .find {
+    grid-column: 1 / -1;
+  }
+  .lib-demo > .lib-between {
+    flex-wrap: wrap;
+    row-gap: 3px;
+  }
 }
 .lib-range {
   margin-bottom: 15px;
@@ -515,6 +544,10 @@ body[data-view="catalog"] .page-head {
 .lib-group {
   margin: 34px 0 0;
 }
+/* Keep reverse keyboard navigation below the sticky component directory. */
+#catalog :is(.lib-group, .live-deck) :focus-visible:not([popover] *) {
+  scroll-margin-top: 68px;
+}
 .lib-group h2 {
   font-size: 19px;
   font-weight: 620;
@@ -538,6 +571,7 @@ body[data-view="catalog"] .page-head {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 .lib-forms {
+  align-items: start;
   grid-template-columns: minmax(0, 1.85fr) minmax(305px, 1fr);
 }
 .lib-panel,
@@ -1028,9 +1062,6 @@ body[data-view="catalog"] .page-head {
   }
   .lib-bars > div {
     gap: 7px;
-  }
-  #lib-filter .find {
-    min-width: 100%;
   }
   .lib-steps {
     font-size: 10px;

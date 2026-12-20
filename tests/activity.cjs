@@ -33,16 +33,16 @@ async function exercise(browser, key) {
     assert.notEqual(await id(), newest);
     assert.equal(await p.getAttribute(".al-by-time", "aria-sort"), "ascending");
     await click("[data-al-sort]");
-    await click("[data-al-next]");
+    await click(".al-panel [data-page-step=next]");
     assert.notEqual(await id(), newest);
-    await click("[data-al-prev]");
+    await click(".al-panel [data-page-step=prev]");
     assert.equal(await id(), newest);
     const total = Number(await p.innerText("[data-al-type=all] span"));
     const [csv] = await Promise.all([p.waitForEvent("download"), click("[data-al-download]")]);
     assert.equal(readFileSync(await csv.path(), "utf8").split("\r\n").length, total + 1);
     assert.match(await first.innerText(), /导出操作记录/);
     await click("[data-al-source=example]");
-    await p.selectOption("[data-al-size]", "50");
+    await p.selectOption(".al-panel [data-page-size]", "50");
     assert.equal(await rows.count(), total);
     await p.selectOption("[data-al-actor]", "陆宁");
     await click("[data-al-type=change]");
@@ -66,7 +66,7 @@ async function exercise(browser, key) {
     assert.equal(await rows.count(), 0);
     assert(await p.isDisabled("[data-al-download]"));
     await click(".al-none [data-al-clear]");
-    await p.selectOption("[data-al-size]", "10");
+    await p.selectOption(".al-panel [data-page-size]", "10");
     await click("[data-al-source=example]");
     await first.locator("button").click();
     for (const width of [320, 390, 590, 740, 820, 999, 1024, 1280, 1440, 2560]) {
@@ -76,7 +76,7 @@ async function exercise(browser, key) {
       );
       const { controlIssues } = await p.evaluate(audit, {
         scope: ".al-panel",
-        requiredControls: ["[data-al-page]", "[data-al-actor]", "[data-al-size]"],
+        requiredControls: ["[data-al-page]", "[data-al-actor]", ".al-panel [data-page-size]"],
         minInset: 12,
         minGap: 8,
       });
@@ -87,7 +87,7 @@ async function exercise(browser, key) {
         const panel = document.querySelector(".al-panel").getBoundingClientRect();
         const find = (s) => document.querySelector(s).getBoundingClientRect();
         for (const el of document.querySelectorAll(
-          ".al-panel :is(button,select,.al-table,.al-pager,.al-filters,.al-kinds,.al-note)",
+          ".al-panel :is(button,select,.al-table,.orbit-pager,.al-filters,.al-kinds,.al-note)",
         )) {
           const r = el.getBoundingClientRect();
           if (!r.width) continue;
@@ -99,7 +99,7 @@ async function exercise(browser, key) {
             issues.push(el.outerHTML.slice(0, 65));
         }
         const a = find("[data-al-download]"),
-          b = find(".al-pager"),
+          b = find(".al-panel .orbit-pager"),
           note = find(".al-note");
         if (
           a.bottom > note.top ||

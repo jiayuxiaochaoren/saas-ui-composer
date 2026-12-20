@@ -74,13 +74,18 @@ function queue() {
   const list = all
     .filter((o) => matchesOrder(o, arg("q")) && via(o))
     .sort(issue ? issueOrder : (a, b) => a.due - b.due);
-  const chosen = choose(list),
+  // Tracking has a continuous map index. Dispatch and exception queues follow the selected order.
+  const slice = isTrack ? { rows: list, bar: "" } : listPage(list, {
+    key: "queue", label: issue ? "待处理异常" : "待派运单", sizes: [6, 12, 24],
+    selected: list.findIndex((o) => o.id === arg("id")),
+  });
+  const chosen = choose(slice.rows),
     id = chosen?.id;
-  const cards = list
+  const cards = slice.rows
     .map(
       (
         o,
-      ) => `<a class="option" aria-controls="selection" ${id === o.id ? 'aria-current="true"' : ""} href="#${esc(query({ id: o.id }))}">
+      ) => `<a class="option" data-order="${esc(o.id)}" aria-controls="selection" ${id === o.id ? 'aria-current="true"' : ""} href="#${esc(query({ id: o.id }))}">
  <div class="between"><b>${isTrack ? o.plate : o.id}</b>${issue ? `<span class="badge ${priority(o) ? "risk" : "warn"}">${priority(o) ? "优先" : "核查"} · ${time(o.due)} 前</span>` : isTrack ? badge(o.status) : `<span class="${o.due - db.tick <= 90 ? "urgent" : ""}">${time(o.due)} 前</span>`}</div>
  <div class="between">${line(o)}<span>${issue ? o.issue : isTrack ? vehicle(o.plate).driver : weight(o.kg)}</span></div>
  ${isTrack ? `<progress max="100" value="${o.progress}" aria-label="行程进度"></progress><small>已行驶 ${o.progress}% · ${o.id}</small>` : `<small>${esc(o.client)} · ${esc(o.goods)}${issue ? " · " + o.plate : ""}</small>`}</a>`,
@@ -88,7 +93,7 @@ function queue() {
     .join("");
   const side = `<section class="box queue">${head(isTrack ? "在途车辆" : issue ? "待处理异常" : "待派运单", isTrack ? "" : more(issue ? "activity" : "orders", issue ? "处置记录" : "全部运单"), list.length)}
  ${isTrack ? "" : filter({}, issue ? "运单号、车牌或司机" : "运单号或客户")}
- <div class="list">${cards || empty(all.length ? "未找到匹配记录" : "当前队列已清空", link(all.length ? page : "overview", all.length ? "重置" : "返回总览", null, "text"))}</div></section>`;
+ <div class="list">${cards || empty(all.length ? "未找到匹配记录" : "当前队列已清空", link(all.length ? page : "overview", all.length ? "重置" : "返回总览", null, "text"))}</div>${slice.bar}</section>`;
   let task = "";
   if (isTrack) {
     const o = chosen;
@@ -440,12 +445,62 @@ function showMenu(open) {
   document.querySelector(".work").inert = open;
   if (open) $("#rail .brand button").focus();
 }
+let pageTrigger;
+function turnPage(control, keyboard) {
+  const { sheet, first } = control.closest("[data-sheet]").dataset;
+  const resize = control.matches("select");
+  if (control.matches("[aria-current], :disabled")) return;
+  const target = resize ? Math.floor(Number(first) / Number(control.value)) + 1 : control.dataset.pageTo;
+  pageTrigger = { sheet, keyboard, step: control.dataset.pageStep, resize };
+  if (sheet === "shift") {
+    const index = $(".shift-windows [aria-expanded=true]").dataset.window;
+    const size = $("#shift-details [data-page-size]").value;
+    drawWindow(Number(index), Number(target), Number(size));
+    restorePage();
+    return;
+  }
+  const values = Object.fromEntries(params);
+  if (sheet === "jobs") {
+    values.jobs = target;
+    if (resize) values.jobSize = control.value;
+  } else {
+    values.p = target;
+    if (resize) values.size = control.value;
+    if (sheet === "cards") {
+      const lane = $(".rt-lane[aria-current]").dataset;
+      values.start = resize ? lane.routeFrom : "";
+      values.end = resize ? lane.routeTo : "";
+      if (!resize) values.jobs = "";
+    }
+    if (sheet === "queue") {
+      values.id = resize ? $(".option[aria-current]").dataset.order : "";
+      if (!resize) values.v = "";
+    }
+  }
+  go(page, values);
+}
+function restorePage() {
+  if (!pageTrigger) return;
+  const { sheet, keyboard, step, resize } = pageTrigger;
+  pageTrigger = null;
+  const wrapper = $(`[data-sheet="${sheet}"]`);
+  if (!wrapper) return;
+  const button = resize ? "[data-page-size]" : `[data-page-step="${step}"]:enabled`;
+  const target = wrapper.querySelector(button) || wrapper.querySelector("[aria-current=page]");
+  target.focus({ preventScroll: true });
+  if (keyboard) target.scrollIntoView({ block: "nearest" });
+  else {
+    const region = wrapper.closest(".rt-results, .box");
+    if (sheet === "jobs") region.scrollTop = 0;
+    if (region.getBoundingClientRect().top < 0) region.scrollIntoView({ block: "start" });
+  }
+}
 function render(top = true) {
   orbitChartIntro.dispose();
   dispatchDepots.dispose();
   const previousFocus = document.activeElement;
   const reportLink = previousFocus?.closest("[data-key]");
-  const drill = reportLink?.hasAttribute("data-drill") || previousFocus?.matches("#rp-records .pager a");
+  const drill = reportLink?.hasAttribute("data-drill");
   const refocusMap = previousFocus?.matches(".dm-truck:focus-visible");
   const refocusOption = previousFocus?.matches(".option:focus-visible");
   const navY = $("#rail nav")?.scrollTop || 0;
@@ -494,9 +549,12 @@ function render(top = true) {
   if (page === "depots") dispatchDepots.mount(previousFocus);
   if (page === "routes") dispatchRoutes.mount(previousFocus);
   if (page === "overview") shiftIntro();
+  restorePage();
   lastRoute = page;
 }
 document.addEventListener("click", (e) => {
+  const button = e.target.closest(".orbit-pager [data-page-to]");
+  if (button) return turnPage(button, e.detail === 0);
   const a = e.target.closest("a");
   if (a && a.getAttribute("href") === "#main") {
     e.preventDefault();
@@ -504,7 +562,7 @@ document.addEventListener("click", (e) => {
     return;
   }
   if (a && a.hash) {
-    if (!e.defaultPrevented && a.matches("[data-key], #rp-records .pager a, [data-depot-key], [data-rt-key]") && !e.metaKey && !e.ctrlKey && !e.shiftKey) {
+    if (!e.defaultPrevented && a.matches("[data-key], [data-depot-key], [data-rt-key]") && !e.metaKey && !e.ctrlKey && !e.shiftKey) {
       a.focus({preventScroll:true});
       if (a.hash === location.hash && a.hasAttribute("data-drill")) dispatchReports.showRecords();
     }
@@ -558,11 +616,12 @@ document.addEventListener("submit", (e) => {
   const form = e.target;
   if (form.dataset.operation === "coordinates") dispatchRoutes.save(form);
   else if (form.id === "filters" && page === "routes") dispatchRoutes.filter(form);
-  else if (form.id === "filters") go(page, { s: arg("s"), ...Object.fromEntries(new FormData(form)) });
+  else if (form.id === "filters") go(page, { s: arg("s"), size: arg("size"), ...Object.fromEntries(new FormData(form)) });
   else if (form.dataset.operation) apply(form);
   else if ($("#search")) $("#matches button")?.click();
 });
 document.addEventListener("change", (e) => {
+  if (e.target.matches(".orbit-pager [data-page-size]")) return turnPage(e.target, true);
   if (e.target.closest("#filters select")) e.target.form.requestSubmit();
 });
 document.addEventListener("keydown", (e) => {

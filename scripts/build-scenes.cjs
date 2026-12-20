@@ -62,6 +62,7 @@ if (!process.argv[2] || ["orbit", "--check"].includes(process.argv[2])) {
       [
         "scene",
         "icons",
+        "theme-lab",
         "access-library",
         "chart-library",
         "loading-library",
@@ -97,18 +98,24 @@ for (const [key, name] of Object.entries(names)) {
       "demo/admin-dialog.css",
       "demo/admin-activity.css",
       "demo/admin-roles.css",
+      "demo/pagination.css",
     ]
       .map((x) => "/* " + x + " */\n" + read(x))
       .join("\n") + "\n" +
       (key === "studio"
         ? componentKit.css(componentKit.studio)
-        : `:root { --select-arrow: ${themes[key].tokens["select-arrow"]}; }`);
+        : ["production", "hiring"].includes(key)
+          ? `:root { ${Object.entries(themes[key].tokens).map(([k, v]) => `--${k}: ${v};`).join(" ")} }`
+          : `:root { --select-arrow: ${themes[key].tokens["select-arrow"]}; }`);
   const js = [
     "demo/scene.js",
+    "demo/pagination.js",
+    "demo/list-pages.js",
     "demo/admin-dialog.js",
     "demo/admin-activity.js",
     "demo/admin-roles.js",
     "demo/admin.js",
+    ...(key === "commerce" ? ["demo/chart-hint.js"] : []),
     ...(key === "hiring" ? ["demo/portraits.js"] : []),
     ...(key === "studio" ? ["demo/studio-music.js"] : []),
     `demo/${key}.js`,
@@ -123,7 +130,9 @@ for (const [key, name] of Object.entries(names)) {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${name} · Orbit</title>
 <!-- ${read("demo/PHOSPHOR-LICENSE.txt")} -->
-<style>${css}</style>
+<style>${css}
+${read("demo/lab-frame.css")}
+${read("demo/lab-admin.css")}</style>
 </head>
 <body data-orbit><main id="scene"></main>
 <script>
@@ -131,6 +140,7 @@ for (const [key, name] of Object.entries(names)) {
 ${subset(js)}
 ${key === "studio" ? "const studioStills = " + JSON.stringify(studioCovers()) + ";" : ""}
 ${js}
+${read("demo/lab-frame.js")}
 </script>
 </body>
 </html>

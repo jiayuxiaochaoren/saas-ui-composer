@@ -24,7 +24,7 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE. -->
-<style>:root{--canvas:#FFFFFF;--surface:#FFFFFF;--soft:#F9F9F9;--subtle:#F5F5F5;--ink:#17202A;--muted:#666C72;--line:#E0E0E0;--hair:#ECEDEE;--accent:#1958C2;--tint:#EBF1FA;--primary:#1958C2;--feature:#E0E0E0;--on-feature:#17202A;--feature-line:#1958C2;--on-accent:#FFFFFF;--on-primary:#FFFFFF;--chart-2:#00A78F;--chart-3:#EF9651;--chart-neutral:#A7AAAE;--shadow:0 1px 3px #11223309;--danger:#D71018;--success:#30D018;--warning:#F76B1C;--info:#FFDD44;--chart-2-ink:#08786C;--chart-3-ink:#8E613F;--chart-neutral-ink:#666C73;--select-arrow:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23666C72' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");--on-danger:#FFFFFF;--danger-ink:#D21018;--on-success:#000000;--success-ink:#247C21;--on-warning:#000000;--warning-ink:#A95121;--on-info:#000000;--info-ink:#746C34;}
+<style>:root{--canvas:#EFF0F2;--surface:#FFFFFF;--soft:#EFF0F2;--subtle:#F5F5F6;--recessed:#EBEBEC;--control:#FFFFFF;--raised:#FFFFFF;--hover:#ECEDED;--selected:#E7E8E9;--surface-edge:#ECECED;--surface-shadow:0 1px 3px #1C222C0A, 0 7px 18px #1C222C07;--control-shadow:0 1px 2px #1C222C16, 0 3px 7px #1C222C0C;--inset-shadow:inset 0 1px 2px #1C222C0E;--ink:#1C222C;--muted:#63666D;--line:#E4E4E6;--hair:#EDEDEE;--accent:#254776;--tint:#ECEFF3;--primary:#254776;--feature:#254776;--on-feature:#EFF0F2;--feature-line:#EFF0F2;--on-accent:#EFF0F2;--on-primary:#EFF0F2;--chart-2:#B46D4E;--chart-3:#506962;--chart-4:#A9ABAF;--chart-5:#CFD1D3;--chart-neutral:#82858B;--series-stripes:repeating-linear-gradient(125deg, var(--chart-2) 0 1.2px, var(--chart-4) 1.2px 4px);--series-dots:radial-gradient(circle, var(--chart-2) 1px, transparent 1.2px) 0 0/4px 4px var(--chart-5);--shadow:0 1px 3px #1C222C0A;--danger:#BF3D42;--success:#287458;--warning:#B56122;--info:#496695;--chart-2-ink:#8E5A46;--chart-3-ink:#506962;--chart-neutral-ink:#63676F;--select-arrow:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%2363666D' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");--on-danger:#FFFFFF;--danger-ink:#B33B40;--on-success:#FFFFFF;--success-ink:#287257;--on-warning:#000000;--warning-ink:#965424;--on-info:#FFFFFF;--info-ink:#496695;}
 /* Optional, scoped field baseline. Keep native keyboard, focus and mobile semantics. */
 :where([data-orbit]) select:not([multiple]):not([size]) {
   --select-inset: 12px;
@@ -163,9 +163,9 @@ body {
   --gutter: clamp(16px, 2vw, 38px);
   --gap: 18px;
   --pad: 21px;
-  --paper: color-mix(in srgb, var(--primary) 1.5%, var(--soft));
-  --edge: color-mix(in srgb, var(--ink) 9%, var(--surface));
-  --elevation: 0 2px 4px #15223805, 0 5px 18px #15223803;
+  --paper: var(--canvas);
+  --edge: var(--surface-edge);
+  --elevation: var(--surface-shadow);
   margin: 0;
   background: var(--paper);
   color: var(--ink);
@@ -498,7 +498,6 @@ b {
 .title,
 .heading,
 .between,
-.pager,
 .submit,
 .issue-name {
   display: flex;
@@ -925,11 +924,39 @@ tr:last-child td {
 tbody tr:hover {
   background: var(--paper);
 }
-.pager {
-  min-height: 64px;
-  padding: 12px var(--pad);
-  border-top: 1px solid var(--hair);
-  font-size: 13px;
+/* Stable header axes when the last page has shorter names and fewer states.
+   Keep horizontal scrolling inside the table; the pager stays outside it. */
+main:not([data-view="overview"]) .scroll table {
+  table-layout: fixed;
+}
+main:not([data-view="overview"]) .scroll td {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+@media (min-width:561px) {
+  main[data-view="activity"] table { min-width: 800px; }
+  main[data-view="activity"] th:first-child { width: 11%; }
+  main[data-view="activity"] th:nth-child(2) { width: 13%; }
+  main[data-view="activity"] th:nth-child(3) { width: 15%; }
+  main[data-view="activity"] th:nth-child(4) { width: 18%; }
+  main[data-view="activity"] th:last-child { text-align: left; }
+  main:is([data-view="fleet"], [data-view="drivers"]) table { min-width: 940px; }
+  main:is([data-view="fleet"], [data-view="drivers"]) th:nth-child(3) { width: 11%; }
+  main:is([data-view="fleet"], [data-view="drivers"]) th:nth-child(6) { width: 15%; }
+  main:is([data-view="orders"], [data-view="receipts"]) table { min-width: 970px; }
+  main:is([data-view="orders"], [data-view="receipts"]) th:first-child { width: 15%; }
+  main[data-view="orders"] th:nth-child(4) { width: 18%; }
+  main[data-view="orders"] th:nth-child(5) { width: 13%; }
+  main[data-view="receipts"] th:nth-child(3) { width: 14%; }
+}
+@container dispatch (min-width:761px) {
+  #rp-records table { min-width: 1090px; }
+  #rp-records[data-mode="orders"] th:first-child { width: 13%; }
+  #rp-records[data-mode="orders"] th:nth-child(4) { width: 12%; }
+  #rp-records[data-mode="orders"] th:nth-child(7) { width: 11%; }
+  #rp-records[data-mode="orders"] th:nth-child(8) { width: 10%; }
+  #rp-records[data-mode="orders"] th:nth-child(9) { width: 10%; }
+  #rp-records[data-mode="orders"] th:last-child { width: 10%; }
 }
 .empty {
   min-height: 154px;
@@ -1803,16 +1830,6 @@ dialog .find {
   .top-actions {
     gap: 1px;
   }
-  .pager {
-    gap: 4px;
-  }
-  .pager .btn {
-    font-size: 12px;
-    padding-inline: 7px;
-  }
-  .pager b {
-    white-space: nowrap;
-  }
   dialog .heading,
   .inspect .heading {
     flex-wrap: wrap;
@@ -1847,9 +1864,6 @@ dialog .find {
   }
   .pick small {
     font-size: 11px;
-  }
-  .pager .btn svg {
-    display: none;
   }
 }
 /* Alerts use one strong surface. Show forecasts only for the selected trip. */
@@ -1938,20 +1952,20 @@ dialog .find {
   .box:not(.queue) .filter select {
     order: 1;
   }
-  main:is([data-view="orders"], [data-view="receipts"], [data-view="overview"]) .scroll {
+  main:not([data-view="reports"], [data-view="depots"]) .scroll {
     border-top: 1px solid var(--hair);
   }
-  main:is([data-view="orders"], [data-view="receipts"], [data-view="overview"]) thead {
+  main:not([data-view="reports"], [data-view="depots"]) thead {
     position: absolute;
     clip-path: inset(50%);
     height: 1px;
     width: 1px;
     overflow: hidden;
   }
-  main:is([data-view="orders"], [data-view="receipts"], [data-view="overview"]) :is(table, tbody) {
+  main:not([data-view="reports"], [data-view="depots"]) :is(table, tbody) {
     display: block;
   }
-  main:is([data-view="orders"], [data-view="receipts"], [data-view="overview"]) tbody tr {
+  main:not([data-view="reports"], [data-view="depots"]) tbody tr {
     display: grid;
     grid-template-columns: 1fr 1fr;
     align-items: center;
@@ -1959,7 +1973,7 @@ dialog .find {
     padding: 11px var(--pad);
     border-bottom: 1px solid var(--hair);
   }
-  main:is([data-view="orders"], [data-view="receipts"], [data-view="overview"]) td {
+  main:not([data-view="reports"], [data-view="depots"]) td {
     display: block;
     white-space: normal;
     overflow-wrap: anywhere;
@@ -1968,11 +1982,23 @@ dialog .find {
     height: auto;
     font-size: 12px;
   }
-  main:is([data-view="orders"], [data-view="receipts"]) td:nth-child(7),
+  main:is([data-view="orders"], [data-view="receipts"], [data-view="drivers"], [data-view="fleet"]) td:nth-child(7),
   main[data-view="overview"] td:nth-child(5) {
     grid-column: 2;
     grid-row: 1;
     text-align: right;
+  }
+  main:is([data-view="fleet"], [data-view="drivers"]) td:is(:nth-child(3), :nth-child(5), :last-child),
+  main[data-view="activity"] td:nth-child(even) {
+    text-align: right;
+  }
+  main[data-view="activity"] td.wrap {
+    grid-column: 1 / -1;
+    min-width: 0;
+    color: var(--muted);
+  }
+  main:is([data-view="fleet"], [data-view="drivers"]) td:nth-child(n+2):nth-child(-n+5) {
+    color: var(--muted);
   }
   main:is([data-view="orders"], [data-view="receipts"], [data-view="overview"]) td:nth-child(3),
   main:is([data-view="orders"], [data-view="receipts"]) td:nth-child(5) {
@@ -2412,8 +2438,8 @@ dialog .find {
   display: none;
   position: absolute;
   min-width: 154px;
-  left: 63%;
-  top: 8%;
+  left: 0;
+  top: 0;
   background: var(--surface);
   border-radius: 10px;
   box-shadow: 0 6px 24px color-mix(in srgb, var(--ink) 12%, transparent);
@@ -2434,9 +2460,12 @@ dialog .find {
 .rp-tip b {
   color: var(--ink);
 }
-.rp-day:nth-child(n + 5) .rp-tip {
-  left: auto;
-  right: 63%;
+.rp-day:is(:hover, :focus-visible) .rp-tip[data-compact] {
+  min-width: 0;
+  font-size: 11px;
+  line-height: 1.25;
+  padding: 5px 8px;
+  gap: 1px;
 }
 .rp-day:focus-visible .rp-tip {
   display: grid;
@@ -2958,14 +2987,12 @@ a.rp-cell:is(:hover, [aria-current]) {
   .rp-panel .heading {
     min-height: 60px;
   }
-  .rp-day .rp-tip {
-    display: none;
-  }
   .rp-date {
     font-size: 10px;
     padding-inline: 1px;
   }
   .rp-plot {
+    min-height: 172px;
     margin-left: calc(39px + var(--pad));
     margin-bottom: 39px;
   }
@@ -4446,15 +4473,13 @@ a.rp-cell:is(:hover, [aria-current]) {
   pointer-events: none;
   font-variant-numeric: tabular-nums;
 }
-.dm-tag.dm-current,
-.dm-truck:is(:hover, :focus-visible) + .dm-tag {
+/* A keyboard selection can stay focused while a different truck is hovered.
+   Only the current readout may occupy a label slot. */
+.dm-viewport:not(:has(.dm-truck:is(:hover, :focus-visible))) .dm-current,
+.dm-viewport:not(:has(.dm-truck:hover)) .dm-truck:focus-visible + .dm-tag,
+.dm-truck:hover + .dm-tag {
   opacity: 1;
-}
-.dm-truck:is(:hover, :focus-visible) + .dm-tag {
   z-index: 6;
-}
-.dm-viewport:has(.dm-truck[aria-pressed="false"]:is(:hover, :focus-visible)) .dm-current {
-  opacity: 0;
 }
 .dm-legend,
 .dm-actions {
@@ -4777,8 +4802,7 @@ a.rp-cell:is(:hover, [aria-current]) {
 .rt-card h2 small,
 .rt-tags,
 .rt-name,
-.rt-pager,
-.rt-pager > div,
+.rt-summary,
 .rt-map-bar,
 .rt-peer-head,
 .rt-hero a,
@@ -4881,12 +4905,13 @@ a.rp-cell:is(:hover, [aria-current]) {
 }
 .rt-cards {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 350px), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, max(15%, 330px)), 1fr));
   gap: clamp(12px, 1.25cqi, 20px);
-  align-items: start;
 }
 .rt-card {
   container: way / inline-size;
+  display: grid;
+  grid-template-rows: auto 1fr;
   transition:
     border-color 0.18s,
     box-shadow 0.2s;
@@ -4942,6 +4967,7 @@ a.rp-cell:is(:hover, [aria-current]) {
 }
 .rt-legs {
   display: grid;
+  grid-auto-rows: 1fr;
   gap: 3px;
   padding: 8px;
 }
@@ -5062,18 +5088,29 @@ a.rp-cell:is(:hover, [aria-current]) {
 .rt-off .rt-name {
   font-weight: 400;
 }
-.rt-pager {
+.rt-summary {
   justify-content: space-between;
   flex-wrap: wrap;
   color: var(--muted);
   font-size: 13px;
   padding: 16px 2px;
 }
-.rt-pager > div {
-  gap: 13px;
+.rt-summary [data-sheet] {
+  flex: 1 1 470px;
+  min-width: 0;
 }
-.rt-pager .btn {
-  color: var(--ink);
+.rt-summary .orbit-pager {
+  border: 0;
+}
+.rt-summary .orbit-pager .op-bar {
+  padding: 0;
+  justify-content: flex-end;
+}
+.rt-summary .orbit-pager .op-range {
+  margin-right: 0;
+}
+.rt-detail [data-sheet] {
+  grid-column: 1 / -1;
 }
 .rt-detail {
   position: sticky;
@@ -5423,28 +5460,37 @@ a.rp-cell:is(:hover, [aria-current]) {
     gap: 4px;
   }
 }
+/* Size the master area to the visible groups, including a sparse last page. */
 @container dispatch (min-width:868px) {
-  .rt-work[data-pairs="1"][data-mode="cards"] {
+  .rt-work:has(.rt-card:nth-last-child(-n + 3):first-child) {
     grid-template-columns: clamp(340px, 35cqi, 480px) minmax(0, 1fr);
   }
-  .rt-work[data-pairs="1"][data-mode="cards"] .rt-jobs {
+  .rt-work:has(.rt-card:nth-last-child(-n + 4):first-child) .rt-jobs {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 295px), 1fr));
     column-gap: 28px;
   }
 }
+@container dispatch (min-width:1500px) {
+  .rt-work:has(.rt-card:nth-last-child(4):first-child) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .rt-cards:has(.rt-card:nth-last-child(4):first-child) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
 @container dispatch (min-width:1100px) {
-  .rt-work[data-pairs="1"][data-mode="cards"] .rt-detail {
+  .rt-work:has(.rt-card:nth-last-child(-n + 3):first-child) .rt-detail {
     display: grid;
     grid-template-columns: minmax(315px, 40%) minmax(0, 1fr);
     align-items: center;
   }
-  .rt-work[data-pairs="1"][data-mode="cards"] .rt-hero {
+  .rt-work:has(.rt-card:nth-last-child(-n + 3):first-child) .rt-hero {
     grid-column: 1;
     grid-row: 1/3;
     border-radius: 14px 0 0 0;
   }
-  .rt-work[data-pairs="1"][data-mode="cards"] .rt-detail > :is(.heading, .rt-jobs, .empty) {
+  .rt-work:has(.rt-card:nth-last-child(-n + 3):first-child) .rt-detail > :is(.heading, .rt-jobs, .empty) {
     grid-column: 1/-1;
   }
 }
@@ -5463,7 +5509,7 @@ a.rp-cell:is(:hover, [aria-current]) {
   }
 }
 @container dispatch (min-width:990px) and (max-width:1100px) {
-  .rt-cards {
+  .rt-cards:has(.rt-card:nth-child(4)) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
@@ -5490,7 +5536,7 @@ a.rp-cell:is(:hover, [aria-current]) {
     grid-template-columns: minmax(0, 1fr);
   }
   .rt-cards {
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 316px), 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 316px), 1fr));
   }
   .rt-detail {
     position: static;
@@ -5608,6 +5654,245 @@ a.rp-cell:is(:hover, [aria-current]) {
   .rt-work :is(a, button, .rt-card) {
     transition: none;
   }
+}
+/* Outside the horizontal table scroller. Scope these rules to list navigation only. */
+.orbit-pager{
+  container:pagebar / inline-size;
+  min-width:0;
+  color:var(--muted);
+  border-top:1px solid var(--hair,var(--line));
+  font-size:12px;
+  font-variant-numeric:tabular-nums;
+  white-space:nowrap;
+  --op-height:32px;
+}
+.orbit-pager .op-bar,.orbit-pager .op-pages{display:flex;align-items:center;flex-wrap:wrap}
+.orbit-pager .op-bar{gap:10px 18px;padding:14px var(--pad,18px);justify-content:space-between}
+.orbit-pager .op-range{margin-right:auto}
+.orbit-pager .op-pages{gap:4px;justify-content:center}
+.orbit-pager .op-pages button,.orbit-pager select[data-page-size]{
+  display:inline-flex;justify-content:center;align-items:center;box-sizing:border-box;
+  height:var(--op-height);min-height:var(--op-height);font-size:12px;
+  margin:0;line-height:18px;border:1px solid var(--line);border-radius:7px;
+  background-color:var(--surface);color:var(--ink);box-shadow:none;font-weight:500;
+}
+.orbit-pager select[data-page-size]{width:auto;min-width:94px;max-width:100%;padding-block:4px;--select-inset:12px}
+.orbit-pager .op-pages button{min-width:var(--op-height);width:auto;padding:0 6px;cursor:pointer}
+.orbit-pager .op-pages .op-number{border-color:transparent;background:transparent}
+.orbit-pager .op-pages button:hover:enabled{background:var(--soft,var(--tint));border-color:var(--line)}
+.orbit-pager .op-pages button[aria-current=page],
+.orbit-pager .op-pages button[aria-current=page]:hover:enabled{font-weight:650;color:var(--on-primary);background:var(--primary);border-color:var(--primary)}
+.orbit-pager .op-pages button:disabled{opacity:.48;cursor:default}
+.orbit-pager .op-pages button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.orbit-pager .op-ellipsis{display:inline-block;text-align:center;width:20px}
+.op-compact .op-bar{padding:12px 14px;gap:9px}
+@container pagebar (max-width:610px){
+  .orbit-pager .op-bar{padding:12px;gap:10px}
+  .orbit-pager .op-pages{width:100%}
+}
+@container pagebar (min-width:360px) and (max-width:610px){
+  .op-compact .op-range{display:none}
+  .op-compact .op-pages{width:auto}
+}
+@container pagebar (max-width:359px){
+  .orbit-pager .op-pages{gap:2px}
+  .orbit-pager .op-pages button{min-width:min(31px,11cqi);padding-inline:4px}
+  .orbit-pager .op-pages:has(> :nth-child(8)) .op-number:not([aria-current=page], :nth-child(2), :nth-last-child(2)){display:none}
+}
+@media(max-width:760px){
+  .orbit-pager{--op-height:36px}
+}
+@media(forced-colors:active){
+  .orbit-pager .op-pages button[aria-current=page]{outline:2px solid Highlight;outline-offset:-3px}
+}
+/* Keep both arrows on the same line when larger result sets reveal the ellipsis. */
+@container pagebar (min-width:360px) and (max-width:500px){
+  .orbit-pager:has(.op-pages > :nth-child(8)) .op-range{display:inline}
+  .orbit-pager .op-pages:has(> :nth-child(8)){width:100%;gap:2px}
+  .orbit-pager .op-pages:has(> :nth-child(8)) button{min-width:31px;padding-inline:4px}
+}
+/* Only the working surface is in the comparison. Each demo still owns its own controls. */
+html[data-lab-frame] {
+  --rail: 0px;
+  --ad-width: 0px;
+  --elevation: var(--panel-shadow);
+  --depth: var(--panel-shadow);
+  --shadow: var(--panel-shadow);
+  --field-bg: var(--surface);
+  --surface-muted: var(--soft);
+  --brand-soft: var(--tint);
+  --brand-hover: color-mix(in srgb, var(--brand) 93%, var(--ink));
+  --line-dark: var(--line);
+  --green: var(--success-ink);
+  --amber: var(--warning-ink);
+  --red: var(--danger-ink);
+  --card: var(--surface);
+  --bg: var(--canvas);
+  --p0: var(--chart-2);
+  --p1: var(--chart-3);
+  --p2: var(--chart-neutral);
+  --gutter: clamp(16px, 2vw, 32px);
+  --border: color-mix(in srgb, var(--line) var(--lab-line), var(--surface));
+  background: var(--canvas);
+  scrollbar-color: var(--line) var(--canvas);
+  scrollbar-width: thin;
+  & body {
+    --gap: calc(2 * var(--space));
+    --pad: calc(2 * var(--space) + 2px);
+    --elevation: var(--panel-shadow);
+    color: var(--ink);
+  }
+  & :is(#rail, #top, #admin-side, .vs-top, [data-do="lab"]) { display: none !important; }
+  & :is(#workspace, .work, #scene) {
+    margin: 0 !important;
+    width: 100% !important;
+    border: 0;
+    border-radius: 0;
+  }
+  & body[data-view="overview"] #main { background: var(--canvas); }
+  & :is(.metric, .box, .panel, .card, .vs-project, .vs-timeline, .vs-panel) {
+    border-radius: var(--panel-radius);
+    border-color: var(--border);
+    box-shadow: var(--panel-shadow);
+  }
+  & :is(.btn, button.primary, button.cta, .vs-btn, select, input[type="search"], .find) {
+    border-radius: var(--control-radius);
+    min-height: var(--control-h);
+  }
+  & :is(button, a, input, select) { transition-duration: var(--feedback-limit); }
+  & :is(a, button, input, select, textarea):focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; }
+  & :is(.money-tiles button[aria-pressed=true], .metric.feature, .metric.total, .wb-total) {
+    background: var(--feature);
+    color: var(--on-feature);
+    --spark: var(--on-feature);
+    --spark-label: var(--on-feature);
+  }
+  & :is(.money-tiles button[aria-pressed=true], .metric.total, .metric.feature, .wb-total) :is(b, small, .value, .number, .compare, .money-name span, .money-name svg, .k-title, .k-note, .delta) {
+    color: inherit;
+  }
+  & .money-tiles button[aria-pressed=true] {
+    box-shadow: inset 0 -3px var(--feature-line);
+    & :is(.money-name, .headline, strong) { color: var(--on-feature); }
+    &:focus-visible { outline-color: var(--feature-line); }
+  }
+  & .money-tiles button[aria-pressed=true] .delta { background: transparent; padding-left: 0; }
+  & .metric.total .art { --on-primary: var(--on-feature); }
+  & .wb-switch button[aria-pressed=false] {color:color-mix(in srgb,var(--muted) 75%,var(--ink))}
+  & :is(.metrics .metric:nth-child(2), .money-tiles button:nth-child(2):not([aria-pressed=true])) {
+    background-image: linear-gradient(110deg,transparent calc(100% - var(--lab-reach)),
+      color-mix(in srgb, var(--chart-2) var(--lab-secondary), transparent));
+  }
+  & :is(.metric:not(.feature,.total),.vs-project,.wb-counts,.money-tiles) {
+    border-color:color-mix(in srgb,var(--accent) var(--lab-edge),var(--border));
+  }
+  & :is(.vs-project,.usage, .h-box, .wb-counts, .plot-panel, .money-grid > section):focus-within {
+    outline: 1px solid var(--accent);
+    outline-offset: 2px;
+  }
+  & :is(.panel, .box, .card) :is(button[aria-current="page"], button[aria-pressed="true"]:not(.toggle, [data-money], .icon-btn)) {
+    font-weight: 650;
+  }
+  &[data-style="industrial"] :is(.headline strong, .number .value, .metric b, .wb-total strong, .charttop strong, .vs-stats strong) {
+    font-family: ui-monospace, "SFMono-Regular", monospace;
+    letter-spacing: -.05em;
+  }
+  &[data-style="industrial"] .metric {
+    background-image: repeating-linear-gradient(to right, currentColor 0 1px, transparent 1px 8px);
+    background-size: 44px 2px;
+    background-repeat: no-repeat;
+    background-position: right 16px top 0;
+  }
+  &[data-style="workstation"] :is(.box,.panel,.card) :is(.card-head,.card-top,.heading) {
+    background-color: var(--soft);
+    border-bottom: 1px solid var(--hair);
+  }
+  &[data-style="workstation"] :is(.money-grid, .metrics) { gap: var(--space); }
+  &[data-style="immersive"] body {
+    background: color-mix(in srgb, var(--ink) 5%, var(--canvas));
+  }
+  &[data-style="soft"] :is(.metric.feature, .metric.total),
+  &[data-style="spatial"] :is(.metric.feature, .metric.total) {
+    background-image: linear-gradient(125deg, transparent 50%, color-mix(in srgb, var(--on-feature) 5%, transparent));
+  }
+  &[data-emphasis="glow"] :is(.metric.feature,.metric.total,.wb-total,.money-tiles button[aria-pressed=true],.vs-project:focus-within),
+  &[data-style="spatial"] .remote {
+    background-image: radial-gradient(ellipse at 92% 90%, color-mix(in srgb, var(--brand) var(--lab-glow), transparent), transparent 72%);
+  }
+  &[data-emphasis="series"] .metric:nth-child(3) .metric-icon { --tone: var(--chart-3-ink); }
+  &[data-emphasis="dual"] .metric:nth-child(2) { --tone: var(--chart-2-ink); }
+  &[data-template="studio"] {
+    & .vs-project { background: var(--surface); }
+    & #scene .vs-channel button {
+      background: var(--tint);
+      color: var(--accent);
+      border-radius: min(6px,var(--radius-sm));
+    }
+    & #scene [data-kind="bgm"] button { color: var(--chart-2-ink); background: color-mix(in srgb, var(--chart-2) 11%, var(--surface)); }
+    & #scene .vs-btn.primary { color: var(--on-primary); background: var(--primary); }
+  }
+  &[data-template="home"] {
+    & :is(#topbar, .segments, .control, dialog) { background: var(--soft); color: var(--ink); }
+    & .segments::before { background: var(--surface); box-shadow: 0 1px 5px var(--line); }
+    & :is(nav a, .level small, .more, .entry, .room-reading) { color: var(--muted); }
+    /* Pins sit on a dark photograph. Keep their paired foreground and fill,
+       and let switches own their track in both states. */
+    & button:enabled:hover:where(:not(.pin, .toggle)) { color: var(--ink); background-color: var(--tint); }
+    & :is(nav [aria-current], .ok) { color: var(--accent); background: var(--tint); }
+    & :is(.brand > span, button.cta:enabled,.presets button[aria-pressed=true],.toggle[aria-checked=true]) {
+      background: var(--primary); color: var(--on-primary);
+    }
+    & .control[data-panel="0"]:has([aria-checked=true]) {
+      background-image: radial-gradient(ellipse at 75% 38%, color-mix(in srgb, var(--chart-3) calc(var(--light) * var(--lab-glow)), transparent), transparent 65%);
+    }
+  }
+  &[data-lab-still] {
+    &, & *, & *::before, & *::after {
+      animation: none !important;
+      transition: none !important;
+      scroll-behavior: auto !important;
+      pointer-events: none !important;
+    }
+  }
+}
+
+html[data-lab-frame][data-template="home"] {
+  /* Keep the floor's material and labels together on the photographed dark ground. */
+  & .floor {
+    --muted:#c3cbc7;
+    color:#f4f5f2;
+  }
+  & .floor :is(.more, .pin:not([aria-pressed=true])) {color:#eef0ef}
+  & .floor :is(.pin[aria-pressed=true], .presets button[aria-pressed=true]) {
+    background:var(--primary); color:var(--on-primary);
+  }
+  & .floor :is(.presets button:not([aria-pressed=true]),.more:hover) {
+    color:var(--ink);background:var(--soft);
+  }
+  & .segments button[aria-pressed=true], & .charttop strong, & .legend em {color:var(--ink)}
+  & .remote .control:not([data-panel="0"]) {background:transparent;color:var(--ink)}
+  & .control[data-panel="0"]::before {
+    background:radial-gradient(ellipse 126px 103px at calc(100% - var(--source)) 42%,color-mix(in srgb,var(--chart-3) 26%,transparent),transparent);
+    box-shadow:inset 0 0 0 1px var(--line);
+  }
+  & .control[data-panel="0"]:has([aria-checked=true]) {background-color:var(--tint);color:var(--ink)}
+  & .control:is([data-panel="0"],[data-panel="1"],[data-panel="2"]) {--switch-color:var(--accent)}
+  & .control[data-panel="0"] {--switch-color:var(--chart-3-ink)}
+  & .control[data-panel="1"] {--switch-color:var(--chart-2-ink)}
+  & .toggle[aria-checked=true]::before {background:var(--on-primary)}
+  & .toggle[aria-checked=false] {background:var(--muted)}
+  & .toggle[aria-checked=false]:hover {background:color-mix(in srgb,var(--muted) 85%,var(--ink))}
+  & .toggle[aria-checked=false]::before {background:var(--surface)}
+  & .entry .emblem {background:var(--tint);color:var(--accent)}
+  & .chart button:not([aria-pressed=true]) i {background:var(--chart-neutral)}
+}
+html[data-lab-frame][data-template="studio"] {
+  & #scene :is(.vs-tabs span, .vs-title h1 small, .vs-heading small) {color:var(--ink);background:var(--subtle)}
+  & #scene .vs-tabs button[aria-pressed=true] {color:var(--accent)}
+  & [data-kind="bgm"] .vs-audio {background:color-mix(in srgb,var(--chart-2) 10%,var(--surface));color:var(--chart-2-ink)}
+  & [data-kind="bgm"] .vs-audio b {background:var(--surface)}
+  & [data-kind="tts"] .vs-audio {color:var(--chart-3-ink);border:1px dashed var(--chart-3-ink)}
+  & .vs-project:focus-within {outline:2px solid var(--accent);outline-offset:2px}
+  & .vs-project:is(:focus-within,:hover) {box-shadow:0 3px 16px color-mix(in srgb,var(--brand) 18%,transparent)}
 }</style>
 </head>
 <body data-orbit>
@@ -5834,6 +6119,124 @@ const orbitChartIntro = (() => {
   };
   return attach;
 })();
+// A result set has one page owner. Call after filtering and sorting, before rendering rows.
+function orbitPagination({total, page = 1, sizes = [10, 20, 50], size = sizes[0], label = "列表", compact = false}) {
+  if (!Number.isSafeInteger(total) || total < 0 || !sizes.length ||
+      !sizes.every(n => Number.isSafeInteger(n) && n > 0)) throw new RangeError("无效的记录数或分页容量");
+  if (!sizes.includes(size)) size = sizes[0];
+  const count = Math.max(1, Math.ceil(total / size));
+  page = Math.max(1, Math.min(count, Number.isInteger(page) ? page : 1));
+  const start = (page - 1) * size, end = Math.min(total, start + size);
+  const result = {page, size, count, start, end};
+  if (!total) return {...result, html: ""};
+
+  // Keep both ends reachable, even with thousands of pages.
+  const numbers = count <= 7 ? Array.from({length: count}, (_, i) => i + 1)
+    : page <= 4 ? [1, 2, 3, 4, 5, null, count]
+    : page >= count - 3 ? [1, null, count-4, count-3, count-2, count-1, count]
+    : [1, null, page-1, page, page+1, null, count];
+  function step(dir) {
+    const to = page + dir, prev = dir < 0;
+    return `<button type="button" data-page-step="${prev ? 'prev' : 'next'}" data-page-to="${to}"
+      aria-label="${prev ? '上一页' : '下一页'}" ${to < 1 || to > count ? 'disabled' : ''}>
+      <svg aria-hidden="true" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="${prev ? 'M10 3 5 8l5 5' : 'm6 3 5 5-5 5'}"/></svg></button>`;
+  }
+  const name = String(label).replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;");
+  const html = `<div class="orbit-pager${compact ? ' op-compact' : ''}" role="navigation" aria-label="${name}分页">
+    <div class="op-bar">
+      <span class="op-range" role="status" aria-atomic="true">${start+1}–${end} / 共 ${total} 条</span>
+      <select data-page-size aria-label="每页条数">${sizes.map(n =>
+        `<option value="${n}" ${n === size ? 'selected' : ''}>${n} 条/页</option>`).join("")}</select>
+      <div class="op-pages">${step(-1)}${numbers.map(n => n === null
+        ? '<span class="op-ellipsis" aria-hidden="true">…</span>'
+        : `<button type="button" class="op-number" data-page-to="${n}" aria-label="第 ${n} 页"${n === page ? ' aria-current="page"' : ''}>${n}</button>`
+      ).join("")}${step(1)}</div>
+    </div>
+  </div>`;
+  return {...result, html};
+}
+if (typeof module !== "undefined" && module.exports) module.exports = orbitPagination;
+// Align readouts inside the actual plot, independently of the card and viewport breakpoints.
+// Keep the whole hit column clear when possible. In a narrow plot, use gaps between its marks.
+window.placeChartHint = function ({ trigger, tip, plot, marks = [] }) {
+  const rect = node => node.getBoundingClientRect();
+  const area = rect(plot), column = rect(trigger);
+  const center = column.left + column.width / 2;
+  const dots = Array.from(marks, rect).filter(r => r.width && r.height);
+  const left = Math.min(center - 8, column.left, ...dots.map(r => r.left)) - 4;
+  const right = Math.max(center + 8, column.right, ...dots.map(r => r.right)) + 4;
+  tip.style.removeProperty("translate");
+  tip.removeAttribute("data-compact");
+  let box = rect(tip);
+  if (!box.width || !box.height) return;
+  const space = Math.max(area.right - right, left - area.left);
+  if (space < box.width || box.height > area.height) {
+    tip.setAttribute("data-compact", "");
+    box = rect(tip);
+  }
+  const top = Math.max(area.top, 0);
+  const bottom = Math.min(area.bottom, innerHeight);
+  const start = bottom - top >= box.height ? top : area.top;
+  const end = bottom - top >= box.height ? bottom : area.bottom;
+  let x, y;
+  if (space >= box.width) {
+    x = area.right - right >= box.width ? right : left - box.width;
+    y = Math.min(start + 6, end - box.height);
+  } else {
+    x = Math.max(area.left, Math.min(center - box.width / 2, area.right - box.width));
+    let edge = start, gap = -Infinity;
+    for (const dot of [...dots.sort((a, b) => a.top - b.top), { top: end }]) {
+      const height = Math.min(end, dot.top) - edge;
+      if (height > gap) {
+        gap = height;
+        y = edge + (height - box.height) / 2;
+      }
+      edge = Math.max(edge, dot.bottom);
+    }
+    y = Math.max(start, Math.min(y, end - box.height));
+  }
+  tip.style.translate = (x - box.left) + "px " + (y - box.top) + "px";
+};
+
+// Delegation survives filtering, switching series and rebuilding the chart.
+// The last input owns the readout. On exit, restore a still-focused or hovered column.
+window.bindChartHint = function ({ trigger, tip, plot, marks }) {
+  let active, muted;
+  function place() {
+    const bubble = active?.querySelector(tip);
+    if (bubble && active.isConnected) {
+      window.placeChartHint({
+        trigger: active, tip: bubble, plot: active.closest(plot),
+        marks: marks ? active.querySelectorAll(marks) : [],
+      });
+    }
+  }
+  const resize = new ResizeObserver(place);
+  function update(event) {
+    const target = event.target.closest?.(trigger);
+    if (!target || target.contains(event.relatedTarget)) return;
+    const frame = target.closest(plot);
+    if (!frame) return;
+    const hovered = frame.querySelector(":is(" + trigger + "):hover");
+    const focused = frame.querySelector(":is(" + trigger + "):focus-visible");
+    const current = event.type === "focusin" ? focused || hovered : hovered || focused;
+    muted?.style.removeProperty("visibility");
+    muted = current && hovered && focused && hovered !== focused
+      ? (current === hovered ? focused : hovered).querySelector(tip)
+      : null;
+    if (muted) muted.style.visibility = "hidden";
+    active = current;
+    resize.disconnect();
+    if (current) {
+      place();
+      resize.observe(frame);
+    }
+  }
+  for (const name of ["pointerover", "pointerout", "focusin", "focusout"]) {
+    document.addEventListener(name, update);
+  }
+};
 // The entire schematic is local. Its coordinates describe a drawing, not a GPS feed.
 (() => {
   "use strict";
@@ -7071,19 +7474,23 @@ document.addEventListener("click", (event) => {
     panel.replaceChildren();
     return;
   }
-  const index = Number(control.dataset.window);
+  drawWindow(Number(control.dataset.window));
+});
+function drawWindow(index, current = 1, size = 10) {
+  const panel = $("#shift-details");
   const rows = shiftBuckets()[index].sort((a, b) => a.due - b.due);
+  const slice = listPage(rows, { key: "shift", label: "时限运单", current, size });
   panel.innerHTML =
     head(shiftWindows[index][0] + "应送达", "<small>按要求送达时间排序</small>", rows.length) +
-    rows
+    slice.rows
       .map(
         (o) => `<div class="shift-detail">
       <time>${time(o.due)}</time>${ref(o)}${line(o)}
       <span>${esc(o.plate || o.client)}</span>${badge(o.issue || o.status)}${orderAction(o)}
     </div>`,
       )
-      .join("");
-});
+      .join("") + slice.bar;
+}
 function overview() {
   const pending = ordersWith("待调度").sort((a, b) => a.due - b.due);
   return (
@@ -7138,14 +7545,25 @@ function orderTable(rows, simple = false) {
     ),
   );
 }
+// Paginate only the projected records. Aggregates, downloads and map pins keep their full scope.
+function listPage(list, {
+  key = "records", label = tabs[page][0], selected = -1, sizes = [10, 20, 50],
+  current = Number(arg("p")), size = Number(arg("size")),
+} = {}) {
+  if (!sizes.includes(size)) size = sizes[0];
+  const result = orbitPagination({
+    total: list.length, size, sizes, label, compact: key === "queue" || key === "jobs",
+    page: selected >= 0 ? Math.floor(selected / size) + 1 : current,
+  });
+  const show = key === "records" || list.length > Math.min(...sizes);
+  const bar = show && result.html
+    ? `<div data-sheet="${key}" data-first="${result.start}">${result.html}</div>`
+    : "";
+  return { rows: list.slice(result.start, result.end), bar };
+}
 function pager(list, content) {
-  const len = list.length,
-    n = Math.max(1, Math.ceil(len / 10)),
-    p = Math.min(Math.max(1, parseInt(arg("p")) || 1), n);
-  return (
-    content(list.slice((p - 1) * 10, p * 10)) +
-    `<div class="pager"><span>共 ${len} 条</span><div class="hgroup">${p > 1 ? link(query({ p: p - 1 }), "上一页", "arrow-left") : ""}<b>${p} / ${n}</b>${p < n ? link(query({ p: p + 1 }), "下一页", "arrow-right") : ""}</div></div>`
-  );
+  const slice = listPage(list);
+  return content(slice.rows) + slice.bar;
 }
 function filter(selects = {}, placeholder = "运单号、客户、车牌或司机") {
   return `<form class="filter" id="filters">
@@ -7190,6 +7608,7 @@ function ordersPage(receipts = false) {
 }
 // One signed consignment is one observation. The trend retains its seven-day context.
 const dispatchReports = (() => {
+  window.bindChartHint({ trigger: ".rp-day", tip: ".rp-tip", plot: ".rp-plot", marks: "i, .rp-column b" });
   const fmt = (v) => v.toLocaleString("zh-CN", { maximumFractionDigits: 1 });
   const money = (n) => "¥" + fmt(n);
   const percent = (n, total) => (total ? ((100 * n) / total).toFixed(1) + "%" : "—");
@@ -8178,7 +8597,6 @@ globalThis.RoutePlot = (() => {
 // names both endpoints; it must remain stable when the ordering changes.
 const dispatchRoutes = (() => {
   const stages = ["异常", "待调度", "待发车", "运输中", "已签收"];
-  const size = 12;
   const byMap = () => arg("view") === "map";
   const fields = () => ({
     q: arg("q").trim(),
@@ -8187,6 +8605,7 @@ const dispatchRoutes = (() => {
     s: arg("s"),
     view: byMap() ? "map" : "",
     basis: arg("basis") === "in" ? "in" : "",
+    size: arg("size"),
   });
   const chosen = (route) => (route ? { start: route.from, end: route.to } : {});
   const url = (values) => "#" + esc(href("routes", values));
@@ -8277,12 +8696,11 @@ const dispatchRoutes = (() => {
     const requested = matches.findIndex((p) =>
       p.lanes.some((r) => r.visible && r.from === arg("start") && r.to === arg("end")),
     );
-    const pages = Math.ceil(matches.length / size);
-    const p =
-      requested >= 0
-        ? Math.floor(requested / size)
-        : Math.max(0, Math.min(pages - 1, (parseInt(arg("p"), 10) || 1) - 1));
-    const pair = matches[requested >= 0 ? requested : p * size];
+    const slice = listPage(matches, {
+      key: "cards", label: "线路组", sizes: [6, 12, 24, 48],
+      size: Number(arg("size")) || 12, selected: requested,
+    });
+    const pair = requested >= 0 ? matches[requested] : slice.rows[0];
     const selected = requested >= 0 ? pair.lanes.find((r) => r.from === arg("start")) : pair?.first;
     return {
       all,
@@ -8292,8 +8710,7 @@ const dispatchRoutes = (() => {
       maxKg,
       reverse: pair?.lanes.find((r) => r !== selected),
       matches,
-      p,
-      pages,
+      slice,
     };
   }
   function title() {
@@ -8378,15 +8795,11 @@ const dispatchRoutes = (() => {
       <h2><span>${short(first.a)}</span><i></i><small>${ic("truck", 16)}${distance(first)}</small><i></i><span>${short(first.b)}</span></h2>
       <div class="rt-legs">${rows}</div></article>`;
   }
-  function cards({ matches, p, pages, all }) {
-    const next = (page, label) =>
-      `<a class="btn" data-rt-key="pager" href="${url({ ...fields(), p: page + 1 })}">${label}</a>`;
-    return `<div><div class="rt-cards">${matches
-      .slice(p * size, (p + 1) * size)
+  function cards({ matches, slice, all }) {
+    return `<div class="rt-results"><div class="rt-cards">${slice.rows
       .map(card)
       .join("")}</div>
-    <div class="rt-pager"><span>${matches.length} 组线路 · ${all.length} 个方向</span>
-    ${pages > 1 ? `<div>${p ? next(p - 1, "上一页") : ""}${p + 1} / ${pages}${p + 1 < pages ? next(p + 1, "下一页") : ""}</div>` : ""}</div></div>`;
+    <div class="rt-summary"><span>${matches.length} 组线路 · ${all.length} 个方向</span>${slice.bar}</div></div>`;
   }
 
   function mapView({ all, selected }) {
@@ -8458,6 +8871,10 @@ const dispatchRoutes = (() => {
     const orders = r.orders
       .slice()
       .sort((a, b) => stages.indexOf(a.status) - stages.indexOf(b.status) || a.due - b.due);
+    const jobs = listPage(orders, {
+      key: "jobs", label: "关联运单", sizes: [6, 12, 24],
+      current: Number(arg("jobs")), size: Number(arg("jobSize")),
+    });
     const stats = [
       ["当班运单", orders.length, "单"],
       ["总重量", r.kg.toLocaleString("zh-CN"), "kg"],
@@ -8491,7 +8908,7 @@ const dispatchRoutes = (() => {
      ${
        orders.length
          ? `${head(ic("package", 18) + "关联运单", more(href("orders", { from: r.from, to: r.to }), "查看全部"))}
-       <div class="rt-jobs">${orders.map(jobRow).join("")}</div>`
+       <div class="rt-jobs">${jobs.rows.map(jobRow).join("")}</div>${jobs.bar}`
          : empty("该方向当班暂无运单", btn("new", "新建运单", "plus", "btn", r.from + "-" + r.to))
      }
     </section>`;
@@ -8623,10 +9040,7 @@ const dispatchRoutes = (() => {
     }
     focus?.focus({ preventScroll: true });
     if (!current.selected) return;
-    if (key === "pager") {
-      active.focus({ preventScroll: true });
-      $(".rt-work").scrollIntoView({ block: "start" });
-    } else if (pin || key?.startsWith("dir-")) revealDetail();
+    if (pin || key?.startsWith("dir-")) revealDetail();
     else if (key === "cards" || (key === "reverse" && !byMap())) {
       const rect = active.getBoundingClientRect();
       if (rect.bottom > innerHeight || rect.top < 0) active.scrollIntoView({ block: "center" });
@@ -8720,13 +9134,18 @@ function queue() {
   const list = all
     .filter((o) => matchesOrder(o, arg("q")) && via(o))
     .sort(issue ? issueOrder : (a, b) => a.due - b.due);
-  const chosen = choose(list),
+  // Tracking has a continuous map index. Dispatch and exception queues follow the selected order.
+  const slice = isTrack ? { rows: list, bar: "" } : listPage(list, {
+    key: "queue", label: issue ? "待处理异常" : "待派运单", sizes: [6, 12, 24],
+    selected: list.findIndex((o) => o.id === arg("id")),
+  });
+  const chosen = choose(slice.rows),
     id = chosen?.id;
-  const cards = list
+  const cards = slice.rows
     .map(
       (
         o,
-      ) => `<a class="option" aria-controls="selection" ${id === o.id ? 'aria-current="true"' : ""} href="#${esc(query({ id: o.id }))}">
+      ) => `<a class="option" data-order="${esc(o.id)}" aria-controls="selection" ${id === o.id ? 'aria-current="true"' : ""} href="#${esc(query({ id: o.id }))}">
  <div class="between"><b>${isTrack ? o.plate : o.id}</b>${issue ? `<span class="badge ${priority(o) ? "risk" : "warn"}">${priority(o) ? "优先" : "核查"} · ${time(o.due)} 前</span>` : isTrack ? badge(o.status) : `<span class="${o.due - db.tick <= 90 ? "urgent" : ""}">${time(o.due)} 前</span>`}</div>
  <div class="between">${line(o)}<span>${issue ? o.issue : isTrack ? vehicle(o.plate).driver : weight(o.kg)}</span></div>
  ${isTrack ? `<progress max="100" value="${o.progress}" aria-label="行程进度"></progress><small>已行驶 ${o.progress}% · ${o.id}</small>` : `<small>${esc(o.client)} · ${esc(o.goods)}${issue ? " · " + o.plate : ""}</small>`}</a>`,
@@ -8734,7 +9153,7 @@ function queue() {
     .join("");
   const side = `<section class="box queue">${head(isTrack ? "在途车辆" : issue ? "待处理异常" : "待派运单", isTrack ? "" : more(issue ? "activity" : "orders", issue ? "处置记录" : "全部运单"), list.length)}
  ${isTrack ? "" : filter({}, issue ? "运单号、车牌或司机" : "运单号或客户")}
- <div class="list">${cards || empty(all.length ? "未找到匹配记录" : "当前队列已清空", link(all.length ? page : "overview", all.length ? "重置" : "返回总览", null, "text"))}</div></section>`;
+ <div class="list">${cards || empty(all.length ? "未找到匹配记录" : "当前队列已清空", link(all.length ? page : "overview", all.length ? "重置" : "返回总览", null, "text"))}</div>${slice.bar}</section>`;
   let task = "";
   if (isTrack) {
     const o = chosen;
@@ -9086,12 +9505,62 @@ function showMenu(open) {
   document.querySelector(".work").inert = open;
   if (open) $("#rail .brand button").focus();
 }
+let pageTrigger;
+function turnPage(control, keyboard) {
+  const { sheet, first } = control.closest("[data-sheet]").dataset;
+  const resize = control.matches("select");
+  if (control.matches("[aria-current], :disabled")) return;
+  const target = resize ? Math.floor(Number(first) / Number(control.value)) + 1 : control.dataset.pageTo;
+  pageTrigger = { sheet, keyboard, step: control.dataset.pageStep, resize };
+  if (sheet === "shift") {
+    const index = $(".shift-windows [aria-expanded=true]").dataset.window;
+    const size = $("#shift-details [data-page-size]").value;
+    drawWindow(Number(index), Number(target), Number(size));
+    restorePage();
+    return;
+  }
+  const values = Object.fromEntries(params);
+  if (sheet === "jobs") {
+    values.jobs = target;
+    if (resize) values.jobSize = control.value;
+  } else {
+    values.p = target;
+    if (resize) values.size = control.value;
+    if (sheet === "cards") {
+      const lane = $(".rt-lane[aria-current]").dataset;
+      values.start = resize ? lane.routeFrom : "";
+      values.end = resize ? lane.routeTo : "";
+      if (!resize) values.jobs = "";
+    }
+    if (sheet === "queue") {
+      values.id = resize ? $(".option[aria-current]").dataset.order : "";
+      if (!resize) values.v = "";
+    }
+  }
+  go(page, values);
+}
+function restorePage() {
+  if (!pageTrigger) return;
+  const { sheet, keyboard, step, resize } = pageTrigger;
+  pageTrigger = null;
+  const wrapper = $(`[data-sheet="${sheet}"]`);
+  if (!wrapper) return;
+  const button = resize ? "[data-page-size]" : `[data-page-step="${step}"]:enabled`;
+  const target = wrapper.querySelector(button) || wrapper.querySelector("[aria-current=page]");
+  target.focus({ preventScroll: true });
+  if (keyboard) target.scrollIntoView({ block: "nearest" });
+  else {
+    const region = wrapper.closest(".rt-results, .box");
+    if (sheet === "jobs") region.scrollTop = 0;
+    if (region.getBoundingClientRect().top < 0) region.scrollIntoView({ block: "start" });
+  }
+}
 function render(top = true) {
   orbitChartIntro.dispose();
   dispatchDepots.dispose();
   const previousFocus = document.activeElement;
   const reportLink = previousFocus?.closest("[data-key]");
-  const drill = reportLink?.hasAttribute("data-drill") || previousFocus?.matches("#rp-records .pager a");
+  const drill = reportLink?.hasAttribute("data-drill");
   const refocusMap = previousFocus?.matches(".dm-truck:focus-visible");
   const refocusOption = previousFocus?.matches(".option:focus-visible");
   const navY = $("#rail nav")?.scrollTop || 0;
@@ -9140,9 +9609,12 @@ function render(top = true) {
   if (page === "depots") dispatchDepots.mount(previousFocus);
   if (page === "routes") dispatchRoutes.mount(previousFocus);
   if (page === "overview") shiftIntro();
+  restorePage();
   lastRoute = page;
 }
 document.addEventListener("click", (e) => {
+  const button = e.target.closest(".orbit-pager [data-page-to]");
+  if (button) return turnPage(button, e.detail === 0);
   const a = e.target.closest("a");
   if (a && a.getAttribute("href") === "#main") {
     e.preventDefault();
@@ -9150,7 +9622,7 @@ document.addEventListener("click", (e) => {
     return;
   }
   if (a && a.hash) {
-    if (!e.defaultPrevented && a.matches("[data-key], #rp-records .pager a, [data-depot-key], [data-rt-key]") && !e.metaKey && !e.ctrlKey && !e.shiftKey) {
+    if (!e.defaultPrevented && a.matches("[data-key], [data-depot-key], [data-rt-key]") && !e.metaKey && !e.ctrlKey && !e.shiftKey) {
       a.focus({preventScroll:true});
       if (a.hash === location.hash && a.hasAttribute("data-drill")) dispatchReports.showRecords();
     }
@@ -9204,11 +9676,12 @@ document.addEventListener("submit", (e) => {
   const form = e.target;
   if (form.dataset.operation === "coordinates") dispatchRoutes.save(form);
   else if (form.id === "filters" && page === "routes") dispatchRoutes.filter(form);
-  else if (form.id === "filters") go(page, { s: arg("s"), ...Object.fromEntries(new FormData(form)) });
+  else if (form.id === "filters") go(page, { s: arg("s"), size: arg("size"), ...Object.fromEntries(new FormData(form)) });
   else if (form.dataset.operation) apply(form);
   else if ($("#search")) $("#matches button")?.click();
 });
 document.addEventListener("change", (e) => {
+  if (e.target.matches(".orbit-pager [data-page-size]")) return turnPage(e.target, true);
   if (e.target.closest("#filters select")) e.target.form.requestSubmit();
 });
 document.addEventListener("keydown", (e) => {
@@ -9232,4 +9705,71 @@ const adaptRail = () => document.body.classList.toggle("compact", collapse.match
 collapse.addEventListener("change", adaptRail);
 adaptRail();
 render();
+// Share visual settings and scroll position only. All component state stays in this frame.
+(() => {
+  if (parent === window || new URLSearchParams(location.search).get("labFrame") !== "1") return;
+  const root = document.documentElement;
+  const target = location.protocol === "file:" ? "*" : location.origin;
+  const send = (type) => parent.postMessage({ orbitLab: type }, target);
+  const safeValue = /^(?:#[\da-f]{6}|none|[.#\da-f ,%]+(?:px|ms|%)|(?:inset )?(?:[\d.]+(?:px)? ){3,4}#[\da-f]{6,8}(?:, (?:inset )?(?:[\d.]+(?:px)? ){3,4}#[\da-f]{6,8})?)$/i;
+  const paired = new URLSearchParams(location.search).get("kitCompare")==="1";
+  const syncScroll = paired || ["finance", "crm"].includes(root.dataset.template);
+  const page = () => location.hash.split("?")[0];
+  let first = true, linkedY = -1;
+  const scrollRange = () => Math.max(0, document.documentElement.scrollHeight-innerHeight);
+  if (syncScroll) window.addEventListener("scroll", () => {
+    const linked = Math.abs(scrollY-linkedY) < 1;
+    linkedY = -1;
+    if (!linked && scrollRange()) parent.postMessage({ orbitLab:"scroll", progress:scrollY/scrollRange(), page:page() }, target);
+  }, { passive:true });
+  window.addEventListener("message", e => {
+    if (e.source !== parent || (e.origin !== location.origin && !(location.protocol === "file:" && e.origin === "null"))) return;
+    if (paired && e.data?.orbitLab === "jump") {
+      const section = document.getElementById("jump-"+e.data.group);
+      if (section?.matches(".kit-compare .lib-group")) {
+        const top = section.getBoundingClientRect().top + scrollY;
+        window.scrollTo({top:section === document.querySelector(".kit-compare .lib-group") ? 0 : top-14,behavior:"instant"});
+      }
+      return;
+    }
+    if (syncScroll && e.data?.orbitLab === "scroll" && e.data.page===page()) {
+      const progress = e.data.progress;
+      if (Number.isFinite(progress) && progress >= 0 && progress <= 1) {
+        linkedY = Math.round(scrollRange()*progress);
+        window.scrollTo({top:linkedY,behavior:"instant"});
+      }
+      return;
+    }
+    if (e.data?.orbitLab !== "apply") return;
+    const { vars, style, emphasis, mode, still } = e.data;
+    root.dataset.labFrame = "";
+    root.dataset.style = style;
+    root.dataset.emphasis = emphasis;
+    root.dataset.mode = mode;
+    root.dataset.palette = e.data.theme;
+    root.style.colorScheme = mode;
+    for (const [key, value] of Object.entries(vars)) {
+      if (/^--[a-z][a-z0-9-]*$/.test(key) && (safeValue.test(value) || (key === "--panel-border-opacity" && /^(0?\.\d+|1)$/.test(value)))) root.style.setProperty(key, value, "important");
+    }
+    // Native selects need a legible indicator on the new surface, even offline.
+    const arrow = root.style.getPropertyValue("--muted").slice(1);
+    if (/^[a-f\d]{6}$/i.test(arrow)) root.style.setProperty("--select-arrow",
+      `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23${arrow}' stroke-width='1.6' stroke-linecap='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E")`, "important");
+    if (first && root.dataset.template === "studio" && location.hash === "#timeline" && !document.querySelector(".vs-timeline"))
+      document.querySelector(".vs-open")?.click();
+    first = false;
+    root.toggleAttribute("data-lab-still", !!still);
+    if (still && !document.body.inert) {
+      document.querySelector('[data-vs="play"][aria-label="暂停分镜"]')?.click();
+      document.activeElement?.blur();
+    }
+    document.body.inert = !!still;
+    if (still) {
+      if (typeof orbitChartIntro !== "undefined") orbitChartIntro.dispose();
+      document.getAnimations().forEach(a => a.cancel());
+    }
+    send("painted");
+  });
+  send("ready");
+})();
 </script></body></html>

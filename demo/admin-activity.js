@@ -134,23 +134,20 @@ const AdminActivity = (() => {
       <th scope="col" class="al-by-time"><button data-al-sort>操作时间 ${icon("caret-down", 14)}</button></th>
       <th scope="col">来源</th><th scope="col" aria-label="详情"></th></tr></thead><tbody></tbody></table>
     <div class="al-none" hidden>${icon("funnel", 25)}<strong>没有符合条件的记录</strong><button class="aw-btn" data-al-clear>清除筛选</button></div>
-    <footer class="al-foot">
-      <span aria-live="polite" data-al-count></span>
-      <select data-al-size aria-label="每页条数">${options([10, 20, 50].map((n) => [n, n + " 条 / 页"]))}</select>
-      <div class="al-pager"><button class="aw-btn" data-al-prev aria-label="上一页">${icon("caret-left", 16)}</button>
-        <span data-al-current></span><button class="aw-btn" data-al-next aria-label="下一页">${icon("caret-right", 16)}</button></div>
-    </footer>
+    <div class="al-foot"></div>
     <p class="al-note">${icon("info", 15)}<span>示例历史仅供演示，本次会话最多保留 100 条记录，刷新后清空。</span></p>`;
     let kind = "all",
       source = "all",
-      number = 1,
       ascending = false,
       expanded = "",
       filtered = [];
     const search = one("[data-al-query]"),
       moduleField = one("[data-al-page]"),
-      actor = one("[data-al-actor]"),
-      size = one("[data-al-size]");
+      actor = one("[data-al-actor]");
+    const logPages = orbitListPages(".al-panel", "操作记录", () => {
+      expanded = "";
+      refresh();
+    });
     function row(r) {
       const p = pages.get(r.page);
       const open = expanded === r.id;
@@ -201,23 +198,12 @@ const AdminActivity = (() => {
       }
       filtered = matches.filter((r) => kind === "all" || kind === r.kind);
       if (ascending) filtered.reverse();
-      const count = filtered.length,
-        limit = Number(size.value);
-      const total = Math.max(1, Math.ceil(count / limit));
-      number = Math.min(total, Math.max(number, 1));
-      const start = (number - 1) * limit;
+      const count = filtered.length;
+      const batch = logPages.read(filtered);
       one(".al-by-time").setAttribute("aria-sort", ascending ? "ascending" : "descending");
-      one("tbody").innerHTML = filtered
-        .slice(start, start + limit)
-        .map(row)
-        .join("");
+      one("tbody").innerHTML = batch.items.map(row).join("");
       one(".al-none").hidden = !!count;
-      one("[data-al-current]").textContent = number + " / " + total;
-      one("[data-al-count]").textContent = count
-        ? `第 ${start + 1}–${Math.min(start + limit, count)} 条，共 ${count} 条`
-        : "共 0 条";
-      one("[data-al-prev]").disabled = number === 1;
-      one("[data-al-next]").disabled = number === total;
+      one(".al-foot").innerHTML = batch.html;
       if (!readOnly) one("[data-al-download]").disabled = !count;
       const status = one(".al-status");
       const narrowed = q || moduleField.value || actor.value || kind !== "all" || source !== "all";
@@ -262,12 +248,12 @@ const AdminActivity = (() => {
       );
     }
     function resetPage() {
-      number = 1;
+      logPages.reset();
       expanded = "";
       refresh();
     }
     search.oninput = resetPage;
-    moduleField.onchange = actor.onchange = size.onchange = resetPage;
+    moduleField.onchange = actor.onchange = resetPage;
     host.addEventListener("click", (e) => {
       const b = e.target.closest("button");
       const tr = e.target.closest(".aw-activity");
@@ -285,14 +271,6 @@ const AdminActivity = (() => {
       if ("alDownload" in d && !readOnly) {
         download();
         refresh();
-        return;
-      }
-      if ("alPrev" in d || "alNext" in d) {
-        number += "alPrev" in d ? -1 : 1;
-        expanded = "";
-        refresh();
-        one("[data-al-expand]")?.focus({ preventScroll: true });
-        host.scrollIntoView({ block: "start" });
         return;
       }
       if (d.alType) kind = d.alType;

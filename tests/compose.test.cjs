@@ -94,6 +94,7 @@ const cases = [
   ["reply", {}, "queue", true],
   ["browse", { preview: "设备缩略图" }, "gallery", false],
   ["browse", {}, "table", true],
+  ["browse", { zone: "区域", resource: "工位", stage: "使用状态" }, "facility", false],
   ["locate", { geo: "地址坐标" }, "map", false],
   ["locate", {}, "table", true],
   ["edit", {}, "form", false],
@@ -368,7 +369,7 @@ test("场景配色按显式选择、业务线索、主要任务依次匹配", ()
       "warning-ink",
       "info-ink",
     ])
-      for (const bg of ["surface", "soft", "subtle", "canvas", "tint"])
+      for (const bg of ["surface", "soft", "subtle", "canvas", "tint", "recessed", "control", "raised", "hover", "selected"])
         assert.ok(contrast(t[name], t[bg]) >= 4.5, [key, name, bg].join("/"));
     assert.ok(contrast(t.primary, t["on-primary"]) >= 4.5, key);
     assert.ok(contrast(t.feature, t["on-feature"]) >= 4.5, key);
@@ -379,26 +380,17 @@ test("场景配色按显式选择、业务线索、主要任务依次匹配", ()
   assert.equal(compose({ ...base, entity: "电商订单", theme: "paper" }).palette.key, "paper");
   assert.throws(() => compose({ ...base, theme: "toString" }));
 });
-test("功能色和四种深色、六种浅色来自业务配色表", () => {
-  const { signals, themes } = require("../saas-ui-composer/scripts/themes.js");
-  assert.deepEqual(Object.values(signals), ["#D71018", "#30D018", "#F76B1C", "#FFDD44"]);
-  assert.deepEqual(
-    Object.values(themes)
-      .slice(0, 10)
-      .map((t) => t.colors.join("/")),
-    [
-      "#042529/#98A9B4/#C1E704",
-      "#0F0F0F/#282828/#C1E704",
-      "#000000/#E4E4E8",
-      "#243844/#8A8A9A",
-      "#F8F8F8/#D8D8DF/#D71018",
-      "#FFFFFF/#E0E0E0",
-      "#E0E7E0/#184120/#30D018",
-      "#F2F7F9/#98A9B4",
-      "#FFFFF2/#000000",
-      "#F8F8F6",
-    ],
-  );
+test("基础色板区分画布、操作、比较系列和业务状态", () => {
+  const { signals, themes, contrast } = require("../saas-ui-composer/scripts/themes.js");
+  assert.deepEqual(Object.keys(signals), ["danger", "success", "warning", "info"]);
+  assert.equal(Object.values(themes).filter(t => t.mode === "dark").length, 4);
+  assert.equal(Object.values(themes).filter(t => t.mode === "light").length, 11);
+  for (const { key, mode, tokens: t } of Object.values(themes)) {
+    if (mode === "light") assert.ok(contrast(t.canvas, t.surface) >= 1.1, key);
+    assert.equal(new Set([t.primary, t["chart-2"], t["chart-3"]]).size, 3, key);
+    if (["production", "fleet", "flight"].includes(key))
+      assert.ok(!Object.values(t).some(c => ["#C1E704", "#30D018", "#042529"].includes(c)), key);
+  }
 });
 
 test("同一套颜色不会覆盖业务字段选择的三种结构", () => {
