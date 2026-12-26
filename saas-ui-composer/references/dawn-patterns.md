@@ -2,14 +2,30 @@
 
 页面先做[首屏与归属判断](page-layout.md)，再选一个最容易操作错误或看不懂结果的动作。优先读下方对应业务或任务行，结合[项目控件规格](component-design.md)实现。找不到同名组件时，找相同的输入方式、状态变化和撤回条件。产品界面无需显示上游编号或设计说明。
 
-## 66 个可检索示例
+## 可检索示例
 
-从[空间与资源](../assets/orbit.html?tool=resources)、[物流调度](../assets/orbit.html?tool=operations)、[展示卡片](../assets/orbit.html?tool=cards)、[开关与滑块](../assets/orbit.html?tool=tactile)、[加载与进度](../assets/orbit.html?tool=loading)、[精细输入](../assets/orbit.html?tool=precision)、[选择与排期](../assets/orbit.html?tool=choice)、[操作与反馈](../assets/orbit.html?tool=flow)进入。以下示例由 Orbit 独立实现，按交互任务组织。上游的 205 项是检索范围。可在组件参考按 ⌘ K 或 Ctrl K 输入下表名称，回车定位到控件。
+共 82 项。从[AI Agent](../assets/orbit.html?tool=prism)、[项目协作](../assets/orbit.html?tool=weft)、[空间与资源](../assets/orbit.html?tool=resources)、[物流调度](../assets/orbit.html?tool=operations)、[展示卡片](../assets/orbit.html?tool=cards)、[开关与滑块](../assets/orbit.html?tool=tactile)、[加载与进度](../assets/orbit.html?tool=loading)、[精细输入](../assets/orbit.html?tool=precision)、[选择与排期](../assets/orbit.html?tool=choice)、[操作与反馈](../assets/orbit.html?tool=flow)进入。以下示例由 Orbit 独立实现，按交互任务组织。上游的 205 项是检索范围。可在组件参考按 ⌘ K 或 Ctrl K 输入下表名称，回车定位到控件。
 
 使用编排器时，填写组件名称和匹配的交互方式。比如 `{"name":"订单价格区间","kind":"range"}` 的 `design.component.example` 会指向双端滑块。匹配只推荐交互示例，不授予权限或增加业务字段。迁移时把固定样本、区域与时间范围、上限、演示码和模拟回执替换成项目真实约束。没有同名示例时先找同一操作方式，结合项目已有输入、反馈和焦点规则重组。
 
 | 控件 | 适用的交互方式 | 迁移与验收 |
 | --- | --- | --- |
+| [棱镜工坊](../assets/orbit.html?tool=prism&item=prism-factory) | `chart` | 切换执行批次，选工位核对步骤与工具。保存会话草稿，清除上一批的回执。 |
+| [耗时光谱](../assets/orbit.html?tool=prism&item=prism-spectrum) | `chart` | 切换耗时与 Token，核对同一选中步骤。未采集与零消耗分开，重试只计一次。 |
+| [回执星环](../assets/orbit.html?tool=prism&item=prism-ring) | `chart` | 选扇区与步骤按钮应定位同一回执。当前指针、完成和告警互不替代。 |
+| [执行步骤](../assets/orbit.html?tool=prism&item=prism-steps) | `timeline` | 按批次与步骤 ID 识别，从清单进入调用详情。缺顺序时平列，缺总量时省去百分比。 |
+| [调用参数与回执](../assets/orbit.html?tool=prism&item=prism-receipt) | `form` | 核对同一次尝试的脱敏输入和返回值，重试后仍能查到上次失败。 |
+| [交付物预览](../assets/orbit.html?tool=prism&item=prism-artifact) | `command` | 摘要、全文和下载锁定同一批次和版本。尚未生成时保留状态，下载另验权限。 |
+| [发送复核](../assets/orbit.html?tool=prism&item=prism-review) | `command` | 确认接收方与内容，试用退回原因及模拟发送。结果未知时先查原回执。 |
+| [异常恢复](../assets/orbit.html?tool=prism&item=prism-recover) | `command` | 对照明确失败与结果未知。重试保留历史，查证不能新增调用。 |
+| [交织流向](../assets/orbit.html?tool=weft&item=weft-flow) | `chart` | 按分组或状态筛选，选一根织带定位任务。推进后核对两端和列计数。 |
+| [任务看板](../assets/orbit.html?tool=weft&item=weft-board) | `collection` | 按互斥阶段分列。用键盘选任务并推进，受阻时显示原因和可查的前置项。 |
+| [工时山脊](../assets/orbit.html?tool=weft&item=weft-ridge) | `chart` | 选日期查贡献任务，按工作日核对分配合计。仅有总工时时不拆成日值。 |
+| [甘特排期](../assets/orbit.html?tool=weft&item=weft-gantt) | `timeline` | 选择区间核对起止、任务与日期窗口。未排期任务单列，改期另行确认。 |
+| [任务织谱](../assets/orbit.html?tool=weft&item=weft-swatches) | `chart` | 按人选中单项，核对任务编号与状态，按真实检查项绘制针脚。 |
+| [成员负载](../assets/orbit.html?tool=weft&item=weft-load) | `chart` | 按成员与日期核实计划工时、容量与贡献任务。缺容量时隐藏比例。 |
+| [任务依赖](../assets/orbit.html?tool=weft&item=weft-deps) | `timeline` | 选节点查前置和后续，跨项目或循环依赖停止传播，不能靠排序推断关联。 |
+| [改期影响预览](../assets/orbit.html?tool=weft&item=weft-impact) | `timeline` | 对照原计划、新日期与影响数量，分别验证确认及撤销。权限或版本过期时不落库。 |
 | [楼栋楼层容量卡](../assets/orbit.html?tool=resources&item=res-capacity) | `chart` / `collection` | 比较楼层余量，按 Enter 选层后核对区域列表。开放量剔除停用，预留与待清洁不计入可分配。 |
 | [多层级空间选择器](../assets/orbit.html?tool=resources&item=res-location) | `collection` / `form` | 用键盘换楼、换层、选区。同步更新分布、卡片与时间轴，排除上一层的同号对象。 |
 | [房间资源分布图](../assets/orbit.html?tool=resources&item=res-map) | `collection` / `chart` | 在房间中选择资源，核对状态文字和完整位置。缺位置时按区域列出，示意图注明用途。 |

@@ -41,7 +41,13 @@ node -p 'JSON.stringify(require("./scripts/compose.js").presets.routes)' | node 
 | `environment` | `office` 日常办公、`night` 低光值守、`control` 监控调度、`editing` 专业编辑、`living` 空间控制 | 用 `palette.mode` 对照实际光照条件，按 `design.style` 处理空间层级 |
 | `frequency` | `high` 高频、`normal` 常规、`low` 偶尔 | 用 `design.interaction` 对照密度和反馈强度，按 `design.motion` 落实终态 |
 | `style` | [六种风格](themes.md#视觉风格) `minimal`、`soft`、`industrial`、`immersive`、`workstation`、`spatial` | 查 `design.style.reason` 与实际间距、控件高度、圆角、边界和阴影，保留宿主已有规格 |
+| `preferences` | [项目偏好与继承](layout-diversity.md#项目偏好与继承)中的首选、排除项、参考与细节 | 按字段覆盖 `system.preferences`，从 `design.system` 传给后续页面，文字要求进入 `design.acceptance.quality` |
+| `preferences.brandMotif` | 已确认的品牌轮廓或形状描述，1–100 字，`null` 清除继承值 | 按[品牌图形的编排](#品牌图形的编排)选择本页用法。仅作设计依据，不作为样式、代码或资源地址 |
+| `expression` | [视觉语言](layout-diversity.md#视觉语言) `swiss`、`bauhaus`、`japanese`、`nordic`、`editorial`、`instrument`、`ledger`、`refined`、`airy`、`finance`、`data`、`productivity`、`brand` | 仅本页指定。按 `design.hierarchy` 分配主次，将 `design.expression.tokens` 用到各区。精品品牌仅在本页或项目明确指定时启用。固定布局按[视觉验收](layout-diversity.md#同布局视觉验收)检查 |
+| `compareLayouts` | `true` 或 `false`，默认关闭 | 按 `design.composition.primary` 选择首屏。开启后逐个[试排备选布局](layout-diversity.md#试排备选布局)，核对 `alternatives` 中各自的 `desktop`、`hierarchy`、`components`、`chart`、`path` 和 `permission`。指定 `component` 时沿用原页面 |
 | `emphasis` | [六种撞色](themes.md#场景选择与撞色) `micro`、`dual`、`feature`、`glow`、`series`、`muted` | 查 `design.emphasis.reason` 与 `design.color.bindings`。面积和饱和度只用于试排，按实测对比度调整 |
+
+图表由任务与 `fields` 推导。查 [`design.chart`](metrics.md#图表编排与读图验收) 的 `kind` 和 `encoding`，用 `tokens` 或 `--css` 绑定图形。若 `kind` 为 `none`，按 `fallback` 保留可核对的信息。图表演示页的 `kind`、`scenario` 只用于切换样本，不传入简报。
 
 新建或重新设计且未指定色板时，显式传入 `environment` 会校正自动推荐的明暗。`office` 试浅色。`control` 下航空调度与机械臂监控保留日间浅色，生产与船舶监控沿用各自深色。低光值守传 `night`。若实际照明不同，可指定 `theme`。已有项目保持原色板，`design.style.inherited` 提醒优先核实项目尺寸与阴影。
 
@@ -66,6 +72,41 @@ JS
 ```
 
 检查主色保持一致。首页建议柔和悬浮与双强调，按 `design.cards` 突出一个主值。项目列表建议极简专业与微强调，时间轴建议编辑工作站与多系列撞色。再撤去轨道或帧定位依据，核对编辑入口及依赖轨道的配色一并退出。用 [Orbit 主题实验室](../assets/orbit.html?tool=lab) 比较候选方案，按 `design.acceptance` 做[静态首屏验收](themes.md#静态首屏验收)及六态检查。
+
+## 品牌图形的编排
+
+每页都按当前任务和字段重算 `design.brandGraphic`。它给出绘制与操作建议，实际图形在目标组件内实现。先看 `target` 和 `reason`。有已确认的图形或明确选用 `brand` 时可在主区融合图形（`integrated`）。一般页面从业务对象提取功能标记（`functional`），高频或密集页面将标记收敛到控件内部。逐笔核对、项目排除 `brand`、无合适证据时保留原控件（`none`）。指定图形不自动改选视觉语言。
+
+`variants` 按推荐顺序给出可选做法。挑一个服务于主任务的方案。用 `bindings` 复核数据来源，用 `keys` 中的实际字段名同步同一范围内的选中项。先验证键在目标数据粒度上唯一。按 `geometry`、`interaction`、`fallback` 和 `compact` 实现与回退。按 `design.acceptance.brandGraphic` 做[对照验收](brand-graphics.md#对照验收)。示例编号只指向交互参考。切换备选布局时按新的任务重新编排。
+
+下面用相同的项目形状对照趋势和客户跟进。切到看板时标记跟随商机编号。只有 `stageSince` 和 `now` 分别对应当前阶段进入时刻与同一业务时钟时才比较时长。
+
+```js
+const { compose, workflowPresets } = require("./scripts/compose.js")
+const crm = workflowPresets.crm
+const report = compose({
+  ...crm, intent: "analyze", goal: "查看每天新增商机的来源", projectMode: "new",
+  preferences: { brandMotif: "文件夹标签的斜切角" },
+  fields: { record: "商机编号", time: "新增日", group: "来源渠道", metric: "新增商机数" }
+})
+const board = compose({
+  ...crm, system: report.design.system, projectMode: "existing",
+  fields: { ...crm.fields, stageSince: "阶段变更时间", now: "业务当前时间" }
+})
+for (const page of [report, board]) console.dir(page.design.brandGraphic, { depth: null })
+```
+
+### 从动作验证组件和图形
+
+在[执行简报](../assets/orbit.html?tool=planner&scene=agent)和[协作简报](../assets/orbit.html?tool=planner&scene=collaboration)里切换「主要动作」，依次看主区、可复用组件和品牌图形。仅将样本作为交互参考。项目中应替换角色、对象、业务目标、字段及授权。应用 `design.reuse.items` 时核对 `bindings`、`apply`、`fallback`。按 `example` 定位 Orbit 组件，按图形候选的 `href` 打开对应本地业务页。选一个主图即可，其余保留为备选。
+
+| 想核对的动作 | 除了对象键还需要哪些字段 | 删减与回退试验 |
+| --- | --- | --- |
+| 执行跟踪 `reply`，异常复核 `triage`，记录检索 `lookup` | `run`、`step`、`stage` 区分批次内步骤。会话需要 `thread`，工位需要 `sequence`、`tool`，回执用 `receipt`，参数用 `input`。`elapsed` 和 `tokens` 是同一步的不同度量 | 去掉两种度量，去掉耗时光谱。去掉回执，结果保持未知。发送复核还要检查 `artifact`、`target` 和操作权限。只读仍可查看已获授权的记录 |
+| 推进 `advance`，排期 `schedule`，查阻塞 `triage`，查任务 `lookup` | `project` 与 `record` 共同定位，`stage` 为当前状态，`group` 为工作分组。`dependency` 指向前置任务。`owner` 为成员，`checklist` 为检查项及完成标记 | 删除 `dependency` 后保留起止区间，收回依赖线和自动顺延。只读可核对排期，不能应用改期 |
+| 按日查工时和容量 | `start`、`end` 是同一任务的区间，`workCalendar` 给出工作日及分配规则，`load` 为计划工时，`capacity` 为同成员同期间可用工时 | 去掉容量仍可比较计划量，收回负载率。再去掉日历，不拆分每日工时。窄屏、高频或数据量大时保留原始步骤、区间、可检索列表与必要的操作 |
+
+更换行业名称后再运行一次。若业务关系不变，主控件的依据应仍然成立。再换成密集核对任务，即便已有品牌图形也要让出完整的列轴。详见[分步执行和项目协作的图形](brand-graphics.md#分步执行和项目协作的图形)。
 
 ## 同一组件比较明暗
 
@@ -108,7 +149,7 @@ JS
 
 用 `system` 传项目规格，`component` 传组件名、交互类型和现有参照。用 `design.system` 确认项目级尺寸和基色，`design.color.page` 只列本页有变化的颜色。按 `design.color.bindings` 绑定组件部位，按 `design.color.series` 配对图例和数据系列，再按 `design.color.verify` 检查换肤。`design.component` 说明结构、状态、键盘和窄屏行为，`spacing` 说明对齐与间距。详见[完整输入示例](component-design.md)。若单独接入编排器，保持 `themes.js`、`patterns.js`、`component.js` 和 `compose.js` 同目录，浏览器按此顺序加载。
 
-按[控件索引](dawn-patterns.md#66-个可检索示例)确认 `component.kind`。例如在 `routes` 输入中增加 `"component":{"name":"线路地图","kind":"collection"}`。再去掉 `geo`，查看 `design.component.gates` 的限制，`design.component.example` 应为 null。进度控件的 `fields.completed` 和 `fields.total` 只绑定同一任务、阶段和单位，依据不足时用不定进度。
+按[控件索引](dawn-patterns.md#可检索示例)确认 `component.kind`。例如在 `routes` 输入中增加 `"component":{"name":"线路地图","kind":"collection"}`。再去掉 `geo`，查看 `design.component.gates` 的限制，`design.component.example` 应为 null。进度控件的 `fields.completed` 和 `fields.total` 只绑定同一任务、阶段和单位，依据不足时用不定进度。
 
 用 `projectMode` 表达项目阶段，`theme` 指定[场景色板](themes.md)中的英文标识。
 

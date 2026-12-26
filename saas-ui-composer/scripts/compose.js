@@ -12,6 +12,8 @@
       : globalThis.OrbitComponents;
   const patterns = typeof module !== "undefined" && module.exports
     ? require("./patterns.js") : globalThis.OrbitPatterns;
+  const planGraphic = typeof module !== "undefined" && module.exports
+    ? require("./brand-graphics.js") : globalThis.OrbitBrandGraphic;
   const intents = {
     analyze: "判断变化与来源",
     lookup: "检索与核对",
@@ -24,6 +26,7 @@
     locate: "按空间选点",
     edit: "修改单个对象",
   };
+  const hasHistory = f => f.metric && f.time && f.time !== f.metric;
   const fields = {
     ...patterns.fields,
     project: "项目标识",
@@ -41,6 +44,7 @@
     time: "历史观测时间",
     group: "分组维度",
     stage: "有限业务阶段",
+    stageSince: "当前阶段进入时刻",
     deadline: "截止时间",
     owner: "负责人",
     start: "开始时间",
@@ -55,7 +59,7 @@
     thread: "会话记录",
     alert: "异常判定",
     station: "设备或工位标识",
-    sequence: "工艺顺序或连接关系",
+    sequence: "步骤顺序或工艺连接关系",
     order: "订单标识",
     product: "商品标识",
     candidate: "候选人标识",
@@ -67,8 +71,15 @@
     run: "执行批次标识",
     step: "执行步骤标识",
     tool: "调用工具",
+    input: "工具调用参数",
     receipt: "工具执行回执",
+    elapsed: "步骤实测耗时",
+    tokens: "步骤 Token 用量",
+    artifact: "交付物内容或版本",
+    target: "外部操作目标",
     dependency: "前置任务标识",
+    workCalendar: "工作日历与工时分配规则",
+    checklist: "任务检查项与完成标记",
   };
   // Each brief describes one operation in a larger workflow. Editing its fields
   // reuses the same layout, permission and presentation decisions as any project.
@@ -89,13 +100,15 @@
       role: "任务运营专员", entity: "AI Agent 工作台", intent: "reply", access: "review",
       goal: "按会话追踪执行步骤，定位失败的工具调用并复核结果",
       style: "workstation", fields: { thread: "对话记录", run: "运行 ID", step: "步骤 ID",
-        stage: "执行状态", tool: "工具名称", receipt: "调用结果", time: "事件时间" },
+        stage: "执行状态", sequence: "步骤顺序", tool: "工具名称", input: "调用参数", receipt: "调用结果",
+        elapsed: "累计耗时 ms", tokens: "累计 Token 数", time: "事件时间", artifact: "报告正文", target: "接收群 ID" },
     },
     collaboration: {
       role: "项目负责人", entity: "项目协作", intent: "schedule", access: "review",
       goal: "核对前置任务和成员负载，复核改期影响",
       fields: { project: "项目 ID", record: "任务 ID", dependency: "前置任务 ID", owner: "成员",
-        start: "计划开始", end: "计划结束", load: "期间计划工时", capacity: "期间可用工时", stage: "任务状态" },
+        start: "计划开始", end: "计划结束", load: "任务计划工时", capacity: "成员可用工时", stage: "任务状态",
+        group: "工作分组", workCalendar: "按工作日均分", checklist: "检查项完成情况" },
     },
   };
 
@@ -116,27 +129,176 @@
       if (distinct(f.customer, f.record)) support.push("客户资料按客户共享，阶段、负责人和操作只属于当前记录。");
       if (f.thread) components.push(f.time ? "跟进时间线" : "跟进记录");
     }
-    if (layout === "conversation" && f.run) {
-      support.push("切换会话或执行批次时隔离草稿与回执。发送消息的权限不包含执行工具。");
-      if (distinct(f.run, f.step) && f.stage) {
-        components.push("执行步骤");
-        if (f.tool) {
-          components.push("工具调用详情");
-          if (f.receipt) components.push("执行回执");
-          else warnings.push("缺少工具回执，结果标为未知。先查执行记录，避免重复提交。");
+  }
+
+  // A named component is a request, never evidence. Both direct requests and
+  // automatic recommendations use the current operation, scope and field map.
+  const workflowNames = {
+    "prism-factory": ["棱镜工坊", "chart"],
+    "prism-spectrum": ["耗时光谱", "chart"],
+    "prism-ring": ["回执星环", "chart"],
+    "prism-steps": ["执行步骤", "timeline"],
+    "prism-receipt": ["调用参数与回执", "form"],
+    "prism-artifact": ["交付物预览", "command"],
+    "prism-review": ["发送复核", "command", "form"],
+    "prism-recover": ["异常恢复", "command"],
+    "weft-flow": ["交织流向", "chart"],
+    "weft-board": ["任务看板"],
+    "weft-ridge": ["工时山脊", "chart"],
+    "weft-gantt": ["甘特排期", "timeline"],
+    "weft-swatches": ["任务织谱", "chart"],
+    "weft-load": ["成员负载", "chart", "timeline"],
+    "weft-deps": ["任务依赖", "chart", "timeline"],
+    "weft-impact": ["改期影响预览", "timeline", "form", "command"],
+  };
+  function workflowControls(plan) {
+    const { brief: b, layout, permission, components, warnings, support } = plan;
+    const { fields: f, intent, component } = b;
+    const requested = component && Object.keys(workflowNames).find(id => {
+      const [name, ...kinds] = workflowNames[id];
+      return name === component.name && (component.kind === "collection" || kinds.includes(component.kind));
+    });
+    const items = [];
+    if (component && !requested) return { items };
+    const clean = key => f[key] && !(b.scope === "self" && f[key] === f.owner);
+    const distinct = keys => keys.every(clean) && new Set(keys.map(k => f[k])).size === keys.length;
+    const extra = (...keys) => keys.filter(k => clean(k) && !Object.keys(f).some(j => j !== k && f[j] === f[k]));
+    const compact = b.volume === "large" || b.device === "mobile" || b.frequency === "high";
+    const decorate = !compact && !(b.preferences?.avoidExpressions ?? b.system?.preferences?.avoidExpressions)?.includes("brand");
+    const change = permission !== "read";
+    function add(id, enabled, keys, apply, fallback, optional = []) {
+      if (!enabled || !distinct(keys) || (requested && requested !== id)) return;
+      const name = workflowNames[id][0], group = id.split("-")[0];
+      const bindings = Object.fromEntries([...keys, ...optional].map(k => [k, f[k]]));
+      items.push({ id, name, group, example: group + "&item=" + id, bindings, apply, fallback });
+    }
+
+    const conversation = layout === "conversation";
+    const queue = layout === "queue" && intent === "triage";
+    const lookup = layout === "table" && intent === "lookup";
+    const run = ["run", "step", "stage"];
+    const tool = [...run, "tool"], receipt = [...tool, "receipt"];
+    if (!plan.admin.reference && (conversation || queue || lookup) && f.run) {
+      if (conversation) support.push(change
+        ? "会话、执行批次各自保存选择与草稿。发送消息的权限不包含执行工具。"
+        : "按会话与批次保留阅读位置，只展示授权范围内的执行记录。");
+      if (!distinct(conversation ? [...run, "thread"] : run)) {
+        warnings.push("缺少独立的批次、步骤标识或状态，保留原始记录，不推算进度。");
+      } else {
+        const sequence = extra("sequence"), measures = extra("elapsed", "tokens");
+        const feature = conversation && decorate;
+        if (!component) {
+          if (conversation) {
+            plan.admin.composition = ["会话与批次", "消息与执行步骤", distinct(receipt) ? "工具调用与回执" : "步骤详情"];
+            plan.main = plan.admin.composition.join("，");
+            plan.visual = "批次标题、步骤状态与详情沿同一阅读顺序排列。步骤名称和状态常显，切换图形时保留当前选择。";
+          }
+          if (permission === "review") {
+            plan.action = (b.scope === "self" ? "仅本人范围。" : "") +
+              "复核当前批次和操作对象，核准权限后再提交。结果未知时先查证原请求。";
+          }
+          components.push("执行步骤");
+          if (distinct(tool)) {
+            components.push("工具调用详情");
+            if (distinct(receipt)) components.push("执行回执");
+            else warnings.push("缺少独立的工具回执，结果标为未知。先查执行记录，避免重复提交。");
+          }
+          plan.wide = conversation
+            ? "左侧选会话，中间保留当前批次的消息与步骤，右侧只核对选中步骤。切换批次后清除旧回执。"
+            : queue ? "左侧按执行状态列待核对的批次，右侧锁定当前步骤。回到队列保留筛选和位置。"
+            : "按批次和步骤检索，按列核对状态。展开单步记录后，返回保留页码。";
+          plan.mobile = "按批次进入步骤清单，点开单步详情，返回恢复原选中项和阅读位置。" +
+            (conversation && change ? "按会话隔离回复草稿。" : "");
+          if (compact) support.push("用可检索的步骤清单和状态标签代替整组图形，保留批次和单步定位。");
         }
-      } else warnings.push("缺少独立的步骤标识或状态，保留对话和批次，不推算进度。");
-    }
-    if (layout === "timeline" && f.project) {
-      if (distinct(f.project, f.record, f.dependency)) {
-        components.push("甘特图依赖线");
-        support.push("只连接同一项目内已确认的前置任务。缺失、循环或跨权限的依赖用文字标明，改期前复核受影响的任务。");
+        add("prism-steps", true, run,
+          sequence.length ? "按已知顺序排列，同一批次内按步骤标识定位详情。" : "平列步骤名称与状态，仅按标识定位，不推断先后。",
+          "缺顺序不连线，状态未知时保留原始结果。", extra("sequence", "time", "tool", "elapsed"));
+        add("prism-receipt", true, receipt,
+          "按批次与步骤核对同一次调用，脱敏后查看返回。重试前后的证据分开保留。",
+          "无参数则只看结果，缺回执标未知，禁止当作失败。", extra("input", "time"));
+        add("prism-artifact", true, [...run, "artifact"],
+          "预览与摘要指向同一批次的交付物，下载另验权限和版本。",
+          "仅有生成状态时保留状态文字，不给空文件入口。");
+        add("prism-review", change && !lookup, [...receipt, "target", "artifact"],
+          "仅在待复核且有独立授权时核对目标和交付物。确认或退回须等服务端回执。",
+          "目标或版本变更使旧确认失效，未知结果先查证。");
+        add("prism-recover", change && !lookup, receipt,
+          "查证原请求与重试分开。仅确定失败并获授权时重试当前步骤，外发重新复核。",
+          "回执未知时只查原请求。无法查证就保留未知，绝不重复发送。");
+        add("prism-factory", feature && sequence.length, [...tool, "sequence"],
+          "点选工具轮廓与步骤清单双向定位，只查看当前步骤。",
+          "缺顺序或工具时改为步骤清单，不绘制调用路径。");
+        add("prism-spectrum", feature && measures.length, [...run, ...measures],
+          (measures.length > 1 ? "耗时与 Token 分开切换。" : "仅显示已提供的单一计量。") +
+          "按同一批次比较，核对是否已含重试，避免重复计量。选柱查看原步骤。",
+          "未采集留空，实测零值标零。没有总量依据就省去占比。");
+        add("prism-ring", feature && sequence.length, [...run, "sequence", "receipt"],
+          "选扇区同步步骤和回执，指针只标选择。仅在步骤全集已知时列已完成数与总数。",
+          "步骤密集、集合不完整时改看状态清单，不推算完成率。");
       }
-      if (f.owner && distinct(f.capacity, f.load)) {
-        components.push("成员负载条");
-        support.push("按成员核对同一期间、同一单位的工时。可用工时为零时列明原因，省略比例。");
-      }
     }
+
+    const schedule = layout === "timeline" && intent === "schedule";
+    const board = layout === "board" && intent === "advance";
+    const task = ["project", "record"], period = [...task, "start", "end"];
+    const capacity = [...period, "owner", "load", "capacity", "workCalendar"];
+    const project = (schedule || board || queue || lookup) && !plan.admin.reference && distinct(task);
+    if (project) {
+      const feature = (schedule || board) && decorate;
+      const linked = distinct([...task, "dependency"]);
+      if (!component) {
+        support.push("按项目和任务共同定位，切换视图保留筛选与选择。筛掉当前任务时清空详情。");
+        if (board) {
+          plan.admin.composition = ["项目与筛选", "任务看板", linked ? "任务详情与前置条件" : "任务详情"];
+          plan.main = plan.admin.composition.join("，");
+        }
+        if (schedule) {
+          plan.admin.composition = ["项目与日期范围", "任务甘特排期", linked ? "前置与后续任务" : "任务详情"];
+          plan.main = plan.admin.composition.join("，");
+          plan.wide = "左侧固定任务" + (extra("group").length ? "与分组" : "") +
+            "，中间甘特条共用日期轴，右侧按需核对选中任务。未排期项单列。";
+          plan.mobile = "任务列表先列起止日期，甘特区局部横滚。点开任务后返回原行与时间窗。";
+          plan.visual = "行标题与任务区间上下对齐。日期决定条长，同组并行任务不自动判定为冲突。";
+          if (linked) components.push("甘特图依赖线");
+          if (distinct(capacity)) components.push("成员负载条");
+        }
+        if (linked) support.push("只连接同一项目内已确认的前置任务。缺失、循环或跨权限的依赖用文字标明。");
+        if (compact) support.push("密集视图使用状态筛选和任务清单，日期轴局部滚动，省去整组装饰。");
+      }
+      add("weft-board", board, [...task, "stage"],
+        change ? "以状态分列，移动前校验流转权限与条件。提供键盘选择，成功后再更新两列计数。" : "按状态分列，选卡只核对任务详情。",
+        "大批量改用阶段筛选与分页列表。", extra("owner", "group", "checklist", "dependency"));
+      add("weft-gantt", schedule, period,
+        "按同一日期轴对齐任务区间，选择条带同步任务详情和时间窗。",
+        "缺端点列入未排期，反向区间标待核实。", extra("dependency", "stage"));
+      add("weft-deps", linked, [...task, "dependency"],
+        "从同项目内的前置项追到后续任务，选边核对两端。只有状态齐备时才判定阻塞。",
+        "缺端点或权限时保留已知端和原因，遇到环停止传播。", extra("stage"));
+      add("weft-load", schedule || lookup || queue, capacity,
+        "按成员和同一日历窗口比较已排与可用工时，选格回查贡献任务。项目筛选与成员全部占用分开标注。",
+        "容量为零不算比例，缺全局授权不判断跨项目余量。");
+      add("weft-impact", change && (schedule || queue), [...period, "dependency", "stage", "workCalendar"],
+        "列出当前任务和后续任务改期前后的日期" + (distinct(capacity) ? "与成员负载差异。" : "。") +
+        "按完整影响范围重新核对权限和版本，确认生效再同步各视图。",
+        "依赖不完整、成环或日历缺失时停止自动顺延，取消时保留原排期。",
+        distinct(capacity) ? extra("owner", "load", "capacity") : []);
+      add("weft-flow", feature, [...task, "group", "stage"],
+        "选端点筛选分组或状态，选单线定位同一任务。两端计数基于同一授权集合。",
+        "一项多组先明确归属，关系过密改用分组计数与分页明细。");
+      add("weft-ridge", feature, [...period, "group", "load", "workCalendar"],
+        "选日期区间回查贡献任务，同步甘特时间窗。跨日工时只按确认的工作日规则分配一次。",
+        "无工作日或分配规则时仅列原工时。缺容量不推断超载。");
+      add("weft-swatches", feature, [...task, "owner", "stage"],
+        "选成员筛选，选格查看单项，状态符号和任务编号常显。未分配任务单列。",
+        "无检查项省去针脚，缺可用工时不以任务数判断负载。", extra("group", "checklist"));
+    }
+    if (requested) {
+      const item = items[0];
+      return { items, operation: { enabled: !!item, example: item?.example || null,
+        fallback: item?.fallback || "先核对业务范围、必需字段和权限，保留可查看的基础清单。" } };
+    }
+    return { items };
   }
   const layouts = {
     ...patterns.layouts,
@@ -398,14 +560,14 @@
       parts = {
         monitor: [
           "工序与异常定位",
-          f.metric && (f.time ? "选中设备的读数与时序" : "当前读数"),
+          f.metric && (hasHistory(f) ? "选中设备的读数与时序" : "当前读数"),
           "关联报警与处置依据",
         ],
         devices: ["在册设备与状态筛选", "设备台账", "单机详情与工位定位"],
         alerts: ["待处理计数与范围", "报警队列", "判定依据与处理记录"],
       }[entry];
     } else if (template === "commerce") {
-      const trend = f.metric && f.time;
+      const trend = hasHistory(f);
       if (trend) modules.push("overview");
       if (trend && f.product) modules.push("products");
       modules.push("orders");
@@ -422,7 +584,7 @@
         fulfillment: ["订单计数与状态分布", "分时点阵与状态提示", "单笔详情与待处理队列"],
       }[entry];
     } else if (template === "hiring") {
-      if (f.metric && f.time) modules.push("overview");
+      if (hasHistory(f)) modules.push("overview");
       modules.push("candidates", "jobs");
       if (f.start) modules.push("schedule");
       entry = { schedule: "schedule", analyze: "overview", browse: "jobs" }[intent] || "candidates";
@@ -597,7 +759,7 @@
         f.order && !f.record &&
           (intent === "lookup" ||
             (intent === "triage" && f.time && f.stage) ||
-            (intent === "browse" && f.product && f.time && f.metric)) &&
+            (intent === "browse" && f.product && hasHistory(f))) &&
           "commerce",
         f.station && f.alert && f.sequence && ["lookup", "triage"].includes(intent) && "production",
         f.candidate &&
@@ -605,7 +767,7 @@
           f.stage &&
           (["lookup", "triage", "browse"].includes(intent) ||
             (intent === "schedule" && f.start) ||
-            (intent === "analyze" && f.metric && f.time)) &&
+            (intent === "analyze" && hasHistory(f))) &&
           "hiring",
       ].filter(Boolean);
       if (matches.length === 1) template = matches[0];
@@ -624,7 +786,7 @@
     }
     if (template === "production") {
       if (!f.metric) parameters.metric = "off";
-      else if (!f.time) parameters.history = "off";
+      else if (!hasHistory(f)) parameters.history = "off";
       if (!f.group) parameters.line = "fixed";
     }
     if (template === "hiring") {
@@ -647,9 +809,9 @@
   function workspace(layout, brief, group, entry) {
     const { fields: f, intent, access, scope, volume } = brief;
     const owner = scope === "self" ? undefined : f.owner;
-    const resource = group === f.group ? group : undefined;
+    const resource = group === f.group && !(layout === "timeline" && f.project && f.record) ? group : undefined;
     const large = volume === "large";
-    const historical = f.time && f.metric;
+    const historical = hasHistory(f);
     const action = (read, write, review) => ({ read, write, review })[access];
     const region = (wide, ...items) => ({ components: items.filter(Boolean), wide });
     const filter = f.stage ? "阶段筛选" : owner ? "负责人筛选" : resource ? "分组筛选" : null;
@@ -768,10 +930,13 @@
               ? "指标详情"
               : null;
         return region(
-          `左侧${priority ? `按「${priority}」排序` : "列出检索结果"}，中间核对当前记录，右侧显示${evidence || "补充字段"}。无补充信息时合并为两栏，短队列按内容收尾。`,
+          `左侧${f.alert ? `按「${f.alert}」筛选，` : ""}${priority ? `按「${priority}」排序` : "列出检索结果"}，` +
+          `中间核对当前记录${f.alert ? "及异常判定依据，缺依据就保留原始标记" : ""}，右侧显示${evidence || "补充字段"}。无补充信息时合并为两栏，短队列按内容收尾。`,
           "检索栏",
+          f.alert && "异常筛选",
           f.deadline ? "到期队列" : f.start ? "预约队列" : "对象队列",
           filter,
+          f.alert && "异常标记与判定依据",
           evidence,
           intent === "reply" ? "只读详情" : action("分组详情", "处理操作栏", "处理结果复核"),
         );
@@ -875,6 +1040,9 @@
       "theme",
       "projectMode",
       "style",
+      "expression",
+      "preferences",
+      "compareLayouts",
       "emphasis",
       "frequency",
       "environment",
@@ -900,6 +1068,8 @@
       throw Error("projectMode 可选 new, redesign, existing");
     if ("theme" in brief && (!valid(brief.theme) || !Object.hasOwn(themeKit.themes, brief.theme)))
       throw Error("未知主题 " + brief.theme);
+    if ("compareLayouts" in brief && typeof brief.compareLayouts !== "boolean")
+      throw Error("compareLayouts 需要布尔值");
     componentKit.validate(brief);
     if (!record(brief.fields)) throw Error("fields 需要字段名映射");
     for (const [k, v] of Object.entries(brief.fields))
@@ -984,7 +1154,7 @@
     ],
     conversation: [
       "会话",
-      "列表突出当前会话，消息区与输入区绑定同一对象。",
+      "列表突出当前会话，消息与详情绑定同一对象，只读时隐藏输入区。",
       "对齐会话标题和工具条，消息气泡随内容增长。会话列表与消息区独立滚动。",
       "切换会话再返回，核对当前对象和阅读位置。",
     ],
@@ -1079,6 +1249,334 @@
     return { mode, relation, scope, alignment, verify };
   }
 
+  // Reading order, grouping and typography are independent of palette selection.
+  // Keep the resolved page and its permission checks authoritative.
+  // Project preferences travel with the system, but a page-level trial only
+  // overrides presentation for this plan. Free text is review evidence, not CSS.
+  function chooseExpression(plan) {
+    const { design, brief: b, pageLayout: { mode } } = plan;
+    const prefs = { ...b.system?.preferences, ...b.preferences };
+    for (const [name, entries] of Object.entries(prefs)) {
+      if (Array.isArray(entries)) prefs[name] = [...new Set(entries.map(v => v.trim()))];
+    }
+    const avoid = prefs.avoidExpressions || [];
+    if (avoid.includes(b.expression)) throw Error("expression 与项目 avoidExpressions 冲突");
+    if (avoid.includes(prefs.preferredExpression)) {
+      if (b.preferences?.preferredExpression) throw Error("preferredExpression 与项目 avoidExpressions 冲突");
+      delete prefs.preferredExpression;
+      plan.warnings.push("项目原定视觉语言已被排除，本页重新选择。");
+    }
+    if (prefs.preferredExpression === null) delete prefs.preferredExpression;
+    if (prefs.brandMotif === null) delete prefs.brandMotif;
+    else if (prefs.brandMotif) prefs.brandMotif = prefs.brandMotif.trim();
+    if (Object.keys(prefs).length) design.system.preferences = prefs;
+    else delete design.system.preferences;
+
+    const specialized = {
+      allocation: "finance", monitor: "instrument", shift: "instrument", space: "instrument",
+      gallery: "editorial", conversation: "japanese", profiles: "nordic", board: "bauhaus",
+      comparison: b.fields.currency ? "finance" : "data", ranking: "data",
+      time: "instrument", dates: "airy", table: b.fields.currency ? "ledger" : "swiss",
+      facility: "nordic", track: "instrument", jobs: "nordic", music: "editorial",
+      queue: "productivity", form: "productivity", matrix: "productivity", assignment: "productivity",
+    }[mode];
+    const choices = [specialized, "refined", "data", ...Object.keys(componentKit.expressions)];
+    const key = b.expression || prefs.preferredExpression || choices.find(k => k && k !== "brand" && !avoid.includes(k));
+    if (!key) throw Error("仅剩精品品牌可用，请显式指定 brand 或调整 avoidExpressions");
+    const source = b.expression ? "page" : prefs.preferredExpression ? "project" : "recommended";
+    design.expression = { key, source, ...componentKit.expressions[key] };
+    design.acceptance.quality = [
+      "用同一批内容和浏览器缩放比例对照。缩小后指出最先注意到的区域，原尺寸复查字阶、分隔、图形重量及第一步。",
+      "固定色板和控件，窄屏检查辅助数字、单位与长值，标题和图表不能压住操作。",
+      ...[["references", "对照项目参考"], ["likes", "核对保留的细节"], ["dislikes", "检查是否重现排除项"]]
+        .filter(([k]) => prefs[k]?.length).map(([k, label]) => label + " · " + prefs[k].join("、")),
+    ];
+  }
+
+  // Geometry depends on the evidence on this surface. A date for a task is
+  // not an observation, and a state flag is not a continuous measure.
+  function chartPlan(plan, group, alternative) {
+    const { brief: b, design, pageLayout: { mode } } = plan;
+    const f = b.fields;
+    const language = design.expression.key;
+    const distinct = (...values) => values.every(v => v && !(b.scope === "self" && v === f.owner))
+      && new Set(values).size === values.length;
+    const none = fallback => ({
+      kind: "none", title: "保留原始信息", fields: [], treatment: "standard", tokens: componentKit.chartTokens(language),
+      geometry: "", axes: "", series: "", interaction: "", dense: "", fallback,
+    });
+    if (plan.admin.reference || (b.component && b.component.kind !== "chart"))
+      return none("沿用当前入口与控件，不附加统计图。");
+    if (b.component && design.reuse.items.some(i => i.id))
+      return none("按当前组件的字段关系复用，保留同一组来源与选择。");
+    const named = b.component && patterns.named(plan, b.component.kind, b.component.name);
+    if (named && !named.enabled) return none(named.fallback);
+
+    let encoding;
+    const source = alternative || mode;
+    const compare = ["comparison", "ranking", "metric", "analysis"].includes(source) || b.component;
+    const sampled = ["monitor", "space", "events"].includes(source) || b.intent === "monitor";
+    const withHistory = compare || source === "events" || (!alternative &&
+      (["monitor", "space"].includes(mode) || design.cards.items.some(c => c.key === "integrated")));
+    const commerce = !alternative && plan.template === "commerce" && !b.component;
+    const fulfillment = commerce && plan.admin.entry === "fulfillment";
+    if (fulfillment && distinct(f.time, f.stage, f.order))
+      encoding = { category: f.time, series: f.stage, measure: f.order, aggregate: "countDistinct" };
+    else if (commerce && plan.admin.entry === "products" && distinct(f.product, f.metric))
+      encoding = { category: f.product, measure: f.metric };
+    else if ((source === "allocation" || (alternative === "metric" && mode === "allocation")) &&
+      distinct(f.group, f.allocated, f.committed, f.budget))
+      encoding = { category: f.group, measure: f.allocated, reference: f.committed };
+    else if (source === "routes" && distinct(f.origin, f.destination, f.load))
+      encoding = { category: f.origin, destination: f.destination, measure: f.load };
+    else if (source === "hub" && distinct(f.site, f.deadline, f.load))
+      encoding = { category: f.deadline, scope: f.site, measure: f.load };
+    else if (source === "facility" && distinct(f.zone, f.stage, f.resource))
+      encoding = { category: f.zone, series: f.stage, measure: f.resource, aggregate: "countDistinct" };
+    else if (withHistory && distinct(f.time, f.metric))
+      encoding = { time: f.time, measure: f.metric, ...(compare && distinct(f.time, f.metric, group) && { series: group }) };
+    else if (compare && distinct(group, f.metric))
+      encoding = { category: group, measure: f.metric };
+    if (!encoding) return none("缺少适用的可比维度或指标时只列原值与来源，保留当前业务操作。");
+
+    const { time, category, measure, series, reference, aggregate, destination } = encoding;
+    const kind = time ? "line" : reference || aggregate || destination || encoding.scope ? "distribution" : "bar";
+    const treatment = time && sampled ? "sampled" : series || !time ? "grouped" : "standard";
+    const tokens = componentKit.chartTokens(language, treatment);
+    const curve = tokens["chart-curve"] === "linear" ? "直线连接相邻实测点" : "连续量才用单调曲线，保留峰谷，离散值改用直线";
+    const area = tokens["chart-area-opacity"] === "0" ? "省去面积填充" : "仅单一非负系列且零点可见时铺淡色面积";
+    const highDensity = b.volume === "large" || b.device === "mobile";
+    return {
+      kind, title: time ? "趋势折线图" : kind === "bar" ? "分组横条图" : fulfillment ? "分时点阵" : "分布对照条",
+      fields: Object.entries(encoding).filter(([k]) => k !== "aggregate").map(([, v]) => v),
+      encoding, treatment, tokens,
+      geometry: fulfillment ? "按实际时段分列，每格一单。密集时切换聚合柱并保留单号回查。" : time
+        ? curve + "，" + area + "。仅标首尾、异常与当前点。"
+        : "条宽占每组 " + tokens["chart-bar"] + "，剩余空间均分到两侧。负值反向，圆角限于远离零点的一端。",
+      axes: fulfillment ? `按「${category}」对齐刻度与网格，时段内以「${measure}」去重计数。` : time
+        ? `横轴按「${time}」真实间隔排布，纵轴标「${measure}」和单位。主刻度用细网格，保留首尾标签与基准线。`
+        : `按「${category}」共用零点、刻度和浅网格，末端标「${measure}」${aggregate ? "去重数" : "原值与单位"}。`,
+      series: series
+        ? `「${series}」跨筛选保持图例顺序和颜色，${time ? "实线圆点与虚线方点" : "实底与斜纹"}配文字。系列过多时分面并统一尺度。`
+        : reference ? `「${reference}」用刻线标在同组旁，分配与承诺金额分别标值。`
+        : destination ? `与「${destination}」组成方向对，往返同尺，单向缺失保留位置。`
+        : "一个可比系列直接标名，不填充无依据的对照序列。",
+      interaction: "悬停只预览，点按或键盘锁定当前项，标题与来源同步。提示避让目标，Esc 取消锁定并恢复焦点。",
+      fallback: "空结果撤去图形与旧选中项，单值只列精确值。缺失留空，异常以形状和文字标明，保留原值与核对入口。",
+      dense: (highDensity ? "当前优先采用紧凑呈现。" : "空间不足时减刻度。") + (time
+        ? "按像素分桶保留首尾、极值、缺测断点及异常，按时间回查原始值。"
+        : fulfillment ? "时段轴局部横滚，同范围单据列表分页。"
+        : "长标签留在名称列，超出一屏分页，跨页沿用同一量程。"),
+    };
+  }
+
+  // One dominant decision. Titles describe areas, not a request for a new card
+  // for every area. A fallback never grants an action or invents a missing field.
+  function visualHierarchy(plan, primary, { object, axis, amount, due, group }, alternativeChart) {
+    const { brief: b, design, permission, pageLayout: { mode } } = plan;
+    const f = b.fields;
+    const key = primary.key;
+    const owner = b.scope === "self" ? undefined : f.owner;
+    const allocation = mode === "allocation";
+    const alertTrend = key === "events" && (alternativeChart
+      ? alternativeChart.kind === "line" && { reason: "按所选对象查看观测，不更新整批统计。" }
+      : design.cards.items.find(card => card.key === "integrated"));
+    const data = {
+      metric: ["main", [amount, f.currency, f.time, allocation && f.account, allocation && f.allocated], "口径缺失时只列来源，口径冲突时暂停合计。"],
+      analysis: ["analysis", (alternativeChart || design.chart).fields, "单个观测值列原值，缺分组时收回系列与图例。"],
+      events: ["status", [f.alert, object, f.sequence, due], "无异常时收回强调，缺判定依据时保留原始标记。"],
+      process: ["status", [f.stage, object, f.customer, f.job, due], "阶段缺失时回到对象清单，未知阶段单列。"],
+      tasks: ["object", [object, due, f.end, f.resource, f.dependency], "起止时刻不全时只列已知信息，空队列清空选中项。"],
+      spatial: ["object", [f.building, f.floor, f.zone, f.room, f.position, f.site, f.origin, f.destination, f.resource, object, f.geo],
+        f.geo ? "位置不全的对象保留列表入口，缺坐标时收起地图。" : "缺少位置时保留对象清单和已知归属。"],
+      objects: [alternativeChart || mode === "gallery" ? "object" : "plain", [object, f.stage, f.preview, f.thread, f.version, owner],
+        "无结果时关闭旧详情，保留范围与可用入口。"],
+    };
+    const [role, labels, fallback] = data[key];
+    const regions = [];
+    const add = (role, title, fields, action, fallback, material = "flat") => {
+      regions.push({
+        role, title, fields: [...new Set(fields.filter(Boolean))], action, fallback, material,
+        emphasis: regions.length === 0 ? "primary" : role === "plain" ? "context" : "secondary",
+      });
+    };
+    const mainTitle = key === "objects" && !alternativeChart ? plan.title : primary.focus;
+    const material = alternativeChart ? (["metric", "events"].includes(key) ? "feature" : "flat") : design.material.key;
+    add(role, mainTitle, labels, primary.entry, fallback, material);
+    if (key === "metric" && allocation) {
+      add("analysis", "科目分配", [f.group, f.allocated, f.committed], "按科目核对分配与余额。", "总额为零时只列金额。");
+    } else if (key === "metric" && f.metric && axis) {
+      add("analysis", "来源对比", [f.metric, axis, group], "选中分组或时段，核对同范围明细。", data.analysis[2]);
+    }
+    if (key === "metric" || key === "analysis") {
+      if (object) add("plain", "来源记录", [object, group], "按原范围回查来源，返回保留当前筛选。", "缺少明细时标明汇总范围。");
+    } else if (["process", "events", "tasks", "spatial"].includes(key) || (alternativeChart && key === "objects")) {
+      const details = [object, f.thread, owner, f.stage, f.preview, f.capacity, f.available, f.load, f.forecast,
+        alternativeChart && due, alternativeChart && group, alternativeChart && f.alert,
+        f.sourceResource, f.setting, !alertTrend && f.metric, !alertTrend && f.time];
+      if (details.some(field => field && !labels.includes(field)))
+        add("object", "当前对象", details, "选中对象后同步标识和可核对字段，整批统计保留原范围。", "没有选择时收回详情。");
+      if (alertTrend) add("analysis", "关联趋势", [f.metric, f.time], alertTrend.reason, "缺失观测值保留断点。");
+    } else if (mode === "conversation" && plan.components.includes("执行步骤")) {
+      const evidence = design.reuse.items.filter(item => ["prism-steps", "prism-receipt"].includes(item.id));
+      add("object", "执行明细", evidence.flatMap(item => Object.values(item.bindings)),
+        "按运行批次核对步骤状态和已有回执。", "缺少回执时不推断调用结果。");
+    }
+    if (permission !== "read") {
+      const target = allocation ? [f.account, f.group, f.allocated] : [object, f.stage, f.resource, f.sourceResource];
+      add("action", permission === "review" ? "变更复核" : "当前操作", target, plan.action, "没有授权或接口时撤去修改入口。");
+    }
+    // Cards are attached to their owners. No secondary surface repeats the feature fill.
+    const cards = alternativeChart ? [] : design.cards.items;
+    for (const [i, card] of cards.entries()) {
+      const target = i === 0 ? regions[0] : regions.find(r => r.role === (card.key === "integrated" ? "analysis" : "plain")) || regions[0];
+      (target.cards ||= []).push(card.key);
+    }
+    return { primary: regions[0], regions, compact: regions.map(r => r.title) };
+  }
+
+  // Recompose the candidate from the same fields and authority. Do not reuse a
+  // headline chart or feature card just because the original page had one.
+  function layoutAlternative(plan, candidate, bindings) {
+    const { permission, brief: { fields: f, volume } } = plan;
+    const { key } = candidate;
+    const large = volume === "large";
+    const chart = chartPlan(plan, bindings.group, key);
+    const hierarchy = visualHierarchy(plan, candidate, bindings, chart);
+    const { regions, compact } = hierarchy;
+    const lead = {
+      metric: ["重点指标卡", "口径与单位"],
+      analysis: [chart.kind === "line" ? "时间范围选择器" : "排序切换", chart.title, "精确值列"],
+      events: ["异常筛选", "告警队列", "异常标记与判定依据"],
+      process: large ? ["阶段筛选", "冻结列明细表"] : ["阶段列头", "对象卡片"],
+      tasks: bindings.due ? ["日期筛选", f.deadline ? "到期队列" : "预约队列"] : ["检索栏", "对象队列"],
+      spatial: ["位置索引", "地图点位", "缺坐标清单"],
+      objects: ["检索栏", "冻结列明细表"],
+    };
+    for (const region of regions) {
+      if (region === hierarchy.primary) region.components = lead[key];
+      else if (region.role === "action") region.components = [permission === "review" ? "变更复核" : "操作栏", "结果反馈"];
+      else if (region.role === "analysis") region.components = chart.kind === "none" ? ["原值列表"] : [chart.title];
+      else region.components = [region.role === "plain" ? "来源明细表" : "对象详情"];
+    }
+    if (large || plan.components.includes("分页器")) {
+      const list = regions.find(r => r.role === "plain") || hierarchy.primary;
+      list.components.push("分页器");
+    }
+    const paired = !["metric", "analysis"].includes(key) && regions[1]?.role === "object";
+    const desktop = paired ? [compact.slice(0, 2), ...compact.slice(2).map(title => [title])] : compact.map(title => [title]);
+    const path = [...regions.map(r => r.action), "返回时恢复当前筛选、选中项与阅读位置。"];
+    return { ...candidate, hierarchy, desktop, components: regions.flatMap(r => r.components), path, chart, permission };
+  }
+
+  function arrangePage(plan, group) {
+    const { brief: b, design, pageLayout: { mode, relation }, permission } = plan;
+    const f = b.fields;
+    chooseExpression(plan);
+    design.chart = chartPlan(plan, group);
+    // A requested control keeps its host container and existing material recipe.
+    if (b.component) return;
+
+    const candidates = new Map();
+    const offer = (key, focus, structure, entry) => candidates.set(key, { key, focus, structure, entry });
+    const object = f.record || f.project || f.customer || f.station || f.resource || f.order || f.run || f.candidate;
+    const id = object || b.entity;
+    const axis = (["comparison", "ranking"].includes(mode) && design.chart.encoding?.category) ||
+      [f.time, group].find(value => value && value !== f.metric);
+    const amount = mode === "allocation" ? f.budget : f.metric;
+    const due = f.deadline || f.start;
+    const spatial = ["space", "facility", "hub", "routes", "map"].includes(mode);
+    const task = ["time", "dates", "queue", "assignment", "shift"].includes(mode);
+    const analysis = ["comparison", "ranking"].includes(mode);
+    const process = ["board", "jobs", "profiles"].includes(mode) || (b.intent === "advance" && f.stage);
+    const priority = spatial ? "spatial"
+      : f.alert && ["monitor", "shift", "queue"].includes(mode) ? "events"
+      : task ? "tasks"
+      : process ? "process"
+      : mode === "allocation" || (analysis && design.emphasis.key === "feature" && !design.chart.encoding?.aggregate) ? "metric"
+      : analysis ? "analysis" : "objects";
+    if (!plan.admin.reference) {
+      if (amount) offer("metric", "核心指标", "单一主值与口径，来源紧随其后", `核对「${amount}」的范围和依据`);
+      if (plan.template === "commerce" && plan.admin.entry === "fulfillment" && design.chart.encoding?.aggregate)
+        offer("analysis", "数据分析", "分时点阵与订单队列", `按「${f.time}」核对「${f.stage}」分布并定位「${f.order}」`);
+      else if (f.metric && axis)
+        offer("analysis", "数据分析", "主图与同范围明细共用筛选", `按「${axis}」比较「${f.metric}」并定位来源`);
+      if (f.alert) offer("events", "异常事件", mode === "monitor" && f.sequence && f.station
+        ? "工位关系与选中设备详情" : "异常清单与所选事件详情", `按「${f.alert}」先找需核实的「${id}」`);
+      if (f.stage) offer("process", "业务流程", b.volume === "large" ? "阶段分组与分页明细" : "阶段分栏与对象进度",
+        `沿「${f.stage}」定位当前「${id}」`);
+      if (due || task) offer("tasks", "工作任务", task ? relation : "按日期组织的待办与事项详情",
+        due ? `按「${due}」核对下一项` : `在当前范围选择「${id}」`);
+      if (spatial || f.geo) offer("spatial", "空间关系", spatial ? relation : "位置分布与对象索引",
+        spatial ? `在「${relation}」内定位「${id}」` : `按「${f.geo}」查找「${id}」`);
+    }
+    const primaryKey = candidates.has(priority) ? priority : "objects";
+    offer("objects", "对象管理", primaryKey === "objects" ? relation : "可检索的对象列表与选中详情",
+      `核对「${plan.admin.reference ? b.entity : id}」与关联信息`);
+    const primary = candidates.get(primaryKey);
+    const bindings = { object, axis, amount, due, group };
+    const alternatives = b.compareLayouts ? [...candidates.values()].filter(c => c !== primary)
+      .map(candidate => layoutAlternative(plan, candidate, bindings)) : [];
+    design.composition = { primary, alternatives };
+
+    // Roles describe ownership, not the number or appearance of card shells.
+    const roles = [];
+    const role = (key, name, use) => roles.push({ key, name, use });
+    if (primaryKey === "metric") role("main", "主卡片", `只突出「${amount}」，附口径与单位`);
+    if (analysis && axis && design.chart.encoding) role("analysis", "分析卡片",
+      `「${axis}」与「${design.chart.encoding.measure}」共用图例和筛选`);
+    if (["gallery", "profiles", "board", "queue", "facility", "space", "hub"].includes(mode))
+      role("object", "对象卡片", `以「${id}」标识当前项，详情复述标识`);
+    if (primaryKey === "events" || primaryKey === "process")
+      role("status", "状态卡片", `「${primaryKey === "events" ? f.alert : f.stage}」紧邻对象并保留文字`);
+    if (permission !== "read") role("action", "操作卡片", permission === "review"
+      ? "复核区列出作用对象和待确认差异" : "授权动作紧跟作用对象，结果就地反馈");
+    role("plain", "无边框信息区", roles.length ? "范围、单位和来源随主区平铺" : "沿用原有列轴与分隔，省去卡片外壳");
+    design.cards.roles = roles;
+    design.hierarchy = visualHierarchy(plan, primary, bindings);
+    design.acceptance.distinction = [
+      `遮住品牌和标题，能否从「${primary.structure}」识别业务关系？`,
+      `去色、静止、不悬停，能否直接完成第一步「${primary.entry}」？`,
+      "撤掉重复卡片后，保留哪些独立范围或操作？同色对照上一版，指出首屏结构与任务路径的差异。",
+    ];
+  }
+
+  // Compare observations from rendered pages. Avoid leaking record contents into diagnostics.
+  function reviewVariants(samples) {
+    if (!Array.isArray(samples) || samples.length < 2) throw Error("至少提供两个方案");
+    const nonempty = value => typeof value === "string" && value.trim().length > 0;
+    const object = value => value !== null && typeof value === "object" && !Array.isArray(value);
+    const serialize = value => JSON.stringify(value, (_, v) => object(v)
+      ? Object.fromEntries(Object.keys(v).sort().map(k => [k, v[k]])) : v);
+    const issues = [];
+    const seen = [];
+    const labels = ["name", "focus", "structure", "entry"];
+    let base;
+    samples.forEach((s, i) => {
+      if (!object(s) || !labels.every(key => nonempty(s[key]))
+        || !(nonempty(s.palette) || (object(s.palette) && Object.keys(s.palette).length))
+        || !Array.isArray(s.records) || !s.records.every(object) || !object(s.state)
+        || !Array.isArray(s.actions) || !s.actions.length || !s.actions.every(nonempty)
+        || new Set(s.actions.map(a => a.trim())).size !== s.actions.length)
+        throw Error(`第 ${i + 1} 个方案需要名称、焦点、结构、首步、色板、记录、共享状态与唯一操作标识`);
+      const view = Object.fromEntries(labels.map(k => [k, s[k].trim()]));
+      const current = {
+        色板: serialize(s.palette), 业务数据: JSON.stringify(s.records.map(serialize).sort()),
+        功能: JSON.stringify([...s.actions].sort()), 共享状态: serialize(s.state),
+      };
+      base ||= current;
+      for (const key of Object.keys(current))
+        if (current[key] !== base[key]) issues.push(`${view.name} 与 ${seen[0].name} 的${key}不一致`);
+      for (const other of seen) {
+        if (other.name === view.name) throw Error("方案名称需唯一");
+        if (other.structure === view.structure || (other.focus === view.focus && other.entry === view.entry))
+          issues.push(`${other.name} 与 ${view.name} 可能同质化，请复核主体结构和首要任务路径`);
+      }
+      seen.push(view);
+    });
+    return { pass: !issues.length, issues };
+  }
+
   function choosePalette(brief, template) {
     const palette = themeKit.recommend(brief, template);
     // Only an explicit viewing environment can redirect a new project's
@@ -1101,8 +1599,13 @@
     const { entity, intent, fields: f, access, scope, volume, device } = brief;
     const decision = patterns.decide(brief);
     const warnings = decision.warnings;
+    const tasks = f.dependency || f.checklist || f.workCalendar || (f.project && f.record);
+    const unidentified = tasks && ["advance", "schedule"].includes(intent) &&
+      (!f.project || !f.record || f.project === f.record ||
+        (scope === "self" && [f.project, f.record].includes(f.owner)));
     const group = (intent === "analyze" && f.order && !f.record ? [f.group] : [f.group, f.stage, f.owner]).find(
-      (name) => name && !(scope === "self" && f.owner === name),
+      (name) => name && !(scope === "self" && f.owner === name) &&
+        !(intent === "analyze" && (name === f.metric || name === f.time)),
     );
     let layout, reason;
     function use(key, why) {
@@ -1115,6 +1618,7 @@
     }
     if (decision.layout) use(decision.layout, decision.reason);
     else if (decision.fallback) fallback(decision.fallback);
+    else if (unidentified) fallback("缺少独立的项目和任务标识，保留当前范围的清单，暂停跨页关联与改期。");
     else if (
       f.project &&
       f.version &&
@@ -1134,12 +1638,12 @@
     } else
       switch (intent) {
         case "analyze":
-          if (f.order && !f.record && f.metric && f.time) {
+          if (f.order && !f.record && hasHistory(f)) {
             use(
               "commerce",
               `以「${f.time}」划定期间，汇总「${f.metric}」，用「${f.order}」回查每笔来源。`,
             );
-          } else if (f.metric && f.time)
+          } else if (hasHistory(f))
             use("trend", "可按「" + f.time + "」观察「" + f.metric + "」的变化。");
           else if (f.metric && group) {
             use("ranking", "按「" + group + "」比较「" + f.metric + "」，当前快照也可使用。");
@@ -1179,7 +1683,7 @@
           else fallback("缺少明确的阶段定义，不能推断流转顺序。");
           break;
         case "schedule":
-          if (f.start && f.end)
+          if (f.start && f.end && f.start !== f.end)
             use("timeline", "「" + f.start + "」和「" + f.end + "」能确定占用区间。");
           else if (f.start || f.deadline) {
             use("calendar", "按「" + (f.start || f.deadline) + "」定位日期。");
@@ -1193,7 +1697,7 @@
             use("monitor", "「" + f.alert + "」可以判定哪些对象需要优先查看。");
             if (f.station && !f.sequence)
               warnings.push("缺少工艺顺序，按设备列出异常，不绘制工位连接。");
-          } else if (f.time && f.metric) {
+          } else if (hasHistory(f)) {
             use("trend", "先观察「" + f.metric + "」的历史变化。");
             warnings.push("未提供异常判定，避免虚构告警阈值。");
           } else fallback("缺少异常规则与完整历史，不能判断健康度。");
@@ -1241,7 +1745,7 @@
     const support = [];
     if (layout === "production") {
       if (f.group) support.push(`切换「${f.group}」时同步设备、读数与告警`);
-      if (f.time && f.metric)
+      if (hasHistory(f))
         support.push(`按「${f.time}」查看「${f.metric}」历史，不跨设备合并量纲`);
       if (f.stage) support.push("确认只记录接手，设备恢复必须有独立状态证据");
     }
@@ -1264,10 +1768,10 @@
         "按同一账期和币种验算。可分配上限为总额减去其他科目分配，下限为本科目承诺额。约束冲突时停止调整并显示差额",
       );
     if (layout === "trend" && group) support.push("按「" + group + "」拆解所选范围");
-    if (["calendar", "timeline"].includes(layout) && f.group && group === f.group)
+    if (["calendar", "timeline"].includes(layout) && f.group && group === f.group && !tasks)
       support.push("以「" + f.group + "」分行，对照同一资源的安排");
     if (["trend", "ranking"].includes(layout)) support.push("沿用筛选条件核对来源记录");
-    if (layout === "monitor" && f.time && f.metric)
+    if (layout === "monitor" && hasHistory(f))
       support.push("异常旁附同一对象的「" + f.metric + "」历史");
     if (
       ["queue", "table", "board", "calendar", "timeline", "conversation", "monitor"].includes(
@@ -1284,7 +1788,7 @@
     if (volume === "large" && layout !== "form")
       support.push("先缩小范围，按需加载。跨页合计需独立聚合");
     const read =
-      decision.limited || access === "read" ||
+      decision.limited || access === "read" || (!decision.layout && unidentified) ||
       (layout === "form" && !!(f.zone || f.setting || f.budget || f.allocated || f.committed)) ||
       (layout === "studio" &&
         (!f.lock || !canTime(f) || (intent === "browse" && !(f.rights && f.music)))) ||
@@ -1382,12 +1886,24 @@
       });
     }
     extendWorkflow(result);
+    const workflow = workflowControls(result);
     result.pageLayout = layoutReview(result, decision.page);
-    result.design = componentKit.derive(result, group);
+    result.design = componentKit.derive(result, group, workflow.operation);
     result.density = result.design.interaction.density;
     if (brief.emphasis && brief.emphasis !== result.design.emphasis.key)
       result.warnings.push(result.design.emphasis.reason);
     result.design.reuse = patterns.reuse(result);
+    if (workflow.items.length) {
+      const reuse = result.design.reuse;
+      if (brief.component || ["conversation", "board", "timeline"].includes(layout))
+        reuse.items = workflow.items;
+      else reuse.items.push(...workflow.items);
+      if (brief.component) {
+        const item = workflow.items[0];
+        result.design.component.structure = item.apply;
+        result.design.component.gates.push(item.fallback);
+      }
+    }
     if (decision.layout && !brief.component) {
       const c = result.design.component;
       c.structure = admin.composition.join("、");
@@ -1396,6 +1912,15 @@
       c.gates.push(result.pageLayout.scope);
       if (!read) c.states.push("复核候选", "提交中", "生效或还原");
     }
+    arrangePage(result, group);
+    const graphic = planGraphic(result);
+    result.design.brandGraphic = graphic;
+    result.design.acceptance.brandGraphic = graphic.variants.length ? [
+      "确认每组定位键只对应一个对象、观测或约定的汇总值。遇到重名或重复记录，补充分组或保留明细，不擅自合计。",
+      "同一范围按真实键核对图形、读数和来源。悬停与聚焦只预览，移出恢复选择，确认与返回保留筛选和焦点。",
+      "抽掉关键字段或收紧权限后撤去失效标记和入口。只读不写入，图形不触发提交。",
+      "去掉装饰、颜色和动效后仍能读数、辨认状态和继续操作。检查命中区、焦点和提示不会遮住数据。",
+    ] : [];
     const sys = result.design.system;
     if (result.palette.provisional) {
       result.palette.usage = "缺少项目色值，以下仅供试排。请先读取宿主样式后再应用。";
@@ -1424,6 +1949,7 @@
     const { brief: b, title, reason, main, support, action, mobile, density, warnings } = plan;
     const c = plan.design.component;
     const cards = plan.design.cards;
+    const { composition, expression, chart, brandGraphic } = plan.design;
     const { style, emphasis, interaction, acceptance, color, material } = plan.design;
     const bindings = (roles) => Object.entries(roles).map(([part, token]) => part + " " + token).join("、");
     const mapping = Object.entries(b.fields)
@@ -1462,6 +1988,31 @@
       "数据归属 · " + plan.pageLayout.relation + " · " + plan.pageLayout.scope,
       "排版 · " + plan.pageLayout.alignment,
       "页面验收 · " + plan.pageLayout.verify,
+      ...(composition ? [
+        `首屏重心 · ${composition.primary.focus} · ${composition.primary.structure} · ${composition.primary.entry}`,
+        ...composition.alternatives.flatMap(a => [
+          `同色备选 · ${a.focus} · ${a.structure} · ${a.entry}`,
+          "备选组件 · " + a.components.join("、") + " · 窄屏 " + a.hierarchy.compact.join(" → "),
+          "备选路径 · " + a.path.join(" → "),
+        ]),
+        "区域角色 · " + cards.roles.map(r => r.name + " " + r.use).join("。"),
+        ...plan.design.hierarchy.regions.map(r =>
+          (r.emphasis === "primary" ? "主视觉" : r.emphasis === "secondary" ? "辅助区" : "上下文") +
+          " · " + r.title + (r.fields.length ? "〔" + r.fields.join("、") + "〕" : "") + " · " + r.action + " · " + r.fallback),
+        "同质化验收 · " + acceptance.distinction.join(" "),
+      ] : []),
+      "视觉复核 · " + acceptance.quality.join(" "),
+      `视觉语言 · ${expression.name} · ${expression.type}${expression.surface}沿用项目色板和控件规格。`,
+      "业务图形 · " + brandGraphic.target + " · " + brandGraphic.reason,
+      ...brandGraphic.variants.map((v, i) =>
+        (i ? "图形备选" : "图形推荐") + " · " + v.name + "〔" + Object.values(v.bindings).join("、") +
+        "〕按「" + v.keys.join("、") + "」联动。" + v.geometry + v.interaction + v.fallback + " assets/" + (v.href || "launch.html?view=" + v.example)),
+      ...(brandGraphic.variants.length ? ["图形验收 · " + brandGraphic.compact + acceptance.brandGraphic.join(" ")] : []),
+      ...(chart.kind === "none" ? (b.component?.kind === "chart" && !plan.design.reuse.items.some(i => i.id)
+        ? ["图表回退 · " + chart.fallback] : []) : [
+        "图表编排 · " + chart.title + "〔" + chart.fields.join("、") + "〕" + chart.geometry + chart.axes + chart.series,
+        "图表交互 · " + chart.interaction + chart.fallback + chart.dense,
+      ]),
       "视觉风格 · " + style.name + " · " + style.reason + style.description,
       "明暗策略 · " + color.guidance,
       ...(color.series.length ? ["数据系列 · 按需取用，排序或筛选后保留分类与图例对应。" +
@@ -1472,7 +2023,11 @@
       "操作节奏 · " + interaction.guidance,
       ...(main === plan.admin.composition.join("，") ? [] : ["主区 · " + main]),
       "组件 · " + plan.components.join("、"),
-      ...plan.design.reuse.items.map(i => `复用 · ${i.name}  ${Object.values(i.bindings).join("、")}  ${i.apply}${i.fallback} assets/orbit.html?tool=${i.example}`),
+      ...plan.design.reuse.items.map(i => {
+        const covered = i.id && brandGraphic.variants.some(v => v.name === i.name && v.interaction === i.apply);
+        const detail = covered ? "" : "  " + Object.values(i.bindings).join("、") + "  " + i.apply + i.fallback;
+        return `复用 · ${i.name}${detail} assets/orbit.html?tool=${i.example}`;
+      }),
       plan.design.reuse.scope + plan.design.reuse.verify,
       ...(cards ? [
         "卡片组合 · " + cards.guidance,
@@ -1546,7 +2101,7 @@
       "按实际路由、接口和业务规则调整。若需要实现，用真实渲染检查主流程、空态、失败恢复、超宽屏和窄屏。",
     ].join("\n");
   }
-  const api = { compose, describe, intents, fields, layouts, templates, workflowPresets, moduleNames, presets: patterns.presets, resourcePresets: patterns.resourcePresets };
+  const api = { compose, describe, reviewVariants, intents, fields, layouts, templates, workflowPresets, moduleNames, presets: patterns.presets, resourcePresets: patterns.resourcePresets };
   if (typeof module !== "undefined" && module.exports) {
     module.exports = api;
     if (require.main === module) {

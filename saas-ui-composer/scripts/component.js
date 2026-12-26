@@ -173,6 +173,86 @@
   });
   const frequencies = { high: "高频", normal: "常规", low: "低频" };
   const environments = { office: "日常办公", night: "低光值守", control: "监控调度", editing: "专业编辑", living: "空间控制" };
+  // These are opt-in presentation variables, scoped to content. Buttons, input
+  // hit areas, project colours and business layout keep their host values.
+  const monoFigures = "SF Mono,Menlo,Consolas,monospace";
+  function expression(name, type, surface, title, weight, tracking, divider, stroke, radius, row, figure, mutedFigure, font = "Helvetica Neue,Arial,sans-serif") {
+    const tokens = Object.freeze({
+      "expr-numeric": font,
+      "expr-title": title + "px", "expr-weight": String(weight), "expr-tracking": tracking + "em",
+      "expr-divider": String(divider), "expr-stroke": stroke + "px", "expr-radius": radius + "px",
+      "expr-row": row + "px", "expr-figure": figure + "px", "expr-muted-figure": mutedFigure + "px",
+    });
+    return Object.freeze({ name, type, surface, tokens });
+  }
+  const expressions = Object.freeze({
+    swiss: expression("瑞士现代", "标题与大数字沿同一基线，单位降一级。", "平面网格用粗细横线分层，轴标签贴近数据。",
+      18, 650, -.045, .9, 2, 2, 8, 46, 29),
+    bauhaus: expression("包豪斯", "短标题与数字形成明确的大小对比。", "用几何标记区分可比较的类别，保留文字图例和统一尺度。",
+      17, 700, -.035, .7, 3, 6, 10, 46, 30),
+    japanese: expression("日式极简", "正文轻重两级，短注紧跟对象。", "同组共底，组间留白，边界只用在可操作部位。",
+      16, 500, -.01, .36, 1.5, 8, 12, 36, 24),
+    nordic: expression("北欧现代", "短标题、舒展行距，说明和主值分行。", "分区用柔和表面，独立控件轻微抬高，行内保持平面。",
+      18, 550, -.025, .45, 2, 18, 11, 40, 26),
+    editorial: expression("当代编辑", "大标题与短摘要构成导读，正文限制行长。", "用不等宽分栏和细线区分主文、注释与来源。",
+      20, 600, -.04, .62, 1.5, 4, 12, 48, 28),
+    instrument: expression("精密仪表", "等宽读数，单位和小数位固定。", "面板共享刻度，读数贴近对象，通过形状和文字区分状态。",
+      15, 600, 0, .8, 1, 4, 6, 34, 27, monoFigures),
+    ledger: expression("金融账簿", "金额按小数位对齐，负号、单位与币种留槽。", "流水平铺，合计行加重分隔，差额附上下文。",
+      15, 550, -.01, .8, 1, 5, 7, 36, 28),
+    refined: expression("现代精致", "主值收紧字距，辅助值降一级，标签与单位对齐。", "同组内容共用表面，轻边界只分隔独立问题。",
+      17, 600, -.04, .65, 2, 14, 9, 44, 29),
+    airy: expression("轻盈通透", "主值略轻，正文留足行距。", "通过柔和明度和间隔分区，浮层与文字保持可读的实底。",
+      17, 500, -.035, .34, 2, 20, 10, 43, 30),
+    finance: expression("高级金融", "总额优先，币种与小数点有稳定位置。", "重点表面收于主值，明细以细分隔和固定列轴便于复核。",
+      16, 550, -.025, .72, 1, 12, 9, 42, 31, "Georgia,Times New Roman,serif"),
+    data: expression("现代数据", "等宽数字紧邻基准和单位，比较值保持可读。", "刻度和细线共用对齐轴，突出选中点并常显关键读数。",
+      16, 600, -.03, .55, 1, 9, 8, 39, 32, monoFigures),
+    productivity: expression("专业生产力", "短标题和状态同排，等宽数字便于连续核对。", "工具条沿操作轴对齐，常用列表用细分隔和清晰的选中标记。",
+      15, 600, -.02, .58, 1.5, 8, 7, 36, 27, monoFigures),
+    brand: expression("精品品牌", "沿用已确认的品牌字形，主值与短标题拉开字阶。", "让一个主区承载品牌细节，辅助区收敛到正文与分隔，保持业务控件清楚。",
+      19, 550, -.045, .42, 2.5, 16, 11, 48, 28, "Georgia,Times New Roman,serif"),
+  });
+  function expressionTokens(key) {
+    if (typeof key !== "string" || !Object.hasOwn(expressions, key))
+      throw Error("expression 可选 " + Object.keys(expressions).join(", "));
+    return expressions[key].tokens;
+  }
+
+  // The stroke and dot describe the visible mark, never its pointer hit area.
+  // Bar width is relative to a category slot. Dash is reserved for a comparison.
+  function chartMarks(stroke, dot, bar, radius, grid, area, dash, curve = "linear") {
+    return Object.freeze({
+      "chart-stroke": stroke + "px", "chart-dot": dot + "px", "chart-bar": bar + "%",
+      "chart-radius": radius + "px", "chart-grid-opacity": String(grid),
+      "chart-area-opacity": String(area), "chart-dash": dash, "chart-curve": curve,
+    });
+  }
+  const chartProfiles = {
+    swiss:        chartMarks(2,   3,   64, 0, .30, 0,   "6 3"),
+    bauhaus:      chartMarks(3,   4,   72, 0, .22, .10, "8 4"),
+    japanese:     chartMarks(1.5, 2.5, 50, 1, .16, 0,   "3 3"),
+    nordic:       chartMarks(2,   3,   56, 5, .18, .10, "5 4", "monotone"),
+    editorial:    chartMarks(1.5, 3,   62, 0, .24, .08, "6 4"),
+    instrument:   chartMarks(1.5, 2,   76, 0, .34, 0,   "3 2"),
+    ledger:       chartMarks(1.5, 2.5, 68, 0, .25, 0,   "4 3"),
+    refined:      chartMarks(2,   3,   58, 3, .20, .08, "5 3", "monotone"),
+    airy:         chartMarks(2,   3.5, 52, 6, .14, .12, "6 4", "monotone"),
+    finance:      chartMarks(1.5, 3,   64, 0, .24, .05, "6 3"),
+    data:         chartMarks(1.5, 2.5, 70, 1, .30, 0,   "4 2"),
+    productivity: chartMarks(1.5, 2.5, 66, 2, .22, 0,   "4 3"),
+    brand:        chartMarks(2.5, 4,   54, 4, .16, .09, "7 4", "monotone"),
+  };
+  function chartTokens(key, treatment) {
+    expressionTokens(key);
+    const marks = chartProfiles[key];
+    if (treatment === "sampled")
+      return Object.freeze({ ...marks, "chart-curve": "linear", "chart-area-opacity": "0" });
+    if (treatment === "grouped")
+      return Object.freeze({ ...marks, "chart-area-opacity": "0" });
+    return marks;
+  }
+
   const visualOptions = { style: styles, emphasis: emphases, frequency: frequencies, environment: environments };
   function exampleFor(component) {
     return component && examplesByAction.find(([type, label]) => type.test(component.kind) && label.test(component.name));
@@ -264,8 +344,27 @@
 
   const text = (x) => typeof x === "string" && x.trim().length > 0 && x.length <= 100;
   const record = (x) => !!x && typeof x === "object" && !Array.isArray(x);
+  function validatePreferences(p) {
+    if (!record(p)) throw Error("preferences 需要项目偏好对象");
+    for (const [key, value] of Object.entries(p)) {
+      if (key === "preferredExpression") {
+        if (value !== null) expressionTokens(value);
+      } else if (key === "brandMotif") {
+        if (value !== null && !text(value)) throw Error("preferences.brandMotif 需要 1–100 字的图形描述或 null");
+      } else if (["references", "likes", "dislikes", "avoidExpressions"].includes(key)) {
+        if (!Array.isArray(value) || !value.every(text)) throw Error("preferences." + key + " 需要短文本数组");
+        if (key === "avoidExpressions") value.forEach(expressionTokens);
+      } else throw Error("未知偏好 preferences." + key);
+    }
+    if (p.avoidExpressions?.includes(p.preferredExpression))
+      throw Error("preferredExpression 与 avoidExpressions 冲突");
+    if (new Set(p.avoidExpressions).size === Object.keys(expressions).length)
+      throw Error("avoidExpressions 需要保留一种可用的视觉语言");
+  }
   function validate(b) {
     validateVisual(b);
+    if ("preferences" in b) validatePreferences(b.preferences);
+    if ("expression" in b) expressionTokens(b.expression);
     if ("component" in b) {
       const c = b.component;
       if (
@@ -282,6 +381,10 @@
       const s = b.system;
       if (!record(s) || !text(s.name)) throw Error("请提供项目设计系统名称");
       for (const [k, v] of Object.entries(s)) {
+        if (k === "preferences") {
+          validatePreferences(v);
+          continue;
+        }
         const ok = Object.hasOwn(sizes, k)
           ? Number.isFinite(v) &&
             v >= 0 &&
@@ -386,6 +489,12 @@
       .map(([k, key]) => `  --${key}: ${system[k]}px;`);
     for (const [key, value] of Object.entries({ brand: tokens.primary, ...tokens })) {
       variables.push(`  --${key}: ${value};`);
+    }
+    const language = visual?.expression?.key || system.preferences?.preferredExpression;
+    if (language) {
+      const marks = chartTokens(language, visual?.chart?.treatment);
+      for (const [key, value] of Object.entries({ ...expressionTokens(language), ...marks }))
+        variables.push(`  --${key}: ${value};`);
     }
     if (visual) {
       const style = visual.style.key;
@@ -579,7 +688,7 @@
           "用文字标记来源与缺项。",
           "缺值不显示成零。",
         );
-      if (f.time)
+      if (f.time && f.time !== f.metric)
         return motion(
           "cursor",
           100,
@@ -635,7 +744,7 @@
       );
     }
     if (timelineMode === "interval") {
-      const resource = group && group === f.group;
+      const resource = group && group === f.group && !(f.project && f.record);
       return motion(
         "interval",
         120,
@@ -705,11 +814,11 @@
   const cardExample = (key) => "cards&item=card-" + key;
 
   // Evaluate the resolved destination, including fallbacks to tables and read-only access.
-  function cardPlan({ brief: b, pageLayout: { mode }, permission, palette }, group, emphasis) {
+  function cardPlan({ brief: b, pageLayout: { mode }, permission, palette, template, admin }, group, emphasis) {
     const f = b.fields;
     const items = [];
     const compact = b.device === "mobile" || b.volume === "large";
-    const trend = f.time && f.metric;
+    const trend = f.time && f.metric && f.time !== f.metric;
     const use = (key, reason) => items.push({
       key, name: cardNames[key], role: items.length ? "辅助" : "主卡", reason, example: cardExample(key),
     });
@@ -742,7 +851,7 @@
         use("solid", `仅按「${f.alert}」标明待核查范围，不推断严重程度。无异常时收回强调。`);
       }
       if (trend && !compact)
-        use("integrated", `在当前对象旁合并「${f.metric}」和「${f.time}」趋势，换对象时同步更新。`);
+        use("integrated", `先确认「${f.metric}」按「${f.time}」的统计范围。单项趋势随对象更新，整批指标保留原范围，归属未明时省略趋势。`);
     } else if (mode === "queue" && f.stage && f.deadline) {
       use("cutout", `用「${f.stage}」限定队列，按「${f.deadline}」定位下一条，返回保留筛选。`);
     } else if (mode === "space") {
@@ -755,6 +864,8 @@
         use("texture", `将「${f.budget}」与「${f.allocated}」归入同一账期摘要，纹理避开数值和调节区。`);
       if (!compact)
         use("integrated", `按「${f.group}」对齐分配额、构成条与「${f.committed}」，总额为零时只列金额。`);
+    } else if (template === "commerce" && admin.entry === "fulfillment" && !b.component) {
+      use("integrated", `按「${f.time}」对齐「${f.stage}」分布，筛选后按「${f.order}」去重核对来源。`);
     } else if (mode === "comparison" && trend) {
       const spotlight = emphasis.key === "feature" ||
         (emphasis.key === "dual" && f.project && f.version && !compact);
@@ -767,11 +878,12 @@
       }
       if (f.order && !compact && !spotlight)
         use("cutout", `仅给来源订单一个次级入口，沿用筛选并按「${f.order}」定位，返回保留所选期间。`);
-    } else if (mode === "ranking" && f.metric && group) {
+    } else if (mode === "ranking" && f.metric && (group || f.product)) {
+      const category = template === "commerce" && admin.entry === "products" ? f.product : group;
       if (emphasis.key === "feature")
-        use("solid", `仅强调当前选中的「${group}」与对应「${f.metric}」，不汇总无合计依据的快照。`);
+        use("solid", `仅强调当前选中的「${category}」与对应「${f.metric}」，不汇总无合计依据的快照。`);
       else
-        use("integrated", `按「${group}」并排显示「${f.metric}」的排名、数值和条形，共用刻度。`);
+        use("integrated", `按「${category}」并排显示「${f.metric}」的排名、数值和条形，共用刻度。`);
     } else if (mode === "gallery" && f.preview && b.volume !== "large") {
       use("cutout", `仅当前选中项使用一个详情入口，保留「${f.preview}」和对象名称，返回恢复位置。`);
     }
@@ -836,7 +948,7 @@
     [/^(?:collection|command|batch)$/, /分组通知|通知分组|通知已读/i, "flow&item=fk-inbox"],
     [/^(?:command|batch)$/, /可撤销归档|文件归档/i, "flow&item=fk-archive"],
   ];
-  function derive(plan, group) {
+  function derive(plan, group, workflowOperation) {
     const { brief: b, admin, layout, template, palette } = plan;
     const f = b.fields;
     const refresh = b.projectMode === "new" || b.projectMode === "redesign";
@@ -892,7 +1004,7 @@
           : f.frame && f.duration && f.track && f.fps
             ? "track"
             : "list";
-    const operation = b.component && patterns.named(plan, kind, b.component.name);
+    const operation = workflowOperation || (b.component && patterns.named(plan, kind, b.component.name));
     const match = !operation && exampleFor(b.component);
     const loading = loadingFor(kind, f);
     const fit = fitFor(kind, match?.[3], loading);
@@ -938,8 +1050,8 @@
       gates.push("沿用已有认证与会话接口。禁止把凭据写入日志、链接或简报，成功后恢复授权目的页。");
     if (kind === "chart" && !operation) {
       if (!f.metric) gates.push("缺指标口径，退回来源明细。");
-      if (!f.time) gates.push("缺可比时间，省略趋势与环比。");
-      if (f.metric && f.time)
+      if (!f.time || f.time === f.metric) gates.push("缺可比时间，省略趋势与环比。");
+      if (f.metric && f.time && f.time !== f.metric)
         gates.push("主系列共用单位和时间范围，缺测断开。构成图需确认分母与互斥关系。");
     }
     if (kind === "media")
@@ -1022,7 +1134,7 @@
       baseline: `${system.name} · 间距基数 ${system.space}px · 控件高 ${system.controlHeight}px · 控件圆角 ${system.controlRadius}px · 面板圆角 ${system.panelRadius}px · ${system.icons}`,
     };
   }
-  const api = { derive, validate, colorRoles, css, kinds, studio, styles, emphases, visualPlan };
+  const api = { derive, validate, colorRoles, css, kinds, studio, styles, emphases, visualPlan, expressions, expressionTokens, chartTokens };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else globalThis.OrbitComponents = api;
 })();

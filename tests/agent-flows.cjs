@@ -1,0 +1,78 @@
+// Real rendered workflow with an isolated browser profile, including cold reload.
+"use strict";
+const assert=require("node:assert/strict");
+const {pathToFileURL}=require("node:url");
+const {resolve}=require("node:path");
+const engine=process.env.ENGINE||"chromium";
+const auditGeometry=require("../saas-ui-composer/scripts/geometry-audit.js");
+const path=pathToFileURL(resolve(__dirname,"../saas-ui-composer/assets/agent.html")).href;
+(async()=>{
+ const browser=await require("playwright")[engine].launch({executablePath:process.env[engine.toUpperCase()]});
+ try{
+  const page=await browser.newPage({viewport:{width:1440,height:940},reducedMotion:"reduce"});
+  const errors=[];
+  page.setDefaultTimeout(6400);
+  page.on("pageerror",e=>errors.push(e.message));
+  page.on("request",r=>{if(/^https?:/.test(r.url()))errors.push(r.url())});
+  const click=sel=>page.locator(sel).first().click();
+  const action=key=>click('[data-act="'+key+'"]');
+  const submit=async()=>{await click("#box [type=submit]");await page.waitForSelector("#box[open]",{state:"hidden"})};
+  const checks=async(scope,...requiredControls)=>{
+    const out=await page.evaluate(auditGeometry,{workspace:"#desk",main:".agent-grid",scope,requiredControls});
+    assert.deepEqual(out.controlIssues,[]);
+  };
+  await page.goto(path+"?view=C#agents");
+  await action("addAgent");
+  await checks("#box","select[name=workflow]");
+  await page.fill("[name=name]","线索小组 <A>");
+  await page.selectOption("[name=workflow]","sales");
+  await page.fill("[name=target]","南区协作组");
+  await submit();
+  const card=page.locator(".profiles .sheet").first();
+  assert.equal(await card.locator("h2").innerText(),"线索小组 <A>");
+  await card.locator("[data-act=new]").click();
+  await checks("#box","select[name=agentId]");
+  await action("example");
+  await page.fill("[name=title]","复盘 <A>");
+  await submit();
+  await page.waitForSelector(".title-row .review");
+  await action("reject");
+  await page.fill("textarea[name=reason]","请补充客户范围");
+  await submit();
+  await page.waitForSelector(".title-row .rejected");
+  assert.match(await page.locator(".messages").innerText(),/请补充客户范围/);
+  await click("#trace [data-act=revise]");
+  await page.fill("textarea[name=prompt]","请复盘华东区商机，并补充客户范围。");
+  await submit();
+  await page.waitForSelector(".title-row .review");
+  const id=await page.evaluate(()=>current().id);
+  await action("approve");
+  assert.match(await page.locator("#box").innerText(),/南区协作组/);
+  await submit();
+  await action("theme");
+  await page.reload();
+  await page.waitForSelector(".title-row .done");
+  assert.equal(await page.evaluate(()=>current().id),id);
+  assert.equal(await page.getAttribute("html","data-theme"),"dark");
+  await click('nav [href="#reports"]');
+  await checks("main","#report-filter");
+  await page.selectOption("#report-filter",{label:"线索小组 <A>"});
+  await click('.dist [data-id="crm"]');
+  await click("#hits .result");
+  assert.equal(await page.evaluate(()=>focusStep(current()).toolId),"crm");
+  assert.equal(await page.evaluate(()=>current().id),id);
+  await action("back");
+  assert.equal(await page.locator("#report-filter option:checked").innerText(),"线索小组 <A>");
+  await action("day");
+  assert.equal(await page.locator("#hits .result").count(),2);
+  await page.keyboard.press("Escape");
+  await click('nav [href="#reviews"]');
+  await checks("main","#filter-agent","[data-page-size]");
+  await action("profile");
+  await action("reset");
+  await submit();
+  assert.equal(await page.evaluate(()=>db.runs.length),24);
+  assert.deepEqual(errors,[]);
+  console.log(engine,"Prism · agent creation, new task, reject, revise, simulated send, reload, analysis and reset passed");
+ }finally{await browser.close()}
+})().catch(e=>{console.error(e);process.exitCode=1})

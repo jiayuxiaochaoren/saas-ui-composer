@@ -1,0 +1,62 @@
+/* A6.2 — a market chart engraved on the same paper as the ledger. */
+.atlas {container:atlas/inline-size; margin:8px 0 3px; min-width:0}
+.atlas .atlas-field {position:relative}
+.atlas .atlas-sea {
+ display:block; width:100%; height:clamp(196px,39cqi,259px);
+ border:1px solid #c9d5cc; border-radius:6px;
+ background:radial-gradient(ellipse at center,#faf9ef,#f1f5ee 78%,#e7efe7)
+}
+.atlas .atlas-pin {color:var(--teal); cursor:pointer}
+.atlas .atlas-line {pointer-events:none}
+.atlas .atlas-code,.atlas .atlas-tag i {display:none}
+.atlas .atlas-code {font:700 20px var(--mono); stroke:var(--surface); stroke-width:6px; stroke-linejoin:round; paint-order:stroke}
+.atlas .atlas-ring {opacity:.45}
+.atlas .atlas-pin.is-top {color:var(--red)}
+.atlas .atlas-pin.is-current .atlas-ring {fill:currentColor;fill-opacity:.15;stroke-width:2;opacity:1}
+.atlas.is-inspecting .atlas-pin.is-current .atlas-ring {fill-opacity:.3;stroke-width:3}
+.atlas.is-inspecting .atlas-pin.is-current .atlas-line {stroke-width:3}
+.atlas.is-inspecting button.atlas-tag.is-current {box-shadow:0 0 0 2px var(--surface),0 0 0 3px var(--ink)}
+.vA6-2 .fleet .dot.is-market .port {color:white; border-color:var(--teal); background:var(--teal)}
+.vA6-2 .fleet .dot.longest.is-market .port {border-color:var(--accent); background:var(--accent)}
+.atlas button.atlas-tag {
+ display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px;
+ background:#fffef8; color:var(--ink);
+ font-size:11px; font-weight:600; line-height:1.35; border-radius:4px;
+ padding:4px 6px; min-width:56px; border:1px solid #bbc9bf;
+ box-shadow:0 2px 3px #183a3015; white-space:nowrap;
+}
+.atlas .atlas-tag b {font:600 12px/1.15 var(--number);font-variant-numeric:tabular-nums}
+.atlas .atlas-markets .atlas-tag {position:absolute; left:var(--pin-x); top:var(--pin-y); transform:translate(-50%,-50%)}
+.atlas .atlas-markets .atlas-tag::before,.atlas .atlas-markets .atlas-tag::after {display:none}
+.atlas button.atlas-tag.is-current {background:var(--teal); border-color:var(--teal); color:white}
+.atlas button.atlas-tag.is-top {background:var(--accent); border-color:var(--accent); color:white}
+.atlas button.atlas-tag:focus-visible {outline:2px solid var(--ink); outline-offset:2px}
+.atlas .atlas-caption,.atlas .atlas-other {display:flex; align-items:center; justify-content:space-between; gap:5px 12px; flex-wrap:wrap; font-size:11px; color:var(--muted); padding-top:7px}
+.atlas .atlas-caption strong {font-weight:550; color:var(--ink); overflow-wrap:anywhere; font-variant-numeric:tabular-nums}
+.atlas .atlas-other {justify-content:flex-start}
+.atlas .atlas-other .atlas-tag {white-space:normal; overflow-wrap:anywhere; max-width:100%}
+@container atlas (min-width:680px) {
+ .atlas .atlas-markets .atlas-tag {font-size:12px; min-width:67px; padding:5px 8px}
+ .atlas .atlas-markets .atlas-tag b {font-size:13px}
+ .atlas .atlas-caption {font-size:12px}
+}
+@container atlas (width < 470px) {
+ .atlas .atlas-sea {height:40cqi}
+ .atlas .atlas-line {display:none}
+ .atlas .atlas-markets {display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:4px; margin-top:5px}
+ .atlas .atlas-markets .atlas-tag {position:static;transform:none;min-width:0;padding:4px 1px}
+ .atlas .atlas-tag b {font-size:clamp(10px,3.3cqi,12px)}
+ .atlas .atlas-caption > span {display:none}
+}
+@container atlas (width < 220px) {
+ .atlas .atlas-markets {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@container atlas (min-width:790px) {
+ .atlas .atlas-field {display:grid; grid-template-columns:minmax(0,700px) minmax(180px,1fr); gap:18px}
+ .atlas .atlas-sea {height:254px}
+ .atlas .atlas-code {display:inline}
+ .atlas .atlas-tag i {display:inline-block; width:25px; margin-right:6px; font:500 11px var(--mono)}
+ .atlas .atlas-markets {display:flex;flex-direction:column;gap:2px}
+ .atlas .atlas-markets .atlas-tag {position:static; transform:none; flex-direction:row; justify-content:space-between; height:30px; box-shadow:none}
+ .atlas .atlas-markets .atlas-tag:not(.is-current,.is-top) {border-color:transparent; border-bottom-color:var(--hair); background:transparent}
+}

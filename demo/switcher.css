@@ -180,6 +180,12 @@ nav [data-template-link] > svg:first-child {
   margin-top: 18px;
 }
 #rail nav {
+  /* Only the link list scrolls on short screens. Keep keyboard focus rings inside it. */
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  margin-inline: -4px;
+  padding-inline: 4px;
   padding-bottom: 8px;
 }
 #rail .rail-bottom {
@@ -192,7 +198,7 @@ nav [data-template-link] > svg:first-child {
   font-size: 13px;
   padding: 5px;
 }
-@media (max-height: 1290px) {
+@media (max-height: 1340px) {
   #rail nav button {
     min-height: 34px;
     padding-block: 7px;
@@ -202,7 +208,7 @@ nav [data-template-link] > svg:first-child {
   }
 }
 /* Keep the monthly target reachable when the template menu grows. */
-@media (max-height: 1210px) {
+@media (max-height: 1250px) {
   #rail .month {
     padding-block: 9px;
   }
@@ -218,7 +224,7 @@ nav [data-template-link] > svg:first-child {
     margin-top: 10px;
   }
 }
-@media (max-height: 1160px) {
+@media (max-height: 1200px) {
   #rail .month {
     display: flex;
     align-items: center;
@@ -243,15 +249,29 @@ nav [data-template-link] > svg:first-child {
     padding-block: 5px 8px;
   }
 }
-@media (max-height: 1040px) {
+@media (max-height: 1080px) {
   #rail nav button {
     min-height: 32px;
     padding-block: 5px;
   }
 }
-@media (max-height: 970px) {
+@media (max-height: 1000px) {
   #rail .month {
     display: none;
+  }
+}
+@media (max-height: 960px) {
+  #rail nav button {
+    min-height: 31px;
+    padding-block: 4px;
+    margin-bottom: 0;
+  }
+  #rail .section-label,
+  #rail .section-label:first-child {
+    margin-block: 8px 4px;
+  }
+  #rail nav {
+    padding-bottom: 4px;
   }
 }
 @media (max-width: 760px) {

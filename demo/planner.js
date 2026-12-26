@@ -51,7 +51,257 @@ function download(text, name, type) {
 }
 
 let activePlan;
-const briefsByPage = {};
+// A project stores visual preferences only. A scene change keeps the project and
+// clears page overrides. No brief, customer data or global default goes to storage.
+const planPreferences = (() => {
+  const storageKey = "orbit.visual-projects.v1:" + location.pathname;
+  const labels = Object.fromEntries(Object.entries(OrbitComponents.expressions).map(([key,v]) => [key,v.name]));
+  const notes = [["references", "沿用页面", "如 财务总览"], ["likes", "保留细节", "如 分层底色"], ["dislikes", "避免细节", "如 重复粗线"]];
+  let current = "";
+  const drafts = new Map();
+  function projects() {
+    const list = new Map();
+    try {
+      for (const [name, prefs] of JSON.parse(localStorage.getItem(storageKey) || "[]")) {
+        if (typeof name !== "string" || !name.trim() || name.length > 24 || !prefs) continue;
+        try {
+          OrbitComponents.validate({preferences:prefs});
+          list.set(name,prefs);
+        } catch { /* Skip an obsolete profile. */ }
+      }
+    } catch { /* Local storage may be unavailable in an offline tab. */ }
+    return list;
+  }
+  function choices() {
+    return '<option value="">临时项目</option>' + [...projects().keys()].map(name =>
+      `<option value="${esc(name)}" ${name===current?"selected":""}>${esc(name)}</option>`).join("");
+  }
+  function controls(b) {
+    return `<label>项目偏好<select id="visual-project">${choices()}</select></label>
+      ${selectField("本页视觉语言", "expression", {"":"跟随项目", ...labels}, b.expression)}
+      <section class="span plan-preferences">
+        <button type="button" id="profile-toggle" class="plain" aria-expanded="false" aria-controls="profile-details">${icon("ChevronRight",15)}编辑项目偏好</button>
+        <div id="profile-details" hidden>
+        <div class="field-grid">
+          <label>项目名称<input id="profile-name" maxlength="24" placeholder="保存时填写"></label>
+          <label>项目视觉语言<select id="profile-expression">${options({"":"按任务推荐", ...labels})}</select></label>
+          <label class="span">品牌图形（可选）<input id="profile-brandMotif" maxlength="100" placeholder="例如，标志中的折角或产品轮廓"></label>
+          <div class="span profile-exclude" role="group" aria-label="避用的视觉语言"><strong>避用的视觉语言</strong>
+            ${Object.entries(labels).map(([key,label])=>`<label><input type="checkbox" value="${key}">${esc(label)}</label>`).join("")}
+          </div>
+          ${notes.map(([key,label,tip])=>`<label class="${key==="references"?"span":""}">${label}<input id="profile-${key}" maxlength="100" placeholder="${tip}"></label>`).join("")}
+        </div>
+        <div class="profile-actions">
+          <button type="button" class="plain" id="profile-remove" hidden>删除偏好</button>
+          <button type="button" id="profile-save">保存到本机</button>
+        </div>
+        <small id="profile-note" role="status">沿用页面和细节可用顿号分隔。切换场景沿用项目偏好，本页选择仅用于当前简报。</small>
+        </div>
+      </section>`;
+  }
+  function read() {
+    const prefs = {};
+    const preferred = $("#profile-expression").value;
+    if (preferred) prefs.preferredExpression = preferred;
+    const motif = $("#profile-brandMotif").value.trim();
+    if (motif) prefs.brandMotif = motif;
+    const avoid = Array.from(document.querySelectorAll(".profile-exclude :checked"), el=>el.value);
+    if (avoid.length) prefs.avoidExpressions = avoid;
+    for (const [key] of notes) {
+      const values = $("#profile-"+key).value.split("、").map(v=>v.trim()).filter(Boolean);
+      if (values.length) prefs[key] = values;
+    }
+    return prefs;
+  }
+  function mount(form, b, draft) {
+    const name = $("#profile-name"), picker = $("#visual-project"), preferred = $("#profile-expression");
+    const language = form.elements.expression, remove = $("#profile-remove"), note = $("#profile-note");
+    const excluded = Array.from(form.querySelectorAll(".profile-exclude input"));
+    const toggle = $("#profile-toggle"), details = $("#profile-details");
+    toggle.onclick = () => {
+      details.hidden = !details.hidden;
+      toggle.setAttribute("aria-expanded", String(!details.hidden));
+      update();
+    };
+    const update = () => {
+      const avoid = excluded.filter(el=>el.checked).map(el=>el.value);
+      for (const field of [language, preferred]) {
+        for (const opt of field.options) opt.disabled = avoid.includes(opt.value);
+        if (avoid.includes(field.value)) field.value = "";
+      }
+      for (const el of excluded) el.disabled = !el.checked && avoid.length === excluded.length-1;
+      remove.hidden = !current;
+      delete remove.dataset.confirm;
+      remove.textContent = "删除偏好";
+    };
+    function fill(prefs) {
+      name.value = current;
+      preferred.value = prefs.preferredExpression || "";
+      $("#profile-brandMotif").value = prefs.brandMotif || "";
+      for (const el of excluded) el.checked = !!prefs.avoidExpressions?.includes(el.value);
+      for (const [key] of notes) $("#profile-"+key).value = (prefs[key] || []).join("、");
+      update();
+    }
+    if (current && picker.value !== current) current = "";
+    fill(draft || projects().get(current) || {...b.system?.preferences, ...b.preferences});
+    picker.oninput = () => {
+      current = picker.value;
+      language.value = "";
+      fill(projects().get(current) || {});
+      note.textContent = current ? "已载入项目偏好。" : "已切回临时项目。";
+    };
+    form.querySelector(".plan-preferences").oninput = () => {
+      update();
+      note.textContent = "正在试排。保存后可以在本机再次载入。";
+    };
+    function persist(deleting) {
+      const target = name.value.trim(), list = projects();
+      if (!deleting) {
+        if (!target) {name.focus(); note.textContent="请先填写项目名称。"; return}
+        if (target!==current && list.has(target)) {note.textContent="名称已存在，请先切换到该项目。"; return}
+        list.set(target,read());
+      } else {
+        if (!remove.dataset.confirm) {
+          remove.dataset.confirm = "true";
+          remove.textContent = "确认删除";
+          note.textContent = `仅删除「${current}」在本机的偏好。`;
+          return;
+        }
+        list.delete(current);
+      }
+      try {
+        localStorage.setItem(storageKey,JSON.stringify([...list]));
+      } catch {note.textContent="浏览器无法保存偏好，本次仍可试排。";return}
+      if (deleting) drafts.delete(current);
+      current = deleting ? "" : target;
+      picker.innerHTML = choices();
+      fill(list.get(current) || {});
+      refreshPlan();
+      note.textContent = deleting ? "已删除本机偏好。" : "已保存项目偏好。本页选择不会写入项目。";
+    }
+    $("#profile-save").onclick = () => persist(false);
+    remove.onclick = () => persist(true);
+  }
+  return {
+    controls, mount, read,
+    draft: () => drafts.get(current)?.[state.view],
+    remember(brief) {
+      if (!drafts.has(current)) drafts.set(current,{});
+      drafts.get(current)[state.view] = brief;
+    },
+  };
+})();
+
+// Constrain links to examples in this bundle. A compact design can point
+// directly to the underlying control instead of a full branded view.
+function graphicExample(v, compare = "") {
+  if (!v?.href || Scene.online) return null;
+  const component = /^orbit\.html\?tool=(prism|weft)&item=([a-z-]+)$/.exec(v.href);
+  if (component) return { label: v.name, href: Scene.url("orbit") + v.href.slice("orbit.html".length) };
+  const url = /^(agent|project)\.html\?view=([ABC])(&access=read)?(?:#(\w+))?$/.exec(v.href);
+  if (!url) return null;
+  const [, key, view, access = "", page] = url;
+  const label = (key === "agent" ? Scene.agentViews : Scene.projectViews)[view];
+  const params = "view=" + view + access + (compare ? "&compare=" + compare : "");
+  return { label: view + " · " + label + (access ? "（只读）" : ""), href: Scene.url(key, page, params) };
+}
+function brandSummary({brandGraphic, acceptance}) {
+  if (!brandGraphic) return "";
+  const {mode, reason, target, motif, variants, compact} = brandGraphic;
+  const labels = {"A6.1":"潮汐航迹", "A6.2":"市场海图", "A6.3":"灯塔夜航"};
+  const examples = [...new Set(variants.map(v => v.example).filter(id => typeof id === "string" && Object.hasOwn(labels,id)))];
+  const [first, second = first === "A6.3" ? "A6.1" : "A6.3"] = examples;
+  const checks = acceptance.brandGraphic || [];
+  const row = (title, copy) => copy ? `<div><dt>${esc(title)}</dt><dd>${esc(copy)}</dd></div>` : "";
+  function workflowGraphic(v) {
+    const example = graphicExample(v);
+    return example ? `<div><dt>交互示例</dt><dd><a target="_blank" rel="noopener" href="${esc(example.href)}">${esc(example.label)} ${icon("ArrowUpRight",13)}</a></dd></div>` : "";
+  }
+  const fieldsFor = v => [
+    workflowGraphic(v),
+    row("数据字段", Object.values(v.bindings).join("、")),
+    row("定位依据", v.keys.join("、")),
+    row("交互", v.interaction),
+    row("数据不足", v.fallback),
+  ].join("");
+  const [primary, ...alternatives] = variants;
+  return `<details class="visual-review brand-review" data-graphic="main">
+    <summary>品牌图形 · ${esc(primary?.name || "沿用原视图")}</summary>
+    <p>${esc(reason)}</p>
+    ${Scene.online || !first ? "" : `<nav class="plan-modules" aria-label="出海工作台图形参考">
+      ${examples.map(id => `<a href="${Scene.url("launch",id)}" target="_blank" rel="noopener">${id} ${labels[id]} ${icon("ArrowUpRight",13)}</a>`).join("")}
+      <a href="${Scene.url("launch",first)}&amp;compare=${second}" target="_blank" rel="noopener">对照 ${first} / ${second} ${icon("ArrowUpRight",13)}</a>
+    </nav>`}
+    ${primary ? `<dl>
+      ${row(mode === "integrated" ? "沿用图形" : "简化图形", motif)}
+      ${row("推荐 · "+target, primary.geometry)}
+      ${fieldsFor(primary)}
+      ${row("窄屏与密集数据", compact)}
+    </dl>` : ""}
+    ${alternatives.map(v => `<details data-graphic="${esc(v.key)}">
+      <summary>备选 · ${esc(v.name)}</summary>
+      <dl>${row("绘制", v.geometry)}${fieldsFor(v)}</dl>
+    </details>`).join("")}
+    ${checks.length ? `<ol>${checks.map(text => `<li>${esc(text)}</li>`).join("")}</ol>` : ""}
+  </details>`;
+}
+
+function visualSummary(design) {
+  const { expression, hierarchy, acceptance } = design;
+  const {key, name, type, surface, source} = expression;
+  const sample = {refined:"A1", airy:"A2", finance:"A3", data:"A4", productivity:"A5", brand:"A6"}[key];
+  const pair = [["A1","A2"],["A3","A4"],["A5","A6"]].find(ids=>ids.includes(sample)) || ["A1","A2"];
+  const {chart, composition} = design;
+  const workflow = design.reuse.items.find(item => ["prism", "weft"].includes(item.group));
+  const [first, second] = design.brandGraphic?.variants || [];
+  const compare = first?.example && second?.example && second.href && graphicExample(first, second.example);
+  const alternatives = composition?.alternatives || [];
+  const showChart = chart && chart.kind !== "none";
+  const tokens = OrbitComponents.expressionTokens(key);
+  const style = Object.entries(tokens).map(([k,v])=>`--${k}:${v}`).join(";");
+  const origin = {page:"本页指定",project:"项目偏好",recommended:"按任务推荐"}[source];
+  const emphasis = {primary:"主要",secondary:"辅助",context:"背景信息"};
+  const material = {flat:"平面",raised:"悬浮",inset:"内嵌",solid:"实体操作",feature:"重点展示"};
+  return `<section class="plan-visual" aria-label="视觉语言与页面层级">
+    <div class="visual-name"><strong>${esc(name)}</strong><small>${esc(origin)}</small></div>
+    <div class="profile-sample" aria-label="数字排印示例" style="${style}">
+      <span>排印示例</span><strong>1,286</strong><b>628</b>
+    </div>
+    <p>${esc(type)}${esc(surface)}</p>
+    ${hierarchy ? `<div class="plan-lead"><strong>先看${esc(hierarchy.primary.title)}</strong> · ${esc(hierarchy.primary.action)}</div>`:""}
+    ${Scene.online ? "" : workflow ? `<nav class="plan-modules" aria-label="业务交互参考">
+      <a target="_blank" rel="noopener" href="${Scene.url("orbit")}?tool=${workflow.group}">${workflow.group === "prism" ? "AI Agent" : "项目协作"}组件 ${icon("ArrowUpRight",13)}</a>
+      ${compare ? `<a target="_blank" rel="noopener" href="${esc(compare.href)}">对照 ${esc(first.name)} / ${esc(second.name)} ${icon("ArrowUpRight",13)}</a>` : ""}
+    </nav>` : `<nav class="plan-modules" aria-label="出海工作台视觉参考">
+      ${sample ? `<a target="_blank" rel="noopener" href="${Scene.url("launch",sample)}">出海工作台 · ${sample} ${icon("ArrowUpRight",13)}</a>`:""}
+      <a target="_blank" rel="noopener" href="${Scene.url("launch",pair[0])}&amp;compare=${pair[1]}">出海对照 · ${pair.join(" / ")} ${icon("ArrowUpRight",13)}</a>
+      <a target="_blank" rel="noopener" href="${Scene.url("orbit")}?tool=lab&amp;scene=launch&amp;expression=${key}&amp;pair=layout">实验室 · 布局对照 ${icon("ArrowUpRight",13)}</a>
+    </nav>`}
+    ${showChart ? `<details class="visual-review chart-review"><summary>图表 · ${esc(chart.title)}</summary>
+      <dl>${[["绘制",chart.geometry],["尺度",chart.axes],["系列",chart.series],["联动",chart.interaction],
+        ["数据密集",chart.dense],["缺失与异常",chart.fallback]].map(([label,copy])=>`<div><dt>${label}</dt><dd>${esc(copy)}</dd></div>`).join("")}</dl>
+      ${Scene.online || chart.kind==="distribution" ? "" : `<nav class="plan-modules"><a href="${Scene.url("orbit")}?tool=charts&amp;item=chart-quality&amp;expression=${key}&amp;kind=${chart.kind}" target="_blank" rel="noopener">回款数据 · 图表示例 ${icon("ArrowUpRight",13)}</a></nav>`}
+    </details>`:""}
+    ${brandSummary(design)}
+    ${alternatives.map(alt=>`<details class="visual-review layout-option">
+      <summary>备选 · ${esc(alt.focus)}</summary><p>${esc(alt.structure)}</p>
+      <dl><div><dt>桌面布局</dt><dd class="plan-rows">${alt.desktop.map(row=>`<span>${row.map(title=>`<b>${esc(title)}</b>`).join("")}</span>`).join("")}</dd></div>
+      <div><dt>窄屏顺序</dt><dd>${esc(alt.hierarchy.compact.join(" → "))}</dd></div>
+      <div><dt>组件</dt><dd>${esc(alt.components.join("、"))}</dd></div>
+      ${alt.chart.kind==="none"?"":`<div><dt>${esc(alt.chart.title)}</dt><dd>${esc(alt.chart.axes)}</dd></div>`}
+      </dl><ol>${alt.path.map(text=>`<li>${esc(text)}</li>`).join("")}</ol>
+    </details>`).join("")}
+    <details class="visual-review"><summary>${hierarchy?"整页层级与":""}视觉验收要点</summary>
+      ${hierarchy ? `<dl>${hierarchy.regions.map(r=>`<div>
+        <dt>${esc(r.title)} · ${emphasis[r.emphasis]} · ${material[r.material]}</dt>
+        <dd>${esc(r.action)}<br>${esc(r.fallback)}</dd>
+        </div>`).join("")}
+        <div><dt>窄屏</dt><dd>${esc(hierarchy.compact.join(" → "))}</dd></div></dl>` : ""}
+      <ol>${acceptance.quality.map(text=>`<li>${esc(text)}</li>`).join("")}</ol>
+    </details>
+  </section>`;
+}
+
 const domainExamples = Object.entries(SaaSComposer.templates).map(([key, brief]) => [
   Scene.profiles[key][0],
   brief,
@@ -212,6 +462,38 @@ const examples = [
     },
   ],
 ];
+function workflowPreview(p) {
+  if (Scene.online) return "";
+  const { entity, fields: f } = p.brief;
+  const { agent, collaboration } = SaaSComposer.workflowPresets;
+  const link = (key, label, view, page = "") => {
+    const query = new URLSearchParams({ view });
+    if (p.permission === "read") query.set("access", "read");
+    return `<a target="_blank" rel="noopener" href="${esc(Scene.url(key, page, query.toString()))}">${label} ${icon("ArrowUpRight", 13)}</a>`;
+  };
+  const views = (key, options, page) => Object.entries(options)
+    .map(([id, label]) => link(key, id + " " + label, id, page)).join("");
+  const has = id => p.design.reuse.items.some(item => item.id === id);
+  if (entity === agent.entity && has("prism-steps") && ["lookup", "triage"].includes(p.brief.intent)) {
+    const triage = p.brief.intent === "triage";
+    return `<nav class="plan-modules" aria-label="棱镜 Prism 记录核对">
+      ${link("agent", "运行记录", "A", "runs")}
+      ${triage && has("prism-review") ? link("agent", "待我确认", "A", "reviews") : ""}
+    </nav>`;
+  }
+  if (entity === agent.entity && p.layout === "conversation" && has("prism-steps"))
+    return `<nav class="plan-modules" aria-label="棱镜 Prism 执行视图">${views("agent", Scene.agentViews)}</nav>
+      <small class="example-changes">棱镜 Prism · 同一组模拟任务。${p.permission === "read" ? "以只读身份打开。" : "工具调用仅在本地模拟。"}</small>`;
+  if (entity !== collaboration.entity || !f.project || !f.record || f.project === f.record) return "";
+  const page = { timeline: "gantt", board: "board", table: "list", queue: "list" }[p.layout];
+  if (!page) return "";
+  const related = [];
+  if (has("weft-load")) related.push(link("project", "资源负载", "A", "load"));
+  if (has("weft-deps")) related.push(link("project", "任务依赖", "A", "deps"));
+  return `<nav class="plan-modules" aria-label="织序 Weft 项目视图">${views("project", Scene.projectViews, page)}</nav>
+    ${related.length ? `<nav class="plan-modules" aria-label="改期影响">${related.join("")}</nav>` : ""}
+    <small class="example-changes">织序 Weft · 同一组模拟任务。${p.permission === "read" ? "以只读身份打开。" : "改期时先复核受影响的任务。"}</small>`;
+}
 function explainPlan(p, editable = false) {
   const { title, reason, main, support, action, mobile, density, warnings } = p;
   const rows = [
@@ -254,7 +536,7 @@ function explainPlan(p, editable = false) {
       p.layout === "table" ? "ledger" : p.layout === "conversation" ? "timeline" :
       p.layout === "queue" ? "renewal" : "orbit");
   const labQuery = new URLSearchParams({tool:"lab",scene:preview,style:p.design.style.key,
-    emphasis:p.design.emphasis.key,theme:p.palette.key});
+    emphasis:p.design.emphasis.key,theme:p.palette.key,expression:p.design.expression.key});
   const params = new URLSearchParams(p.parameters).toString();
   const example = (id) => Scene.url(p.template, id, esc(params));
   const reference = p.admin.reference;
@@ -350,9 +632,11 @@ function explainPlan(p, editable = false) {
               <small class="example-changes">使用独立模拟数据，示例操作不代表项目权限。</small>`
             : wireframe(p.layout, projectColors)
     }
+    ${workflowPreview(p)}
     <p>${esc(reason)}</p>
     ${p.design.motion.scene === "revenue" ? `<nav class="plan-modules"><a href="${Scene.url("orbit")}?tool=motion&case=revenue${paletteQuery}" target="_blank" rel="noopener">体验分组与日期联动 ${icon("ArrowUpRight", 14)}</a></nav>` : ""}
     <div class="recipe" aria-label="推荐组件">${p.components.map((c) => `<span>${esc(c)}</span>`).join("")}</div>
+    ${visualSummary(p.design)}
     <section class="plan-reuse" aria-label="组件复用">
       <strong>可复用组件</strong>
       ${p.design.reuse.items.map((item) => `<div>
@@ -402,7 +686,7 @@ function explain() {
 function selectField(label, name, list, value) {
   return `<label class="${name === "projectMode" ? "span" : ""}">${label}<select name="${name}">${options(list, value)}</select></label>`;
 }
-function planner(seed = briefsByPage[state.view] || scenarios[state.view].brief) {
+function planner(seed = planPreferences.draft() || scenarios[state.view].brief, draft) {
   const b = { access: "read", volume: "normal", scope: "permitted", device: "desktop", ...seed };
   const input = (k, name, full = false) =>
     `<label class="${full ? "span" : ""}">${name}<input required maxlength="${full ? 150 : 36}" name="${k}" value="${esc(b[k])}"></label>`;
@@ -459,9 +743,11 @@ function planner(seed = briefsByPage[state.view] || scenarios[state.view].brief)
         ${selectField("操作权限", "access", { read: "仅查看", write: "可操作", review: "需复核" }, b.access)}
         ${selectField("数据范围", "scope", { permitted: "已有授权范围", self: "仅本人" }, b.scope)}
       </div>
-      <details class="more-fields visual-form" ${b.style || b.emphasis || b.frequency || b.environment ? "open" : ""}>
+      <details class="more-fields visual-form" ${b.style || b.emphasis || b.frequency || b.environment || b.expression || b.compareLayouts || draft || b.preferences ? "open" : ""}>
         <summary>${icon("ChevronRight", 15)}场景与视觉偏好</summary>
         <div class="field-grid">
+          ${planPreferences.controls(b)}
+          ${selectField("布局编排", "compareLayouts", {"":"仅推荐方案", compare:"同时生成备选布局"}, b.compareLayouts?"compare":"")}
           ${selectField("使用环境", "environment", { "": "按场景推荐", office: "日常办公", night: "低照度", control: "值班监控", editing: "内容制作", living: "居家控制" }, b.environment)}
           ${selectField("操作频率", "frequency", { "": "按任务推荐", high: "高频", normal: "常规", low: "低频" }, b.frequency)}
           ${selectField("视觉风格", "style", { "": "按环境推荐", ...Object.fromEntries(Object.entries(OrbitComponents.styles).map(([k,t]) => [k,t.name])) }, b.style)}
@@ -494,7 +780,12 @@ function planner(seed = briefsByPage[state.view] || scenarios[state.view].brief)
   const form = $("#brief");
   form.originalSeed = seed;
   form.dataset.theme = b.theme || "auto";
-  form.designSystem = b.system;
+  planPreferences.mount(form, b, draft);
+  if (b.system) {
+    // Preferences are read from this form, keeping the inherited design system intact.
+    const { preferences, ...host } = b.system;
+    form.designSystem = host;
+  }
   // Keep the two count mappings together and scoped to this dialog and task.
   const progress = new Map();
   const scopeKey = () =>
@@ -531,11 +822,12 @@ function planner(seed = briefsByPage[state.view] || scenarios[state.view].brief)
     if (form.dataset.theme === "auto") delete next.theme;
     else next.theme = form.dataset.theme;
     if (form.designSystem) next.system = form.designSystem;
-    planner(next);
+    const prefs = planPreferences.read();
+    planner(next, $("#visual-project").value || Object.keys(prefs).length ? prefs : null);
   };
   form.addEventListener("input", (e) => {
     if (e.target.id !== "examples") {
-      $("#examples").value = "";
+      if (!e.target.closest(".visual-form")) $("#examples").value = "";
       form.syncProgress();
       refreshPlan();
     }
@@ -544,7 +836,11 @@ function planner(seed = briefsByPage[state.view] || scenarios[state.view].brief)
 }
 function refreshPlan() {
   const data = Object.fromEntries(new FormData($("#brief")));
-  for (const key of ["environment", "frequency", "style", "emphasis"]) if (!data[key]) delete data[key];
+  if (data.compareLayouts) data.compareLayouts = true;
+  else delete data.compareLayouts;
+  const preferences = planPreferences.read();
+  if (Object.keys(preferences).length) data.preferences = preferences;
+  for (const key of ["environment", "frequency", "style", "emphasis", "expression"]) if (!data[key]) delete data[key];
   const theme = $("#brief").dataset.theme;
   if (theme !== "auto") data.theme = theme;
   if ($("#brief").designSystem) data.system = $("#brief").designSystem;
@@ -569,10 +865,15 @@ function refreshPlan() {
   }
   try {
     activePlan = compose(data);
-    briefsByPage[state.view] = activePlan.brief;
+    planPreferences.remember(activePlan.brief);
+    const reviewing = $("#result .visual-review:not(.brand-review)")?.open;
+    const openGraphics = new Set(Array.from(document.querySelectorAll("#result [data-graphic][open]"), el=>el.dataset.graphic));
     const wasOpen = $("#result .component-plan")?.open;
     $("#result").innerHTML = explainPlan(activePlan, true);
     if (wasOpen) $("#result .component-plan").open = true;
+    if (reviewing) $("#result .visual-review:not(.brand-review)").open = true;
+    for (const el of document.querySelectorAll("#result [data-graphic]"))
+      el.open = openGraphics.has(el.dataset.graphic);
     $("#system-export").onclick = () =>
       download(OrbitComponents.css(activePlan.design.system, activePlan.design), "project-tokens.css", "text/css");
     $("#brief-theme").onchange = (event) => {

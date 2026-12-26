@@ -1,0 +1,319 @@
+/* The A studies reuse the same six sections, grid tracks, chart scales and hit targets.
+   Only the article treatment changes. The compiler supplies --expr-* per pane. */
+.study-icon{display:none}
+.editions{gap:7px;min-height:34px;padding:5px 10px;border:1px solid var(--line);font-size:13px;font-weight:550;white-space:nowrap;background:var(--surface)}
+.editions:hover{border-color:var(--muted)}
+.editions .ph{color:var(--accent)}
+#top.has-editions{gap:clamp(7px,1vw,18px)}
+#top.has-editions :is(.compare,#variants button){white-space:nowrap}
+@media(max-width:1360px){
+ #top.has-editions #variants button{padding-inline:9px;gap:6px}
+ #top.has-editions .find{justify-content:center;min-width:34px;padding:5px}
+ #top.has-editions .find :is(span,kbd){display:none}
+}
+@media(max-width:1050px){
+ #top.has-editions{gap:6px}
+ #top.has-editions #variants button{padding-inline:7px}
+ #top.has-editions .compare{width:34px}
+ #top.has-editions .compare span{display:none}
+}
+@media(max-width:580px){
+ #top.has-editions #variants button{padding-inline:6px}
+ #top.has-editions .editions{padding:4px 6px}
+ #top.has-editions .editions .ph{display:none}
+}
+@media(max-width:385px){
+ #top.has-editions{gap:3px}
+ #top.has-editions .editions{font-size:12px;padding:4px}
+ #top.has-editions #variants button{padding-inline:4px}
+ #top.has-editions :is(.collapse,.compare,.find){min-width:25px;width:25px;padding:2px}
+}
+
+[data-expression] .editor{
+ --cut:color-mix(in srgb,var(--line) calc(var(--expr-divider)*100%),transparent);
+ --inset:clamp(16px,1.75cqi,36px);
+ --lift:color-mix(in srgb,var(--deep) 5%,transparent);
+ --faint:color-mix(in srgb,var(--deep) 3%,transparent);
+ --rule:color-mix(in srgb,var(--deep) 11%,transparent);
+ --accent-wash:color-mix(in srgb,var(--red) 8%,var(--surface));
+ --chart-ink:var(--deep);
+ --chart-highlight:var(--red);
+ --numeric:var(--expr-numeric,var(--number));
+ --digit:clamp(0px,.3cqi - 3px,10px);
+}
+[data-expression] .editor .panel{
+ padding:15px var(--inset) 14px;
+ background:var(--surface);border:1px solid var(--cut);border-radius:var(--expr-radius);
+}
+[data-expression] .editor .title{gap:8px}
+[data-expression] .title h2{font-size:var(--expr-title);gap:8px;line-height:1.4}
+[data-expression] .idx{display:none}
+[data-expression] .more{font-size:12px;gap:4px}
+[data-expression] .feature{container:figures / inline-size}
+[data-expression] .metric{
+ grid-template-rows:20px clamp(34px,8.3cqi,68px) 19px;align-items:center;gap:1px;
+ min-width:0;font-variant-numeric:tabular-nums;
+}
+[data-expression] .metric+.metric{padding-left:clamp(12px,3.8cqi,54px);border-color:var(--cut)}
+[data-expression] .metric strong{
+ font-family:var(--numeric);font-weight:500;
+ font-size:min(calc(var(--expr-muted-figure) + var(--digit)),5.2cqi);
+ line-height:1.12;letter-spacing:var(--expr-tracking);
+ color:color-mix(in srgb,var(--ink) 80%,var(--muted));white-space:nowrap
+}
+[data-lead="primary"] .metric[aria-pressed=true] strong{
+ color:var(--ink);font-size:min(calc(var(--expr-figure) + var(--digit)),6.85cqi);
+ font-weight:var(--expr-weight);
+}
+[data-expression] .metric[aria-pressed=true] span:first-child{color:var(--ink);font-weight:620}
+[data-expression] .metric:hover span:first-child{color:var(--accent)}
+[data-expression] .metric .delta{font-family:var(--number);font-size:12px;font-weight:500}
+[data-expression] .metric .ph{width:14px}
+[data-expression] .sticks{height:clamp(114px,18cqi,238px);background:repeating-linear-gradient(to top,var(--cut) 0 1px,transparent 1px 33.333%)}
+[data-expression] .column small{font-size:11px;top:calc(100% + 6px);letter-spacing:0}
+[data-expression] .bar-readout{display:flex;align-items:center;justify-content:flex-end;min-height:25px;margin:3px 0 1px;font-size:12px}
+[data-expression] .column{border-radius:4px;--fill:var(--chart-ink)}
+[data-expression] .column:is(.peak,:hover,:focus-visible){--fill:var(--chart-highlight)}
+[data-expression] .column:is(:hover,:focus-visible){background-color:var(--lift)}
+[data-expression] .column i{background:var(--fill);width:52%;position:relative;pointer-events:none}
+[data-expression] .matrix{gap:clamp(15px,2.4cqi,52px)}
+[data-expression] .marks{width:100%;max-width:290px;justify-self:center;align-content:center}
+[data-expression] .dot{max-height:48px}
+[data-expression] .dot .phase{max-width:39px;width:68%;position:relative;pointer-events:none}
+[data-expression] .matrix-foot{font-variant-numeric:tabular-nums;overflow-wrap:anywhere;min-height:37px;padding:10px 0 3px}
+[data-expression] .legend{gap:4px}
+[data-expression] .legend button{font-size:13px;min-height:38px;border-bottom:1px solid var(--cut)}
+[data-expression] .legend button:last-child{border-color:transparent}
+[data-expression] .legend strong{font:550 18px var(--numeric)}
+[data-expression] :is(.keyword-row,.project-row,.todo){border-color:var(--cut)}
+[data-expression] :is(.keyword-row,.project-row):not(.tablehead){padding-block:var(--expr-row);min-height:61px}
+[data-expression] .project-row .amount,[data-expression] .keyword-row>:is(span,b){font-family:var(--numeric);font-size:13px}
+[data-expression] .tablehead>span{font-size:12px!important;font-family:inherit!important}
+[data-expression] .tablehead{padding-bottom:9px}
+[data-expression] .tablehead+.project-row,[data-expression] .tablehead+.keyword-row{border-color:var(--rule)}
+[data-expression] .todo{min-height:53px}
+[data-expression] .todo-block>.track{margin-bottom:4px}
+[data-expression] .todo label,[data-expression] .project-row .task-label{font-size:13px}
+[data-expression] .todo label{line-height:1.55}
+[data-expression] .todo input{
+ appearance:none;flex:none;position:relative;width:17px;height:17px;border-radius:5px;
+ border:1.2px solid color-mix(in srgb,var(--slate) 66%,var(--surface));background:var(--surface)
+}
+[data-expression] .todo input:checked{background:var(--teal);border-color:var(--teal)}
+[data-expression] .todo input:checked:after{
+ content:"";position:absolute;width:8px;height:4px;
+ border-left:1.6px solid var(--surface);border-bottom:1.6px solid var(--surface);
+ transform:rotate(-45deg);top:4px;left:3px
+}
+[data-expression] .todo label:hover input{outline:3px solid var(--lift)}
+[data-expression] .identity b{font-weight:610}
+[data-expression] .project-row .ico .ph,[data-expression] .todo .ico .ph{width:16px}
+[data-expression] .rank strong{font-family:var(--numeric);font-weight:600}
+[data-expression] .spark polyline{stroke-width:var(--expr-stroke)}
+
+/* A1 · restrained raised paper, ink wash histogram and small countersunk markers. */
+.vA1 .editor .panel{
+ box-shadow:0 1px 2px var(--faint),0 5px 16px var(--faint);
+ border-color:var(--rule)
+}
+.vA1 .study-icon{display:inline-flex;color:var(--muted)}
+.vA1 .more{color:var(--muted)}
+.vA1 .metric[aria-pressed=true] span:first-child{display:flex;align-items:center;gap:7px}
+.vA1 .metric[aria-pressed=true] span:first-child:before{
+ content:"";height:6px;width:6px;border-radius:50%;background:var(--red)
+}
+.vA1 .column i{border-radius:4px 4px 1px 1px;background:linear-gradient(to bottom,var(--fill),color-mix(in srgb,var(--fill) 65%,var(--surface)))}
+.vA1 .column.peak i{background:var(--fill)}
+.vA1 .dot .phase{width:62%;box-shadow:0 0 0 3px var(--surface),0 0 0 4px var(--lift)}
+.vA1 .dot .s0{border:1.4px solid var(--slate);background:var(--surface)}
+.vA1 .matrix-foot{border-top:1px solid var(--hair)}
+.vA1 .project-row .badge{font-size:12px}
+.vA1 .todo-block>.track{height:3px}
+.vA1 .rank .track{height:3px}
+.vA1 .rank .track i{background:var(--deep)}
+
+/* A2 · soft light. All tints are mixtures of the locked paper palette. */
+.vA2 .editor{
+ --chart-ink:var(--teal);
+ --mist:color-mix(in srgb,var(--teal) 10%,transparent);
+ --haze:color-mix(in srgb,var(--red) 9%,transparent);
+}
+.vA2 .editor .panel{
+ background:linear-gradient(140deg,var(--surface),color-mix(in srgb,var(--surface) 75%,var(--canvas)));
+ box-shadow:inset 0 1px 1px var(--surface),0 2px 4px var(--faint),0 12px 24px -6px var(--lift);
+ border-color:var(--surface)
+}
+.vA2 .editor .feature{
+ background:radial-gradient(ellipse 80% 120% at 0 100%,var(--mist),transparent 90%),
+ radial-gradient(ellipse 65% 90% at 100% 0,var(--haze),transparent),var(--surface);
+}
+.vA2 .editor .distribution{
+ background:radial-gradient(ellipse at 0 10%,var(--haze),transparent 60%),
+ radial-gradient(ellipse at 50% 130%,var(--mist),transparent 75%),var(--surface)
+}
+.vA2 .title h2{font-weight:550}
+.vA2 .title .more{border-radius:99px;background:color-mix(in srgb,var(--surface) 75%,transparent);padding:4px 9px;box-shadow:0 1px 5px var(--lift)}
+.vA2 .metric+.metric{border-color:transparent}
+.vA2 .metric[aria-pressed=true] span:first-child{color:var(--teal);font-weight:620}
+.vA2 .metric strong{font-weight:420}
+.vA2 .metric .delta{padding:1px 5px;border-radius:10px;background:var(--mist)}
+.vA2 .metric .loss{background:var(--haze)}
+.vA2 .sticks{background:none}
+.vA2 .column i{width:58%;border-radius:24px;max-width:30px;
+ background:linear-gradient(to bottom,var(--fill),color-mix(in srgb,var(--fill) 18%,transparent));
+ box-shadow:inset 1px 0 2px var(--lift),inset -1px 1px 1px var(--surface)
+}
+.vA2 .column.peak i{background:linear-gradient(to bottom,var(--fill),color-mix(in srgb,var(--fill) 39%,var(--surface)))}
+.vA2 .marks{border-radius:16px;padding:0;box-shadow:inset 0 1px 6px var(--lift);background:color-mix(in srgb,var(--surface) 65%,transparent)}
+.vA2 .dot .phase{
+ width:72%;background-image:linear-gradient(145deg,color-mix(in srgb,var(--surface) 42%,transparent),transparent 79%);
+ box-shadow:inset 0 1px 1px color-mix(in srgb,var(--surface) 50%,transparent),0 2px 3px var(--lift)
+}
+.vA2 .dot .s0{border:1px solid var(--slate);background-color:var(--surface)}
+.vA2 .legend button{border-color:transparent}
+.vA2 .legend strong{font-weight:500}
+.vA2 .logo{border-radius:50%}
+.vA2 .project-row .badge{gap:6px}
+.vA2 .todo input{border-radius:50%}
+.vA2 .track{height:6px}
+.vA2 .track i{background:linear-gradient(to right,color-mix(in srgb,var(--teal) 52%,var(--surface)),var(--teal));border-radius:4px}
+
+/* A3 · income statements. Serif lining figures, paired rules, engraved hatching. */
+.vA3 .editor{
+ --chart-ink:var(--teal);
+ --ledger-line:color-mix(in srgb,var(--ink) 25%,var(--surface))
+}
+.vA3 .editor .panel{
+ background:transparent;border-color:transparent;border-radius:0;
+ position:relative;
+}
+.vA3 .editor .panel:before{
+ content:"";position:absolute;pointer-events:none;inset:0 var(--inset) auto;
+ height:3px;border-top:1px solid var(--deep);border-bottom:1px solid var(--ledger-line)
+}
+.vA3 .editor .feature,.vA3 .editor .distribution{
+ background:linear-gradient(120deg,var(--surface),color-mix(in srgb,var(--surface) 65%,var(--soft)));
+ border-color:var(--line);border-radius:var(--expr-radius)
+}
+.vA3 .editor .feature:before,.vA3 .editor .distribution:before{display:none}
+.vA3 .editor .title{margin-bottom:12px}
+.vA3 .title h2{letter-spacing:.045em}
+.vA3 .idx{display:inline;font:italic 16px var(--numeric);letter-spacing:0;color:var(--teal)}
+.vA3 .editor :is(.title,.metric span:first-child){font-variant-numeric:lining-nums tabular-nums}
+.vA3 .metric strong,.vA3 .legend strong,.vA3 .editor .amount,.vA3 .rank strong{font-variant-numeric:tabular-nums lining-nums}
+.vA3 .metric[aria-pressed=true] span:first-child{
+ color:var(--teal);text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1.5px
+}
+.vA3 .metric+.metric{border-left-color:var(--ledger-line)}
+.vA3 .metric .delta{font-family:var(--numeric);font-size:14px}
+.vA3 .sticks{
+ border-bottom:1px solid var(--ledger-line);
+ background-image:repeating-linear-gradient(to top,var(--cut) 0 1px,transparent 1px 25%)
+}
+.vA3 .column i{border-radius:0;width:64%;border-top:var(--expr-stroke) solid var(--fill);
+ background:repeating-linear-gradient(-48deg,color-mix(in srgb,var(--fill) 70%,transparent) 0 1px,transparent 1px 4px),
+ color-mix(in srgb,var(--fill) 50%,var(--surface))
+}
+.vA3 .column.peak i,.vA3 .column:hover i{background:var(--fill)}
+.vA3 .column small,.vA3 .bar-readout{font-family:var(--numeric);font-size:12px;letter-spacing:.018em}
+.vA3 .marks{padding:0;box-shadow:0 -1px var(--ledger-line),0 1px var(--ledger-line)}
+.vA3 .dot .phase{width:69%}
+.vA3 .dot .s0{border-color:var(--slate);border-width:1px}
+.vA3 .dot .s3{background:var(--red)}
+.vA3 .legend strong{font-size:20px}
+.vA3 .logo{border-radius:6px;background:transparent;border:1px solid var(--rule);color:var(--teal)}
+.vA3 .logo:is(.l0,.l3){color:var(--ink)}
+.vA3 .editor .project-row:not(.tablehead) .amount{font-size:15px}
+.vA3 .todo input{border-radius:2px}
+.vA3 .track{height:3px;border-radius:0}
+.vA3 .track i{background-color:var(--ink)}
+
+/* A4 · data review. Shared ticks and fixed-width figures. The stem has the same
+   height as the source bar, and the entire full-height column stays clickable. */
+.vA4 .editor{
+ --chart-ink:var(--deep);
+ --chart-grid:color-mix(in srgb,var(--slate) 18%,transparent)
+}
+.vA4 .editor .panel{background:var(--surface);border-color:var(--rule)}
+.vA4 .editor .title{
+ border-bottom:1px solid var(--rule);padding-bottom:6px;margin-bottom:5px;
+}
+.vA4 .study-icon{display:inline-flex;color:var(--teal)}
+.vA4 .title h2{font-weight:630}
+.vA4 .metric strong{font-size:min(var(--expr-muted-figure),4.95cqi);font-weight:450}
+.vA4 .metric[aria-pressed=true] strong{font-size:min(calc(var(--expr-figure) + var(--digit)),6.12cqi)}
+.vA4 .metric[aria-pressed=true] span:first-child{color:var(--accent);display:flex;gap:7px;align-items:center}
+.vA4 .metric[aria-pressed=true] span:first-child:before{content:"";width:3px;height:11px;background:var(--red)}
+.vA4 .column small,.vA4 .bar-readout,.vA4 .metric .delta{font-family:var(--numeric);font-size:11px}
+.vA4 .sticks{
+ background-image:linear-gradient(to top,var(--chart-grid) 1px,transparent 1px),linear-gradient(90deg,var(--chart-grid) 1px,transparent 1px);
+ background-size:100% 25%,calc(100% / 6) 100%;
+ box-shadow:inset -1px 1px var(--chart-grid)
+}
+.vA4 .column i{
+ width:36%;max-width:19px;border-radius:0;
+ background:linear-gradient(to top,color-mix(in srgb,var(--fill) 20%,var(--surface)),color-mix(in srgb,var(--fill) 60%,var(--surface)));
+}
+.vA4 .column i:not([style="height:0%"]):before{
+ content:"";position:absolute;left:-10%;right:-10%;top:0;height:calc(var(--expr-stroke) * 3);background:var(--fill)
+}
+.vA4 .column:is(.peak,:hover) i{background:var(--fill)}
+.vA4 .dot .phase{width:69%;border-radius:20%}
+.vA4 .legend .phase,.vA4 .project-row .phase{border-radius:2px}
+.vA4 .dot .s2{background-image:repeating-linear-gradient(45deg,transparent 0 3px,color-mix(in srgb,var(--surface) 43%,transparent) 3px 4px)}
+.vA4 .dot .s1{background:transparent;border:2px solid var(--slate)}
+.vA4 .dot .s0{border:1px dashed var(--slate)}
+.vA4 .dot .s3:after{content:"";position:absolute;inset:39%;background:var(--surface);border-radius:1px}
+.vA4 .legend .s0{border:1px dashed var(--slate)}
+.vA4 .legend .s1{background:transparent;border:2px solid var(--slate)}
+.vA4 .logo{border-radius:5px}
+.vA4 .todo input{border-radius:4px}
+.vA4 .track{border-radius:1px;height:6px;mask-image:repeating-linear-gradient(90deg,black 0 calc(100% / 42 - 2px), transparent calc(100% / 42 - 2px) calc(100% / 42))}
+.vA4 :is(.todo,.project-row,.keyword-row){border-top-style:dashed}
+.vA4 .editor .rank strong{font-size:13px}
+
+@container figures (max-width:415px){
+ [data-expression] .metric+.metric{padding-left:9px}
+ [data-expression] .metric strong{font-size:clamp(16px,5.1cqi,22px)}
+ [data-expression] .metric[aria-pressed=true] strong{font-size:clamp(19px,6.4cqi,27px)}
+ .vA4 .metric strong{font-size:clamp(14px,4.9cqi,20px)}
+ .vA4 .metric[aria-pressed=true] strong{font-size:clamp(17px,5.65cqi,23px)}
+ [data-expression] .metric .delta{font-size:11px}
+ [data-expression] .metric[aria-pressed=true] span:first-child:before{display:none}
+ [data-expression] .column small{font-size:10px}
+}
+@container pane (max-width:824px){
+ [data-expression] .editor{--inset:clamp(12px,3.6cqi,24px)}
+ [data-expression] .marks{max-width:250px}
+ [data-expression] .legend button{min-height:34px}
+ [data-expression] .matrix-foot{margin:8px 0 0}
+}
+@container pane (max-width:480px){
+ [data-expression] .title h2{font-size:15px}
+ [data-expression] .editor .title{gap:5px}
+ [data-expression] .title .more{font-size:12px;padding:2px}
+ [data-expression] .matrix{grid-template-columns:1fr 82px;gap:12px}
+ [data-expression] .matrix .marks{gap:2px;padding:2px}
+ [data-expression] .dot .phase{width:67%}
+ [data-expression] .legend strong{font-size:15px}
+ [data-expression] .legend button{min-height:29px}
+ [data-expression] .metrics .metric{display:grid;grid-template-rows:20px 32px 20px;align-items:center}
+ [data-expression] .logo{width:27px;height:27px}
+ [data-expression] .matrix-foot{font-size:11px}
+}
+@container block (max-width:380px){
+ [data-expression] .title .ico{width:26px}
+ [data-expression] .project-row .amount{font-size:12px}
+ [data-expression] .keyword-row>:is(span,b){font-size:12px}
+}
+/* Keep the phase codes legible without color, with the same mark in the key. */
+:is(.vA1,.vA2,.vA3) .distribution .s2{background-image:radial-gradient(circle closest-side,var(--surface) 0 26%,transparent 33%)}
+:is(.vA1,.vA2,.vA3) .distribution .s1{background-image:linear-gradient(135deg,transparent 43%,var(--surface) 45% 54%,transparent 56%)}
+:is(.vA1,.vA2,.vA3) .distribution .s0{border-color:var(--slate)}
+.vA4 .legend .s2{background-image:linear-gradient(45deg,transparent 40%,var(--surface) 41% 51%,transparent 54%)}
+.vA4 .legend .s3{background-image:radial-gradient(circle closest-side,var(--surface) 0 25%,transparent 35%)}
+@media(forced-colors:active){
+ [data-expression] .todo input{appearance:auto}
+ [data-expression] .todo input:checked:after{display:none}
+ [data-expression] .metric[aria-pressed=true]{outline:2px solid Highlight}
+}

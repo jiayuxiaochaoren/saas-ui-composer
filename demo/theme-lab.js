@@ -4,9 +4,13 @@ const ThemeLab = (() => {
   "use strict";
   const { themes: baseThemes, pageTokens } = OrbitThemes;
   const themes = { ...baseThemes, ...financeThemes(OrbitThemes), ...crmThemes(OrbitThemes) };
-  const { styles, emphases, visualPlan } = OrbitComponents;
+  const { styles, emphases, expressions, expressionTokens, chartTokens, visualPlan } = OrbitComponents;
+  const layouts = {A:"A · 站点总览",B:"B · 经营分析",C:"C · 项目运营",D:"D · 数据探索"};
+  const languages = {"":"沿用模板",...Object.fromEntries(Object.entries(expressions).map(([k,v])=>[k,v.name]))};
+  const launchTheme = "blue";
   const cases = {
     components: ["组件参考 · 同组控件", "orbit", "catalog", "form"],
+    launch: ["出海工作台 · 方案对照", "launch", "A", "comparison"],
     finance: ["财务与资产 · 财务总览", "finance", "overview", "comparison"],
     financeReports: ["财务与资产 · 经营分析", "finance", "reports", "comparison"],
     financeAccounts: ["财务与资产 · 资金账户", "finance", "accounts", "gallery"],
@@ -79,6 +83,8 @@ const ThemeLab = (() => {
         crmLog:sales("操作记录","核对业务对象、操作人与时间"),
         components:{role:"产品设计师",entity:"录入控件",goal:"比较数值输入、字段选择与操作反馈",
           intent:"edit",style:"soft",emphasis:"micro"},
+        launch:{role:"出海运营负责人",entity:"运营站点",goal:"观察站点增长与收入变化，跟进重点项目",intent:"analyze",
+          style:"minimal",emphasis:"dual",fields:{record:"站点名称",metric:"搜索点击",time:"日期",group:"项目阶段"}},
         finance:{role:"财务主管",entity:"资金收支",goal:"分析期间收支变化与支出结构",intent:"analyze",
           style:"soft",emphasis:"feature",fields:{metric:"交易金额",time:"记账日",group:"科目"}},
         financeReports:{role:"财务主管",entity:"月度收支",goal:"核对收支与往来单位的贡献",intent:"analyze",
@@ -119,6 +125,10 @@ const ThemeLab = (() => {
     const ref = /^var\(--(surface-shadow|control-shadow),/.exec(s.shadow);
     const shadow = ref ? tokens[ref[1]] : s.shadow;
     const vars = Object.fromEntries(Object.entries(tokens).map(([k,v]) => ["--"+k,v]));
+    if (settings.expression) {
+      const marks = {...expressionTokens(settings.expression), ...chartTokens(settings.expression)};
+      for (const [key, value] of Object.entries(marks)) vars["--"+key] = value;
+    }
     Object.assign(vars, {
       "--brand": tokens.primary, "--space": s.space+"px", "--control-h": s.controlHeight+"px",
       "--radius-sm": s.controlRadius+"px", "--control-radius": s.controlRadius+"px",
@@ -133,13 +143,15 @@ const ThemeLab = (() => {
     });
     return { ...settings, name: base.name, mode: base.mode, vars };
   }
-  function config(theme, style, emphasis) {
-    return { theme, style, emphasis, area: emphases[emphasis].area, saturation: emphases[emphasis].saturation };
+  function config(theme, style, emphasis, expression="") {
+    return { theme, style, emphasis, expression, area: emphases[emphasis].area, saturation: emphases[emphasis].saturation };
   }
   function valid(x) {
     return x && ["theme","style","emphasis"].every(key=>typeof x[key]==="string") && Object.hasOwn(themes,x.theme) && Object.hasOwn(styles,x.style) &&
       Object.hasOwn(emphases,x.emphasis) && Number.isInteger(x.area) && x.area>=0 && x.area<=40 &&
-      Number.isInteger(x.saturation) && x.saturation>=0 && x.saturation<=150;
+      Number.isInteger(x.saturation) && x.saturation>=0 && x.saturation<=150 &&
+      (x.expression===undefined || (typeof x.expression==="string" && Object.hasOwn(languages,x.expression))) &&
+      (x.layout===undefined || (typeof x.layout==="string" && Object.hasOwn(layouts,x.layout)));
   }
   const menu = (map,k) => options(Object.fromEntries(Object.entries(map).map(([id,obj]) => [id, obj.name || obj[0]])), k);
   const symbol = (name,size=16) => Scene.icon(name,size);
@@ -153,18 +165,25 @@ const ThemeLab = (() => {
     let scene = Object.hasOwn(cases,params.get("scene")) ? params.get("scene") : "medical";
     const mono = scenePair(scene) && params.get("pair")==="mono";
     const primary = mono ? "ink" : Object.hasOwn(themes,params.get("theme")) ? params.get("theme") :
-      (scene === "components" ? "ink" : scenePair(scene) ? scenePair(scene)[0]
+      (scene === "launch" ? launchTheme : scene === "components" ? "ink" : scenePair(scene) ? scenePair(scene)[0]
         : params.get("tool") !== "lab" ? orbitLook.current
         : Object.hasOwn(baseThemes,cases[scene][1]) ? cases[scene][1] : "teal");
     let followScene = !params.has("style") && !params.has("emphasis");
     const secondary = mono ? "glass" : Object.hasOwn(themes,params.get("compare")) ? params.get("compare")
-      : scene === "components" ? (primary === "glass" ? "ink" : "glass")
+      : scene === "launch" ? primary : scene === "components" ? (primary === "glass" ? "ink" : "glass")
       : primary === "iris" ? "glass" : primary === "mulberry" ? "pine" : primary === "production" ? "fleet"
       : themes[primary].mode === "dark" ? "stats" : "production";
     const presets = { A: config(primary, "soft", "feature"), B: config(secondary, "soft", "feature") };
     function useStrategies() {
       const {style,emphasis}=recommendation(scene);
-      for (const id of ["A","B"]) presets[id]=config(presets[id].theme,style.key,emphasis.key);
+      for (const id of ["A","B"]) {
+        presets[id]=config(presets[id].theme,style.key,emphasis.key);
+        if (scene==="launch") {
+          const byLayout = params.get("pair")==="layout";
+          presets[id].layout = byLayout ? id : "A";
+          presets[id].expression = id==="A" || byLayout ? "productivity" : "brand";
+        }
+      }
     }
     if (params.has("scene")) useStrategies();
     for (const k of ["style","emphasis"]) {
@@ -172,8 +191,16 @@ const ThemeLab = (() => {
       if (value && Object.hasOwn(k==="style"? styles : emphases,value))
         for (const key of ["A","B"]) {
           const p = presets[key];
-          presets[key] = config(p.theme,k==="style"?value:p.style,k==="emphasis"?value:p.emphasis);
+          presets[key] = {...p,...config(p.theme,k==="style"?value:p.style,k==="emphasis"?value:p.emphasis,p.expression)};
         }
+    }
+    const language = params.get("expression");
+    if (Object.hasOwn(expressions,language)) {
+      presets.A.expression=language;
+      if (scene==="launch") {
+        if (params.get("pair")==="layout") presets.B.expression=language;
+        else if (presets.B.expression===language) presets.B.expression="productivity";
+      }
     }
     const choices = { A: {...presets.A}, B: {...presets.B} };
     const lab = document.createElement("dialog");
@@ -187,13 +214,18 @@ const ThemeLab = (() => {
     let saved = [];
     try {
       const stored = JSON.parse(localStorage.getItem(storeKey) || "[]");
-      if (Array.isArray(stored)) saved = stored.filter(x=>typeof x?.label==="string" && valid(x.value));
+      if (Array.isArray(stored)) saved = stored.filter(x=>typeof x?.label==="string" && valid(x.value))
+        .map(({label,value:{theme,style,emphasis,expression="",layout,area,saturation}})=>({
+          label,value:{theme,style,emphasis,expression,...(layout?{layout}:{}),area,saturation},
+        }));
     } catch {}
     const panel = id => `<section class="tl-pane" data-slot="${id}" aria-label="方案 ${id}">
       <div class="tl-tools">
         <strong class="tl-letter">${id}</strong>
         <label class="tl-pick tl-palette"><span class="tl-dots"></span>
           <select data-key="theme" aria-label="${id} 主题配色">${menu(themes,choices[id].theme)}</select></label>
+        <label class="tl-pick tl-layout" hidden>${symbol("squares-four")}<select data-key="layout" aria-label="${id} 出海版式">${options(layouts,choices[id].layout)}</select></label>
+        <label class="tl-pick tl-language"><span aria-hidden="true">Aa</span><select data-key="expression" aria-label="${id} 视觉语言">${options(languages,choices[id].expression)}</select></label>
         <label class="tl-pick">${symbol("stack")}<select data-key="style" aria-label="${id} 视觉风格">${menu(styles,choices[id].style)}</select></label>
         <label class="tl-pick">${symbol("swatches")}<select data-key="emphasis" aria-label="${id} 撞色方式">${menu(emphases,choices[id].emphasis)}</select></label>
         ${iconButton("expand","单独预览 "+id,"arrows-out-simple")}
@@ -226,6 +258,10 @@ const ThemeLab = (() => {
           <button data-tl="A">方案 A</button><button data-tl="B">方案 B</button>
         </div>
         <span class="tl-desc"></span>
+        <div hidden class="tl-toggle tl-arrange" role="group" aria-label="出海方案对照">
+          <button data-tl="by-expression" title="以左侧为准，统一版式、配色和风格">语言对照</button>
+          <button data-tl="by-layout" title="以左侧为准，统一视觉语言、配色和风格">版式对照</button>
+        </div>
         <div hidden role="group" class="tl-kits" aria-label="定位两侧组件">
           ${orbitCatalog.comparisonGroups.map(([key,label]) => `<button data-tl="jump" data-group="${key}">${label}</button>`).join("")}
         </div>
@@ -256,13 +292,16 @@ const ThemeLab = (() => {
       const t = themes[cfg.theme].tokens;
       slot(id).querySelector(".tl-dots").innerHTML = [t.canvas, t.primary, t["chart-2"]]
         .map(v=>`<i style="background:${v}"></i>`).join("");
+      slot(id).querySelector(".tl-layout").hidden = scene!=="launch";
       for (const el of elements(id)) {
         const key = el.dataset.key;
-        el.value = cfg[key];
+        el.value = cfg[key] ?? "A";
         if (el.type === "range") {
           el.nextElementSibling.textContent = el.value+"%";
           el.style.setProperty("--level", el.value/el.max*100+"%");
-        } else el.title = (key==="style" ? styles : key==="emphasis" ? emphases : themes)[cfg[key]].description || themes[cfg.theme].usage;
+        } else if (key==="layout") el.title = "版式 · "+layouts[el.value];
+        else if (key==="expression") el.title = cfg.expression ? languages[cfg.expression]+" · "+expressions[cfg.expression].type+expressions[cfg.expression].surface : "视觉语言 · 沿用模板排印和图表";
+        else el.title = (key==="style" ? styles : key==="emphasis" ? emphases : themes)[cfg[key]].description || themes[cfg.theme].usage;
       }
     }
     const visible = () => ["A","B"].filter(id => !slot(id).hidden);
@@ -317,7 +356,8 @@ const ThemeLab = (() => {
         screen.classList.remove("tl-ready");
         const loading = screen.querySelector(".tl-loading");
         loading.textContent = "正在载入业务页面…";
-        frame.src = Scene.url(file,hash,scene === "components" ? "labFrame=1&kitCompare=1" : "labFrame=1");
+        frame.src = scene==="launch" ? Scene.url(file,choices[id].layout)+"&labFrame=1"
+          : Scene.url(file,hash,scene === "components" ? "labFrame=1&kitCompare=1" : "labFrame=1");
         view(id)?.remove();
         screen.append(frame);
         frame.onload = () => { send(id); resize(); measure(); };
@@ -357,6 +397,7 @@ const ThemeLab = (() => {
         if (w) {
           // Keep dense workspaces legible by reflowing before scaling down further.
           const previewWidth = scene==="components" ? 660
+            : scene==="launch" ? Math.min(914,w/.75)
             : scene==="crmPipeline" ? Math.min(980,w/.72)
             : scenePair(scene) ? Math.min(914,w/.8) : 1040;
           const scale = pair ? Math.min(1, w/previewWidth) : 1;
@@ -376,9 +417,18 @@ const ThemeLab = (() => {
       const button=get('[data-tl="mono"]');
       button.hidden=!scenePair(scene);
       button.setAttribute("aria-pressed",String(comparingMono()));
+      get(".tl-arrange").hidden = scene!=="launch";
+      if (scene==="launch") {
+        const {A,B} = choices;
+        const matching = ["theme","style","emphasis","area","saturation"].every(k=>A[k]===B[k]);
+        get('[data-tl="by-expression"]').setAttribute("aria-pressed",String(matching && A.layout===B.layout && A.expression!==B.expression));
+        get('[data-tl="by-layout"]').setAttribute("aria-pressed",String(matching && A.layout!==B.layout && A.expression===B.expression));
+      }
     }
     function layout() {
       syncPairButton();
+      lab.classList.toggle("tl-launch",scene==="launch");
+      get(".tl-desc").hidden = scene==="launch";
       get(".tl-kits").hidden = still || scene!=="components";
       get(".tl-desc").textContent = still ? "灰度 · 动效已关 · 指针交互已锁定" :
         scene==="components" ? "同组控件 · 同步滚动 · 独立操作" : scenePair(scene) ? "模拟数据 · 同页同步滚动 · 操作独立" : "模拟数据 · 两侧可独立操作";
@@ -388,6 +438,10 @@ const ThemeLab = (() => {
       try { localStorage.setItem(storeKey,JSON.stringify(next)); saved=next; return true; }
       catch { notify("本机存储不可用，可直接导出 CSS 或 JSON"); return false; }
     }
+    const schemeName = id => {
+      const {theme,style,expression,layout}=choices[id];
+      return [themes[theme].name, expression ? languages[expression] : styles[style].name,layout].filter(Boolean).join(" · ");
+    };
     function library() {
       const el = get(".tl-content");
       el.innerHTML = `<div class="tl-group" role="group" aria-label="保存或导出的方案">${["A","B"].map(k=>`<button data-tl="edit-${k}" aria-pressed="${k===active}">方案 ${k}</button>`).join("")}</div>
@@ -396,12 +450,12 @@ const ThemeLab = (() => {
         <div class="tl-export"><button data-tl="css">${symbol("download-simple")}导出 CSS</button>
         <button data-tl="json">${symbol("download-simple")}导出 JSON</button></div>
         <h3>本机方案 <small>${saved.length}</small></h3><div class="tl-saved"></div>`;
-      el.querySelector("input").defaultValue = current(active).name+" · "+styles[choices[active].style].name;
+      el.querySelector("input").defaultValue = schemeName(active);
       if (!saved.length) el.querySelector(".tl-saved").textContent = "还没有保存的方案";
       saved.forEach(({value,label},i)=>{
         const entry = document.createElement("article"), palette = themes[value.theme];
         entry.innerHTML = `<div><i style="background:${palette.tokens.primary}"></i><b></b></div>
-          <small>${palette.name} · ${styles[value.style].name} · ${emphases[value.emphasis].name}</small>
+          <small>${[palette.name,languages[value.expression],styles[value.style].name,emphases[value.emphasis].name,layouts[value.layout]].filter(Boolean).join(" · ")}</small>
           <div>${["A","B"].map(k=>`<button data-tl="use-${k}" data-index="${i}">应用到 ${k}</button>`).join("")}
           <button data-tl="remove" data-index="${i}">删除</button></div>`;
         entry.querySelector("b").textContent = label;
@@ -429,7 +483,7 @@ const ThemeLab = (() => {
       drawControls(id); syncPairButton(); send(id);
       if (drawer==="library" && active===id) {
         const input = get(".tl-form input");
-        if (input.value === input.defaultValue) input.defaultValue=current(id).name+" · "+styles[choices[id].style].name;
+        if (input.value === input.defaultValue) input.defaultValue=schemeName(id);
       }
     }
     function exportFile(kind) {
@@ -444,7 +498,7 @@ const ThemeLab = (() => {
     lab.addEventListener("input", e=>{
       const field = e.target, key = field.dataset.key;
       if (!key) return;
-      if (key !== "theme") followScene = false;
+      if (!["theme","expression","layout"].includes(key)) followScene = false;
       const id = field.closest("[data-slot]").dataset.slot;
       choices[id][key] = field.type==="range" ? Number(field.value) : field.value;
       if (key==="emphasis") {
@@ -453,8 +507,22 @@ const ThemeLab = (() => {
       }
       update(id);
     });
-    let businessPair;
+    let businessPair, beforeLaunch;
     function switchScene(next) {
+      // Compare launch variants on a shared palette without overwriting a
+      // user's two configurations when they return to the other scenes.
+      if (scene==="launch") {
+        if (beforeLaunch) {
+          Object.assign(choices,beforeLaunch.choices);
+          Object.assign(presets,beforeLaunch.presets);
+          followScene = beforeLaunch.followScene;
+        } else {
+          for (const id of ["A","B"]) {
+            delete choices[id].layout;
+            choices[id].expression="";
+          }
+        }
+      }
       if (next==="components") {
         businessPair={ A:choices.A.theme, B:choices.B.theme };
         presets.A.theme=choices.A.theme="ink";
@@ -462,10 +530,17 @@ const ThemeLab = (() => {
       } else if (scene==="components" && businessPair) {
         for (const id of ["A","B"]) presets[id].theme=choices[id].theme=businessPair[id];
       }
+      if (next==="launch") {
+        beforeLaunch={choices:{...choices},presets:{...presets},followScene};
+        presets.A={theme:launchTheme};
+        presets.B={theme:launchTheme};
+        followScene=true;
+      }
       scene=next;
       useStrategies();
       for (const id of ["A","B"]) {
-        if (followScene) choices[id]={...presets[id],theme:choices[id].theme};
+        if (scene==="launch") choices[id]={...presets[id]};
+        else if (followScene) choices[id]={...presets[id],theme:choices[id].theme,expression:choices[id].expression};
         drawControls(id);
       }
       loadFrames(); layout(); audit();
@@ -478,6 +553,19 @@ const ThemeLab = (() => {
       const cmd = button.dataset.tl;
       const id = button.closest("[data-slot]")?.dataset.slot;
       if (cmd==="exit") lab.close();
+      if (scene==="launch" && (cmd==="by-expression" || cmd==="by-layout")) {
+        const {A,B} = choices;
+        choices.B = {...A};
+        if (cmd==="by-expression") {
+          choices.B.expression = B.expression!==A.expression ? B.expression : A.expression==="brand" ? "productivity" : "brand";
+        } else {
+          choices.B.layout = B.layout!==A.layout ? B.layout : A.layout==="A" ? "B" : "A";
+        }
+        update("B");
+        if (single || get(".tl-panes").clientWidth<1030) { single=false; active="B"; }
+        layout();
+        if (drawer==="library") library();
+      }
       if (cmd==="mono" && scenePair(scene)) {
         const [a,b]=comparingMono() ? scenePair(scene) : ["ink","glass"];
         choices.A.theme=a; choices.B.theme=b;
@@ -504,7 +592,10 @@ const ThemeLab = (() => {
         else { button.dataset.confirm="yes";button.textContent="确认删除"; }
       }
       if (cmd.startsWith("use-")) {
-        followScene=false;active=cmd.slice(-1);choices[active]={...saved[button.dataset.index].value};
+        followScene=false;active=cmd.slice(-1);
+        const {layout: savedLayout, ...value} = saved[button.dataset.index].value;
+        if (scene==="launch") value.layout=savedLayout || choices[active].layout;
+        choices[active]=value;
         update(active);layout();library();notify("已应用到方案 "+active);
       }
       if (cmd==="clone") {
@@ -520,7 +611,9 @@ const ThemeLab = (() => {
         followScene=true;
         const { style,emphasis }=recommendation(scene);
         for (const key of ["A","B"]) {
-          choices[key]=config(choices[key].theme,style.key,emphasis.key);update(key);
+          const cfg=choices[key];
+          choices[key]={...cfg,...config(cfg.theme,style.key,emphasis.key,cfg.expression)};
+          update(key);
         }
         notify(style.name+" · "+emphasis.name+"　"+emphasis.reason);
       }
@@ -531,7 +624,7 @@ const ThemeLab = (() => {
       window.removeEventListener("message",receive);lab.remove();
       if (params.get("tool")==="lab") {
         const url=new URL(location.href);
-        for (const key of ["tool","scene","style","emphasis","pair","compare"]) url.searchParams.delete(key);
+        for (const key of ["tool","scene","style","emphasis","expression","pair","compare"]) url.searchParams.delete(key);
         try {history.replaceState(history.state,"",url);} catch {}
       }
     },{once:true});

@@ -30,7 +30,9 @@ async function run() {
     });
     const page = await ctx.newPage(),
       keys = Object.keys(templates);
-    const shortcuts = ["production", "commerce", "hiring", "dispatch", "home", "medical", "finance", "crm"];
+    const shortcuts = ["production", "commerce", "hiring", "dispatch", "home", "medical", "finance", "crm", "launch", "agent", "project"];
+    const agentViews = ["A", "B", "C"].map(id => local("agent") + "?view=" + id);
+    const projectViews = ["A", "B", "C"].map(id => local("project") + "?view=" + id);
     const checkLinks = async (container) => {
       const links = page.locator(container + " [data-template-link]");
       assert.deepEqual(await links.evaluateAll((els) => els.map((el) => el.dataset.templateLink)), shortcuts);
@@ -45,8 +47,10 @@ async function run() {
       await checkLinks("#rail");
       await page.click("[data-scene-menu]");
       for (const key of [...shortcuts, "studio"]) {
-        const link = page.locator('#scene-picker a[href$="/' + key + '.html"], #scene-picker a[href="' + key + '.html"]');
-        assert.equal(await link.evaluate((a) => a.href), local(key));
+        const suffix = ["launch", "project"].includes(key) ? "?view=A" : "";
+        const path = key + ".html" + suffix;
+        const link = page.locator(`#scene-picker a[href$="/${path}"], #scene-picker a[href="${path}"]`);
+        assert.equal(await link.evaluate((a) => a.href), local(key) + suffix);
       }
       await page.setViewportSize({ width: 320, height: 530 });
       const picker = page.locator("#scene-picker");
@@ -62,6 +66,17 @@ async function run() {
       await page.waitForURL(local("medical"));
       await page.waitForSelector('#main[data-view="hospital"]');
       await page.setViewportSize({ width: 1440, height: 900 });
+      await page.goto(base);
+      await page.click('#rail [data-template-link="project"]');
+      await page.waitForSelector('html[data-template="project"] #surface');
+      assert.equal(new URL(page.url()).searchParams.get("view"), "A");
+      await page.goto(base);
+      await page.click('#rail [data-template-link="agent"]');
+      await page.waitForSelector('html[data-template="agent"]');
+      await page.goto(base);
+      await page.click('#rail [data-template-link="launch"]');
+      await page.waitForSelector('#variants [data-view=A][aria-pressed=true]');
+      assert.equal(new URL(page.url()).searchParams.get("view"), "A");
       await page.goto(base);
       await page.click('#rail [data-template-link="crm"]');
       await page.waitForSelector('html[data-template="crm"] #main h1');
@@ -93,7 +108,14 @@ async function run() {
       };
       assert.deepEqual(
         await page.locator(".domain-grid article [data-layout-choice]").evaluateAll((els) => els.map((el) => el.dataset.layoutChoice).sort()),
-        shortcuts.slice().sort(),
+        shortcuts.filter(key => !["launch", "agent", "project"].includes(key)).sort(),
+      );
+      assert.deepEqual(
+        await page.locator(".launch-views a").evaluateAll(links => links.map(link => link.href)),
+        [...projectViews, local("orbit")+"?tool=planner&scene=collaboration",
+          ...agentViews, local("orbit")+"?tool=planner&scene=agent",
+          ...["A", "B", "C", "D", "A1", "A2", "A3", "A4", "A5", "A6"].map(view => local("launch") + "?view=" + view)]
+          .concat(local("orbit")+"?tool=lab&scene=launch", local("orbit")+"?tool=charts&item=chart-quality"),
       );
       for (const id of ["activity", "patients"])
         assert.equal(await page.locator('.domain-links a[href$="medical.html#' + id + '"]').count(), 1);
@@ -120,6 +142,31 @@ async function run() {
           );
         }
       }
+      await page.goto(base + "?tool=planner&scene=collaboration");
+      const projectLinks = page.locator('#result [aria-label="织序 Weft 项目视图"] a');
+      const related = page.locator('#result [aria-label="改期影响"] a');
+      const urls = locator => locator.evaluateAll(links => links.map(link => link.href));
+      assert.deepEqual(await urls(projectLinks), projectViews.map(url => url + "#gantt"));
+      assert.deepEqual(await urls(related), ["load", "deps"].map(hash => projectViews[0] + "#" + hash));
+      await page.selectOption("#brief [name=access]", "read");
+      assert.deepEqual(await urls(related), ["load", "deps"].map(hash => projectViews[0] + "&access=read#" + hash));
+      await page.fill('#brief [name=field-capacity]', "");
+      assert.deepEqual(await urls(related), [projectViews[0] + "&access=read#deps"]);
+      await page.fill('#brief [name=field-dependency]', "");
+      assert.equal(await related.count(), 0);
+      for (const [intent, hash] of [["advance", "board"], ["lookup", "list"]]) {
+        await page.selectOption("#brief [name=intent]", intent);
+        assert.deepEqual(await urls(projectLinks), projectViews.map(url => url + "&access=read#" + hash));
+      }
+      await page.fill('#brief [name=field-record]', "");
+      assert.equal(await projectLinks.count(), 0);
+      await page.goto(base + "?tool=planner&scene=agent");
+      const agentLinks = page.locator('#result [aria-label="棱镜 Prism 执行视图"] a');
+      assert.deepEqual(await agentLinks.evaluateAll(links => links.map(link => link.href)), agentViews);
+      await page.selectOption("#brief [name=access]", "read");
+      assert.deepEqual(await agentLinks.evaluateAll(links => links.map(link => link.href)), agentViews.map(url => url + "&access=read"));
+      await page.fill('#brief [name=field-step]', "");
+      assert.equal(await agentLinks.count(), 0);
       await page.goto(base + "?tool=planner&scene=crm");
       const crmPreview = page.locator("#result .example-shot");
       for (const [intent, id] of [["advance", "pipeline"], ["lookup", "customers"], ["schedule", "tasks"]]) {

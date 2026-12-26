@@ -281,6 +281,8 @@ const orbitCatalog = (() => {
     flow: orbitFlowKit,
     operations: orbitOperationsKit,
     resources: orbitResourcesKit,
+    prism: orbitPrismKit,
+    weft: orbitWeftKit,
   };
   const searchable = {
     ...kits, cards: orbitCardLibrary, loading: orbitLoading,
@@ -298,6 +300,8 @@ const orbitCatalog = (() => {
     precision:"精细输入", choice:"选择与排期", flow:"操作与反馈",
     operations: "物流调度",
     resources: "空间与资源",
+    prism: "AI Agent",
+    weft: "项目协作",
     loading: "加载与进度",
     motion: "场景动效",
     fields: "表单与筛选",
@@ -331,6 +335,8 @@ const orbitCatalog = (() => {
     flow: ["list-checks", "排序、确认、撤销、版本与通知", "交互 反馈"],
     operations: ["truck", "双向线路卡与地图、分时货量与运力、时限与异常联动", "运输线路 仓网 站点 车队 派车 运单 处置"],
     resources: ["buildings", "楼层容量、病区定位、床位分布、周转与跨区转移", "资源查找 床位管理 医疗 病房 资源卡片 酒店 会议室 工位"],
+    prism: ["cube", "选择执行步骤，核对工具回执、交付物和发送范围", "棱镜 Prism 智能体 AI Agent 工作台 耗时 复核 查证 重试"],
+    weft: ["kanban", "推进任务，核对排期与工时，预览改期影响", "织序 Weft 项目协作 甘特 看板 负载 任务依赖"],
     loading: [
       "clock-countdown",
       "骨架屏、加载指示器、分片续传、阶段进度与重试",
@@ -360,7 +366,8 @@ const orbitCatalog = (() => {
       "buildings",
       Scene.templates.map((key) => Scene.profiles[key][0]).join("、"),
       "模板 操作记录 角色权限 物流 调度 派车 车队 仓网 站点 运输线路 双向卡片 线路地图 运单 异常 经营分析 全屋 住宅 照明 用电分析 自动化 设备 栖光 清和医疗 住院管理 床位管理 周转时间轴 药房管理 收费结算 经营分析 预约登记 就诊档案 分诊叫号 医生排班" +
-        (Scene.online ? "" : " 弦光 客户档案 线索管理 联系人 销售管道 商机 跟进日程 合同管理 回款管理 销售分析"),
+        (Scene.online ? "" : " 弦光 客户档案 线索管理 联系人 销售管道 商机 跟进日程 合同管理 回款管理 销售分析 远帆 出海工作台 瑞士现代 经营分析 项目运营 数据探索 棱镜 Prism 智能体 运行记录 工具调用 复核 织序 Weft 看板 甘特图 资源负载 任务依赖 任务清单 " +
+          [...Object.values(Scene.agentViews), ...Object.values(Scene.projectViews)].join(" ")),
     ],
     layouts: ["layout", "按业务任务切换布局和编排简报", "布局 自定义"],
   };
@@ -502,8 +509,30 @@ const orbitCatalog = (() => {
     ).join("")}</div>`;
   }
   function templateCards() {
-    const keys = Scene.templates.slice().sort((a, b) => Number(!!standalone[b]) - Number(!!standalone[a]));
-    return `<div class="domain-grid">${keys
+    const launchLinks = views => Object.entries(views)
+      .map(([id, name]) => `<a href="${Scene.url("launch", id)}"><b>${id}</b>${name}${icon("ArrowUpRight", 14)}</a>`)
+      .join("");
+    const workflowRow = (key, brief, summary, views) => {
+      const [name, glyph] = Scene.profiles[key];
+      return `<div>${Scene.icon(glyph, 22, "duotone")}<b>${name}</b><small>${summary}</small></div>
+        ${Object.entries(views).map(([id, label]) =>
+          `<a href="${Scene.url(key, "", "view=" + id)}"><b>${id}</b>${label}${icon("ArrowUpRight", 14)}</a>`).join("")}
+        <a href="${Scene.url("orbit")}?tool=planner&amp;scene=${brief}">调整业务编排${icon("ArrowUpRight",14)}</a>`;
+    };
+    const compare = Scene.online ? "" : `<div class="launch-views" role="group" aria-label="业务模板方案对比">
+      ${workflowRow("project", "collaboration", "织序 · 三种项目视图", Scene.projectViews)}
+      ${workflowRow("agent", "agent", "棱镜 · 三种执行视图", Scene.agentViews)}
+      <div>${Scene.icon("sailboat", 22, "duotone")}<b>出海工作台</b><small>同一组数据 · 四种布局</small></div>
+      ${launchLinks({ A: "瑞士现代", B: "经营分析", C: "项目运营", D: "数据探索" })}
+      <div>${Scene.icon("swatches", 22, "duotone")}<b>A 版视觉</b><small>同一布局与浅色色板</small></div>
+      ${launchLinks({ A1: "现代精致", A2: "轻盈通透", A3: "高级金融", A4: "现代数据" })}
+      <div>${Scene.icon("chart-line-up", 22, "duotone")}<b>商业设计</b><small>图表与品牌表达</small></div>
+      ${launchLinks({ A5: "专业生产力", A6: "精品品牌" })}
+      <a href="${Scene.url("orbit")}?tool=lab&amp;scene=launch">主题实验室${icon("ArrowUpRight",14)}</a>
+      <a href="${Scene.url("orbit")}?tool=charts&amp;item=chart-quality">图表对照${icon("ArrowUpRight",14)}</a>
+    </div>`;
+    const keys = Scene.templates.filter(key => !["launch", "agent", "project"].includes(key)).sort((a, b) => Number(!!standalone[b]) - Number(!!standalone[a]));
+    return `${compare}<div class="domain-grid">${keys
       .map((key) => {
         const [name, glyph, , , summary] = Scene.profiles[key];
         const url = Scene.url(key);
@@ -626,7 +655,11 @@ const orbitCatalog = (() => {
     bindFields();
     const index = $("#catalog .lib-index");
     index.onscroll = fadeIndex;
-    index.addEventListener("focusin", alignIndex);
+    // A mouse press must keep the tab still until pointerup. Only keyboard
+    // focus needs the active tab to be revealed before its command fires.
+    index.addEventListener("focusin", e => {
+      if (e.target.matches(":focus-visible")) alignIndex();
+    });
     // WebKit can reveal a text caret at y=0 even when its input has a scroll margin.
     const directory = index.closest(".lib-directory");
     $("#catalog").addEventListener("focusin", ({ target }) => {

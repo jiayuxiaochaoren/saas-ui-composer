@@ -1,6 +1,6 @@
 # 离线模板与组件索引
 
-用浏览器打开技能内的 [Orbit](../assets/orbit.html)。每个业务示例都是可独立打开的 HTML。跨模板切换需保留同目录的十个 HTML，无需安装依赖。Orbit 使用 2026 年 11 月 30 日的模拟订阅业务，刷新恢复示例。先在实际界面上切换数据量和视口，再根据项目技术栈重建所选组件。查阅实现时，在 HTML 中按下表搜索函数名或 CSS 选择器。各段保留了来源文件名。
+用浏览器打开技能内的 [Orbit](../assets/orbit.html)。每个业务示例都是可独立打开的 HTML。跨模板切换需保留同目录下的各个 HTML，无需安装依赖。Orbit 使用 2026 年 11 月 30 日的模拟订阅业务，刷新恢复示例。先在实际界面上切换数据量和视口，再根据项目技术栈重建所选组件。查阅实现时，在 HTML 中按下表搜索函数名或 CSS 选择器。各段保留了来源文件名。
 
 ## 可操作的页面
 
@@ -8,6 +8,8 @@
 
 | 场景与入口 | 建议试一遍 | 可定位的实现 | 迁移前检查 |
 | --- | --- | --- | --- |
+| [织序 Weft · 项目协作](../assets/project.html?view=A) | 用同一组任务对照[交织流向](../assets/project.html?view=A)、[工时山脊](../assets/project.html?view=B)和[任务织谱](../assets/project.html?view=C)。改期前后核对依赖和成员工时 | `#board`、`#gantt`、`#load`、`#deps`、`#list` | 用项目和任务标识定位。负载按成员与工作日核对，注明跨项目范围。以[只读身份](../assets/project.html?view=A&access=read#gantt)检查改期入口 |
+| [棱镜 Prism · AI Agent 工作台](../assets/agent.html) | 在同一次运行中切换[棱镜工坊](../assets/agent.html?view=A)、[耗时光谱](../assets/agent.html?view=B)和[回执星环](../assets/agent.html?view=C)，选中步骤核对调用详情 | `#workspace`、`#runs`、`#reviews`、`#tools` | 按运行和步骤标识定位，预览不触发工具调用。以[只读身份](../assets/agent.html?access=read)复核入口。示例只模拟执行 |
 | [弦光 CRM](../assets/crm.html) | 将线索转为客户，安排跟进，推进商机并登记合同回款，再按负责人核对业绩 | `C.pages.customers`、`C.follow`、`.cp-board`、`C.pay` | 客户、商机、合同各有独立标识。签约额按签约日、回款按到账日汇总，区分销售与收款。变更仅在本地模拟 |
 | [衡序财务](../assets/finance.html) | 点收支趋势查当日流水，审批后分次付款，再核对银行回单。切换到资产台账按设备追溯购置流水 | `F.pages.overview`、`.hd-metrics`、`#jl-filter`、`depreciation` | 区分现金收支、预算占用、未结款和资产净值。同一笔付款只入账一次 |
 | [清和医疗](../assets/medical.html) | 先看当班待办，进入门诊、住院、床位、药房与结算，对照当班床位实况和历史日结 | `medicalSchedule`、`Ward.act`、`Beds`、`Services`、`Reports` | 同次就诊以就诊编号关联，候诊号只在当班和科室内使用。仅用虚构信息演示 |
@@ -42,8 +44,8 @@
 | --- | --- | --- |
 | [财务与资产管理](../assets/orbit.html?tool=planner&scene=finance) | 在[财务总览](../assets/finance.html)按日期、分类下钻，按账户查看资金流向，从流水表核对回单与关联资产 | 并排展示预算和实际支出，修改分配后复核差额。未匹配项进入对账队列，按账户管理权限。缺币种时单独标为未知，缺换算依据时分币种列示 |
 | [CRM 客户管理](../assets/orbit.html?tool=planner&scene=crm) | 从待跟进数进入销售管道，切换阶段看板与列表。沿用续费跟进的主从布局，按客户看画像、商机和跟进时间线 | 记录跟进，推进前核对目标商机和阶段。冲突时保留草稿，按团队管理负责人。缺阶段定义时用列表，无变更权时关闭拖动和编辑 |
-| [AI Agent 工作台](../assets/orbit.html?tool=planner&scene=agent) | 从待确认任务进入会话列表，沿用视频编辑的多面板布局，联动对话、执行步骤与工具调用详情 | 编辑任务后复核工具、参数和影响范围。失败定位到步骤，结果未知时先查执行记录。按工具管理授权，缺调用权限时只读，缺执行事件时省去进度 |
-| [项目协作](../assets/orbit.html?tool=planner&scene=collaboration) | 从阻塞任务进入看板或清单，按任务打开详情。借用团队日程的区间对齐与冲突提示，甘特图标出前置依赖 | 改期时复核后续任务与成员负载，冲突时保留原排期。按项目管理成员。缺起止区间时只列已知日期，缺可用工时不算负载率 |
+| [AI Agent 工作台](../assets/orbit.html?tool=planner&scene=agent) | 在[棱镜工作台](../assets/agent.html#workspace)中按会话选择任务，联动对话、执行步骤与工具调用详情 | 编辑任务后复核工具、参数和影响范围。失败定位到步骤，结果未知时先查[运行记录](../assets/agent.html#runs)。按工具管理授权，缺调用权限时只读，缺执行事件时省去进度 |
+| [项目协作](../assets/orbit.html?tool=planner&scene=collaboration) | 从[看板](../assets/project.html?view=A#board)或[清单](../assets/project.html?view=C#list)打开阻塞任务。查[前置依赖](../assets/project.html?view=A#deps)，在[甘特图](../assets/project.html?view=B#gantt)上核对区间 | 改期前复核后续任务与[成员负载](../assets/project.html?view=B#load)，取消后保留原排期。按项目管理成员。缺起止区间时只列已知日期，缺可用工时不算负载率 |
 
 ## 衡序财务
 
@@ -90,8 +92,10 @@
 
 在[组件参考](../assets/orbit.html#catalog)按 Ctrl K 或 ⌘ K 搜索控件，也可从目录跳转。每组使用独立样例，演示操作不写入业务数据。
 
+- [AI Agent](../assets/orbit.html?tool=prism) 的 `orbitPrismKit` 与完整模板共用 `PrismData` 和 `createPrismOptics`。在[棱镜工坊](../assets/orbit.html?tool=prism&item=prism-factory)选步骤，切换光谱指标，再查回执。用[异常恢复](../assets/orbit.html?tool=prism&item=prism-recover)对照可重试与先查证两条路径。
+- [项目协作](../assets/orbit.html?tool=weft) 的 `orbitWeftKit` 复用 `WeftData` 和 `WeftYarn`。顺次试用流向与看板、山脊与甘特、织谱与成员负载、依赖与[改期预览](../assets/orbit.html?tool=weft&item=weft-impact)。按[分步执行与多人协作](domain-layouts.md#分步执行与多人协作)决定迁移哪一组。
 - [空间与资源](../assets/orbit.html?tool=resources) 的 `orbitResourcesKit` 用 72 张独立模拟床位串起容量、层级选择、房间分布、卡片、时间轴与跨楼转移。切换楼层后选一张可分配床位，核对转床、取消再确认，查两端后重置。对照[资源选型](domain-layouts.md#多区域资源管理)迁移到其他行业。
-- [物流调度](../assets/orbit.html?tool=operations) 的 `orbitOperationsKit` 提供三组联动。用 `bindRoutes` 查双向线路卡与线路地图，`bindCapacity` 查分时货量与可用运力，`bindTickets` 查时限分组与异常处置。按[六个组件的验收条件](dawn-patterns.md#66-个可检索示例)试用，再对照[物流预设](brief.md#八个业务预设)确定可迁移的字段与操作。
+- [物流调度](../assets/orbit.html?tool=operations) 的 `orbitOperationsKit` 提供三组联动。用 `bindRoutes` 查双向线路卡与线路地图，`bindCapacity` 查分时货量与可用运力，`bindTickets` 查时限分组与异常处置。按[六个组件的验收条件](dawn-patterns.md#可检索示例)试用，再对照[物流预设](brief.md#八个业务预设)确定可迁移的字段与操作。
 - [展示卡片](../assets/orbit.html?tool=cards) 的 `orbitCardLibrary` 有 12 个示例。用[异形结构卡](../assets/orbit.html?tool=cards&item=card-cutout)选车，再用[纯色强调卡](../assets/orbit.html?tool=cards&item=card-solid)派单或撤销。用[局部光晕卡](../assets/orbit.html?tool=cards&item=card-glow)调光、[柔和渐变卡](../assets/orbit.html?tool=cards&item=card-gradient)切换收入周期、[纹理装饰卡](../assets/orbit.html?tool=cards&item=card-texture)隐藏结算金额、[内容融合卡](../assets/orbit.html?tool=cards&item=card-integrated)核对分时入库。这六张展示卡的交互见 `bindShowcase`。另有回款入口、微趋势、超时队列、坐席容量、分时点阵和摘要。
 - 在[运输异常调度](../assets/orbit.html?tool=planner&scene=dispatch)对照简报里的「可复用组件」、主辅卡与来源字段。移除上报时间后，保留异常等级并收起延误趋势。命令行输出 `design.cards`，可按[选择与组合规则](component-design.md#卡片层次与操作反馈)复核。
 - [开关与滑块](../assets/orbit.html?tool=tactile) 的 `orbitTactileKit` 演示 12 种开关、勾选、滑块和按钮。检索 `orbitCue` 查看如何在操作处反馈结果和中断过时动画。
@@ -103,7 +107,7 @@
 - [登录与开关](../assets/orbit.html?tool=access) 提供离线验证、退出、保存中、禁用、失败回滚和重试。可抽取 [原生开关样式](../assets/switch.css)。在 HTML 中定位 `#ax-login-form`、`orbitAccess`。
 - [图表组合](../assets/orbit.html?tool=charts) 的 `#oc-analysis` 提供目标、变化来源、频数分布、分位数和交叉构成。定位 `orbitCharts` 查看如何从同一批回款计算并查明细。
 - [补充项目组件](../assets/orbit.html?tool=planner&scene=studio) 指定新组件的交互方式和参照控件。见[推导过程与设计规格](component-design.md)。
-- [业务模板](../assets/orbit.html?tool=templates) 展示医疗管理、物流调度、智能家居、生产监控、电商仪表盘和招聘台。视频解说仍可从独立工作区打开。按模块名切换实拍预览，点图进入当前模块，点「调整业务编排」改变可用字段、操作权限和数据量。具体入口与对照变体见 [业务场景编排](domain-layouts.md)。
+- [业务模板](../assets/orbit.html?tool=templates) 可直接切换项目协作、AI Agent 工作台与出海工作台的不同方案。CRM、财务与资产、医疗管理、物流调度、智能家居、生产监控、电商仪表盘和招聘台支持按模块预览，点图进入当前模块，点「调整业务编排」改变可用字段、操作权限和数据量。视频解说仍可从独立工作区打开。具体入口与对照变体见 [业务场景编排](domain-layouts.md)。
 - [业务图标](../assets/orbit.html?tool=icons) 按用途对比 32 个 Phosphor 图标，可切换常规、双色、粗体和填充，点击下载带许可的 SVG。
 - [组件参考](../assets/orbit.html#catalog) 同页平铺业务卡片、数据图表、表单与筛选、业务列表、反馈状态和布局选择。时间线联动日程，可编辑、翻看相邻安排。检索 `orbitCatalog` 和 `orbitDetails` 定位实现。常用桌面三栏时把回款热力图排成横向日期带，窄屏恢复月历并按一至两列重排，超宽屏展开四列。
 - [精细输入](../assets/orbit.html?tool=precision)、[选择与排期](../assets/orbit.html?tool=choice)和[操作与反馈](../assets/orbit.html?tool=flow) 各有 8 项。按[控件用途表](dawn-patterns.md)定位，检索 `orbitPrecisionKit`、`orbitChoiceKit` 或 `orbitFlowKit` 查看实现。

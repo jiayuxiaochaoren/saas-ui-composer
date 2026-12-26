@@ -1,0 +1,146 @@
+/* The pinned index stays outside the measured 21 day track. */
+.ws-panel {
+  --ws-pin:clamp(244px,19vw,300px); --ws-day:35px;
+  --ws-rule:color-mix(in srgb,var(--line) 66%,transparent);
+  --ws-stripe:color-mix(in srgb,var(--ink) 3.5%,var(--paper));
+  container:weft-schedule / inline-size;
+  color:var(--ink);background:var(--paper);border:1px solid var(--line);
+  border-radius:15px;min-width:0;font-size:13px;line-height:1.45;font-variant-numeric:tabular-nums;
+}
+.ws-panel :is(button,small){font-size:inherit}
+.ws-panel button{padding:0;gap:0;min-width:0;min-height:0;box-shadow:none;background:none;border:0;color:inherit}
+.ws-panel button:focus-visible,.ws-scroll:focus-visible{outline:2px solid var(--brand);outline-offset:-2px}
+.ws-tool,.ws-nav,.ws-legend,.ws-legend span,.ws-note,.ws-note span,.ws-conflicts,.ws-conflicts>div{
+  display:flex;align-items:center;gap:7px;
+}
+.ws-tool,.ws-note{justify-content:space-between;flex-wrap:wrap;padding:12px 16px;gap:10px 16px}
+.ws-nav{gap:4px}
+.ws-nav b{font-size:14px;letter-spacing:-.02em;margin:0 4px;font-weight:610}
+.ws-nav button,.ws-edit{display:inline-flex;justify-content:center;align-items:center;flex:none;width:30px;height:30px;border-radius:7px}
+.ws-nav button:last-child{border:1px solid var(--line);margin-left:5px;width:auto;padding-inline:11px;font-size:12px;font-weight:550}
+.ws-panel :is(.ws-nav button,.ws-edit,.ws-jump):hover{background:var(--tint);color:var(--brand)}
+.ws-legend,.ws-note,.ws-conflicts{font-size:12px;color:var(--muted)}
+.ws-legend{gap:6px 16px;flex-wrap:wrap}
+.ws-swatch,.ws-key{vertical-align:middle;display:inline-block;width:12px;height:13px;flex:none;transform:skewX(-19deg);border-radius:2px;background:linear-gradient(to right,var(--thread) 34%,transparent 34% 47%,var(--thread) 47%)}
+.ws-note,.ws-conflicts{border-top:1px solid var(--line)}
+.ws-scroll{overflow:auto;scroll-padding:58px 0 0 var(--ws-pin);max-height:max(355px,72vh);border-top:1px solid var(--line);scrollbar-width:thin}
+.ws-grid{min-width:calc(var(--ws-pin) + var(--ws-day) * 21)}
+.ws-row{display:grid;grid-template-columns:var(--ws-pin) minmax(0,1fr);height:57px}
+.ws-row+.ws-row{border-top:1px solid var(--ws-rule)}
+.ws-label{background:var(--paper);border-right:1px solid var(--line);display:flex;align-items:center;gap:6px;position:sticky;left:0;z-index:3;padding:0 9px 0 16px}
+.ws-ruler{background:var(--paper);height:54px;position:sticky;top:0;z-index:4;box-shadow:0 1px var(--line)}
+.ws-ruler .ws-label{justify-content:space-between;padding-inline:18px}
+.ws-ruler .ws-order{padding:6px;gap:4px;white-space:nowrap;color:var(--brand);font-size:12px}
+.ws-ruler .ws-order:hover{background:var(--tint)}
+.ws-ruler .ws-label span,.ws-panel small{color:var(--muted);font-size:12px}
+.ws-days{display:grid;grid-template-columns:repeat(21,minmax(0,1fr));min-width:0}
+.ws-days time{text-align:center;display:grid;gap:2px;justify-items:center;align-content:center}
+.ws-days time span{color:var(--muted);font-size:11px}
+.ws-days time b{line-height:21px;font-weight:580}
+.ws-days time.ws-today{position:relative}
+.ws-days time.ws-today b{border-radius:5px;background:var(--brand);color:var(--paper);min-width:24px;padding:0 3px}
+.ws-days time.ws-today span{color:var(--brand);font-weight:650}
+.ws-body,.ws-strip,.ws-person .ws-days{position:relative}
+.ws-lines,.ws-columns{position:absolute;top:0;left:var(--ws-pin);width:calc(100% - var(--ws-pin));height:100%;pointer-events:none}
+.ws-columns i:not(:last-child){border-right:1px solid var(--ws-rule)}
+.ws-days>:is(:nth-child(7n),:nth-child(7n - 1)){background:var(--ws-stripe)}
+.ws-days>:nth-child(7n):not(:last-child){border-right:1px solid var(--line)}
+.ws-columns i.ws-today{background:color-mix(in srgb,var(--brand) 5%,transparent);border-inline:1px dashed color-mix(in srgb,var(--brand) 32%,transparent)}
+.ws-job-name{display:flex;align-items:center;flex:1;text-align:left;height:calc(100% - 6px);border-radius:7px}
+.ws-job-name>span{flex:1;display:block;min-width:0}
+.ws-job-name i{width:8px;height:16px;margin:0 10px 0 2px}
+.ws-job-name strong,.ws-person strong{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;font-weight:560}
+.ws-job-name small{display:flex;flex-wrap:wrap;gap:0 6px;line-height:1.25;margin-top:1px}
+.ws-job-name small span,.ws-job-name time{white-space:nowrap}
+.ws-who{display:flex}
+.ws-job .ws-edit{color:var(--muted)}
+.ws-late,.ws-excess{color:var(--danger)}
+.ws-blocked{color:var(--warn)}
+.ws-strip{display:flex;align-items:center;overflow:clip}
+/* Only the ink layer is cut. The rectangular hit area spans the full date range. */
+.ws-strip .ws-band{
+  container:band / inline-size;position:absolute;height:34px;display:flex;align-items:center;justify-content:center;
+  user-select:none;border-radius:4px;
+}
+.ws-band[data-ws-drag]{cursor:grab;touch-action:pan-y}
+.ws-band[data-ws-drag]:active{cursor:grabbing}
+.ws-band .ws-weave{
+  display:flex;align-items:center;justify-content:center;gap:5px;position:relative;height:25px;
+  width:100%;background:color-mix(in srgb,var(--thread) 27%,var(--paper));color:color-mix(in srgb,var(--thread) 35%,var(--ink));
+  clip-path:polygon(0 0,calc(100% - 7px) 0,100% 50%,calc(100% - 7px) 100%,0 100%,6px 50%);
+  padding:0 7px;pointer-events:none;
+}
+.ws-weave b{font-size:12px;white-space:nowrap;font-weight:620}
+.ws-weave:before,.ws-weave:after{content:"";position:absolute;inset:0 0 0 auto;width:17px;background:repeating-linear-gradient(62deg,var(--thread) 0 4px,transparent 4px 6px)}
+.ws-weave:after{inset:50% 0 0 auto;transform:scaleY(-1)}
+.ws-weave:before{bottom:50%}
+.ws-wait .ws-weave{background:repeating-linear-gradient(-55deg,color-mix(in srgb,var(--thread) 10%,transparent) 0 2px,transparent 2px 6px),color-mix(in srgb,var(--thread) 15%,var(--paper))}
+@container band (max-width:92px){.ws-weave b{display:none}.ws-weave:before,.ws-weave:after{width:10px}}
+.ws-jump{position:sticky;left:calc(var(--ws-pin) + 8px);display:flex;align-items:center;min-height:32px;padding:4px 8px}
+.ws-strip .ws-jump{color:var(--brand);gap:4px;padding:5px 7px}
+.ws-lines{overflow:visible}
+.ws-lines path{fill:none;stroke:var(--muted);stroke-width:1.25px;stroke-linecap:round;opacity:.45}
+.ws-lines .ws-open{stroke:var(--warn);stroke-dasharray:3 3;opacity:.78}
+.ws-lines .ws-near{stroke-width:2px;stroke:var(--brand);opacity:1}
+.ws-job:is(:hover,:focus-within,.lit),.ws-person:hover{background:color-mix(in srgb,var(--brand) 4%,transparent)}
+.ws-job:is(:hover,:focus-within,.lit) .ws-label,.ws-person:hover .ws-label{background:color-mix(in srgb,var(--brand) 5%,var(--paper))}
+.ws-job:is(:hover,:focus-within,.lit) .ws-weave,.ws-ghost .ws-weave{background-color:color-mix(in srgb,var(--thread) 42%,var(--paper))}
+.ws-shifting .ws-lines{opacity:.15}
+.ws-job:has(.ws-ghost) .ws-label time{color:var(--brand);font-weight:680}
+.ws-band.ws-ghost{outline:1px dashed var(--brand);outline-offset:-2px}
+/* Workload. The fill tracks capacity and weaving indicates excess hours. */
+.ws-load{--ws-day:40px;--ws-pin:clamp(210px,16vw,276px);--ws-full:color-mix(in srgb,var(--brand) 28%,var(--paper))}
+.ws-person .ws-label{padding-inline:15px;gap:9px}
+.ws-person small{display:block;margin-top:2px}
+.ws-excess{margin-left:auto;font-size:12px;font-weight:560;white-space:nowrap}
+.ws-person .ws-cell,.ws-key,.ws-off{display:grid;place-items:center}
+.ws-key{background:var(--ws-full)}
+.ws-person .ws-cell{position:relative;margin:5px 2px;border-radius:6px;background:color-mix(in srgb,var(--brand) var(--tint-strength),var(--ws-stripe))}
+.ws-person .ws-cell:not(.ws-over):after{content:"";position:absolute;inset:auto 5px 5px;height:3px;background:linear-gradient(to right,var(--brand) var(--fill),transparent var(--fill));border-radius:2px}
+.ws-person .ws-cell b{font-weight:540;font-size:12px;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.ws-person .ws-cell.ws-large b{font-size:10px}
+.ws-panel .ws-over{background:linear-gradient(transparent 0 18%,var(--ws-hot) 18%),repeating-linear-gradient(-55deg,var(--danger) 0 2px,var(--ws-hot) 2px 5px);--ws-hot:color-mix(in srgb,var(--danger) 16%,var(--paper));color:color-mix(in srgb,var(--danger) 62%,var(--ink))}
+.ws-person .ws-cell.ws-over b{font-weight:690}
+.ws-cell:hover,.ws-cell:focus-visible,.ws-cell.lit{box-shadow:inset 0 0 0 1.5px var(--brand)}
+.ws-conflicts{padding:8px 16px;gap:15px}
+.ws-conflicts strong,.ws-conflicts button{white-space:nowrap}
+.ws-conflicts>div{overflow:auto;scrollbar-width:thin;padding:3px 1px}
+.ws-conflicts button{display:inline-flex;align-items:center;flex:none;gap:6px;color:var(--ink);padding:6px 9px;background:var(--soft);border-radius:7px}
+.ws-conflicts b{color:var(--danger);font-weight:600}
+.ws-conflicts button:hover{background:var(--tint)}
+.ws-off{color:var(--muted)}
+@container weft-schedule (max-width:730px){
+  .ws-scroll{--ws-pin:176px;--ws-day:42px}
+  .ws-who{display:none}
+  .ws-gantt .ws-ruler .ws-label{padding-inline:8px;gap:2px;font-size:12px}
+  .ws-ruler .ws-order{padding-inline:3px}
+  .ws-job .ws-label,.ws-person .ws-label{padding-inline:8px;gap:3px}
+  .ws-job-name .ws-swatch{display:none}
+  .ws-job-name small,.ws-person small,.ws-excess{font-size:11px}
+  .ws-person .ws-label{gap:6px}
+  .ws-nav button{width:36px;height:36px}
+  .ws-tool,.ws-note,.ws-conflicts{padding:8px 10px}
+  .ws-legend{gap:6px 12px}
+  .ws-job .ws-edit{width:32px;height:36px}
+  .ws-job-name small span{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+  .ws-ruler .ws-label{padding-inline:10px}
+  .ws-conflicts{gap:6px}
+}
+@container weft-schedule (max-width:410px){
+  .ws-scroll{--ws-pin:140px}
+  .ws-ruler .ws-label>span,.ws-person .ws-label img{display:none}
+  .ws-row:not(.ws-ruler){height:66px}
+  .ws-job-name small{display:grid;gap:0}
+  .ws-nav{width:100%;gap:0;justify-content:space-between}
+  .ws-nav b{font-size:12px;margin:0}
+  .ws-nav button:last-child{padding:0 6px;margin:0}
+  .ws-legend{font-size:11px;gap:6px 9px}
+  .ws-legend span{gap:4px}
+  .ws-legend i{width:9px;height:10px}
+  .ws-conflicts{display:block}
+}
+@media(forced-colors:active){
+  .ws-band .ws-weave,.ws-cell{outline:1px solid ButtonText}
+  .ws-cell.ws-over{border-top:4px double ButtonText}
+  .ws-lines path{stroke:CanvasText}
+}

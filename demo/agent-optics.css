@@ -1,0 +1,111 @@
+/* All three readings of the same run use this state palette. Selection is
+   independent of status. A disabled / unreported mark never measures zero. */
+:root{
+ --prism:#5544df;--axis:#6552e7;--glint:#b3acff;--gridline:#d4d6ed;
+ --glaze:#efedff;--sun:#ed8537;--sun-deep:#b64b0c;--sun-light:#ffc777;
+ --plum:#5243b7;--moss:#196549;--violet-surface:#fafaff
+}
+:root[data-theme=dark]{
+ --prism:#b4a8ff;--axis:#8575ff;--glint:#49407b;--gridline:#3f4056;
+ --glaze:#282540;--sun:#ff9d54;--sun-deep:#bb581b;--sun-light:#946447;
+ --plum:#c5bcff;--moss:#8bd6b8;--violet-surface:#191a24
+}
+.lens{container:lens / inline-size;overflow:hidden;min-width:0;display:flex;flex-direction:column}
+.compare .lens-plot{flex:1;display:grid;align-content:center}
+.lens-head,.lens-end{display:flex;align-items:center;flex-wrap:wrap;gap:9px 16px;padding:13px var(--pad)}
+.lens-head{justify-content:space-between;border-bottom:1px solid var(--hair)}
+.lens-head h2,.lens-end span,.view-bar,.lens-head label{display:flex;gap:7px;align-items:center}
+.lens-head .segments{margin-left:auto}
+.lens-head .segments button{font-size:12px}
+.lens-head .segments svg{width:16px}
+.lens-end{border-top:1px solid var(--hair);font-size:12px;color:var(--muted);min-height:48px}
+.lens-end b{color:var(--ink);font-weight:550}
+.lens-end .peek-btn{color:var(--prism);margin-right:auto;max-width:100%;overflow-wrap:anywhere;min-height:25px;gap:4px}
+.lens-end .peek-btn:hover{text-decoration:underline;text-underline-offset:3px}
+.lens-end>span+span{padding-left:15px;border-left:1px solid var(--line)}
+.lens-plot{background:radial-gradient(circle at 50% 70%,color-mix(in srgb,var(--glaze) 62%,transparent),transparent 75%),radial-gradient(var(--gridline) .68px, transparent .95px) center/15px 15px, var(--violet-surface);position:relative}
+.lens-plot.B{background:linear-gradient(0deg,var(--glaze) -60%,var(--surface) 82%)}
+.st-done,.st-running,.st-review,.st-failed,.st-rejected,.st-unknown,.st-waiting{
+ --frost:#fff;--core:#5d4aeb;--deep:#3020ac;--glass:#9790ff;--glow:#c0c2ff;--halo:#e4e6ff
+}
+:is(.st-review,.st-unknown){--deep:var(--sun-deep);--core:var(--sun);--glass:#ffb462;--glow:#ffda9b;--halo:#fff0da}
+:is(.st-rejected,.st-failed){--deep:#a02245;--core:#ef476c;--glass:#f192a5;--glow:#ffc6cf;--halo:#ffe8ed}
+.st-waiting{--deep:#626478;--core:#9495a3;--glass:#bdbfcd;--glow:#d5d5e2;--halo:#f0f1f6}
+[data-theme=dark] .st-done{--core:#7366ff}
+.machines{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:clamp(8px,1.1cqw,16px) 2% clamp(18px,2.9cqw,35px)}
+.station{display:flex;flex-direction:column;position:relative;gap:0;min-width:0;isolation:isolate;color:var(--ink);border-radius:10px}
+.machine{width:100%;height:clamp(108px,18.5cqw,256px);position:relative;display:grid;place-items:center}
+.machine svg{position:absolute;width:100%;height:100%;overflow:visible;z-index:1;pointer-events:none}
+.machine .object{transition:transform .25s}
+.machines:not(.spectrum) .station:not(:last-child) .machine::before{
+ content:"";position:absolute;width:100%;left:50%;top:67%;height:5px;transform:translateY(-2px);background:repeating-linear-gradient(90deg,var(--axis) 0 9px,transparent 9px 14px) left center/100% 1.5px no-repeat;box-shadow:0 -1px var(--glint),0 1px var(--glint)}
+.machines:not(.spectrum) .station:not(:last-child) .machine::after{content:"";position:absolute;left:calc(100% - 6px);top:calc(67% - 5px);height:10px;width:11px;clip-path:polygon(0 0,100% 50%,0 100%,35% 50%);background:var(--axis)}
+.station .optic-label{position:relative;display:grid;gap:2px;justify-items:center;padding:5px 9px;border-radius:9px;border:1px solid transparent}
+.optic-label b{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;line-height:20px}
+.optic-label i{font:500 11px var(--mono);color:var(--muted)}
+.optic-label small{font-size:12px;color:var(--muted);display:flex;gap:3px;align-items:center}
+.optic-label small svg{color:var(--moss)}
+.station.st-review small,.station.st-unknown small{color:var(--warning-ink)}
+.station.st-failed small,.station.st-rejected small{color:var(--danger-ink)}
+.station[aria-pressed=true] .optic-label{background:var(--surface);border-color:var(--core);box-shadow:0 3px 10px color-mix(in srgb,var(--core) 14%,transparent)}
+.station[aria-pressed=true] i{color:var(--prism)}
+.station:is(:hover,:focus-visible,.preview) .object{transform:translateY(-5px)}
+.station:is(:hover,:focus-visible,.preview) .optic-label{background:var(--surface);box-shadow:0 0 0 2px color-mix(in srgb,var(--core) 35%,transparent)}
+.station.st-running .object{animation:float .8s alternate infinite ease-in-out}
+@keyframes float{to{transform:translateY(-5px)}}
+.spectrum .station .machine{transition:filter .2s}
+.spectrum .station:is(:hover,.preview,[aria-pressed=true]) .machine{filter:drop-shadow(0 2px 6px color-mix(in srgb,var(--core) 28%,transparent))}
+.orbit-stage{position:relative;aspect-ratio:600/282;width:min(100%,clamp(530px,72cqw,780px));margin:auto}
+.orbit-stage .ring{position:absolute;width:100%;height:100%;top:0;left:0}
+.orbit-stage .station{position:absolute;top:var(--y);transform:translateY(-50%);width:20%}
+.orbit-stage .station[data-side=l]{right:79%}
+.orbit-stage .station[data-side=r]{left:79%}
+.sector{cursor:pointer}
+.sector:is(:hover,.preview) .s-ring{opacity:.72}
+.core-brand{display:grid;align-content:center;justify-items:center;position:absolute;inset:25% 39%;gap:2px;pointer-events:none;line-height:1.3}
+.core-brand strong{font-size:clamp(15px,2.5cqw,26px)}
+.core-brand span{font-size:12px;color:var(--muted)}
+.compare{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--gap)}
+.comparing .lens-head h2{display:none}
+.comparing .lens-head .segments{margin:0}
+@container lens (width < 622px){
+ .lens-head{gap:10px;padding:11px 14px}
+ .lens-head h2{display:none}
+ .lens-head .segments{margin:0}
+ .optic-label b{font-size:12px;gap:4px}
+ .optic-label i{display:none}
+ .station .optic-label{padding:4px 6px}
+ .orbit-stage .station{width:22%}
+ .orbit-stage .station[data-side=l]{right:78%}
+ .orbit-stage .station[data-side=r]{left:78%}
+ .lens-end{padding:10px 14px;gap:6px 12px}
+ .core-brand svg{width:30px;height:30px}
+}
+@container lens (width < 490px){
+ .lens-head{padding:10px;gap:6px}
+ .lens-head .segments{flex:1}
+ .lens-head .segments button{flex:1;font-size:12px;padding:0 5px;gap:4px}
+ .lens-head .segments svg,.lens-head .btn svg{display:none}
+ .lens-head .btn{padding:0 7px}
+ .machines{padding:12px 2px 16px}
+ .optic-label b{font-size:11px}
+ .optic-label small{font-size:11px;gap:0}
+ .optic-label small svg{width:11px}
+ .machine{height:20cqw}
+ .station .optic-label{padding:4px 2px}
+ .lens-end{font-size:11px;gap:6px 8px}
+ .lens-end span{gap:4px}
+ .lens-end .peek-btn{min-height:29px}
+ .lens-end>span+span{padding-left:7px}
+ .core-brand svg{width:23px;height:23px}
+ .core-brand span{font-size:10px}
+ .orbit-stage{margin-block:0}
+ .lens-plot.C{padding-block:10px}
+}
+@container lens (width < 360px){.lens-head .segments svg,.optic-label small svg,.core-brand span{display:none}.station .optic-label{padding:3px 1px}}
+/* Leads span two neighbouring stations and must never capture input. */
+.machine::before,.machine::after,.step::before{pointer-events:none}
+@media (min-width:1241px){
+ .compare .lens-end{min-height:56px}
+ .compare .lens-end .peek-btn,.compare .lens-end .link{min-height:29px}
+}

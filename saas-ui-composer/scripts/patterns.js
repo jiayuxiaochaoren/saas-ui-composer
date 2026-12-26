@@ -130,9 +130,12 @@
   const timed = (f) => f.now && f.deadline && f.now !== f.deadline && f.stage;
   const feasible = (f) =>
     f.resource && f.available && f.capacity && f.load && f.capacity !== f.load;
-  const matchesResource = (intent, f) =>
-    intent === "triage" && (f.capacity || f.available || f.resource);
   const distinct = (...values) => values.every(Boolean) && new Set(values).size === values.length;
+  // A member's working calendar is evidence of scheduled effort. A capacity
+  // column alone must not turn a dependency review into resource assignment.
+  const matchesResource = (intent, f) =>
+    intent === "triage" && (f.available || f.resource ||
+      (f.capacity && !distinct(f.project, f.record, f.owner, f.start, f.end, f.workCalendar, f.load, f.capacity)));
   const spatialTask = (b) =>
     ["browse", "lookup", "locate", "schedule", "triage", "monitor"].includes(b.intent) &&
     (b.fields.zone || b.fields.building || b.fields.sourceResource) &&

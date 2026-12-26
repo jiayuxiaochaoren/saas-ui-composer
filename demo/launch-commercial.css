@@ -1,0 +1,192 @@
+/* One screen for six treatments. Give the studies their own row on phones. */
+@media(max-width:1480px) {
+ #top.study #variants button{padding-inline:8px;gap:5px}
+ #top.study .find{min-width:34px;padding:5px}
+ #top.study .find :is(span,kbd){display:none}
+}
+@media(max-width:1230px){
+ #top.study #variants button span{display:none}
+ #top.study #variants button{padding-inline:11px}
+}
+@media(max-width:500px){
+ #top.study{flex-wrap:wrap;height:auto;padding-block:9px;gap:6px}
+ #top.study #variants{order:1;flex-basis:100%}
+ #top.study #variants button{flex:1}
+ #top.study :is(.find,.compare,.collapse){min-width:34px;height:34px}
+ #top.study .compare{width:auto}
+ #top.study .compare span{display:inline}
+ #top.study + #heading .primary{top:116px}
+}
+
+/* Period comparisons share a true zero baseline, plot and stable readout. */
+:is(.vA5,.vA6) .feature{display:flex;flex-direction:column}
+.period{
+ --series-main:var(--deep);--second:var(--teal);
+ display:flex;flex-direction:column;flex:1;min-width:0;margin-top:12px
+}
+.period-head,.period-key,.period-key span{display:flex;align-items:center;gap:6px}
+.period-head{justify-content:space-between;gap:6px 18px;flex-wrap:wrap}
+.period-key{gap:15px;font-size:12px;color:var(--muted)}
+.period-key span:before{content:"";width:18px;border-top:2px solid var(--series-main)}
+.period-key span+span:before{border-top:1.6px dashed var(--second)}
+.period-bar .period-key span:first-child:before{width:7px;height:11px;border:0;background:var(--series-main);border-radius:1px}
+.period .bar-readout{margin:0;white-space:nowrap;font:12px var(--number);color:var(--ink);font-variant-numeric:tabular-nums}
+.period .sticks{
+ margin:17px 0 26px 44px;flex:1;min-height:clamp(128px,21cqi,270px);
+ height:auto;background:none;isolation:isolate
+}
+.period-rule{position:absolute;inset-inline:0;height:1px;background:color-mix(in srgb,var(--slate) calc(100% * var(--chart-grid-opacity)),transparent);pointer-events:none}
+.period-rule span{position:absolute;right:calc(100% + 6px);color:var(--muted);font:11px var(--number);transform:translateY(-50%)}
+.period .sticks svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;z-index:1;pointer-events:none}
+.period .current-line,.period .prior-line{stroke-linecap:round;stroke-linejoin:round;fill:none;stroke-width:var(--chart-stroke);stroke:var(--series-main)}
+.period .prior-line{stroke-width:1.45;stroke-dasharray:var(--chart-dash);stroke:var(--second)}
+.period .column{height:auto;align-self:stretch}
+.period .column small{font:11px var(--number);color:var(--muted);white-space:nowrap}
+.period .column:first-of-type small{left:0}
+.period .column:last-of-type small{right:0}
+.period .column:is(:hover,:focus-visible){z-index:2;background:transparent}
+.period .column:is(:hover,:focus-visible):before{
+ position:absolute;content:"";left:50%;height:100%;border-left:1px dashed var(--slate)
+}
+.period .column:is(:hover,:focus-visible):after{
+ position:absolute;content:"";left:50%;bottom:var(--prior);border-radius:50%;
+ width:7px;height:7px;background:var(--second);box-shadow:0 0 0 1.5px var(--surface);transform:translate(-50%,50%)
+}
+.period-bar .column i{width:var(--chart-bar);background:color-mix(in srgb,var(--series-main) 73%,var(--surface));border-radius:var(--chart-radius) var(--chart-radius) 0 0}
+.period-bar .column:is(.peak,:hover,:focus-visible) i{background:var(--red)}
+.period-line{--series-main:var(--red);--second:var(--teal)}
+.period-line .column i{position:absolute;bottom:var(--reading);width:calc(2 * var(--chart-dot));height:calc(2 * var(--chart-dot))!important;
+ transform:translateY(50%);background:var(--surface);opacity:0;box-shadow:0 0 0 2px var(--series-main);border-radius:50%;z-index:2}
+.period-line .column.last i,.period-line .column:is(:hover,:focus-visible) i{opacity:1}
+.period-line .column.peak i{opacity:1;background:var(--series-main);border:1px solid var(--surface);box-shadow:0 0 0 4px var(--accent-wash)}
+.period-empty{display:grid;place-items:center;min-height:160px;color:var(--muted)}
+/* One segment per site. The stage name and count open the whole stage. */
+.stage-summary{container:stations / inline-size}
+.stage-rows{display:grid;flex:1}
+.stage-row{display:grid;align-items:center;grid-template-columns:68px minmax(0,1fr);gap:18px}
+.stage-name{min-height:32px;justify-content:space-between;font-size:13px}
+.stage-name:hover{color:var(--accent)}
+.stage-name strong{font:550 16px var(--number)}
+.stage-track{display:grid;grid-template-columns:repeat(var(--total),minmax(0,1fr));padding-block:1px}
+.stage-row .dot{width:100%;height:30px;max-height:none;aspect-ratio:auto}
+.stage-row .dot .phase{height:11px;width:calc(100% - 4px);max-width:none;border-radius:3px;aspect-ratio:auto}
+.stage-row .dot .s0{border:1px solid var(--slate)}
+.stage-row .dot .s1{background:repeating-linear-gradient(125deg,var(--slate) 0 1px,transparent 1px 4px),var(--soft)}
+.stage-row .longest .phase:after{content:"";position:absolute;inset:50% auto auto 50%;width:5px;height:5px;border-radius:50%;background:var(--surface);transform:translate(-50%,-50%)}
+.stage-row .longest .phase{outline:1px solid var(--ink);outline-offset:2px}
+.stage-row .dot:is(:hover,:focus-visible) .phase{outline:2px solid var(--accent);outline-offset:1px}
+.stage-summary .matrix-foot{padding-top:4px;margin:0;min-height:25px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.stage-label{border-top:1px solid var(--rule);padding-top:9px;margin-top:7px;font-size:12px;color:var(--muted)}
+.stage-lead{width:100%;justify-content:flex-start;gap:10px;min-height:30px;text-align:left;font-size:13px}
+.stage-lead:hover{color:var(--accent)}
+.stage-lead .stage-pick{font-size:15px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;margin-right:auto}
+.stage-lead .stage-pick+span{flex:none}
+.vA5 .editor{gap:16px}
+.vA5 .editor .panel{border-color:var(--line);padding-block:10px;box-shadow:none}
+.vA5 .editor .panel .title{border-bottom:1px solid var(--hair);margin-bottom:12px;padding-bottom:7px}
+.vA5 .editor .study-icon{display:inline-flex;color:var(--teal)}
+.vA5 .metric[aria-pressed=true] span:first-child{color:var(--teal);text-decoration:underline;text-underline-offset:4px}
+.vA5 .metric[aria-pressed=true] strong{font-size:min(var(--expr-figure),6cqi)}
+.vA5 .metric strong{font-size:min(var(--expr-muted-figure),4.8cqi)}
+.vA5 .stage-row+.stage-row{border-top:1px solid var(--hair)}
+.vA5 .stage-track{background:linear-gradient(90deg,transparent 0 2px,var(--soft) 2px calc(100% - 2px),transparent calc(100% - 2px) 100%) center left/ calc(100% / var(--total)) 11px repeat-x}
+.vA5 .stage-row .phase{border-radius:1px}
+.vA5 .editor :is(.project-row,.todo,.keyword-row):not(.tablehead){min-height:48px;padding-block:5px}
+.vA5 .editor .todo label{min-height:34px}
+.vA5 .editor .logo{border-radius:6px;width:29px;height:29px}
+.vA5 .editor .rank{padding-block:9px}
+.vA5 .editor .track{height:3px}
+.vA5 .stage-name strong,.vA5 .bar-readout{font-family:var(--numeric)}
+.vA5 .period .prior-line{stroke:var(--second);stroke-width:1.65}
+.vA6 .editor{gap:22px;--sun:var(--red);--coast:var(--deep)}
+.vA6 .editor .panel{border-color:var(--rule);box-shadow:0 2px 4px var(--faint),0 10px 25px -12px var(--lift)}
+.vA6 .stage-summary .title{margin-bottom:4px}
+.crossing{display:block;width:100%;height:clamp(92px,26cqi,280px);border-radius:8px;margin-bottom:9px;color:var(--deep);pointer-events:none}
+.vA6 .metric strong{font-variant-numeric:lining-nums tabular-nums;letter-spacing:-.042em}
+.vA6 .metric[aria-pressed=true] span:first-child{color:var(--accent);font-weight:600}
+.vA6 .metric+.metric{border-color:transparent}
+.vA6 .editor .stage-name strong{font:600 17px var(--numeric);font-variant-numeric:lining-nums}
+.vA6 .stage-row .phase{border-radius:5px;height:9px}
+.vA6 .editor .title h2{letter-spacing:.01em;font-weight:630}
+.vA6 .title h2:before{content:"";width:12px;height:12px;background:var(--sun);clip-path:polygon(0 80%,65% 0,53% 80%,60% 80%,76% 36%,100% 80%,0 80%,100% 80%,87% 100%,12% 100%)}
+.vA6 .logo{border-radius:50%}
+.vA6 .rank .track i{background:var(--deep)}
+@container stations (max-width:320px) {
+ .stage-row{gap:10px;grid-template-columns:61px minmax(0,1fr)}
+ .stage-row .dot .phase{width:calc(100% - 3px)}
+}
+@container figures (max-width:465px) {
+ .period .sticks .column:not(.minor-tick) small{display:block}
+ .period .sticks .column.minor-tick small{display:none}
+ .period-key{gap:8px}
+ .period-head{gap:0 8px}
+ .period .bar-readout{font-size:11px;min-height:24px}
+ .period .sticks{margin-left:35px}
+ .period-rule span,.period .column small{font-size:10px}
+ .vA5 .metric strong{font-size:clamp(14px,4.8cqi,22px)}
+ .vA5 .metric[aria-pressed=true] strong{font-size:clamp(17px,5.6cqi,25px)}
+}
+@container figures (max-width:395px){.period-head{display:block}.period .bar-readout{justify-content:flex-start}}
+@container pane (max-width:824px){
+ :is(.vA5,.vA6) .editor{gap:16px}
+ .vA5 .stage-row{min-height:40px}
+ .vA6 .crossing{height:clamp(86px,22cqi,180px)}
+}
+
+@media(min-width:951px){
+ .split.paired .editor{row-gap:18px}
+}
+
+/* Lab frames keep local filters, actions and the way back from a detail page.
+   Only the host controls the compared expression, layout and surface tokens. */
+html[data-lab-frame]{
+ --rail:0px;--gutter:clamp(14px,2.5vw,42px);--pad:calc(var(--space)*2);
+ --deep:var(--ink);--red:var(--accent);--slate:var(--chart-neutral-ink);
+ --teal:var(--success-ink);--sea:var(--tint);--gap:calc(var(--space)*2)
+}
+html[data-lab-frame][data-mode=dark]{color-scheme:dark}
+html[data-lab-frame] :is(#rail,#top,#shade,.current-name){display:none}
+html[data-lab-frame] .heading{padding-block:18px}
+html[data-lab-frame] .heading .primary{top:17px}
+html[data-lab-frame] .btn.primary{background:var(--primary);color:var(--on-primary);border-color:transparent}
+html[data-lab-frame] .btn.primary:hover{background:color-mix(in srgb,var(--primary),var(--ink) 10%)}
+html[data-lab-frame] .bill{color:var(--on-feature);background:var(--feature)}
+html[data-lab-frame] .bill :is(.more,.delta,.bank span){color:var(--on-feature)}
+html[data-lab-frame] .bank svg{stroke:var(--feature-line);opacity:.55}
+html[data-lab-frame] .track{background:var(--recessed)}
+html[data-lab-frame] .logo{background:var(--ink);color:var(--surface)}
+html[data-lab-frame] .logo:is(.l1,.l4){background:var(--tint);color:var(--accent)}
+html[data-lab-frame] .logo.l2{background:var(--subtle);color:var(--teal)}
+html[data-lab-frame] .logo.l3{background:var(--recessed);color:var(--ink)}
+html[data-lab-frame] .pane{
+ --cut:var(--hair);--rule:var(--line);--numeric:var(--expr-numeric,var(--number));
+ --lift:var(--hover);--digit:0px;--chart-ink:var(--ink);--chart-highlight:var(--accent)
+}
+html[data-lab-frame] .pane .panel{
+ border-radius:var(--panel-radius);
+ box-shadow:var(--panel-shadow);
+ border-color:color-mix(in srgb,var(--line) var(--lab-line),transparent)
+}
+html[data-lab-frame] .pane[data-expression] .panel{
+ border-radius:calc((var(--panel-radius) + var(--expr-radius)) / 2);
+ padding-inline:clamp(13px,calc(var(--space)*2),32px);
+ border-color:color-mix(in srgb,var(--line) min(var(--lab-line),calc(100% * var(--expr-divider))),transparent)
+}
+html[data-lab-frame] .pane .layout{gap:var(--gap)}
+html[data-lab-frame] .pane[data-expression] :is(.bank strong,.inspect dd,.flow-row b,.ticket-foot span){font-family:var(--numeric);letter-spacing:var(--expr-tracking)}
+html[data-lab-frame] .pane[data-expression] .graph path[stroke]{stroke-width:var(--chart-stroke)}
+html[data-lab-frame] .pane[data-expression] .graph path[fill-opacity]{fill-opacity:var(--chart-area-opacity)}
+html[data-lab-frame] .pane[data-expression] .ticket{padding-block:var(--expr-row);border-radius:var(--expr-radius)}
+html[data-lab-frame] .pane[data-expression].vA .column i{width:var(--chart-bar);border-radius:var(--chart-radius) var(--chart-radius) 0 0}
+html[data-lab-frame] .pane .period{--second:var(--chart-2-ink)}
+html[data-lab-frame] .pane .crossing{--sun:var(--chart-3)}
+html[data-lab-frame] .pane :is(.feature,.daily,.explore){
+ background-color:color-mix(in srgb,var(--accent) var(--lab-edge),var(--surface))
+}
+html[data-lab-frame][data-emphasis=dual] .period{--second:var(--chart-3-ink)}
+html[data-lab-frame][data-emphasis=series] .stage-row .s2{background:var(--chart-2-ink)}
+html[data-lab-frame][data-emphasis=feature] .metric[aria-pressed=true]{box-shadow:inset 0 -2px var(--accent)}
+html[data-lab-frame][data-emphasis=glow] .pane .feature{background-image:radial-gradient(ellipse at 0 0,color-mix(in srgb,var(--accent) var(--lab-glow),transparent),transparent 65%)}
+@media(max-width:500px){
+ html[data-lab-frame] .actions>.btn:first-child:not(.primary){flex-basis:100%}
+}

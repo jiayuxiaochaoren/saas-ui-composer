@@ -17,6 +17,15 @@ const minRatio = 0.85;
 // The denominator starts at the navigation edge. Measure a working grid and
 // the visible panels inside it, so a full-width but empty shell cannot pass.
 const templates = {
+  launch: { rail: "#rail", workspace: "#stage", main: "#main", panels: ".panel", views: ["A", "B", "C", "D", "A1", "A2", "A3", "A4", "A5", "A6", "A6.1", "A6.2", "A6.3"] },
+  project: {
+    rail: "#rail", workspace: "main#main", main: "#main .work-grid", panels: "#surface > *",
+    views: ["A", "B", "C"], routes: ["board", "gantt", "load", "deps", "list"],
+  },
+  agent: {
+    rail: "#rail", workspace: "main#main", main: "#main .agent-grid", panels: ":scope > *",
+    views: ["A", "B", "C"], routes: ["workspace", "runs", "reviews", "agents", "tools", "reports"],
+  },
   crm: { rail: "#rail", workspace: "#workspace", main: "#main .cs-stats", panels: ".cs-kpi" },
   finance: { rail: "#rail", workspace: "#workspace", main: "#main .hd-metrics", panels: ".hd-card" },
   commerce: { rail: "#admin-side", workspace: "#scene", main: ".dashboard", panels: ".panel" },
@@ -59,12 +68,27 @@ async function checkWorkspaces(browser) {
     page.setDefaultTimeout(5000);
     for (const [name, config] of Object.entries(templates)) {
       const url = pathToFileURL(path.join(assets, name + ".html")).href;
-      for (const [width, height] of screens) {
-        const label = name + " " + width;
+      const modes = config.views
+        ? config.views.flatMap(view => (config.routes || [""]).flatMap(route =>
+            [false, true].map(compact => ({ view, route, compact }))))
+        : [{}];
+      for (const { view, route, compact } of modes) for (const [width, height] of screens) {
+        const label = [name, view, route, compact && "收起", width].filter(Boolean).join(" ");
         try {
           await page.setViewportSize({ width, height });
-          await page.goto(url);
+          await page.goto(url + (view ? "?view=" + view : "") + (route ? "#" + route : ""));
           await page.locator(config.main).waitFor();
+          if (view) {
+            if (route) {
+              await page.locator(`body[data-view="${view}"][data-page="${route}"]`).waitFor();
+            } else {
+              const controls = view.includes(".") ? ".brand-switch" : "#variants";
+              await page.locator(`${controls} [data-view="${view}"][aria-pressed=true]`).waitFor();
+            }
+            if (await page.locator("body.is-compact").count() !== Number(compact))
+              await page.locator("[data-act=collapse]:visible").first().click();
+            await page.locator(compact ? "body.is-compact" : "body:not(.is-compact)").waitFor();
+          }
           await page.evaluate(async () => {
             await document.fonts.ready;
             await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));

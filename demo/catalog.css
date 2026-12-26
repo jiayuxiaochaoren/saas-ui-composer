@@ -1067,6 +1067,59 @@ body[data-view="catalog"] .page-head {
     font-size: 10px;
   }
 }
+.launch-views {
+  display: grid;
+  grid-template-columns: auto repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  align-items: center;
+  padding: 14px 16px;
+  margin-bottom: var(--gap);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+}
+.launch-views :is(div, a) {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.launch-views div {
+  flex-wrap: wrap;
+  margin-inline: 4px 10px;
+}
+.launch-views small {
+  color: var(--muted);
+  font-size: 13px;
+}
+.launch-views a {
+  padding: 9px 12px;
+  min-height: 42px;
+  font-size: 13px;
+  font-weight: 550;
+  text-decoration: none;
+  background: var(--soft);
+  color: var(--ink);
+  border-radius: 9px;
+}
+.launch-views a svg {
+  margin-left: auto;
+  color: var(--muted);
+}
+.launch-views a b, .launch-views div svg {
+  color: var(--accent);
+}
+.launch-views a:is(:hover, :focus-visible) {
+  color: var(--accent);
+  background: var(--tint);
+}
+@container surface (max-width: 930px) {
+  .launch-views {grid-template-columns: repeat(4, minmax(0, 1fr))}
+  .launch-views div {grid-column: 1 / -1}
+}
+@container surface (max-width: 590px) {
+  .launch-views {grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 12px; gap: 8px}
+  .launch-views a {min-height: 44px; gap: 6px; padding-inline: 8px}
+}
 .domain-grid {
   --domain-control-h: 36px;
   display: grid;

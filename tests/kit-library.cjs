@@ -32,8 +32,8 @@ async function run() {
           el.closest(".lib-group").id.slice(5),
         ]),
       );
-    assert.equal(new Set(items.map((i) => i[0])).size, 48);
-    assert.equal(new Set(items.map((i) => i[1])).size, 48);
+    assert.equal(new Set(items.map((i) => i[0])).size, 64);
+    assert.equal(new Set(items.map((i) => i[1])).size, 64);
     const extra = await p.evaluate(() =>
       [
         ["cards", orbitCardLibrary],
@@ -44,12 +44,13 @@ async function run() {
     );
     assert.equal(extra.length, 18);
     items.push(...extra);
-    assert.equal(new Set(items.map((i) => i[0])).size, 66);
-    assert.equal(new Set(items.map((i) => i[1])).size, 66);
+    assert.equal(new Set(items.map((i) => i[0])).size, 82);
+    assert.equal(new Set(items.map((i) => i[1])).size, 82);
     const {
       compose,
       presets,
       resourcePresets,
+      workflowPresets,
     } = require("../saas-ui-composer/scripts/compose.js");
     const operationBriefs = {
       "ops-routes": presets.routes,
@@ -61,6 +62,11 @@ async function run() {
     };
     for (const [id, title, group] of items) {
       const brief =
+        group === "prism" ? workflowPresets.agent :
+        group === "weft" ? {
+          ...workflowPresets.collaboration,
+          ...(["weft-flow", "weft-board"].includes(id) ? { intent: "advance" } : {}),
+        } :
         group === "resources"
           ? id === "res-transfer"
             ? resourcePresets.transfer
@@ -171,7 +177,7 @@ async function run() {
     assert.deepEqual(errors, []);
     console.log(
       engine.name(),
-      "66 distinct searchable examples, focus, width, deep links, dispatch and residential previews and field fallback passed",
+      "82 distinct searchable examples, focus, width, deep links, dispatch and residential previews and field fallback passed",
     );
   } finally {
     await browser.close();

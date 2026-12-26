@@ -4,6 +4,28 @@
   const root = document.documentElement;
   const target = location.protocol === "file:" ? "*" : location.origin;
   const send = (type) => parent.postMessage({ orbitLab: type }, target);
+  // The frame owns its template. Restore the original inline values when
+  // returning to it, including when file:// isolates the two documents.
+  const previous = new Map();
+  const languageToken = /^--(?:expr-(?:numeric|title|weight|tracking|divider|stroke|radius|row|figure|muted-figure)|chart-(?:stroke|dot|bar|radius|grid-opacity|area-opacity|dash|curve))$/;
+  function applyExpression(key, vars) {
+    if (!key || !/^[a-z]+$/.test(key)) {
+      for (const [name, [value, priority]] of previous) root.style.setProperty(name,value,priority);
+      previous.clear();
+      delete root.dataset.labExpression;
+      return;
+    }
+    root.dataset.labExpression = key;
+    for (const [name, value] of Object.entries(vars)) {
+      if (!languageToken.test(name) || typeof value !== "string") continue;
+      const valid = name === "--expr-numeric" ? /^[a-z ,\-]{1,80}$/i
+        : name === "--chart-curve" ? /^(linear|monotone)$/
+        : name === "--chart-dash" ? /^\d+ \d+$/ : /^-?\d+(?:\.\d+)?(?:px|em|%)?$/;
+      if (!valid.test(value)) continue;
+      if (!previous.has(name)) previous.set(name,[root.style.getPropertyValue(name),root.style.getPropertyPriority(name)]);
+      root.style.setProperty(name,value,"important");
+    }
+  }
   const safeValue = /^(?:#[\da-f]{6}|none|[.#\da-f ,%]+(?:px|ms|%)|(?:inset )?(?:[\d.]+(?:px)? ){3,4}#[\da-f]{6,8}(?:, (?:inset )?(?:[\d.]+(?:px)? ){3,4}#[\da-f]{6,8})?)$/i;
   const paired = new URLSearchParams(location.search).get("kitCompare")==="1";
   const syncScroll = paired || ["finance", "crm"].includes(root.dataset.template);
@@ -41,7 +63,9 @@
     root.dataset.mode = mode;
     root.dataset.palette = e.data.theme;
     root.style.colorScheme = mode;
+    applyExpression(e.data.expression,vars);
     for (const [key, value] of Object.entries(vars)) {
+      if (languageToken.test(key)) continue;
       if (/^--[a-z][a-z0-9-]*$/.test(key) && (safeValue.test(value) || (key === "--panel-border-opacity" && /^(0?\.\d+|1)$/.test(value)))) root.style.setProperty(key, value, "important");
     }
     // Native selects need a legible indicator on the new surface, even offline.

@@ -44,6 +44,27 @@ async function run(){
     await page.goto(address+"?tool=lab");
     await ready();await settled();
     await doc("A").locator('[data-interval="30"]').click();
+    // Opting in should visibly change the content, never reload either frame.
+    assert.equal(await loc("expression").locator("option").count(),14);
+    assert.equal(await loc("style").locator("option").count(),6);
+    const appearance=async id=>doc(id).locator("html").evaluate(root=>{
+      const read=selector=>getComputedStyle(root.querySelector(selector));
+      return [read(".metric .value").fontFamily,read(".trend path[stroke]").strokeWidth,
+        read(".metric").borderRadius,root.style.getPropertyValue("--expr-weight")];
+    });
+    const initial=[await appearance("A"),await appearance("B")];
+    for(const [lang,font,line] of [["brand",/Georgia/,"2.5px"],["productivity",/monospace/,"1.5px"]]) {
+      await loc("expression").selectOption(lang);
+      await doc("A").locator(`html[data-lab-expression="${lang}"]`).waitFor();
+      const selected=await appearance("A");
+      assert.match(selected[0],font);
+      assert.equal(selected[1],line);
+      assert.notEqual(selected[2],initial[0][2]);
+      assert.deepEqual(await appearance("B"),initial[1]);
+    }
+    await loc("expression").selectOption("");
+    await doc("A").locator("html:not([data-lab-expression])").waitFor();
+    assert.deepEqual(await appearance("A"),initial[0]);
     await click("clone");
     await loc("style").selectOption("industrial");
     await loc("emphasis").selectOption("dual");
@@ -85,9 +106,9 @@ async function run(){
     assert.equal(await page.locator('.la-samples [data-state="已恢复"]').count(),1);
     await click("recommend");
     const cases=await page.locator("#tl-scene option").evaluateAll(all=>all.map(el=>el.value));
-    assert.equal(cases.length,40);
+    assert.equal(cases.length,41);
     assert.equal(cases.filter(k=>k.startsWith("crm")).length,11);
-    assert.ok(["components","finance","financeBudget","financeAssets"].every(id=>cases.includes(id)));
+    assert.ok(["components","launch","finance","financeBudget","financeAssets"].every(id=>cases.includes(id)));
     for(const key of cases){
       await page.selectOption("#tl-scene",key);
       await ready();await settled();
@@ -278,6 +299,59 @@ async function run(){
     await page.goto(pathToFileURL(path.join(assets,"orbit.html")).href+"?tool=lab&scene=timeline");
     await ready();
     assert.equal(await loc("style").inputValue(),"workstation");
+    // Direct file URLs and served pages use the same message channel.
+    await page.goto(pathToFileURL(path.join(assets,"orbit.html")).href+"?tool=lab&scene=launch");
+    await ready();
+    const matchLaunch=(frame,layout,expression)=>frame.locator(
+      `.pane[data-composition="${layout}"]`+(expression?`[data-expression="${expression}"]`:":not([data-expression])")
+    ).waitFor();
+    assert.equal(await loc("theme").inputValue(),"blue");
+    assert.equal(await page.inputValue(panel("B")+' [data-key="theme"]'),"blue");
+    await matchLaunch(a,"A","productivity");
+    await matchLaunch(b,"A","brand");
+    await click("by-layout");
+    await matchLaunch(b,"B","productivity");
+    await loc("layout").selectOption("D");
+    await click("by-expression");
+    await matchLaunch(a,"D","productivity");
+    await matchLaunch(b,"D","brand");
+    await loc("layout").selectOption("C");
+    await matchLaunch(a,"C","productivity");
+    await click("save");
+    await page.fill(".tl-form input","出海运营");
+    await page.click(".tl-confirm");
+    for (const kind of ["css","json"]) {
+      const [dl]=await Promise.all([page.waitForEvent("download"),click(kind)]);
+      const text=fs.readFileSync(await dl.path(),"utf8");
+      if(kind==="css") {
+        assert.match(text,/--chart-stroke: 1\.5px/);
+        assert.match(text,/--expr-numeric: .*monospace/);
+      } else {
+        const data=JSON.parse(text);
+        assert.equal(data.layout,"C");
+        assert.equal(data.expression,"productivity");
+      }
+    }
+    await click("dismiss");
+    await loc("expression").selectOption("");
+    await matchLaunch(a,"C","");
+    await click("reset");
+    await matchLaunch(a,"A","productivity");
+    await click("library"); await click("use-B"); await click("dismiss");
+    await matchLaunch(b,"C","productivity");
+    await page.goto(address+"?tool=lab&scene=launch&expression=airy&pair=layout");
+    await ready();await settled();
+    await matchLaunch(a,"A","airy");await matchLaunch(b,"B","airy");
+    assert.equal(await page.getAttribute('[data-tl="by-layout"]',"aria-pressed"),"true");
+    await page.goto(address+"?tool=lab&scene=launch&expression=brand");
+    await ready();await settled();
+    await matchLaunch(a,"A","brand");await matchLaunch(b,"A","productivity");
+    for (const width of [1600,1320,1120,920,540,390,320]) {
+      await page.setViewportSize({width,height:900});
+      await page.waitForTimeout(80);
+      assert.deepEqual(await page.evaluate(()=>[...document.querySelectorAll(".tl-bar,.tl-modes,.tl-tools,.tl-base,.tl-pane")]
+        .filter(el=>el.clientWidth&&el.scrollWidth>el.clientWidth+2).map(el=>el.className)),[],"launch "+width);
+    }
     assert.deepEqual(errors,[]);
     console.log(engine+" lab passed");
   }finally{await browser.close()}

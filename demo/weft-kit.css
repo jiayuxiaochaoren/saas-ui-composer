@@ -1,0 +1,257 @@
+/* The four yarns keep the same group order in every view, in any Orbit palette. */
+#jump-weft {
+  --wf-0: var(--accent);
+  --wf-1: var(--chart-2);
+  --wf-2: var(--chart-3);
+  --wf-3: color-mix(in srgb,var(--chart-4) 72%,var(--ink));
+}
+#jump-weft .kit-grid {grid-template-columns:repeat(2,minmax(0,1fr))}
+@container surface (max-width:780px) {
+  #jump-weft .kit-grid {grid-template-columns:minmax(0,1fr)}
+  .wf-heading button svg {transform:rotate(90deg)}
+}
+#jump-weft .kit-body {justify-content:space-between;font-size:13px;gap:14px}
+#jump-weft button {
+  min-height:0;padding:0;gap:5px;border-radius:6px;
+  border:0;background:none;box-shadow:none;font-size:12px;
+}
+#jump-weft button:enabled:hover:not(:where(.wf-patches button,.wf-load button)) {background-color:var(--hover)}
+#jump-weft button[aria-pressed=true] {background-color:var(--selected);box-shadow:inset 0 0 0 1px var(--accent)}
+#jump-weft img {display:block;border-radius:50%;flex:none}
+.wf-heading,.wf-heading h3,.wf-line,.wf-person,.wf-legend,.wf-legend span,.wf-lane-name {
+  display:flex;align-items:center;gap:7px;
+}
+.wf-line,.wf-heading {justify-content:space-between;flex-wrap:wrap}
+.wf-heading {margin-block:-6px}
+.wf-heading h3 {letter-spacing:-.015em;gap:9px}
+.wf-heading h3 svg {color:var(--muted)}
+.wf-line {min-height:32px;gap:6px 10px}
+#jump-weft .wf-heading button,#jump-weft .wf-link {
+  min-height:33px;padding-inline:5px;color:var(--accent);
+}
+#jump-weft .wf-primary {
+  min-height:34px;padding-inline:13px;background:var(--primary);
+  color:var(--on-primary);box-shadow:var(--control-shadow);
+}
+#jump-weft .wf-primary:hover:enabled {background:color-mix(in srgb,var(--primary) 88%,var(--on-primary))}
+.wf-readout {font-size:12px;line-height:1.7;color:var(--muted)}
+.wf-readout b {color:var(--ink);font-size:13px}
+.wf-warning {color:var(--warning-ink)}
+.wf-thread,.wf-state {display:inline-block;width:12px;height:12px;flex:none}
+.wf-thread {
+  background:linear-gradient(90deg,var(--yarn) 35%,transparent 35% 49%,var(--yarn) 49%);
+  transform:skew(-18deg);border-radius:2px;margin-inline:2px;
+}
+.wf-state {border-radius:50%;border:1.5px solid currentColor;display:grid;place-items:center}
+.wf-state.wf-todo {border-style:dashed}
+.wf-state.wf-doing {background:conic-gradient(currentColor 50%,transparent 0)}
+.wf-state.wf-review {border-radius:2px;transform:rotate(45deg) scale(.7)}
+.wf-state.wf-done {border:none}
+.wf-legend {flex-wrap:wrap;gap:6px 16px;font-size:12px;color:var(--orbit-secondary);min-height:32px}
+.wf-legend span {gap:4px}
+
+/* Paired port labels and strands share the same four-row grid. */
+.wf-flow {
+  display:grid;grid-template-columns:102px minmax(0,1fr) 88px;
+  gap:5px;align-items:center;
+}
+.wf-flow>svg {width:100%;height:184px}
+.wf-ports {display:grid;grid-template-rows:repeat(4,46px);align-items:center}
+#jump-weft .wf-ports button {height:37px;justify-content:flex-start;padding-inline:5px}
+.wf-ports b,.wf-lane-name b,.wf-person small {margin-left:auto}
+.wf-flow g {cursor:pointer}
+.wf-flow g.wf-dim {opacity:.17}
+.wf-flow g:is(:hover,:focus-visible) {opacity:1}
+.wf-trace {opacity:0}
+.wf-flow g:is(:hover,:focus-visible,[aria-pressed=true]) .wf-trace {opacity:1}
+.wf-lanes {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.wf-lanes>div {
+  border-radius:9px;background:var(--recessed);padding:5px 6px 7px;
+  display:flex;min-width:0;flex-direction:column;gap:4px;
+}
+.wf-lanes small {align-self:center}
+.wf-lane-name {color:var(--orbit-secondary);font-size:12px;min-height:23px;padding-inline:4px}
+#jump-weft .wf-lanes button {
+  min-height:29px;padding:4px 8px;justify-content:flex-start;
+  background:var(--surface);box-shadow:var(--control-shadow);
+}
+#jump-weft .wf-lanes button:hover {background:var(--hover)}
+#jump-weft .wf-lanes button[aria-pressed=true] {background:var(--tint);box-shadow:inset 0 0 0 1px var(--accent)}
+.wf-card-title {font-size:11px;white-space:normal;text-align:left;text-wrap:balance}
+.wf-card-id {display:none}
+.wf-lanes .wf-thread {width:9px;height:11px}
+@container kit-body (min-width:470px) and (max-width:700px) {
+  #jump-weft .wf-lanes button {min-height:41px}
+}
+@container kit-body (min-width:900px) {
+  .wf-card-id {display:inline;color:var(--muted);font-size:11px}
+  .wf-card-title {font-size:12px}
+}
+@container kit-body (max-width:469px) {
+  .wf-lanes .wf-card-title {display:none}
+  .wf-card-id {display:inline}
+  .wf-lanes .wf-thread {margin-left:2px}
+  .wf-lanes>div {padding:4px}
+  .wf-lane-name {gap:4px;padding-inline:2px}
+}
+@container kit-body (max-width:405px) {
+  .wf-flow {grid-template-columns:75px minmax(0,1fr) 60px;gap:3px}
+  #jump-weft .wf-ports button {padding-inline:3px;gap:1px}
+  .wf-ports :is(.wf-thread,.wf-state),.wf-lanes .wf-state {display:none}
+  .wf-lanes {gap:4px}
+}
+@container kit-body (max-width:298px) {
+  .wf-lanes .wf-thread {display:none}
+  .wf-lane-name {flex-direction:column;gap:0;font-size:11px}
+  .wf-lane-name b {margin-left:0}
+  #jump-weft .wf-lanes button {justify-content:center;padding-inline:0}
+}
+
+/* One invisible button per day, with a pinned marker instead of an overlay. */
+.wf-ridge {position:relative;display:flex;height:160px}
+.wf-ridge svg {position:absolute;inset:0;width:100%;height:136px;pointer-events:none}
+#jump-weft .wf-ridge button {position:relative;flex:1;align-items:flex-end;box-shadow:none;border-radius:3px}
+#jump-weft .wf-ridge button:is(:hover,:focus-visible,[aria-pressed=true],.wf-range) {
+  background:color-mix(in srgb,var(--ink) 7%,transparent);
+}
+.wf-ridge button:is(:hover,:focus-visible,[aria-pressed=true])::before {
+  content:"";position:absolute;top:8px;bottom:25px;border-left:1px dashed var(--ink);
+}
+.wf-ridge button:is(:hover,:focus-visible,[aria-pressed=true]) i {
+  position:absolute;top:calc(var(--y) - 6px);width:11px;height:11px;transform:rotate(45deg);
+  background:var(--ink);border:2px solid var(--surface);box-shadow:0 0 0 1px var(--ink);
+}
+.wf-ridge .wf-scale {position:absolute;inset:auto 0 0;pointer-events:none}
+.wf-scale {
+  display:flex;justify-content:space-between;
+  padding-inline:max(0px,calc(50% / var(--days,19) - 15px));
+}
+.wf-scale small {font-size:11px;white-space:nowrap;width:30px;text-align:center}
+.wf-job-id {display:none}
+.wf-gantt>div,#jump-weft .wf-gantt button {
+  display:grid;grid-template-columns:clamp(60px,32%,168px) minmax(0,1fr);column-gap:12px;
+  width:100%;text-align:left;align-items:center;min-height:30px;padding-inline:5px;
+}
+.wf-track {
+  display:grid;grid-template-columns:repeat(var(--days),minmax(0,1fr));align-items:center;
+  position:relative;height:100%;
+  background:repeating-linear-gradient(90deg,var(--line) 0 1px,transparent 1px calc(100% / var(--days)));
+}
+.wf-track::before {
+  content:"";position:absolute;height:100%;left:calc((var(--day) + .5) / var(--days) * 100%);
+  border-left:1px dashed var(--muted);
+}
+.wf-track i {
+  position:relative;display:block;height:13px;border-radius:4px;transform:skewX(-10deg);
+  background:repeating-linear-gradient(134deg,transparent 0 5px,color-mix(in srgb,var(--surface) 23%,transparent) 5px 6px),var(--yarn);
+}
+.wf-gantt p {padding:24px 0;color:var(--muted);text-align:center}
+@container kit-body (max-width:444px) {
+  .wf-job-title {display:none}
+  .wf-job-id {display:inline}
+  .wf-gantt>div,#jump-weft .wf-gantt button {grid-template-columns:55px minmax(0,1fr);column-gap:4px}
+}
+@container kit-body (max-width:304px) {
+  .wf-ridge .wf-scale small:nth-of-type(2n) {display:none}
+  .wf-ridge button:is(:hover,:focus-visible,[aria-pressed=true]) i {width:7px;height:7px;top:calc(var(--y) - 4px)}
+  .wf-legend {display:grid;grid-template-columns:1fr 1fr}
+}
+
+/* Textile swatches and a separate capacity scale. */
+.wf-members {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px 22px}
+.wf-person {font-size:12px}
+.wf-patches {display:flex;gap:5px;padding:0 3px;margin-top:6px}
+#jump-weft .wf-patches button {
+  --patch:color-mix(in srgb,var(--yarn) 59%,var(--ink));
+  flex:1;min-height:32px;position:relative;transform:skewX(-9deg);
+  background:repeating-linear-gradient(132deg,transparent 0 4px,color-mix(in srgb,var(--surface) 10%,transparent) 4px 5px),var(--patch);
+  color:var(--surface);font-size:11px;font-weight:620;border-radius:5px;
+  box-shadow:inset 0 -2px 0 var(--kit-shade),var(--shadow);
+}
+#jump-weft .wf-patches button:is(:hover,[aria-pressed=true]) {outline:2px solid var(--ink);outline-offset:1px}
+.wf-patches button>span:first-child {display:flex;align-items:center;gap:4px;transform:skewX(9deg);margin-bottom:3px}
+.wf-stitches {position:absolute;bottom:3px;left:4px;right:4px;display:flex;gap:2px}
+.wf-stitches i {flex:1;height:2px;border-radius:2px;background:var(--ink);opacity:.4}
+.wf-stitches .wf-sewn {background:var(--surface);opacity:1}
+.wf-load {
+  display:grid;grid-template-columns:76px repeat(5,minmax(0,1fr));
+  gap:5px;align-items:center;text-align:center;
+}
+.wf-load>span {display:flex;align-items:center;gap:7px;font-size:12px}
+.wf-load small:first-child {text-align:left}
+#jump-weft .wf-load button {
+  --weight:color-mix(in srgb,var(--accent) 22%,var(--surface));
+  height:30px;font-weight:580;background:linear-gradient(to top,var(--weight) var(--pct),transparent 0),var(--soft);
+}
+#jump-weft .wf-load .wf-over {
+  --weight:color-mix(in srgb,var(--danger) 14%,var(--surface));
+  color:var(--danger-ink);
+}
+#jump-weft .wf-load button:hover {box-shadow:inset 0 0 0 1px var(--muted)}
+@container kit-body (min-width:740px) {
+  .wf-members {grid-template-columns:repeat(3,minmax(0,1fr));row-gap:22px}
+  #jump-weft .wf-patches button {min-height:42px}
+}
+@container kit-body (max-width:449px) {
+  .wf-patches .wf-state {display:none}
+}
+@container kit-body (max-width:355px) {
+  .wf-members {grid-template-columns:minmax(0,1fr)}
+  .wf-patches .wf-state {display:grid}
+  .wf-load {grid-template-columns:30px repeat(5,minmax(0,1fr));gap:4px 3px}
+  .wf-load img {display:none!important}
+  .wf-load small {font-size:11px}
+  #jump-weft .wf-load button {font-size:11px}
+}
+
+/* Two predecessors merge into a common path. Only the selected proposal is mutable. */
+.wf-graph {
+  position:relative;display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr) clamp(13px,5%,52px)) minmax(0,1fr);
+  grid-template-rows:repeat(2,90px);align-items:center;row-gap:12px;padding:7px 0;
+  background:radial-gradient(circle,var(--orbit-wire-muted) .75px,transparent 1px) 0 0/10px 10px;
+}
+#jump-weft .wf-graph button {
+  display:flex;flex-direction:column;justify-content:center;gap:5px;
+  background:var(--surface);border:1px solid var(--line);min-height:84px;
+  box-shadow:var(--shadow);padding:7px 4px;white-space:normal;
+}
+#jump-weft .wf-graph button:is([aria-pressed=true],:hover:enabled) {background:var(--tint);border-color:var(--accent)}
+#jump-weft .wf-graph button:disabled {opacity:1}
+.wf-graph button span {display:flex;align-items:center;gap:5px;font-size:11px;color:var(--orbit-secondary)}
+.wf-graph button small {font-size:11px}
+.wf-graph button b {text-wrap:balance}
+.wf-graph button:first-of-type {grid-area:1/1}
+.wf-graph button:nth-of-type(2) {grid-area:2/1}
+.wf-graph button:nth-of-type(3) {grid-area:1/3/3}
+.wf-graph button:nth-of-type(4) {grid-area:1/5/3}
+.wf-graph button:nth-of-type(5) {grid-area:1/7/3}
+.wf-edge {width:100%;height:102px;color:var(--muted);grid-area:1/2/3;overflow:visible}
+.wf-edge-2 {grid-column:4}
+.wf-edge-3 {grid-column:6}
+.wf-edge.wf-active {color:var(--accent)}
+.wf-options {display:inline-flex;align-items:center;gap:3px;padding:3px;background:var(--recessed);border-radius:8px}
+#jump-weft .wf-options button {min-height:30px;padding:4px 8px}
+#jump-weft .wf-options button[aria-pressed=true] {background:var(--control);box-shadow:var(--control-shadow);color:var(--accent);font-weight:650;opacity:1}
+.wf-changes>div {
+  display:grid;grid-template-columns:1fr 1fr 1fr;
+  align-items:center;gap:6px;padding:8px 0;text-align:right;
+  border-bottom:1px solid var(--line);font-size:12px;
+}
+.wf-changes>div>:first-child {display:flex;align-items:center;gap:5px;text-align:left}
+.wf-changes b {color:var(--accent)}
+@container kit-body (max-width:478px) {
+  .wf-graph button b,.wf-graph button small,.wf-graph .wf-thread {display:none}
+  .wf-graph {grid-template-rows:repeat(2,56px)}
+  #jump-weft .wf-graph button {min-height:51px}
+  .wf-edge {height:68px}
+}
+@container kit-body (max-width:314px) {
+  .wf-changes .wf-thread,.wf-graph .wf-state {display:none}
+  .wf-changes>div {font-size:11px;grid-template-columns:.8fr 1fr 1fr;gap:4px}
+}
+@media (forced-colors:active) {
+  #jump-weft [aria-pressed=true] {outline:2px solid Highlight}
+  #jump-weft button {border:1px solid ButtonText}
+  .wf-track i {background:ButtonText}
+}

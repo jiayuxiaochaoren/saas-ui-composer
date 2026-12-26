@@ -19,11 +19,16 @@ const Scene = (() => {
     ...(!online && {
       finance: ["财务与资产", "wallet", "#432239", "#fffdfa", "衡序财务 · 资金、预算、往来与固定资产"],
       crm: ["CRM 客户管理", "identification-card", "#5042A0", "#FFFFFF", "弦光 CRM · 从线索跟进、商机推进到签约回款"],
+      launch: ["出海工作台", "sailboat", "#173149", "#FCF8F2", "远帆 · 站点运营、项目推进与增长机会"],
+      agent: ["AI Agent 工作台", "cube", "#5046CE", "#FFFFFF", "棱镜 Prism · 任务会话、执行步骤与工具调用复核"],
+      project: ["项目协作", "kanban", "#176854", "#FFFFFF", "织序 Weft · 看板、甘特图、资源负载与任务依赖"],
     }),
     orbit: ["订阅工作台", "planet", "#5b54db", "#ffffff", "回款与续费 · 组件参考和自定义编排"],
   };
   // The rail and catalog share the same set. The switcher also offers Studio and Orbit.
   const templates = Object.keys(profiles).filter((key) => key !== "orbit" && key !== "studio");
+  const agentViews = online ? {} : { A: "棱镜工坊", B: "耗时光谱", C: "回执星环" };
+  const projectViews = online ? {} : { A: "交织流向", B: "工时山脊", C: "任务织谱" };
   function escape(value) {
     return String(value).replace(
       /[&<>"']/g,
@@ -50,6 +55,8 @@ const Scene = (() => {
       if (!shot) throw Error("Missing screenshot: " + key + "/" + module);
       return shot;
     }
+    if (key === "launch") return root + "launch.html?view=" + (module || "A");
+    if (key === "project" && !params) params = "view=A";
     if (key === "dispatch" && module === "route-map") module = "routes?view=map";
     return root + key + ".html" + (params ? "?" + params : "") + (module ? "#" + module : "");
   }
@@ -73,6 +80,9 @@ const Scene = (() => {
       medical: "清和医疗 · 医院运营",
       finance: "衡序财务 · 企业账本",
       crm: "弦光 CRM · 客户管理",
+      launch: "远帆 · 出海工作台",
+      agent: "棱镜 Prism · AI Agent 工作台",
+      project: "织序 Weft · 项目协作",
       orbit: "Orbit · 订阅工作台",
     };
     const heading = current === "orbit" ? "业务模板" : "切换工作区";
@@ -125,6 +135,8 @@ const Scene = (() => {
     url,
     profiles,
     templates,
+    agentViews,
+    projectViews,
     avatar: (index) => scenePortrait(index),
   };
 })();

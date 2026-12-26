@@ -431,11 +431,159 @@ button:focus-visible {
 .more-fields summary::-webkit-details-marker {
   display: none;
 }
-.more-fields[open] summary svg {
+.more-fields[open] summary svg,
+.planner #profile-toggle[aria-expanded="true"] svg {
   transform: rotate(90deg);
 }
 .more-fields[open] summary {
   margin-bottom: 7px;
+}
+.planner .plan-preferences {
+  min-width: 0;
+  padding-block: 2px;
+  border-block: 1px solid var(--line);
+}
+.planner #profile-toggle {
+  margin-left: -10px;
+  padding-inline: 12px;
+  gap: 6px;
+  color: var(--accent);
+}
+.planner #profile-details {
+  margin-top: 7px;
+}
+.planner .profile-exclude {
+  display: grid;
+  gap: 5px 10px;
+  grid-template-columns: repeat(auto-fit, minmax(max(94px, 20%), 1fr));
+}
+.planner .profile-exclude strong {
+  grid-column: 1/-1;
+  font-size: 13px;
+  font-weight: 500;
+}
+.planner .profile-exclude label {
+  display: flex;
+  align-items: center;
+  min-height: 28px;
+  cursor: pointer;
+}
+.planner .profile-exclude input[type=checkbox] {
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--accent);
+}
+.planner .profile-actions {
+  margin-top: 14px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: flex-end;
+}
+.planner .profile-actions [hidden] {
+  display: none;
+}
+.planner #profile-note {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.6;
+  margin: 8px 0 12px;
+  overflow-wrap: anywhere;
+}
+.plan .plan-visual {
+  font-size: 13px;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+  margin-bottom: 18px;
+  border-block: 1px solid var(--line);
+  padding: 14px 0 8px;
+}
+.plan .visual-name,
+.plan .profile-sample {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px 12px;
+}
+.plan .visual-name strong {
+  font-size: 15px;
+}
+.plan .visual-name small {
+  color: var(--muted);
+  font-size: 12px;
+}
+.plan .profile-sample {
+  background: var(--surface);
+  padding: calc(var(--expr-row) + 4px) 14px;
+  border-radius: var(--expr-radius);
+  border: 1px solid var(--line);
+  font-size: var(--expr-title);
+  line-height: 1.25;
+  margin-block: 10px;
+  font-variant-numeric: tabular-nums;
+}
+.plan .profile-sample :is(strong,b) {
+  font-family: var(--expr-numeric);
+  font-weight: var(--expr-weight);
+  letter-spacing: var(--expr-tracking);
+}
+.plan .profile-sample strong {
+  font-size: var(--expr-figure);
+  margin-left: auto;
+}
+.plan .profile-sample b {
+  font-size: var(--expr-muted-figure);
+  color: var(--muted);
+}
+.plan .plan-lead {
+  margin-bottom: 10px;
+}
+.plan .plan-visual nav {
+  padding: 0;
+}
+.plan .plan-rows, .plan .plan-rows span {
+  display: grid;
+  gap: 4px;
+}
+.plan .plan-rows span {
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0,1fr);
+}
+.plan .plan-rows b {
+  padding: 6px 9px;
+  border: 1px solid var(--line);
+  background: var(--soft);
+  border-radius: 5px;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 500;
+}
+.plan .visual-review summary {
+  color: var(--accent);
+  cursor: pointer;
+  padding-block: 6px;
+}
+.plan .visual-review summary:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.plan .visual-review dl > div {
+  display: block;
+}
+.plan .visual-review ol {
+  padding-left: 1.4em;
+  margin-block: 10px;
+}
+.plan .visual-review li + li {
+  margin-top: 5px;
+}
+@media (max-width: 854px) {
+  .plan .profile-sample span { flex-basis: 100%; }
+  .plan .profile-sample strong { margin-left: 0; }
 }
 .recipe {
   display: flex;

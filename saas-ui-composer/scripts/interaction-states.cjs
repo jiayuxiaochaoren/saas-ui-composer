@@ -28,7 +28,9 @@ const charts = [
 const catalog = {
   featured: "[data-lib-jump]", cards: "[data-hour-index]", actions: "[data-qa-row]",
   tactile: ".tk-vote", precision: ".pk-qty button", choice: "[data-ck-last]", flow: ".fk-mask",
-  operations: "[data-pin]", resources: "[data-rk-density]", loading: "[data-ld-mode]",
+  operations: "[data-pin]", resources: "[data-rk-density]",
+  prism: "#prism-factory button[data-step]", weft: '[data-wf^="strand:"]',
+  loading: "[data-ld-mode]",
   motion: "[data-ml-scene]", fields: "#lib-switch", batch: "#bx-columns", imports: "#om-sample",
   charts: "[data-chart-span]", access: "#ax-reveal", widgets: "[data-lib-lead]",
   feedback: "[data-lib=retry]", icons: "[data-weight]", templates: "[data-demo-module]",
@@ -36,6 +38,11 @@ const catalog = {
 };
 // Select a different item and verify the same control after any rerender.
 const picks = [
+  ["project", "board", ".ports [data-act=slice]"],
+  ["project", "board", ".variants [data-act=view]"],
+  ["agent", "workspace", ".lens [data-act=view]"],
+  ["agent", "workspace", ".station[data-act=step]", 0],
+  ["launch", "", "#variants [data-view]"],
   ["crm", "overview", ".cs-point", 0],
   ["crm", "pipeline", "[data-act=cp-view]"],
   ["production", "monitor", "[data-station]", 0],
@@ -53,6 +60,10 @@ const picks = [
   ["orbit", "catalog", "[data-pin]"],
   ["orbit", "catalog", ".ops-bars button"],
   ["orbit", "catalog", "[data-rk-density]"],
+  ["orbit", "catalog", "#prism-factory button[data-step]", 0],
+  ["orbit", "catalog", "#prism-spectrum [data-prism=tokens], #prism-spectrum [data-prism=ms]"],
+  ["orbit", "catalog", "#weft-board [data-wf^='card:']"],
+  ["orbit", "catalog", "#weft-load [data-wf^='cell:']"],
   ["orbit", "catalog", "[data-lib-days]"],
   ["orbit", "catalog", "[data-weight]"],
 ];
