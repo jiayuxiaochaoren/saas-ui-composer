@@ -2,6 +2,8 @@
 // The caller interprets the project. Never infer capabilities from industry names.
 (function () {
   "use strict";
+  if (typeof module !== "undefined" && module.exports && require.main === module &&
+      require("./version-entry.cjs")(__filename)) return;
   const themeKit =
     typeof module !== "undefined" && module.exports
       ? require("./themes.js")

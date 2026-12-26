@@ -31,7 +31,17 @@ A Codex skill for designing and refining SaaS dashboards and internal tools, wit
 
 ## 安装
 
-下载并解压发行包，将整个 `saas-ui-composer` 文件夹放到个人目录 `~/.codex/skills/` 或项目的 `.agents/skills/` 下。确认文件夹内直接包含 `SKILL.md`，然后打开新的 Codex 会话。
+**一句话安装**　复制给 Codex
+
+> 请从 https://github.com/jiayuxiaochaoren/saas-ui-composer 的最新正式 Release 下载 saas-ui-composer.zip，核对同版清单的 SHA-256 后安装到我的个人技能目录，遇到已有安装先保留，完成后告诉我版本和安装位置。
+
+**一句话更新**　复制给 Codex
+
+> 请检查本机 saas-ui-composer 与 https://github.com/jiayuxiaochaoren/saas-ui-composer 最新正式版，先告诉我安装位置、项目锁和版本差异，等我确认具体版本后再备份升级并验证，旧版没有管理脚本时按仓库的迁移说明操作。
+
+从 v1.5.0 起，使用时每天自动检查一次，确认后才升级。旧版用户需先执行一次上面的更新提示。也可以说「锁定当前项目的 UI Skill 版本」或「查看可回滚的备份」。[版本管理与旧版迁移](saas-ui-composer/references/versions.md)
+
+手动安装请解压发行包，将整个 `saas-ui-composer` 文件夹放到个人目录 `~/.codex/skills/` 或项目的 `.agents/skills/` 下。确认文件夹内直接包含 `SKILL.md`，然后打开新的 Codex 会话。版本管理需要 Python 3.9 或更高版本，命令行编排和组件导出使用 Node.js。
 
 <details>
 <summary>从仓库源码安装</summary>

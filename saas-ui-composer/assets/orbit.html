@@ -21845,6 +21845,7 @@ globalThis.OrbitUI = Object.freeze({catalog:[{"id":"receipt-filter","name":"å›žæ
 (function () {
   "use strict";
   const node = typeof module !== "undefined" && module.exports;
+  if (node && require.main === module && require("./version-entry.cjs")(__filename)) return;
   const catalog = node ? require("../components/manifest.json") : globalThis.OrbitUI.catalog;
   const byId=new Map(catalog.map(c=>[c.id,c]));
   const adapt={
@@ -22382,6 +22383,8 @@ globalThis.OrbitUI = Object.freeze({catalog:[{"id":"receipt-filter","name":"å›žæ
 // The caller interprets the project. Never infer capabilities from industry names.
 (function () {
   "use strict";
+  if (typeof module !== "undefined" && module.exports && require.main === module &&
+      require("./version-entry.cjs")(__filename)) return;
   const themeKit =
     typeof module !== "undefined" && module.exports
       ? require("./themes.js")

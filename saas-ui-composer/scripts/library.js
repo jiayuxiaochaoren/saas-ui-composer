@@ -2,6 +2,7 @@
 (function () {
   "use strict";
   const node = typeof module !== "undefined" && module.exports;
+  if (node && require.main === module && require("./version-entry.cjs")(__filename)) return;
   const catalog = node ? require("../components/manifest.json") : globalThis.OrbitUI.catalog;
   const byId=new Map(catalog.map(c=>[c.id,c]));
   const adapt={
