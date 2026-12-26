@@ -1,0 +1,152 @@
+/* Local comparison tools share the CRM surface and palette. */
+.xg-mount {min-width:0}
+#rail .xg-inspect {width:100%;min-height:38px;justify-content:flex-start;padding:0 12px;gap:10px;color:var(--muted);font-weight:480;font-size:13px}
+#rail .xg-inspect svg:last-child {margin-left:auto}
+.xg-audit {display:grid;margin:8px 0}
+.xg-audit > div {display:flex;justify-content:space-between;align-items:center;gap:12px;border-top:1px solid var(--hair);padding:10px 0}
+.xg-audit code {font-size:12px;color:var(--muted)}
+.xg-compare{width:fit-content;margin-bottom:16px}
+.xg-transfer{margin:12px 0}
+.xg-transfer>div{display:grid;grid-template-columns:minmax(0,.85fr) 18px minmax(0,1.4fr);gap:8px;align-items:center;border-bottom:1px solid var(--hair);font-size:13px;padding:10px 0}
+.xg-transfer>div:first-child{color:var(--accent)}
+.xg-transfer svg,.xg-transfer span{color:var(--muted)}
+.xg-transfer b{font-weight:550}
+#dialog .xg-search {position:relative}
+#dialog .xg-search svg {position:absolute;top:50%;left:12px;transform:translateY(-50%);color:var(--muted)}
+#dialog .xg-search input {padding-left:36px}
+#top .xg-editions {flex:none;flex-wrap:nowrap;margin-right:8px}
+#top .xg-editions button {min-height:28px;font-size:12px;padding-inline:12px}
+#top .xg-editions button[aria-pressed=true] {color:var(--accent);font-weight:650}
+@media(min-width:981px) {
+  .narrow #rail .xg-inspect {justify-content:center}
+  .narrow #rail .xg-inspect :is(span,svg:last-child){display:none}
+}
+@media(max-width:1200px){
+ #top .sample {display:none}
+ #top .finder {width:auto}
+}
+@media(max-width:1100px){
+ #top .finder :is(kbd,span) {display:none}
+ #top .finder {justify-content:center;min-width:36px;padding:8px}
+}
+@media(max-width:680px){
+ #top .xg-editions {margin-right:2px}
+ #top .xg-editions button {padding-inline:8px;min-height:30px}
+ #top .row, #top .row:first-child{gap:2px}
+}
+@media(max-width:420px){
+ #top>.row:first-child strong {display:none}
+ #top {gap:2px}
+}
+@media(max-width:345px){
+ #top .xg-editions button {padding-inline:6px}
+ #top .square, #top button.finder {min-width:33px;width:33px}
+}
+
+/* Keep the team result and the next customer visible together. */
+.xg-boards{display:grid;grid-template-columns:minmax(0,1.73fr) minmax(340px,1fr);gap:var(--gap);container-type:inline-size}
+.xg-boards>.panel{grid-area:auto;min-width:0}
+.xg-boards .panel-head{min-height:62px;padding-block:14px}
+.xg-boards .panel-head h2{display:flex;gap:8px;align-items:center}
+.xg-performance{display:flex;flex-direction:column;overflow:hidden}
+button.xg-pacing{isolation:isolate;position:relative;flex:1;display:flex;flex-direction:column;justify-content:center;align-items:start;gap:0;min-height:210px;width:100%;text-align:left;overflow:hidden;border-radius:0;padding:clamp(20px,2.4cqi,34px);font-weight:500}
+.xg-pacing:focus-visible{outline-offset:-4px;outline-color:var(--on-feature)}
+.xg-weave{position:absolute;inset:0 0 0 auto;width:67%;height:100%;opacity:.8;z-index:-1;pointer-events:none;mask-image:linear-gradient(to right,transparent,#000 50%);transition:opacity .2s}
+.xg-pacing:hover .xg-weave{opacity:1}
+.xg-caption,.xg-team{display:flex;align-items:center;gap:8px;font-size:14px}
+.xg-team{position:absolute;right:var(--pad);top:20px;font-size:12px;gap:4px;border-radius:8px;background:color-mix(in srgb,var(--feature) 88%,transparent);padding:6px 9px}
+.xg-pacing>strong{font-size:clamp(32px,4cqi,55px);letter-spacing:-.046em;line-height:1.2;margin:11px 0 24px}
+.xg-meter{width:46%;min-width:min(100%,255px);font-size:13px}
+.xg-meter .completion{display:flex;flex-direction:row-reverse;align-items:baseline;justify-content:space-between;gap:6px}
+.xg-meter .completion strong{font-size:16px;font-weight:620}
+.xg-meter .meter{height:7px;overflow:hidden;margin-top:10px;background:color-mix(in srgb,currentColor 20%,transparent);mask-image:repeating-linear-gradient(to right,#000 0 6px,transparent 6px 8px)}
+.xg-meter .meter::before{content:"";display:block;height:100%;width:var(--share);background:var(--chart-2)}
+.xg-splits{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding-block:14px}
+.xg-splits button.cs-kpi{border:none;padding:10px clamp(14px,1.8cqi,32px);border-radius:0}
+.xg-splits .cs-kpi+.cs-kpi{border-left:1px solid var(--hair)}
+.xg-splits button.cs-kpi:hover:enabled{background:var(--soft);box-shadow:none;border-color:var(--hair)}
+.xg-splits .cs-kpi>span{display:flex;align-items:center;gap:5px;font-weight:550}
+.xg-splits .cs-kpi>span svg{color:var(--muted)}
+.xg-splits .cs-kpi>strong{margin:15px 0 7px;font-size:clamp(18px,14.4cqi,31px);letter-spacing:-.04em}
+.xg-splits .cs-kpi>small{color:var(--muted);font-size:clamp(11px,7.8cqi,13px)}
+.xg-spark{position:absolute;right:10%;top:8px}
+.xg-splits .xg-spark>:is(.cs-dots,.cs-mini-bars,.cs-mini-curve){position:static;width:clamp(40px,27cqi,68px);height:23px;gap:2px}
+.xg-boards .cs-agenda{display:flex;flex-direction:column}
+.xg-boards .cs-to{padding-block:6px;min-height:48px;gap:11px}
+.xg-boards .cs-today{flex:1;align-content:start;grid-auto-rows:minmax(auto,1fr)}
+.xg-boards .cs-bills{display:block}
+.xg-boards .cs-bills>div{padding:0 calc(var(--pad) - 10px) 12px}
+.xg-boards .cs-bills>div>button{width:100%;padding:12px 10px;min-height:71px;gap:10px;text-align:left;justify-content:flex-start}
+.xg-boards .cs-bills>div>button>span:nth-child(2){min-width:0;overflow-wrap:anywhere}
+.xg-boards .cs-bills small{display:block;font-size:12px;color:var(--muted);margin-top:4px}
+.xg-boards .cs-bills .tag{margin-left:auto}
+.xg-boards .cs-bills>div>button>b{min-width:76px;text-align:right}
+.xg-boards .cs-bills .ph{color:var(--muted)}
+.xg-boards .cs-top table{width:100%}
+@container (width < 155px){.xg-splits .xg-spark{display:none}}
+@container (width < 980px){.xg-boards .cs-range{display:none}.xg-boards .cs-stage-body{grid-template-columns:1fr}.xg-boards .cs-bills>div>button{gap:6px}.xg-boards .cs-bills>div>button>.ph{display:none}}
+@media(min-width:1900px){.xg-boards{grid-template-columns:1.42fr 1fr 1fr}.xg-boards .xg-performance,.xg-boards .cs-trend,.xg-boards .cs-top{grid-column:span 2}.xg-boards .cs-to{min-height:58px}}
+@media(max-width:1150px){.xg-boards{grid-template-columns:minmax(0,1fr) 330px}}
+@media(max-width:1070px) and (min-width:981px),(max-width:865px){
+ .xg-boards{grid-template-columns:minmax(0,1fr)}
+ .xg-boards .cs-to{padding-block:10px}
+}
+@media(max-width:550px){
+ button.xg-pacing{min-height:181px}.xg-team{top:17px}
+ .xg-weave{opacity:.6;mask-image:linear-gradient(to right,transparent 22%,#000 90%)}
+ .xg-meter{width:100%}
+ .xg-splits{display:block;padding:2px 6px}
+ .xg-splits button.cs-kpi{width:100%;display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 8px;align-items:center;padding:12px 10px}
+ .xg-splits .cs-kpi+.cs-kpi{border:0;border-top:1px solid var(--hair)}
+ .xg-splits .cs-kpi>small{font-size:11px;grid-column:1}
+ .xg-splits .cs-kpi>strong{grid-area:1/2/3/3;justify-self:end;margin:0;font-size:clamp(17px,5.4cqi,21px)}
+ .xg-splits .xg-spark{display:none}
+}
+@media(max-width:375px){
+ .xg-boards .cs-bills .crm-logo{display:none}
+ .xg-splits .cs-kpi>small{grid-column:span 2}
+ .xg-splits .cs-kpi>strong{grid-row:1}
+}
+
+
+/* Give overdue items their own queue. The weekly strip selects the daily list. */
+.xg-week{container-type:inline-size;min-width:0}
+.xg-week .ct-week{box-shadow:none;border:none;border-radius:0;background:none}
+.xg-week .ct-row {border-color:var(--hair)}
+.xg-week .ct-read time{color:var(--accent);font-weight:620;min-width:42px;white-space:nowrap}
+.xg-week .ct-load{gap:2px;max-width:100%}
+.xg-week .ct-load i{width:4px}
+@media(min-width:761px){.xg-week .ct-buttons{min-width:148px}}
+@container (width < 850px){.xg-week .ct-days button{padding-inline:6px}.xg-week .ct-load i{width:3px}}
+.xg-queue{display:grid;gap:var(--gap);min-width:0}
+.xg-queue .xg-meter{min-width:0;width:auto;margin:0 var(--pad) var(--pad);color:var(--muted)}
+.xg-queue .completion strong{font-size:26px;color:var(--ink);letter-spacing:-.04em}
+.xg-queue .meter{background:var(--recessed)}
+.xg-queue .meter:before{background:var(--primary)}
+.xg-queue .panel-head{padding-bottom:12px}
+@container (width < 1070px){
+ .xg-week .ct-days button{gap:5px 2px;padding:11px 9px;font-size:13px}
+ .xg-week .ct-days small span{display:none}
+ .xg-week .ct-days{gap:6px}
+ .xg-week .ct-row{gap:10px}
+ .xg-week .ct-read{gap:10px}
+ .xg-week .ct-read time{margin:0}
+}
+@container (width < 725px){
+ .xg-week .ct-days button{display:flex;flex-direction:column;align-items:center;gap:5px;padding:9px 1px;font-size:12px}
+ .xg-week .ct-days b{font-size:18px}
+ .xg-week .ct-load{gap:2px;max-width:100%}
+ .xg-week .ct-load i{width:4px}
+ .xg-week .ct-read{gap:8px}
+}
+@container (width < 475px){
+ .xg-week .ct-load{display:none}
+ .xg-week .ct-days{gap:4px}
+ .xg-week .panel-head{padding:14px 12px;gap:8px}
+ .xg-week .panel-head h2{font-size:14px}
+ .xg-week .ct-week .panel-head{flex-wrap:wrap}
+ .xg-week .tabs button{padding-inline:8px;font-size:12px}
+}
+@media(max-width:1170px) and (min-width:761px){
+ .xg-queue{grid-template-columns:1fr 1.5fr;align-items:start}
+}
