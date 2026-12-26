@@ -59,6 +59,7 @@ function topbar(){
   ${iBtn("theme",document.documentElement.dataset.theme==="dark"?"sun":"moon","切换明暗模式")}</div>`;
 }
 function lens(r,v,secondary=false) {
+  if(prismModeLab)return modeLens(r);
   const key=secondary?"second":"view";
   const selected=focusStep(r);
   const modes=Object.entries(views).map(([k,[name,glyph]])=>`<button type="button" data-act="${key}" data-view="${k}" aria-label="${k} ${name}" aria-pressed="${k===v}">${icon(glyph,16)}${name}</button>`).join("");

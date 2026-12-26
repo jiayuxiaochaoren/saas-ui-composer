@@ -2,7 +2,9 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { compose, describe, workflowPresets } = require("../saas-ui-composer/scripts/compose.js");
-const { agent, collaboration: project } = workflowPresets;
+// These fixtures exercise the opt-in library of all six branded workflow views.
+const agent = {...workflowPresets.agent, designMode:"brand"};
+const project = {...workflowPresets.collaboration, designMode:"brand"};
 const ids = p => p.design.reuse.items.map(i => i.id).filter(Boolean);
 const views = p => p.design.brandGraphic.variants;
 const reduced = (b, ...keys) => ({

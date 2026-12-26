@@ -18,7 +18,7 @@
 
 ## 试排备选布局
 
-在技能目录试排。`compareLayouts: true` 只提供字段支持的候选。`design.composition.alternatives` 可以为空，省略此参数时也为空。若选定另一项业务任务，按对应 `intent` 重新确认入口、权限与回退。
+在技能目录试排。`compareLayouts: true` 只提供字段支持的候选。`design.composition.alternatives` 可以为空。省略此参数时，[深度改版或创意重构](redesign.md)自动比较，其余情况只返回推荐布局。显式传 `false` 可关闭备选。若选定另一项业务任务，按对应 `intent` 重新确认入口、权限与回退。
 
 ```sh
 node scripts/compose.js - --text <<'JSON'
@@ -57,7 +57,7 @@ JSON
 
 ## 项目偏好与继承
 
-先区分项目长期约定和本页试验。只记录用户明确认可、避用或指定的细节，保留其适用范围。例如对出海 A 的反馈只约束这个项目。试验方向没有得到确认时，保持首选为空。已有项目连同原有 `system` 一起传入。
+先查[设计模式与项目锁定](design-modes.md)，区分项目长期约定和本页试验。切换视觉语言、配色或布局不会自动启用特色设计。只记录用户明确认可、避用或指定的细节，保留其适用范围。例如对出海 A 的反馈只约束这个项目。试验方向没有得到确认时，保持首选为空。已有项目连同原有 `system` 一起传入。
 
 ```js
 const { compose } = require("./scripts/compose.js")

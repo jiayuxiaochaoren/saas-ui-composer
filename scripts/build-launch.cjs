@@ -19,7 +19,7 @@ const {expressions,chartTokens}=require("../saas-ui-composer/scripts/component.j
 const studies={A1:"refined",A2:"airy",A3:"finance",A4:"data",A5:"productivity",A6:"brand"};
 const profiles={},styleRules=[];
 for(const key of Object.keys(expressions)){
-  const {design}=compose({...brief,expression:key});
+  const {design}=compose({...brief,expression:key,...(key==="brand"?{designMode:"brand"}:{})});
   const lead=design.hierarchy.primary;
   if(lead.role!=="analysis" || !lead.cards?.includes("integrated"))throw Error("请复核 A 版的经营分析区");
   profiles[key]={key,name:design.expression.name,lead:lead.emphasis,curve:chartTokens(key)["chart-curve"]};
@@ -37,6 +37,10 @@ ${[assets+"controls.css","demo/pagination.css","demo/launch-base.css","demo/laun
 ${styleRules.join("\n")}
 </style></head>
 <body data-orbit>
+<script>
+${read("saas-ui-composer/scripts/design-modes.js")}
+${read("demo/mode-frame.js")}
+</script>
 <a class="skip" href="#main">跳到工作区</a>
 <aside id="rail" aria-label="工作区导航"></aside>
 <button id="shade" data-act="collapse" aria-label="收起导航" tabindex="-1"></button>

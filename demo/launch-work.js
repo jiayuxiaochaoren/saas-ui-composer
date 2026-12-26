@@ -160,7 +160,7 @@ function go(page,phase=-1){
  document.body.classList.remove("open");
  Object.assign(state,{page,phase,p:1,query:"",sort:"default",asc:false,mode:"all"});
  const url=new URL(location.href);
- url.searchParams.set("view",state.view);
+ if(!launchModeLab)url.searchParams.set("view",state.view);
  if(state.second)url.searchParams.set("compare",state.second);else url.searchParams.delete("compare");
  url.hash=page==="overview"?"":page;
  if(url.href!==location.href)history.pushState(null,"",url);
@@ -169,8 +169,8 @@ function go(page,phase=-1){
 }
 function restore(){
  const u=new URL(location.href),name=u.hash.slice(1);
- const view=document.documentElement.hasAttribute("data-lab-frame")?state.view:validView(u.searchParams.get("view"))?u.searchParams.get("view"):"A";
- let second=u.searchParams.get("compare");
+ const view=launchModeLab?launchModeView():document.documentElement.hasAttribute("data-lab-frame")?state.view:validView(u.searchParams.get("view"))?u.searchParams.get("view"):"A";
+ let second=launchModeLab?null:u.searchParams.get("compare");
  if(!validView(second)||view===second)second=null;
  Object.assign(state,{view,second,page:Object.hasOwn(menus,name)?name:"overview",phase:-1,p:1,query:"",mode:"all"});
  if(box.open)box.close(); render();estimate();
@@ -314,7 +314,7 @@ function handle(e){
  case "save":saveWord(id);break;
  case "scope":state.scope=id;go("overview");break;
  case "phase":go("projects",+id);break;
- case "day":dayDetails(+id,b.closest(".vA6")?state.metric:"clicks");break;
+ case "day":dayDetails(+id,launchModeLab||b.closest(".vA6")?state.metric:"clicks");break;
  case "cluster":showGroup(id.split(","));break;
  case "select-site":state.focus=id;finish();$("#main .inspect .site")?.focus();break;
  case "focus":state.focus=id;draw(locationOf(b));break;
@@ -352,4 +352,15 @@ function preview(e){
 }
 for(const event of ["pointerover","pointerout","focusin","focusout"])document.addEventListener(event,preview);
 window.addEventListener("popstate",restore);
+if(launchModeLab)window.addEventListener("orbit-design-mode",()=>{
+ const view=launchModeView();
+ if(view===state.view)return;
+ // Changing a presentation must not call go(), which resets the active route,
+ // its filters and modal. Keep any open form mounted, including unsaved edits.
+ const retarget=target=>target?.replace(`[data-composition="${state.view}"]`,`[data-composition="${view}"]`);
+ const target=retarget(locationOf(document.activeElement));
+ returnFocus=retarget(returnFocus);
+ state.view=view;
+ if(state.page==="overview")draw(target);
+});
 initLinks();restore();

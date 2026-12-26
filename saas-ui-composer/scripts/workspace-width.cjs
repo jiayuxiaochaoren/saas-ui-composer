@@ -17,6 +17,7 @@ const minRatio = 0.85;
 // The denominator starts at the navigation edge. Measure a working grid and
 // the visible panels inside it, so a full-width but empty shell cannot pass.
 const templates = {
+  modes: { scenes:["agent","project","launch"] },
   launch: { rail: "#rail", workspace: "#stage", main: "#main", panels: ".panel", views: ["A", "B", "C", "D", "A1", "A2", "A3", "A4", "A5", "A6", "A6.1", "A6.2", "A6.3"] },
   project: {
     rail: "#rail", workspace: "main#main", main: "#main .work-grid", panels: "#surface > *",
@@ -68,16 +69,25 @@ async function checkWorkspaces(browser) {
     page.setDefaultTimeout(5000);
     for (const [name, config] of Object.entries(templates)) {
       const url = pathToFileURL(path.join(assets, name + ".html")).href;
-      const modes = config.views
+      const modes = config.scenes
+        ? config.scenes.flatMap(scene => ["classic","modern","brand","explore"].map(mode=>({scene,mode})))
+        : config.views
         ? config.views.flatMap(view => (config.routes || [""]).flatMap(route =>
             [false, true].map(compact => ({ view, route, compact }))))
         : [{}];
-      for (const { view, route, compact } of modes) for (const [width, height] of screens) {
-        const label = [name, view, route, compact && "收起", width].filter(Boolean).join(" ");
+      for (const { view, route, compact, scene, mode } of modes) for (const [width, height] of screens) {
+        const label = [name, scene, mode, view, route, compact && "收起", width].filter(Boolean).join(" ");
         try {
           await page.setViewportSize({ width, height });
-          await page.goto(url + (view ? "?view=" + view : "") + (route ? "#" + route : ""));
-          await page.locator(config.main).waitFor();
+          await page.goto(url + (scene ? "?scene="+scene+"&mode="+mode : view ? "?view=" + view : "") + (route ? "#" + route : ""));
+          // Inspect the real business grid, not the full-width iframe rectangle.
+          const spec = scene ? templates[scene] : config;
+          const frame = scene ? await (await page.locator("#stage iframe").elementHandle()).contentFrame() : page;
+          if (scene) {
+            await frame.locator(`html[data-design-mode="${mode}"]`).waitFor();
+            assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1 && document.querySelector("iframe").clientWidth>=innerWidth-1));
+          }
+          await frame.locator(spec.main).waitFor();
           if (view) {
             if (route) {
               await page.locator(`body[data-view="${view}"][data-page="${route}"]`).waitFor();
@@ -89,15 +99,15 @@ async function checkWorkspaces(browser) {
               await page.locator("[data-act=collapse]:visible").first().click();
             await page.locator(compact ? "body.is-compact" : "body:not(.is-compact)").waitFor();
           }
-          await page.evaluate(async () => {
+          await frame.evaluate(async () => {
             await document.fonts.ready;
             await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
           });
-          const { issues, whitespace, pageOverflow } = await page.evaluate(audit, {
-            ...config,
+          const { issues, whitespace, pageOverflow } = await frame.evaluate(audit, {
+            ...spec,
             minRatio,
           });
-          const panels = await page.evaluate(inspectPanels, config);
+          const panels = await frame.evaluate(inspectPanels, spec);
           if (
             issues.length ||
             pageOverflow > 1 ||

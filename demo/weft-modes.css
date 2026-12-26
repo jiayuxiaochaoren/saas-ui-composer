@@ -1,0 +1,127 @@
+/* All selectors are local to the mode comparison summary. */
+.wf-panel .loom{margin:0;align-content:center;gap:6px}
+.wf-panel .caption{text-align:left;margin:9px 4px 0}
+.wf-heading,.wf-filter,.wf-stages,.wf-plain>div,.wf-tag,.wf-track,.wf-cell{display:flex;align-items:center}
+.wf-heading{justify-content:space-between;gap:10px;padding:0 5px}
+.wf-filter{font-size:13px;padding:6px;white-space:nowrap;gap:7px;font-weight:510;min-width:0;line-height:1.5}
+.wf-filter b{font-weight:580;min-width:1ch}
+.wf-filter:is(:hover,[aria-pressed=true]){background:var(--soft)}
+.wf-filter[aria-pressed=true]{box-shadow:inset 0 0 0 1px var(--brand);color:var(--brand);background:var(--tint)}
+.wf-filter:focus-visible{outline-offset:0}
+.wf-filter:disabled{opacity:.48}
+.wf-filter .thread{width:11px}
+#graphics[data-reading=classic]{box-shadow:none;border-radius:9px}
+#graphics[data-reading=classic] .summary{background:var(--paper);gap:9px;padding:14px 18px}
+#graphics[data-reading=classic] .fraction strong{font-size:29px}
+#graphics[data-reading=classic] .meter{height:5px;transform:none;gap:1px;margin:0}
+#graphics[data-reading=classic] .flags{display:flex;padding:6px 0 0;gap:10px}
+#graphics[data-reading=classic] .flags button{font-size:12px;gap:4px;padding-inline:0}
+#graphics[data-reading=classic] .flags b{margin-left:0}
+#graphics[data-reading=classic] .caption{display:none}
+.wf-plain>div{display:grid;grid-template-columns:minmax(55px,.53fr) repeat(4,minmax(0,1fr));gap:10px;padding:9px 0}
+.wf-plain>div+div{border-top:1px solid var(--line)}
+.wf-plain .wf-filter{justify-content:start;gap:8px;border-radius:4px}
+.wf-plain .wf-filter b{font-size:16px;margin-left:auto;padding-right:8px}
+.wf-panel .wf-plain .thread{background:var(--thread);transform:none;width:9px;height:9px;border-radius:50%;margin:3px}
+#graphics[data-reading=classic]~#surface .task-card{box-shadow:none;border-radius:7px;margin-bottom:9px}
+#graphics[data-reading=classic]~#surface .task-cover{display:none}
+#graphics[data-reading=classic]~#surface .task-card .mini{top:4px;right:6px;background:none}
+#graphics[data-reading=classic]~#surface .card-hit{padding:10px 12px;gap:7px}
+#graphics[data-reading=classic]~#surface .card-bottom{padding-top:7px}
+#graphics[data-reading=modern] .summary{background:linear-gradient(119deg,var(--tint),var(--paper) 95%)}
+#graphics[data-reading=modern] .fraction strong{color:var(--brand)}
+#graphics[data-reading=modern] .meter{height:9px;gap:3px;transform:none;margin-inline:0}
+#graphics[data-reading=modern] .meter i{border-radius:2px}
+.wf-stages{gap:12px}
+.wf-stages .wf-filter{font-size:12px;font-weight:420;gap:5px;color:var(--muted)}
+.wf-stages .wf-filter b{color:var(--ink)}
+.wf-progress{display:grid;align-items:center;grid-template-columns:114px minmax(0,1fr) 80px;gap:15px}
+.wf-progress>small{justify-self:end;margin-right:7px}
+.wf-progress>small b{color:var(--ink)}
+.wf-progress .wf-filter,.wf-ports .wf-filter{justify-content:flex-start;width:100%}
+.wf-progress .wf-filter b,.wf-ports .wf-filter b{margin-left:auto;color:var(--muted)}
+.wf-track{gap:4px;min-width:0;flex-wrap:wrap}
+.wf-slot{flex:1 1 16px;min-width:0;height:32px;position:relative}
+.wf-slot i{height:10px;width:100%;border-radius:3px}
+.wf-slot:first-child i{border-radius:7px 3px 3px 7px}
+.wf-slot:last-child i{border-radius:3px 7px 7px 3px}
+.wf-slot:only-child i{border-radius:7px}
+.wf-slot.done i{background:var(--brand)}
+.wf-slot.doing i{background:repeating-linear-gradient(119deg,transparent 0 3px,#ffffff4d 3px 4px),color-mix(in srgb,var(--g3) 73%,var(--paper))}
+.wf-slot.review i{background:repeating-linear-gradient(60deg,transparent 0 3px,#ffffff4d 3px 4px),color-mix(in srgb,var(--g1) 68%,var(--paper))}
+.wf-slot.todo i{background:var(--soft);box-shadow:inset 0 0 0 1px var(--line)}
+.wf-slot:is(:hover,.lit,:focus-visible) i{outline:1px solid var(--ink);outline-offset:1px}
+.wf-fan{display:grid;grid-template-columns:116px minmax(0,1fr) 98px;gap:12px}
+.wf-ports{display:grid;grid-template-rows:repeat(4,1fr);align-items:center}
+.wf-canvas{height:192px;position:relative;min-width:0}
+.wf-canvas svg{display:block;width:100%;height:100%;overflow:visible}
+.wf-yarn .sel{fill:none;stroke:var(--ink);stroke-width:1.5;pointer-events:none}
+.wf-yarn:is(:hover,:focus-visible) .sel{opacity:1}
+.wf-tag{position:absolute;pointer-events:none;transform:translateY(-50%);font-size:11px;line-height:18px;justify-content:center;height:18px;width:57px;border-radius:4px;color:var(--on-primary);background:color-mix(in srgb,var(--yarn) 66%,var(--ink));font-weight:600;white-space:nowrap}
+.wf-tag.lit{outline:1px solid var(--ink);outline-offset:1px}
+#graphics[data-reading=explore] .summary{background:var(--tint)}
+.wf-quilt{display:grid;grid-template-columns:114px repeat(4,minmax(0,1fr));align-items:center;gap:7px 14px}
+.wf-quilt>b{padding-left:6px}
+.wf-quilt .wf-filter{justify-content:flex-start}
+.wf-quilt .wf-filter b{margin-left:auto;color:var(--muted)}
+.wf-quilt .wf-filter[data-field=status]{border-radius:5px 5px 0 0;border-bottom:1px solid var(--line)}
+.wf-cell{gap:5px;flex-wrap:wrap;min-height:36px;justify-content:flex-start;--yarn-ink:color-mix(in srgb,var(--yarn) 55%,var(--ink));--yarn-bg:color-mix(in srgb,var(--yarn) 14%,var(--paper))}
+.wf-cell small{display:block;width:100%;text-align:center}
+.wf-stamp{flex:1 1 25px;gap:0;position:relative;font-size:12px;line-height:18px;height:35px;overflow:hidden;white-space:nowrap;font-weight:560;color:var(--yarn-ink);border-radius:6px;background:var(--yarn-bg)}
+.wf-stamp:before{content:"";position:absolute;inset:0 auto 0 0;width:11%;background:repeating-linear-gradient(122deg,transparent 0 3px,var(--yarn) 3px 5px);opacity:.72}
+.wf-stamp:is(:hover,:focus-visible,.lit){box-shadow:inset 0 0 0 1px var(--yarn-ink)}
+@container loom (width < 690px){
+ .wf-filter{gap:4px;font-size:12px;padding-inline:3px}
+ .wf-progress{grid-template-columns:96px minmax(0,1fr) 64px;gap:9px}
+ .wf-progress>small{margin:0}
+ .wf-stages{gap:5px}
+ .wf-fan{grid-template-columns:98px minmax(0,1fr) 84px;gap:6px}
+ .wf-plain>div{gap:3px}
+ .wf-plain .wf-filter{gap:3px}
+ .wf-plain .wf-filter b{padding-right:4px;font-size:14px}
+ .wf-tag{font-size:10px;width:33px}
+ .wf-tag span,.wf-stamp span{display:none}
+ .wf-quilt{grid-template-columns:98px repeat(4,minmax(0,1fr));gap:6px}
+ .wf-cell{gap:3px}
+ .wf-stamp{font-size:11px}
+ .wf-stamp:before{height:5px;width:100%}
+}
+@container loom (width < 508px){
+ .wf-plain>div{grid-template-columns:repeat(2,minmax(0,1fr));gap:3px 22px;padding:5px 0}
+ .wf-plain>div>small{display:none}
+ .wf-stages{width:100%;justify-content:space-between;gap:1px}
+ .wf-stages .wf-filter{gap:3px}
+ .wf-panel .wf-heading:has(.wf-stages){padding:0}
+ .wf-heading:has(.wf-stages)>b{display:none}
+ .wf-quilt .wf-filter[data-field=status]{justify-content:center}
+ .wf-quilt .wf-filter[data-field=status] .stage-mark{display:none}
+ .wf-quilt{grid-template-columns:87px repeat(4,minmax(0,1fr));gap:5px 4px}
+ .wf-quilt .wf-filter{gap:2px}
+ .wf-quilt .wf-filter[data-field=group] .thread{display:none}
+ .wf-quilt .wf-filter[data-field=status] b{margin:0}
+ .wf-progress{grid-template-columns:93px minmax(0,1fr) 60px;gap:8px}
+ .wf-progress>small{font-size:11px}
+ .wf-fan{grid-template-columns:94px minmax(0,1fr) 79px;gap:5px}
+ .wf-tag{font-size:10px;width:25px}
+}
+@container loom (width < 372px){
+ .wf-fan{grid-template-columns:73px minmax(0,1fr) 62px;gap:3px}
+ .wf-quilt{grid-template-columns:69px repeat(4,minmax(0,1fr));gap:5px 3px}
+ .wf-ports .stage-mark,.wf-ports .thread,.wf-quilt .wf-filter[data-field=status] b{display:none}
+ .wf-stages .stage-mark{height:11px;width:11px}
+ .wf-stages .stage-mark svg{width:9px}
+ .wf-quilt>b{padding-left:2px;font-size:13px}
+ .wf-stamp{font-size:10px;flex-basis:20px}
+ .wf-track{gap:2px}
+ .wf-progress{grid-template-columns:74px minmax(0,1fr) 53px;gap:4px}
+ .wf-progress .thread{display:none}
+}
+@container loom (width < 302px){
+ .wf-stages .wf-filter{font-size:11px;gap:2px;padding-inline:1px}
+}
+@media(max-width:720px){
+ #graphics[data-reading=classic] .summary{gap:4px 12px;padding:12px}
+ #graphics[data-reading=classic] .flags{display:block}
+ #graphics[data-reading=classic] .flags button{gap:7px;padding:4px}
+ #graphics[data-reading=classic] .flags b{margin-left:auto}
+}

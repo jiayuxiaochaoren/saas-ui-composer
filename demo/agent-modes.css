@@ -1,0 +1,116 @@
+/* The normal standalone workspace retains its original three lenses. */
+:root[data-design-mode=classic] .card{border-radius:8px;box-shadow:none}
+:root[data-design-mode=classic] :is(.badge,.step,.snippet,#composer,.attachment){border-radius:5px}
+.prism-lab .lens-head{justify-content:flex-start;gap:12px;border-bottom:0;padding-bottom:5px}
+.prism-lab .lens-head h2{display:flex}
+.prism-lab .pm-note{font-size:12px;color:var(--muted);border-left:1px solid var(--line);padding-left:12px}
+.prism-lab .pm-switch{margin-left:auto;gap:5px;font-size:12px;font-weight:500;color:var(--muted);padding:0 9px;min-height:30px;border:1px solid var(--line);background:var(--surface);border-radius:7px}
+.prism-lab .pm-switch:hover{color:var(--accent);background:var(--hover)}
+.prism-lab .pm-sequence{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:10px 2% 19px}
+.prism-lab .pm-step{
+ --tone:var(--accent);--ground:var(--tint);--core:var(--primary);
+ font-size:13px;min-width:0;position:relative;border-radius:10px;
+}
+.prism-lab :is(.pm-review,.pm-unknown){--tone:var(--warning-ink);--ground:var(--warn-bg);--core:var(--warning)}
+.prism-lab :is(.pm-rejected,.pm-failed){--tone:var(--danger-ink);--ground:color-mix(in srgb,var(--danger) 11%,var(--surface));--core:var(--danger)}
+.prism-lab .pm-waiting{--tone:var(--muted);--ground:var(--soft);--core:var(--muted)}
+.pm-sequence .pm-step{flex-direction:column;gap:3px;line-height:1.55;padding:8px 0 6px}
+.pm-step .pm-read{font-size:12px;color:var(--tone);display:flex;align-items:center;gap:4px}
+.pm-done .pm-read{color:var(--muted)}
+.pm-done .pm-read svg{color:var(--moss)}
+.pm-step:is(.preview,:hover) b,.pm-step[aria-pressed=true] b{color:var(--tone)}
+.prism-lab .pm-step:focus-visible{outline-offset:-1px}
+.pm-art{display:grid;place-items:center;width:100%;margin-bottom:6px;position:relative}
+.pm-step:not(:last-child) .pm-art::before,
+.pm-step:not(:first-child) .pm-art::after{
+ content:"";position:absolute;pointer-events:none;height:1px;width:50%;right:0;top:50%;
+ background:color-mix(in srgb,var(--primary) 48%,var(--surface))
+}
+.pm-step:not(:first-child) .pm-art::after{left:0;right:auto}
+.pm-step:has(+.pm-step:not(.pm-done)) .pm-art::before,.pm-step:not(.pm-done) .pm-art::after{
+ background:repeating-linear-gradient(90deg,var(--muted) 0 4px,transparent 4px 8px);
+ opacity:.5
+}
+.pm-object{display:grid;place-items:center;position:relative;z-index:1;font-style:normal}
+.prism-lab[data-mode=classic] .pm-object{
+ width:22px;height:22px;border-radius:50%;background:var(--ground);color:var(--tone);
+ box-shadow:0 0 0 5px var(--surface)
+}
+.prism-lab[data-mode=classic] .pm-done .pm-object{background:var(--primary);color:var(--on-primary)}
+.prism-lab[data-mode=classic] .pm-step[aria-pressed=true] .pm-object{outline:1.5px solid var(--tone);outline-offset:3px}
+.prism-lab[data-mode=classic] .pm-step:is(:hover,.preview){background:linear-gradient(0deg,var(--soft),transparent 70%)}
+.prism-lab[data-mode=classic] .pm-sequence{padding-block:13px 15px}
+.prism-lab[data-mode=modern] .pm-object{
+ width:48px;height:48px;border-radius:15px;background:linear-gradient(153deg,var(--surface),var(--ground));
+ color:var(--tone);border:1px solid color-mix(in srgb,var(--tone) 17%,var(--surface));
+ box-shadow:inset 0 1px 0 var(--surface),0 2px 3px color-mix(in srgb,var(--tone) 7%,transparent),0 7px 19px color-mix(in srgb,var(--tone) 6%,transparent),0 0 0 7px var(--surface);
+}
+.pm-object i{position:absolute;bottom:-4px;right:-4px;display:grid;place-items:center;width:19px;height:19px;border-radius:50%;border:2px solid var(--surface);background:var(--tone);color:var(--on-primary)}
+.prism-lab[data-mode=modern] .pm-step[aria-pressed=true] .pm-object{outline:1.5px solid var(--core);outline-offset:3px}
+.prism-lab[data-mode=modern] .pm-step:is(.preview,:hover) .pm-object{border-color:var(--core)}
+.prism-lab[data-mode=modern] .pm-art{margin-bottom:13px}
+.pm-share{display:block;height:4px;width:min(58%,96px);background:linear-gradient(90deg,var(--core) var(--share),var(--soft) 0);border-radius:5px;margin-top:5px}
+.pm-share.pm-missing{background:repeating-linear-gradient(115deg,var(--line) 0 2px,transparent 2px 4px)}
+.prism-lab[data-mode=brand]{background:linear-gradient(170deg,var(--surface),color-mix(in srgb,var(--tint) 40%,var(--surface)) 62%,var(--surface) 93%)}
+.prism-lab[data-mode=brand] .pm-sequence{padding-block:0 12px}
+.prism-lab[data-mode=brand] .pm-art{height:clamp(79px,16cqw,172px);margin-bottom:3px}
+.prism-lab[data-mode=brand] .pm-art::before,.prism-lab[data-mode=brand] .pm-art::after{top:76%}
+.prism-lab[data-mode=brand] .pm-step:not(:last-child) .pm-object::before{content:"";position:absolute;right:0;width:1px;height:8px;top:calc(76% - 4px);background:var(--core);pointer-events:none;opacity:.7}
+.prism-lab[data-mode=brand] .pm-step[aria-pressed=true] .pm-read{color:var(--tone);background:var(--ground);font-weight:550;box-shadow:0 0 0 2px var(--ground)}
+.prism-lab[data-mode=brand] .pm-read{padding:1px 7px;border-radius:6px}
+.prism-lab[data-mode=brand] .pm-step:is(:hover,.preview) b{text-decoration:underline;text-underline-offset:3px}
+.prism-lab[data-mode=brand] .pm-object{height:100%;width:100%;min-width:0}
+.crystal{
+ --polish:color-mix(in srgb,var(--core) 2%,white);
+ --mist:color-mix(in srgb,var(--core) 13%,white);
+ --wash:color-mix(in srgb,var(--core) 31%,white);
+ --glow:color-mix(in srgb,var(--core) 57%,white);
+ --edge:color-mix(in srgb,var(--core) 69%,white);
+ --crystal:color-mix(in oklch,var(--core) 92%,var(--ink));
+ --facet:color-mix(in srgb,var(--core) 82%,black);
+ position:absolute;width:100%;height:100%;pointer-events:none
+}
+:root[data-theme=dark] .crystal{
+ --mist:color-mix(in srgb,var(--core) 48%,var(--surface));
+ --wash:color-mix(in srgb,var(--core) 66%,var(--surface));
+ --crystal:color-mix(in srgb,var(--core) 75%,var(--surface));
+ --facet:color-mix(in srgb,var(--core) 49%,black)
+}
+.cut-object{transition:transform .18s ease-out}
+.pm-step:is(:hover,.preview,:focus-visible) .cut-object{transform:translateY(-2px)}
+.pm-waterfall{padding:3px calc(var(--pad) - 8px) 15px}
+.pm-waterfall .pm-step{
+ display:grid;width:100%;grid-template-columns:96px minmax(0,1fr) 66px 58px;
+ padding:6px 8px;column-gap:8px;border-radius:7px;font-size:13px
+}
+.pm-waterfall .pm-step:is(:hover,.preview){background:var(--soft)}
+.pm-waterfall .pm-step[aria-pressed=true]{background:var(--ground);box-shadow:inset 3px 0 var(--core)}
+.pm-waterfall b{display:flex;align-items:center;gap:9px}
+.pm-index,.pm-weight{font-size:12px;color:var(--muted);font-weight:450}
+.pm-waterfall :is(.pm-read,.pm-weight){justify-self:end}
+.pm-range{position:relative;height:21px;display:block;background:linear-gradient(90deg,var(--line) 1px,transparent 1px) 0 0/20% 100%;border-right:1px solid var(--line)}
+.pm-block{position:absolute;inset:2px auto 2px var(--start);width:var(--share);border-radius:3px;
+ background:repeating-linear-gradient(109deg,transparent 0 4px,color-mix(in srgb,var(--surface) 31%,transparent) 4px 5px),linear-gradient(90deg,color-mix(in srgb,var(--core) 69%,var(--surface)),var(--core));box-shadow:inset -2px 0 var(--core);
+}
+.pm-nodata{position:absolute;right:0;inset-block:2px;display:grid;place-items:center;width:22px;border:1px dashed var(--tone);border-radius:3px;color:var(--tone);background:var(--ground)}
+@container lens (max-width:520px){
+ .prism-lab .pm-note{display:none}
+ .prism-lab .pm-sequence{padding-inline:4px}
+ .prism-lab .pm-step{font-size:12px}
+ .pm-step .pm-read{font-size:11px;gap:1px}
+ .prism-lab[data-mode=modern] .pm-object{width:37px;height:37px;border-radius:11px}
+ .prism-lab[data-mode=modern] .pm-object>svg{width:20px;height:20px}
+ .prism-lab[data-mode=brand] .pm-art{height:18cqw}
+ .prism-lab[data-mode=brand] .pm-read{padding-inline:1px}
+ .pm-waterfall .pm-step{grid-template-columns:54px minmax(0,1fr) 50px 38px;column-gap:4px}
+ .pm-index{display:none}
+ .pm-weight{font-size:10px}
+ .prism-lab .lens-end .peek-btn{width:100%;justify-content:space-between}
+}
+@container lens (max-width:372px){
+ .prism-lab .pm-step{font-size:11px}
+ .prism-lab[data-mode=brand] .pm-read svg{display:none}
+ .prism-lab[data-mode=modern] .pm-object{width:32px;height:32px}
+ .pm-object i{width:17px;height:17px}
+ .pm-step .pm-read{font-size:10px}
+}

@@ -347,7 +347,13 @@
   function validatePreferences(p) {
     if (!record(p)) throw Error("preferences 需要项目偏好对象");
     for (const [key, value] of Object.entries(p)) {
-      if (key === "preferredExpression") {
+      if (key === "designMode" || key === "brandPages") {
+        const modes = typeof module !== "undefined" && module.exports
+          ? require("./design-modes.js") : globalThis.OrbitDesignModes;
+        if (key === "designMode" ? !modes.valid(value) :
+          !Array.isArray(value) || !value.every(k => text(k) && Object.hasOwn(modes.pageTypes,k)))
+          throw Error("项目偏好无效 preferences." + key);
+      } else if (key === "preferredExpression") {
         if (value !== null) expressionTokens(value);
       } else if (key === "brandMotif") {
         if (value !== null && !text(value)) throw Error("preferences.brandMotif 需要 1–100 字的图形描述或 null");
@@ -381,6 +387,13 @@
       const s = b.system;
       if (!record(s) || !text(s.name)) throw Error("请提供项目设计系统名称");
       for (const [k, v] of Object.entries(s)) {
+        if (k === "designLock") {
+          if (!record(v) || !Object.hasOwn(styles,v.style) || !s.preferences?.designMode ||
+            !["canvas","ink","brand","surface","controlHeight","panelRadius","space","controlRadius"].every(prop=>Object.hasOwn(s,prop)) ||
+            !Object.keys(v).every(key => ["style","navigation","layout","type","surfaces","density","components"].includes(key) && text(v[key])))
+            throw Error("designLock 需要已确认的模式、项目配色、控件尺寸和视觉风格");
+          continue;
+        }
         if (k === "preferences") {
           validatePreferences(v);
           continue;

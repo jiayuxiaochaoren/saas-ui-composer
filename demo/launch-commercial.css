@@ -190,3 +190,74 @@ html[data-lab-frame][data-emphasis=glow] .pane .feature{background-image:radial-
 @media(max-width:500px){
  html[data-lab-frame] .actions>.btn:first-child:not(.primary){flex-basis:100%}
 }
+
+
+/* Design-mode comparisons: the shared toolbar replaces the nested study selector. */
+.mode-workspace #top{gap:12px;min-height:82px;height:auto;padding-block:17px;margin-bottom:6px;border:0}
+.mode-workspace #top>div{display:flex;align-items:center;gap:14px;min-width:0}
+.mode-workspace #top .actions{gap:9px;margin-top:0}
+.mode-workspace #top :is(h1,.scope){white-space:nowrap}
+.mode-workspace #top .find{height:var(--control-h)}
+@media(max-width:1420px){
+ .mode-workspace #top .find{min-width:var(--control-h);justify-content:center;padding:5px}
+ .mode-workspace #top .find :is(span,kbd){display:none}
+}
+@media(max-width:1050px){
+ .mode-workspace #top{gap:8px}
+ .mode-workspace #top .actions{gap:6px}
+}
+@media(max-width:760px){
+ .mode-workspace #top{flex-wrap:wrap;min-height:0;padding-block:12px;margin-bottom:4px;gap:10px 6px}
+ .mode-workspace #top .actions{flex-basis:100%}
+ .mode-workspace #top .find{margin-left:auto}
+ .mode-workspace #top h1{font-size:22px}
+}
+@media(max-width:525px){
+ .mode-workspace #top{position:relative;padding-top:14px}
+ .mode-workspace #top .find{margin-right:102px}
+ .mode-workspace #top .btn.primary{position:absolute;right:0;top:14px;padding-inline:9px}
+ .mode-workspace #top .field{flex:1;min-width:0}
+ .mode-workspace #top .field:last-of-type{flex:1.44}
+ [data-orbit] .mode-workspace #top .actions select:not([size]){width:100%;max-width:none;font-size:12px}
+}
+@media(max-width:350px){
+ .mode-workspace #top{column-gap:2px}
+ .mode-workspace #top h1{font-size:19px}
+ .mode-workspace #top .find{margin-right:94px}
+ .mode-workspace #top .btn.primary{padding-inline:7px;font-size:12px}
+}
+/* Keep all six sections, actions and time series. The restrained view favours
+   fixed row axes, the standard overview separates the main trend by contrast. */
+.mode-workspace .vA4 .editor{gap:14px;--inset:clamp(12px,1.2cqi,22px)}
+.mode-workspace .vA4 .editor .panel{padding-block:9px;border-radius:5px}
+.mode-workspace .vA4 .editor .title{margin-bottom:8px}
+.mode-workspace .vA4 .editor .title h2{font-size:15px}
+.mode-workspace .vA4 .study-icon{display:none}
+.mode-workspace .vA4 .period .sticks{min-height:clamp(108px,16cqi,208px)}
+.mode-workspace .vA4 .period .column i{border-radius:0;background:var(--deep);width:54%}
+.mode-workspace .vA4 .period .column:is(:hover,:focus-visible,.peak) i{background:var(--red)}
+.mode-workspace .vA4 .period .column i:before{display:none}
+.mode-workspace .vA4 .editor :is(.project-row,.todo,.keyword-row):not(.tablehead){min-height:44px;padding-block:3px;border-top-style:solid}
+.mode-workspace .vA4 .track{mask-image:none;height:3px}
+.mode-workspace .vA4 .todo label{min-height:34px}
+
+.mode-workspace .vA5 .editor{--numeric:var(--number);gap:clamp(15px,1.5cqi,23px)}
+.mode-workspace .vA5 .editor .panel{
+ border-color:var(--rule);border-radius:15px;padding-block:16px;
+ box-shadow:0 1px 2px var(--faint),0 6px 20px var(--faint)
+}
+.mode-workspace .vA5 .editor .title{border:0;margin-bottom:14px;padding:0}
+.mode-workspace .vA5 .title h2{font-size:17px}
+.mode-workspace .vA5 .metric[aria-pressed=true] span:first-child{display:flex;align-items:center;gap:6px;text-decoration:none}
+.mode-workspace .vA5 .metric[aria-pressed=true] span:first-child:before{content:"";display:block;width:6px;height:6px;border-radius:50%;background:var(--teal)}
+.mode-workspace .vA5 .metric strong{font-weight:550;letter-spacing:-.035em}
+.mode-workspace .vA5 .metric[aria-pressed=true] strong{font-weight:615;font-size:clamp(19px,6cqi,44px)}
+.mode-workspace .vA5 .period{--series-main:var(--teal);--second:var(--slate);--chart-area-opacity:.18;--chart-stroke:2.1;--chart-dot:3.2px}
+.mode-workspace .vA5 .period .column.peak i{box-shadow:0 0 0 4px var(--sea)}
+.mode-workspace .vA5 .period .prior-line{stroke-width:1.5}
+.mode-workspace .vA5 .stage-row .phase{border-radius:3px}
+.mode-workspace .vA5 .editor .logo{border-radius:9px;width:32px;height:32px}
+.mode-workspace .vA5 .editor :is(.project-row,.todo,.keyword-row):not(.tablehead){min-height:50px;padding-block:7px}
+@container figures (max-width:360px){
+ .mode-workspace .vA5 .metric[aria-pressed=true] span:first-child:before{display:none}
+}

@@ -701,8 +701,273 @@ body:has(#box[open]) #notice{display:none}
   .ws-cell.ws-over{border-top:4px double ButtonText}
   .ws-lines path{stroke:CanvasText}
 }
+/* All selectors are local to the mode comparison summary. */
+.wf-panel .loom{margin:0;align-content:center;gap:6px}
+.wf-panel .caption{text-align:left;margin:9px 4px 0}
+.wf-heading,.wf-filter,.wf-stages,.wf-plain>div,.wf-tag,.wf-track,.wf-cell{display:flex;align-items:center}
+.wf-heading{justify-content:space-between;gap:10px;padding:0 5px}
+.wf-filter{font-size:13px;padding:6px;white-space:nowrap;gap:7px;font-weight:510;min-width:0;line-height:1.5}
+.wf-filter b{font-weight:580;min-width:1ch}
+.wf-filter:is(:hover,[aria-pressed=true]){background:var(--soft)}
+.wf-filter[aria-pressed=true]{box-shadow:inset 0 0 0 1px var(--brand);color:var(--brand);background:var(--tint)}
+.wf-filter:focus-visible{outline-offset:0}
+.wf-filter:disabled{opacity:.48}
+.wf-filter .thread{width:11px}
+#graphics[data-reading=classic]{box-shadow:none;border-radius:9px}
+#graphics[data-reading=classic] .summary{background:var(--paper);gap:9px;padding:14px 18px}
+#graphics[data-reading=classic] .fraction strong{font-size:29px}
+#graphics[data-reading=classic] .meter{height:5px;transform:none;gap:1px;margin:0}
+#graphics[data-reading=classic] .flags{display:flex;padding:6px 0 0;gap:10px}
+#graphics[data-reading=classic] .flags button{font-size:12px;gap:4px;padding-inline:0}
+#graphics[data-reading=classic] .flags b{margin-left:0}
+#graphics[data-reading=classic] .caption{display:none}
+.wf-plain>div{display:grid;grid-template-columns:minmax(55px,.53fr) repeat(4,minmax(0,1fr));gap:10px;padding:9px 0}
+.wf-plain>div+div{border-top:1px solid var(--line)}
+.wf-plain .wf-filter{justify-content:start;gap:8px;border-radius:4px}
+.wf-plain .wf-filter b{font-size:16px;margin-left:auto;padding-right:8px}
+.wf-panel .wf-plain .thread{background:var(--thread);transform:none;width:9px;height:9px;border-radius:50%;margin:3px}
+#graphics[data-reading=classic]~#surface .task-card{box-shadow:none;border-radius:7px;margin-bottom:9px}
+#graphics[data-reading=classic]~#surface .task-cover{display:none}
+#graphics[data-reading=classic]~#surface .task-card .mini{top:4px;right:6px;background:none}
+#graphics[data-reading=classic]~#surface .card-hit{padding:10px 12px;gap:7px}
+#graphics[data-reading=classic]~#surface .card-bottom{padding-top:7px}
+#graphics[data-reading=modern] .summary{background:linear-gradient(119deg,var(--tint),var(--paper) 95%)}
+#graphics[data-reading=modern] .fraction strong{color:var(--brand)}
+#graphics[data-reading=modern] .meter{height:9px;gap:3px;transform:none;margin-inline:0}
+#graphics[data-reading=modern] .meter i{border-radius:2px}
+.wf-stages{gap:12px}
+.wf-stages .wf-filter{font-size:12px;font-weight:420;gap:5px;color:var(--muted)}
+.wf-stages .wf-filter b{color:var(--ink)}
+.wf-progress{display:grid;align-items:center;grid-template-columns:114px minmax(0,1fr) 80px;gap:15px}
+.wf-progress>small{justify-self:end;margin-right:7px}
+.wf-progress>small b{color:var(--ink)}
+.wf-progress .wf-filter,.wf-ports .wf-filter{justify-content:flex-start;width:100%}
+.wf-progress .wf-filter b,.wf-ports .wf-filter b{margin-left:auto;color:var(--muted)}
+.wf-track{gap:4px;min-width:0;flex-wrap:wrap}
+.wf-slot{flex:1 1 16px;min-width:0;height:32px;position:relative}
+.wf-slot i{height:10px;width:100%;border-radius:3px}
+.wf-slot:first-child i{border-radius:7px 3px 3px 7px}
+.wf-slot:last-child i{border-radius:3px 7px 7px 3px}
+.wf-slot:only-child i{border-radius:7px}
+.wf-slot.done i{background:var(--brand)}
+.wf-slot.doing i{background:repeating-linear-gradient(119deg,transparent 0 3px,#ffffff4d 3px 4px),color-mix(in srgb,var(--g3) 73%,var(--paper))}
+.wf-slot.review i{background:repeating-linear-gradient(60deg,transparent 0 3px,#ffffff4d 3px 4px),color-mix(in srgb,var(--g1) 68%,var(--paper))}
+.wf-slot.todo i{background:var(--soft);box-shadow:inset 0 0 0 1px var(--line)}
+.wf-slot:is(:hover,.lit,:focus-visible) i{outline:1px solid var(--ink);outline-offset:1px}
+.wf-fan{display:grid;grid-template-columns:116px minmax(0,1fr) 98px;gap:12px}
+.wf-ports{display:grid;grid-template-rows:repeat(4,1fr);align-items:center}
+.wf-canvas{height:192px;position:relative;min-width:0}
+.wf-canvas svg{display:block;width:100%;height:100%;overflow:visible}
+.wf-yarn .sel{fill:none;stroke:var(--ink);stroke-width:1.5;pointer-events:none}
+.wf-yarn:is(:hover,:focus-visible) .sel{opacity:1}
+.wf-tag{position:absolute;pointer-events:none;transform:translateY(-50%);font-size:11px;line-height:18px;justify-content:center;height:18px;width:57px;border-radius:4px;color:var(--on-primary);background:color-mix(in srgb,var(--yarn) 66%,var(--ink));font-weight:600;white-space:nowrap}
+.wf-tag.lit{outline:1px solid var(--ink);outline-offset:1px}
+#graphics[data-reading=explore] .summary{background:var(--tint)}
+.wf-quilt{display:grid;grid-template-columns:114px repeat(4,minmax(0,1fr));align-items:center;gap:7px 14px}
+.wf-quilt>b{padding-left:6px}
+.wf-quilt .wf-filter{justify-content:flex-start}
+.wf-quilt .wf-filter b{margin-left:auto;color:var(--muted)}
+.wf-quilt .wf-filter[data-field=status]{border-radius:5px 5px 0 0;border-bottom:1px solid var(--line)}
+.wf-cell{gap:5px;flex-wrap:wrap;min-height:36px;justify-content:flex-start;--yarn-ink:color-mix(in srgb,var(--yarn) 55%,var(--ink));--yarn-bg:color-mix(in srgb,var(--yarn) 14%,var(--paper))}
+.wf-cell small{display:block;width:100%;text-align:center}
+.wf-stamp{flex:1 1 25px;gap:0;position:relative;font-size:12px;line-height:18px;height:35px;overflow:hidden;white-space:nowrap;font-weight:560;color:var(--yarn-ink);border-radius:6px;background:var(--yarn-bg)}
+.wf-stamp:before{content:"";position:absolute;inset:0 auto 0 0;width:11%;background:repeating-linear-gradient(122deg,transparent 0 3px,var(--yarn) 3px 5px);opacity:.72}
+.wf-stamp:is(:hover,:focus-visible,.lit){box-shadow:inset 0 0 0 1px var(--yarn-ink)}
+@container loom (width < 690px){
+ .wf-filter{gap:4px;font-size:12px;padding-inline:3px}
+ .wf-progress{grid-template-columns:96px minmax(0,1fr) 64px;gap:9px}
+ .wf-progress>small{margin:0}
+ .wf-stages{gap:5px}
+ .wf-fan{grid-template-columns:98px minmax(0,1fr) 84px;gap:6px}
+ .wf-plain>div{gap:3px}
+ .wf-plain .wf-filter{gap:3px}
+ .wf-plain .wf-filter b{padding-right:4px;font-size:14px}
+ .wf-tag{font-size:10px;width:33px}
+ .wf-tag span,.wf-stamp span{display:none}
+ .wf-quilt{grid-template-columns:98px repeat(4,minmax(0,1fr));gap:6px}
+ .wf-cell{gap:3px}
+ .wf-stamp{font-size:11px}
+ .wf-stamp:before{height:5px;width:100%}
+}
+@container loom (width < 508px){
+ .wf-plain>div{grid-template-columns:repeat(2,minmax(0,1fr));gap:3px 22px;padding:5px 0}
+ .wf-plain>div>small{display:none}
+ .wf-stages{width:100%;justify-content:space-between;gap:1px}
+ .wf-stages .wf-filter{gap:3px}
+ .wf-panel .wf-heading:has(.wf-stages){padding:0}
+ .wf-heading:has(.wf-stages)>b{display:none}
+ .wf-quilt .wf-filter[data-field=status]{justify-content:center}
+ .wf-quilt .wf-filter[data-field=status] .stage-mark{display:none}
+ .wf-quilt{grid-template-columns:87px repeat(4,minmax(0,1fr));gap:5px 4px}
+ .wf-quilt .wf-filter{gap:2px}
+ .wf-quilt .wf-filter[data-field=group] .thread{display:none}
+ .wf-quilt .wf-filter[data-field=status] b{margin:0}
+ .wf-progress{grid-template-columns:93px minmax(0,1fr) 60px;gap:8px}
+ .wf-progress>small{font-size:11px}
+ .wf-fan{grid-template-columns:94px minmax(0,1fr) 79px;gap:5px}
+ .wf-tag{font-size:10px;width:25px}
+}
+@container loom (width < 372px){
+ .wf-fan{grid-template-columns:73px minmax(0,1fr) 62px;gap:3px}
+ .wf-quilt{grid-template-columns:69px repeat(4,minmax(0,1fr));gap:5px 3px}
+ .wf-ports .stage-mark,.wf-ports .thread,.wf-quilt .wf-filter[data-field=status] b{display:none}
+ .wf-stages .stage-mark{height:11px;width:11px}
+ .wf-stages .stage-mark svg{width:9px}
+ .wf-quilt>b{padding-left:2px;font-size:13px}
+ .wf-stamp{font-size:10px;flex-basis:20px}
+ .wf-track{gap:2px}
+ .wf-progress{grid-template-columns:74px minmax(0,1fr) 53px;gap:4px}
+ .wf-progress .thread{display:none}
+}
+@container loom (width < 302px){
+ .wf-stages .wf-filter{font-size:11px;gap:2px;padding-inline:1px}
+}
+@media(max-width:720px){
+ #graphics[data-reading=classic] .summary{gap:4px 12px;padding:12px}
+ #graphics[data-reading=classic] .flags{display:block}
+ #graphics[data-reading=classic] .flags button{gap:7px;padding:4px}
+ #graphics[data-reading=classic] .flags b{margin-left:auto}
+}
 </style></head>
 <body data-orbit>
+<script>
+// Shared by the compiler, interactive planner and local business templates.
+// This axis controls the permitted presentation, independently of a palette.
+(function () {
+  "use strict";
+  const labels = Object.freeze({ classic: "经典稳健", modern: "现代精致", brand: "品牌特色", explore: "创意探索" });
+  const guidance = {
+    classic: "沿用标准控件、稳定列轴和常显操作，保留准确原值。",
+    modern: "优先用成熟组件。通过排印、层次、材质、对齐和反馈打磨细节。",
+    brand: "仅在一个主区域用品牌形状辅助判断，保留文字与标准操作。",
+    explore: "围绕同一个业务判断尝试新的空间或数据表达，保留标准视图与返回路径。"
+  };
+  const pageTypes = {
+    overview:"概览", execution:"执行过程", analysis:"分析", workspace:"工作区",
+    list:"普通列表", detail:"详情", log:"日志与记录", ledger:"逐笔核对",
+    settings:"设置与权限", form:"表单与录入", review:"审核与处置"
+  };
+  const keys = Object.keys(labels);
+  const valid = k => typeof k === "string" && Object.hasOwn(labels,k);
+  function resolve({requested = "modern", pageType = "workspace", constrained = false,
+    excluded = false, allowed = true, evidence = true, source = "default"} = {}) {
+    if (!valid(requested)) throw Error("designMode 可选 "+keys.join(", "));
+    if (typeof pageType!=="string" || !Object.hasOwn(pageTypes,pageType)) throw Error("未知 pageType "+pageType);
+    let ceiling = "explore", reason = "";
+    if (["ledger","settings","log","review","form"].includes(pageType)) {
+      ceiling = "classic"; reason = pageTypes[pageType]+"需要固定读数和操作位置";
+    } else if (["detail","list"].includes(pageType)) {
+      ceiling = "modern"; reason = "常规"+pageTypes[pageType]+"优先复用项目控件";
+    } else if (constrained || excluded || !allowed || !evidence) {
+      ceiling = "modern";
+      reason = excluded ? "项目已排除品牌表达" : !allowed ? "超出项目允许的特色区域" :
+        constrained ? "密集、高频或窄屏操作优先保持稳定" : "缺少可验证的图形与业务数据关系";
+    }
+    const reduced = keys.indexOf(requested)>keys.indexOf(ceiling);
+    const effective = reduced ? ceiling : requested;
+    const functionalOnly = reduced && constrained && !excluded && allowed &&
+      ["overview","execution","workspace","analysis"].includes(pageType);
+    return {requested, effective, source, pageType, reduced, functionalOnly,
+      name:labels[effective], reason: reduced ? reason : "", guidance:guidance[effective],
+      maxFeatureAreas: ["brand","explore"].includes(effective) ? 1 : 0};
+  }
+
+  // A template opts in only the areas for which it has a working alternate.
+  const templates = {
+    agent: {home:"workspace", pages:{workspace:"execution",runs:"log",reviews:"review",agents:"list",tools:"settings",reports:"analysis"}},
+    project: {home:"board", pages:{board:"workspace",gantt:"workspace",load:"analysis",deps:"workspace",list:"ledger"}},
+    launch: {home:"overview", pages:{overview:"overview",projects:"list",tasks:"list",discover:"list",keywords:"list",rivals:"analysis",links:"list",seo:"analysis",income:"ledger",tools:"form"}}
+  };
+  function forTemplate(id, route, requested) {
+    const spec=templates[id];
+    const page=route || spec.home;
+    const pageType=Object.hasOwn(spec.pages,page)?spec.pages[page]:"detail";
+    return resolve({requested,pageType,allowed: page===spec.home,source:"trial"});
+  }
+  // Classify the actual work before consulting a project preference. A caller
+  // can narrow a page, but naming an approval queue "overview" cannot lift it.
+  function forPlan(plan, evidence = true) {
+    const b = plan.brief, layout = plan.pageLayout.mode;
+    const prefs = {...b.system?.preferences,...b.preferences};
+    const reference = plan.admin.reference?.page;
+    const strict = reference === "log" ? "log" : reference === "access" ? "settings" :
+      ({form:"form",queue:"review",assignment:"review",shift:"review",matrix:"settings",table:"ledger"})[layout];
+    const inferred = ({conversation:b.fields.run ? "execution":"detail", gallery:"list", profiles:"detail",
+      comparison:"analysis",ranking:"analysis"})[layout] || "workspace";
+    const narrower = ["log","ledger","review","settings","form"].includes(b.pageType);
+    const pageType = narrower ? b.pageType : strict || b.pageType || inferred;
+    const source = b.designMode ? "page" : b.system?.designLock ? "locked" : prefs.designMode ? "project" : "default";
+    return resolve({
+      requested:b.designMode ?? prefs.designMode ?? "modern", pageType, source, evidence,
+      constrained: (b.frequency || plan.design?.interaction.frequency) === "high" || b.volume === "large" || b.device === "mobile" ||
+        Boolean(b.component && b.component.kind !== "chart"),
+      excluded:prefs.avoidExpressions?.includes("brand"),
+      allowed:!prefs.brandPages || prefs.brandPages.includes(pageType)
+    });
+  }
+  function presentation(mode, layout, graphic) {
+    // An alternative uses the same bindings and never displaces required controls.
+    const alternate = {conversation:"spectrum",board:"swatches",comparison:"group"}[layout];
+    if (mode.effective==="explore" && alternate) {
+      const i=graphic.variants.findIndex(v=>v.key===alternate);
+      if (i>0) graphic.variants.unshift(...graphic.variants.splice(i,1));
+    }
+    const pair = ({
+      board:["列头显示数量，保留标准任务卡和拖动入口。","按分组对齐分段进度，选中后定位同一批任务。"],
+      conversation:["按顺序列步骤名、状态和读数，右侧保留回执。","沿用标准步骤条，用图标、状态与真实耗时辅助查找。"],
+      comparison:["对齐主值、对比期与差值，配标准趋势图。","在同一坐标轴区分本期与上期，读数与明细跟随选择。"],
+      time:["保留日期、泳道、区间及原始起止值。","沿用时间轴，在同一刻度下对齐区间、依赖和冲突提示。"]
+    })[layout] || ["保持既有信息顺序，用分隔与固定列轴组织内容。","优先优化对象标题、主值、分组间距及选中反馈。"];
+    return mode.maxFeatureAreas ? "主区仅使用「"+graphic.variants[0].name+"」，其余区域沿用项目控件。" :
+      pair[mode.effective==="classic"?0:1];
+  }
+  const api = {labels, pageTypes, templates, resolve, forTemplate, forPlan, presentation, valid};
+  if (typeof module !== "undefined" && module.exports) module.exports = api;
+  else globalThis.OrbitDesignModes = api;
+})();
+// The shell owns the requested mode. The business frame owns data and navigation.
+(() => {
+  const params = new URLSearchParams(location.search);
+  if (params.get("modeLab") !== "1") return;
+  const root=document.documentElement, template=root.dataset.template;
+  const modes=OrbitDesignModes, origin=location.protocol==="file:"?"*":location.origin;
+  let requested=modes.valid(params.get("designMode"))?params.get("designMode"):"modern";
+  function apply() {
+    const route=location.hash.slice(1);
+    const detail=modes.forTemplate(template,route,requested);
+    const previous=root.dataset.designMode;
+    root.dataset.designMode=detail.effective;
+    if (previous && previous!==detail.effective)
+      window.dispatchEvent(new CustomEvent("orbit-design-mode",{detail}));
+    if (parent!==self) parent.postMessage({modeLab:"rendered",template,route,requested},origin);
+  }
+  addEventListener("message", e=>{
+    if (parent===self || e.source!==parent || (e.origin!==location.origin && !(location.protocol==="file:" && e.origin==="null")) || e.data?.modeLab!=="apply" ||
+        !modes.valid(e.data.requested)) return;
+    requested=e.data.requested;
+    apply();
+  });
+  // Some of these offline demos route with replaceState instead of hashchange.
+  for(const method of ["pushState","replaceState"]){
+    const original=history[method];
+    history[method]=function(...args){
+      const prior=location.hash;
+      const result=original.apply(this,args);
+      if(location.hash!==prior) queueMicrotask(apply);
+      return result;
+    };
+  }
+  addEventListener("hashchange",apply);
+  addEventListener("popstate",apply);
+  // Return links leave the lab instead of opening Orbit inside another shell.
+  if (parent!==self) document.addEventListener("click",event=>{
+    const link=event.target.closest("a[href]");
+    if (link && !link.target && link.href.split(/[?#]/)[0]===new URL("orbit.html",location.href).href)
+      link.target="_top";
+  },true);
+  apply();
+})();
+</script>
 <a class="skip" href="#main">跳到工作区</a>
 <aside id="rail" aria-label="主导航"></aside>
 <button type="button" aria-label="关闭导航" id="shade" data-act="collapse" tabindex="-1"></button>
@@ -1290,6 +1555,14 @@ function renderGraphic(){
     <div class="meter">${[...tasks].sort((a,b)=>(b.status==="done")-(a.status==="done")).map(t=>`<i class="${t.status}" data-key="${t.id}"></i>`).join("")}</div>
     <div class="flags">${["blocked","late"].map((k,i)=>tab(k,"",i?"逾期任务":"等待前置",icon(i?"clock":"graph",15)+(i?"已逾期":"等待前置")+`<b>${tasks.filter(i?late:hasBlock).length}</b>`,ui.risk===k)).join("")}</div></section>`;
   const region=$("#graphics");
+  if(weftModes){
+    region.className="";
+    region.hidden=ui.fold;
+    region.dataset.reading=weftModes.current();
+    region.innerHTML=ui.fold?"":sum+weftModes.panel(tasks);
+    markScope();
+    return;
+  }
   region.className=ui.compare?"dual":"";
   region.hidden=ui.fold;
   region.innerHTML=ui.fold?"":(ui.compare?"":sum)+graphicPanel(ui.view,tasks,false)+(ui.compare?graphicPanel(ui.compare,tasks,true):"");
@@ -1321,6 +1594,128 @@ function setupPreview(){
     });
   }
 }
+;
+// The comparison frame keeps Weft's project, filters, edit buffer and routes alive.
+// Only its upper summary changes. The board, list, detail drawer and actions stay native.
+const weftModes = query.get("modeLab")==="1" ? (() => {
+  const current=()=>{
+    const mode=document.documentElement.dataset.designMode;
+    return ["classic","modern","brand","explore"].includes(mode)?mode:"modern";
+  };
+  const ids=tasks=>tasks.map(t=>t.id).join(" ");
+  const groupSet=(tasks,i)=>tasks.filter(t=>t.group===i);
+  const stageSet=(tasks,s)=>tasks.filter(t=>t.status===s);
+  const taskAttrs=t=>`data-key="${t.id}" data-act="task" data-id="${t.id}" aria-label="${esc([t.id,t.title,groupNames[t.group],statusNames[t.status]].join('，'))}"`;
+  const filter=(tasks,field,value,extra="")=>{
+    const isGroup=field==="group", name=isGroup?groupNames[value]:statusNames[value];
+    const list=isGroup?groupSet(tasks,value):stageSet(tasks,value);
+    return `<button class="wf-filter ${extra}" data-act="slice" data-field="${field}" data-id="${value}"
+      data-keys="${ids(list)}" aria-pressed="${String(ui[field])===String(value)}" aria-label="${name} · ${list.length} 项">
+      ${isGroup?ribbon(value):stateMark(value)}<span>${name}</span><b>${list.length}</b></button>`;
+  };
+  const groups=tasks=>groupNames.map((_,i)=>filter(tasks,"group",i)).join("");
+  const statuses=tasks=>stages.map(s=>filter(tasks,"status",s)).join("");
+  function compact(tasks){
+    return `<div class="wf-plain">
+      <div><small>任务状态</small>${statuses(tasks)}</div>
+      <div><small>项目分组</small>${groups(tasks)}</div>
+    </div>`;
+  }
+  function progress(tasks){
+    const groups=groupNames.map((g,i)=>{
+      const records=groupSet(tasks,i).sort((a,b)=>stages.indexOf(b.status)-stages.indexOf(a.status));
+      const nrDone=stageSet(records,"done").length;
+      return `<div class="wf-progress">
+        ${filter(tasks,"group",i)}
+        <div class="wf-track">${records.map(t=>`<button class="wf-slot ${t.status}" ${taskAttrs(t)}><i></i></button>`).join("")||'<small>暂无任务</small>'}</div>
+        <small>完成 <b>${nrDone}</b> / ${records.length}</small>
+      </div>`;
+    }).join("");
+    const legend=[...stages].reverse().map(s=>filter(tasks,"status",s)).join("");
+    return `<div class="wf-heading"><b>分组进度</b><div class="wf-stages">${legend}</div></div>${groups}`;
+  }
+  // A fan has one common endpoint. Sort by the opposite edge before splitting
+  // the strands so no two tasks ever cross, including reverse (group) tracing.
+  function woven(tasks){
+    const byGroup=ui.group!==""&&!ui.status;
+    const key=byGroup?+ui.group:ui.status||stages.find(s=>stageSet(tasks,s).length);
+    const selected=byGroup?groupSet(tasks,key):stageSet(tasks,key);
+    const label=byGroup?groupNames[key]:statusNames[key];
+    const lane=byGroup?key:stages.indexOf(key);
+    const peers=Array.from({length:4},(_,i)=>byGroup?stageSet(selected,stages[i]):groupSet(selected,i));
+    // Where labels would collide, retain one band per occupied group/status
+    // intersection. Its count opens the same underlying records.
+    const lines=peers.flatMap((items,i)=>items.length>2?[{items,i,index:0,count:1}]:
+      items.map((t,index)=>({items:[t],i,index,count:items.length})));
+    const pieces=lines.map(({items,i,index,count},order)=>{
+      const t=items[0],more=items.length>1;
+      const row=i*48+24+(index-(count-1)/2)*21, pitch=39/Math.max(5,lines.length);
+      const core=lane*48+24+(order-(lines.length-1)/2)*pitch;
+      const [y,z,r,h]=byGroup?[core,row,pitch*.41,9]:[row,core,9,pitch*.41];
+      const a=byGroup?396:531,b=byGroup?269:404;
+      const curve=(p,q)=>`M0 ${p}H90 C${a} ${p} ${b} ${q} 710 ${q}H800`;
+      const d=`${curve(y-r,z-h)}V${z+h}H710 C${b} ${z+h} ${a} ${y+r} 90 ${y+r}H0Z`;
+      const caption=`${groupNames[t.group]} · ${statusNames[t.status]} · ${items.length} 项`;
+      const attr=more?`data-act="range" data-keys="${ids(items)}" data-caption="${caption}" aria-label="${caption}"`:taskAttrs(t);
+      const color=groupColor(t.group);
+      const path=`<g tabindex="0" role="button" class="strand wf-yarn" ${attr} style="--yarn:${color}">
+       <path fill="var(--yarn)" fill-opacity=".72" d="${d}"/><path fill="url(#wf-twill)" d="${d}"/>
+       <path stroke="var(--paper)" opacity=".7" stroke-dasharray="2 3" stroke-width=".8" d="${curve(y-r*.65,z-h*.65)} ${curve(y+r*.65,z+h*.65)}"/>
+       <path class="sel" vector-effect="non-scaling-stroke" d="${d}"/></g>`;
+      const tag=`<span class="wf-tag" ${more?"":`data-key="${t.id}"`} style="${byGroup?"right":"left"}:0;top:${row/192*100}%;--yarn:${color}">
+       ${more?items.length+" 项":serial(t.id)}</span>`;
+      return {path,tag};
+    });
+    return `<div class="wf-heading"><b>任务分布</b><small>${label} · ${selected.length} 项</small></div>
+      <div class="wf-fan">
+       <div class="wf-ports">${groups(tasks)}</div>
+       <div class="wf-canvas">
+        <svg viewBox="0 0 800 192" preserveAspectRatio="none" role="group" aria-label="${label} · 任务与分组">
+         <defs><pattern id="wf-twill" width="5" height="5" patternUnits="userSpaceOnUse"><path d="M-2.5 2.5 2.5 -2.5M0 5 5 0M2.5 7.5 7.5 2.5" stroke="var(--paper)" stroke-opacity=".2" stroke-width="1.4"/></pattern></defs>
+         ${pieces.map(p=>p.path).join("")}
+        </svg>${pieces.map(p=>p.tag).join("")}
+       </div>
+       <div class="wf-ports">${statuses(tasks)}</div>
+      </div>`;
+  }
+  function serial(id){
+    const p=id.lastIndexOf("-")+1;
+    return `<span>${esc(id.slice(0,p))}</span>${esc(id.slice(p))}`;
+  }
+  function stamps(tasks){
+    return `<div class="wf-quilt"><b>任务织标</b>${statuses(tasks)}
+     ${groupNames.map((g,i)=>`${filter(tasks,"group",i)}${stages.map(s=>{
+        const records=stageSet(groupSet(tasks,i),s);
+        return `<div class="wf-cell" style="--yarn:${groupColor(i)}">${records.map(t=>`<button class="wf-stamp" ${taskAttrs(t)}>${serial(t.id)}</button>`).join("")||'<small>—</small>'}</div>`;
+      }).join("")}`).join("")}
+    </div>`;
+  }
+  function panel(tasks){
+    const mode=current();
+    const title={
+      classic:"选择分组或状态筛选任务",
+      modern:"按完成进度排列，选择分段查看任务",
+      brand:"选择状态或分组聚焦，选择织带查看任务",
+      explore:"选择织标查看任务，选择行列筛选"
+    }[mode];
+    return `<section class="graphic wf-panel" aria-label="全项目任务分布">
+     <div class="loom">${tasks.length?({classic:compact,modern:progress,brand:woven,explore:stamps})[mode](tasks):'<div class="no-data">暂无任务</div>'}</div>
+     ${tasks.length?`<div class="caption" data-hint="${title}">${title}</div>`:""}
+    </section>`;
+  }
+  window.addEventListener("orbit-design-mode",()=>{
+    const graphics=$("#graphics");
+    if(!graphics||graphics.dataset.reading===current())return;
+    const focused=document.activeElement;
+    const key=graphics.contains(focused)?focused.dataset:null;
+    renderGraphic();
+    if(key){
+      const next=$$("[data-act]",graphics).find(n=>n.dataset.act===key.act&&n.dataset.field===key.field&&n.dataset.id===key.id);
+      (next||$(".wf-filter",graphics))?.focus({preventScroll:true});
+    }
+  });
+  return {current,panel};
+})() : null;
 ;
 // Three sample files belonging to the outdoor campaign. The print colours stay
 // with the artwork in both themes. A detail sheet may repeat the board image.
@@ -2154,7 +2549,7 @@ function handleClick(el){
     case "compare":ui.compare=ui.compare?"":ui.view==="A"?"B":"A";renderGraphic();syncURL();break;
     case "fold":ui.fold=!ui.fold;renderGraphic();renderTools();break;
     case "slice":toggleFilter(dimension,id);break;
-    case "range":modal("期间任务",el.dataset.keys.split(" ").filter(Boolean).map(key=>taskRow(taskBy(key))).join("")||"这段时间没有任务");break;
+    case "range":modal(el.matches(".wf-yarn")?el.dataset.caption:"期间任务",el.dataset.keys.split(" ").filter(Boolean).map(key=>taskRow(taskBy(key))).join("")||"这段时间没有任务");break;
     case "filter":filters();break;
     case "blocked":case "late":toggleFilter("risk",act);break;
     case "clear":Object.assign(ui,defaults());render();break;

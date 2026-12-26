@@ -257,7 +257,7 @@ function handleClick(el){
     case "compare":ui.compare=ui.compare?"":ui.view==="A"?"B":"A";renderGraphic();syncURL();break;
     case "fold":ui.fold=!ui.fold;renderGraphic();renderTools();break;
     case "slice":toggleFilter(dimension,id);break;
-    case "range":modal("期间任务",el.dataset.keys.split(" ").filter(Boolean).map(key=>taskRow(taskBy(key))).join("")||"这段时间没有任务");break;
+    case "range":modal(el.matches(".wf-yarn")?el.dataset.caption:"期间任务",el.dataset.keys.split(" ").filter(Boolean).map(key=>taskRow(taskBy(key))).join("")||"这段时间没有任务");break;
     case "filter":filters();break;
     case "blocked":case "late":toggleFilter("risk",act);break;
     case "clear":Object.assign(ui,defaults());render();break;

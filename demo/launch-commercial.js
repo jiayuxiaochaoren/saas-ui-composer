@@ -3,7 +3,7 @@
 function periodChart(t,metric,sample,observed) {
  const series=t.series, prior=t.previous.series, n=series.length;
  if(!observed)return '<div class="period-empty">暂无观测记录</div>';
- const line=sample.key==="brand";
+ const line=sample.key==="brand" || (launchModeLab && sample.key==="productivity");
  const max=Math.max(...series.concat(prior).map(p=>p[metric]));
  const step=10**Math.floor(Math.log10((max||1)/3));
  const gap=Math.max(1, Math.ceil(max/(3*step))*step);
@@ -11,8 +11,9 @@ function periodChart(t,metric,sample,observed) {
  const peak=series.reduce((best,p,i)=>p[metric]>series[best][metric]?i:best,0);
  const day=p=>p.date.slice(5).replace("-","/");
  const points=arr=>arr.map((p,i)=>[(i+.5)*1000/n,200-2*pct(p[metric])]);
- const latest=chartPath(points(series),sample.curve);
- const previous=chartPath(points(prior),sample.curve);
+ const interpolation=launchModeLab&&line?"monotone":sample.curve;
+ const latest=chartPath(points(series),interpolation);
+ const previous=chartPath(points(prior),interpolation);
  const read=t=>day(t)+" · "+val(t[metric]);
  const ticks=Array.from({length:7},(_,i)=>Math.round(i*(n-1)/6));
  // Each day is a full-height native button. Geometry alone never captures clicks.

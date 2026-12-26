@@ -6,7 +6,7 @@ const read = name => fs.readFileSync(file(name), "utf8").trimEnd();
 const {compose,workflowPresets} = require("../saas-ui-composer/scripts/compose.js");
 const {themes} = require("../saas-ui-composer/scripts/themes.js");
 const assets = "saas-ui-composer/assets/";
-const plan = compose({...workflowPresets.agent, projectMode:"new",
+const plan = compose({...workflowPresets.agent, projectMode:"new",designMode:"brand",
   preferences:{brandMotif:"棱镜折面与分光线"}});
 if (plan.design.brandGraphic.variants[0]?.key!=="execution") throw Error("复核执行节点与回执所需的字段");
 const tokens = key => Object.entries(themes[key].tokens).map(([name,val])=>"--"+name+":"+val+";").join("");
@@ -19,9 +19,13 @@ const html = `<!doctype html>
 <style>
 :root{color-scheme:light;${tokens(plan.palette.key)}}
 :root[data-theme="dark"]{color-scheme:dark;${tokens("glass")}}
-${[assets+"controls.css","demo/pagination.css","demo/agent.css","demo/agent-optics.css"].map(read).join("\n")}
+${[assets+"controls.css","demo/pagination.css","demo/agent.css","demo/agent-optics.css","demo/agent-modes.css"].map(read).join("\n")}
 </style></head>
 <body data-orbit>
+<script>
+${read("saas-ui-composer/scripts/design-modes.js")}
+${read("demo/mode-frame.js")}
+</script>
 <a class="skip" href="#main">跳到工作区</a>
 <aside id="rail" aria-label="主导航"></aside>
 <button type="button" aria-label="关闭导航" id="shade" data-act="collapse" tabindex="-1"></button>
@@ -30,7 +34,7 @@ ${[assets+"controls.css","demo/pagination.css","demo/agent.css","demo/agent-opti
 <script>
 "use strict";
 const symbols=${JSON.stringify(symbols)};
-${["portraits","pagination","agent-data","agent-optics","agent","agent-pages","agent-actions"].map(s=>read("demo/"+s+".js")).join("\n;\n")}
+${["portraits","pagination","agent-data","agent-optics","agent","agent-modes","agent-pages","agent-actions"].map(s=>read("demo/"+s+".js")).join("\n;\n")}
 </script></body></html>
 `;
 const out = assets+"agent.html";

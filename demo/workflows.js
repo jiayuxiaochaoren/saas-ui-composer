@@ -8,6 +8,7 @@ const actions = {
   catalog: () => go("catalog"),
   appearance: () => appearance(),
   lab: () => ThemeLab.open(),
+  modes: () => location.assign(Scene.url("modes")),
   roles: rolePicker,
   search,
   close: () => sheet.close(),

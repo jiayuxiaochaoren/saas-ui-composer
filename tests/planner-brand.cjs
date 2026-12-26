@@ -22,6 +22,7 @@ async function test() {
     };
     await reports();
     await profile();
+    await page.selectOption("#profile-mode","brand");
     assert.equal(await input.getAttribute("maxlength"),"100");
     await review.locator(":scope > summary").click();
     for (const option of await review.locator("details summary").all()) await option.click();

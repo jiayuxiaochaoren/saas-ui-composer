@@ -28,6 +28,14 @@ const menus={
 };
 let trialLanguage = null;
 const params=new URLSearchParams(location.search);
+// The design lab owns the comparison controls and keeps one live workspace.
+// Standalone workspaces and the theme lab still use their own view selectors.
+const launchModeLab=params.get("modeLab")==="1";
+function launchModeView(){
+ const mode=document.documentElement.dataset.designMode;
+ const editions={classic:"A4",modern:"A5",brand:"A6.1",explore:"A6.2"};
+ return Object.hasOwn(editions,mode)?editions[mode]:editions.modern;
+}
 const validView=x=>Object.hasOwn(views,x);
 let db=LaunchData.seed();
 const state={view:validView(params.get("view"))?params.get("view"):"A",second:null,days:30,scope:"",query:"",phase:-1,
@@ -90,17 +98,25 @@ function header(data){
  const switchName=study?"原版 A":"A1–A6";
  const subSwitch=compareTo?act("editions",icon(study?"arrow-left":"swatches",16)+`<span>${switchName}</span>`,"editions",compareTo,
   `title="${study?"返回原版 A 与其他布局":"试用 A1–A6 六种视觉方案"}" aria-label="${study?"返回原版 A":"切换至 A1–A6 视觉方案"}"`):"";
- $("#top").classList.toggle("has-editions",!!compareTo);
- $("#top").classList.toggle("study",study);
- $("#top").innerHTML=ib("collapse","sidebar","切换导航","","collapse")+`<div id="variants" role="group" aria-label="${study?"A 版视觉方案":"工作台方案"}">${choices.map(id=>
+ $("#top").classList.toggle("has-editions",!launchModeLab&&!!compareTo);
+ $("#top").classList.toggle("study",!launchModeLab&&study);
+ const variants=launchModeLab?"":`<div id="variants" role="group" aria-label="${study?"A 版视觉方案":"工作台方案"}">${choices.map(id=>
  `<button aria-label="${id} ${views[id][0]}" aria-pressed="${edition===id}" data-view="${id}"><b>${id}</b><span>${views[id][0]}</span></button>`).join("")}</div>${subSwitch}
- ${act("compare",icon("columns",17)+`<span>${second?"退出对照":"左右对照"}</span>`,"compare","","aria-label='左右对照' aria-pressed='"+!!second+"'")}
- ${act("search",icon("magnifying-glass",17)+"<span>搜索站点、关键词</span><kbd>⌘ K</kbd>","find","","aria-label='搜索站点、关键词'")}`;
- const brandMode=page==="overview" && edition==="A6";
- $("#heading").innerHTML=`<div class="heading${brandMode?" brand-heading":""}"><div><h1>${page==="overview"?"出海工作台":menus[page][0]}</h1>${brandMode?voyageSwitch(view):page==="overview"&&!second?`<small class="current-name">${views[view][0]}</small>`:""}<small class="scope">${page==="overview"?`${data.projects.length} 个站点<span>·</span>${data.keywords.filter(k=>!k.saved).length} 个待验证机会`:""}</small></div>
- <div class="actions">${document.documentElement.hasAttribute("data-lab-frame")&&page!=="overview"?act("go","返回概览","btn","overview"):""}<label class="field">${icon("globe-hemisphere-west",16)}<select aria-label="站点范围" id="scope">${options([["","全部站点"],...db.projects.map(p=>[p.id,p.name])],scope)}</select></label>
+ ${act("compare",icon("columns",17)+`<span>${second?"退出对照":"左右对照"}</span>`,"compare","","aria-label='左右对照' aria-pressed='"+!!second+"'")}`;
+ const collapse=ib("collapse","sidebar","切换导航","","collapse");
+ const searchButton=act("search",icon("magnifying-glass",17)+"<span>搜索站点、关键词</span><kbd>⌘ K</kbd>","find","","aria-label='搜索站点、关键词'");
+ const brandMode=!launchModeLab&&page==="overview" && edition==="A6";
+ const pageHeading=`<div><h1>${page==="overview"?"出海工作台":menus[page][0]}</h1>${brandMode?voyageSwitch(view):!launchModeLab&&page==="overview"&&!second?`<small class="current-name">${views[view][0]}</small>`:""}<small class="scope">${page==="overview"?`${data.projects.length} 个站点<span>·</span>${data.keywords.filter(k=>!k.saved).length} 个待验证机会`:""}</small></div>`;
+ const actions=`<div class="actions">${document.documentElement.hasAttribute("data-lab-frame")&&page!=="overview"?act("go","返回概览","btn","overview"):""}<label class="field">${icon("globe-hemisphere-west",16)}<select aria-label="站点范围" id="scope">${options([["","全部站点"],...db.projects.map(p=>[p.id,p.name])],scope)}</select></label>
  <label class="field">${icon("calendar-blank",16)}<select aria-label="统计周期" id="days" title="2025 年 1 月，统计至 1 月 30 日">${options([7,14,30].map(n=>[n,`01.${String(31-n).padStart(2,"0")}–01.30 · ${n}天`]),days)}</select></label>
- ${act("new",icon("plus",17)+"新建项目","btn primary")}</div></div>`;
+ ${act("new",icon("plus",17)+"新建项目","btn primary")}</div>`;
+ if(launchModeLab){
+  $("#stage").classList.add("mode-workspace");
+  $("#top").innerHTML=collapse+pageHeading+searchButton+actions;
+ }else{
+  $("#top").innerHTML=collapse+variants+searchButton;
+  $("#heading").innerHTML=`<div class="heading${brandMode?" brand-heading":""}">${pageHeading}${actions}</div>`;
+ }
 }
 function viewContent(code,data){
  const [name,focus,structure,entry]=views[code];

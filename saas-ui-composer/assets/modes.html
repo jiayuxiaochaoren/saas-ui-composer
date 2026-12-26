@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>设计模式对照 · Orbit</title>
+<style>*{box-sizing:border-box}
+body{margin:0;color:#20232b;font:14px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft Yahei",sans-serif;background:#f6f7f8;display:grid;grid-template-rows:auto minmax(0,1fr);height:100vh;height:100dvh}
+a,button,select{font:inherit;color:inherit;border:0;cursor:pointer;background:none;text-decoration:none;outline-offset:3px}
+:focus-visible{outline:2px solid #5766bd}
+button,select{font-size:13px;font-weight:520;white-space:nowrap}
+svg{display:block;flex-shrink:0}
+header{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;position:relative;gap:12px;padding:11px 21px;background:#fff;border-bottom:1px solid #dddfe4;z-index:2}
+.left,.right,a,.workspace,button,nav{display:flex;align-items:center}
+.logo{font-size:21px;letter-spacing:-1px;gap:7px}
+.workspace{position:relative;margin-left:18px;padding-left:13px}
+.workspace:before{content:"";height:18px;border-left:1px solid #dfe2e7;position:absolute;left:0}
+.workspace svg{pointer-events:none;position:absolute;right:6px}
+select{appearance:none;padding:6px 23px 6px 8px;border-radius:7px;font-weight:560}
+.right{justify-content:flex-end;gap:8px}
+button{justify-content:center;gap:7px;padding:7px 11px;border-radius:7px}
+nav{background:#f2f3f6;border:1px solid #ebecef;border-radius:11px;padding:3px;gap:1px}
+nav button{color:#59606b;padding:7px 16px;font-weight:510}
+button:hover,select:hover{background:#f2f4f7;color:#12141c}
+nav button:hover{background:#e7e9ee}
+nav button[aria-pressed=true]{color:#141922;background:white;box-shadow:0 1px 4px #11182720,0 0 0 1px #11182706;font-weight:630}
+nav button[aria-pressed=true] svg{color:#424eaf}
+#pin{border:1px solid #dfe2e6;box-shadow:0 1px 2px #151b2206}
+#pin[aria-pressed=true]{background:#222733;color:white;border-color:#222733}
+#info{color:#626978;padding:8px;gap:5px;font-size:12px}
+#info.active{background:#f6f6fa;color:#41487c}
+#details{position:absolute;top:calc(100% + 6px);right:16px;border:1px solid #e1e2e6;box-shadow:0 16px 48px #17263917,0 2px 6px #151b2207;background:#fff;border-radius:14px;width:min(324px,calc(100vw - 32px));padding:18px 20px;font-size:13px}
+#details p{color:#58616c;margin:8px 0;line-height:1.65}
+#details p:last-child{margin-bottom:0}
+#details button{border:1px solid #dfe2e6;margin-top:8px}
+#notice{position:fixed;bottom:24px;z-index:4;justify-self:center;max-width:92%;background:#222733;color:white;padding:10px 18px;box-shadow:0 4px 22px #14172718;border-radius:10px;pointer-events:none;font-size:13px}
+#notice:empty,[hidden]{display:none!important}
+main,iframe{display:block;width:100%;height:100%;border:0;min-width:0}
+@media(max-width:1130px){nav button{padding:7px 10px}.logo b{display:none}.workspace{margin-left:12px;padding-left:8px}header{padding-inline:12px}}
+@media(max-width:940px){header{grid-template-columns:1fr auto;gap:7px;padding:8px 14px}nav{grid-column:1/-1;grid-row:2;justify-content:center}nav button{flex:1;padding:6px 4px}.logo b{display:block}.right{gap:4px}#pin{padding:6px 9px}}
+@media(max-width:520px){header{padding-inline:10px}.workspace{margin-left:9px;padding-left:2px}.logo b,#switches svg{display:none}select,#info,#pin,nav button{font-size:12px}#pin span{display:none}.right button{padding:7px}#pin{padding:8px}#info{padding:4px}#info:not(.active) span{display:none}}
+@media(max-width:365px){#info svg{display:none}#info:not(.active) svg{display:block}#info.active{font-size:11px}.workspace{padding:0;margin-left:3px}.workspace:before{display:none}.logo svg{width:22px}nav button{font-size:11px}}</style></head>
+<body>
+<header>
+  <div class="left">
+    <a href="orbit.html" aria-label="返回 Orbit" title="返回 Orbit" class="logo">
+      <svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="12" fill="currentColor"/><g transform="rotate(-31 16 16)" fill="none"><path d="M5 13Q-5 18 6 19Q17 23 30 16" stroke="white" stroke-width="3"/><ellipse cx="16" cy="16" rx="16" ry="4" stroke="currentColor" stroke-width="2.2"/></g><circle cx="18" cy="10" r="2.2" fill="white"/></svg><b>Orbit</b>
+    </a>
+    <label class="workspace"><select aria-label="业务模板" id="scene">
+      <option value="agent">AI Agent 工作台</option>
+      <option value="project">项目协作</option>
+      <option value="launch">出海工作台</option>
+    </select><svg viewBox="0 0 16 16" width="14" height="14"><path d="m4 6 4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></label>
+  </div>
+  <nav id="switches" aria-label="设计模式"></nav>
+  <div class="right">
+    <button id="info" aria-label="查看本页模式" aria-expanded="false" aria-controls="details"></button>
+    <button id="pin" title="将所选模式设为当前模板的默认值"></button>
+  </div>
+  <div id="details" hidden></div>
+</header>
+<div id="notice" role="status"></div>
+<main id="stage"></main>
+<script>
+// Shared by the compiler, interactive planner and local business templates.
+// This axis controls the permitted presentation, independently of a palette.
+(function () {
+  "use strict";
+  const labels = Object.freeze({ classic: "经典稳健", modern: "现代精致", brand: "品牌特色", explore: "创意探索" });
+  const guidance = {
+    classic: "沿用标准控件、稳定列轴和常显操作，保留准确原值。",
+    modern: "优先用成熟组件。通过排印、层次、材质、对齐和反馈打磨细节。",
+    brand: "仅在一个主区域用品牌形状辅助判断，保留文字与标准操作。",
+    explore: "围绕同一个业务判断尝试新的空间或数据表达，保留标准视图与返回路径。"
+  };
+  const pageTypes = {
+    overview:"概览", execution:"执行过程", analysis:"分析", workspace:"工作区",
+    list:"普通列表", detail:"详情", log:"日志与记录", ledger:"逐笔核对",
+    settings:"设置与权限", form:"表单与录入", review:"审核与处置"
+  };
+  const keys = Object.keys(labels);
+  const valid = k => typeof k === "string" && Object.hasOwn(labels,k);
+  function resolve({requested = "modern", pageType = "workspace", constrained = false,
+    excluded = false, allowed = true, evidence = true, source = "default"} = {}) {
+    if (!valid(requested)) throw Error("designMode 可选 "+keys.join(", "));
+    if (typeof pageType!=="string" || !Object.hasOwn(pageTypes,pageType)) throw Error("未知 pageType "+pageType);
+    let ceiling = "explore", reason = "";
+    if (["ledger","settings","log","review","form"].includes(pageType)) {
+      ceiling = "classic"; reason = pageTypes[pageType]+"需要固定读数和操作位置";
+    } else if (["detail","list"].includes(pageType)) {
+      ceiling = "modern"; reason = "常规"+pageTypes[pageType]+"优先复用项目控件";
+    } else if (constrained || excluded || !allowed || !evidence) {
+      ceiling = "modern";
+      reason = excluded ? "项目已排除品牌表达" : !allowed ? "超出项目允许的特色区域" :
+        constrained ? "密集、高频或窄屏操作优先保持稳定" : "缺少可验证的图形与业务数据关系";
+    }
+    const reduced = keys.indexOf(requested)>keys.indexOf(ceiling);
+    const effective = reduced ? ceiling : requested;
+    const functionalOnly = reduced && constrained && !excluded && allowed &&
+      ["overview","execution","workspace","analysis"].includes(pageType);
+    return {requested, effective, source, pageType, reduced, functionalOnly,
+      name:labels[effective], reason: reduced ? reason : "", guidance:guidance[effective],
+      maxFeatureAreas: ["brand","explore"].includes(effective) ? 1 : 0};
+  }
+
+  // A template opts in only the areas for which it has a working alternate.
+  const templates = {
+    agent: {home:"workspace", pages:{workspace:"execution",runs:"log",reviews:"review",agents:"list",tools:"settings",reports:"analysis"}},
+    project: {home:"board", pages:{board:"workspace",gantt:"workspace",load:"analysis",deps:"workspace",list:"ledger"}},
+    launch: {home:"overview", pages:{overview:"overview",projects:"list",tasks:"list",discover:"list",keywords:"list",rivals:"analysis",links:"list",seo:"analysis",income:"ledger",tools:"form"}}
+  };
+  function forTemplate(id, route, requested) {
+    const spec=templates[id];
+    const page=route || spec.home;
+    const pageType=Object.hasOwn(spec.pages,page)?spec.pages[page]:"detail";
+    return resolve({requested,pageType,allowed: page===spec.home,source:"trial"});
+  }
+  // Classify the actual work before consulting a project preference. A caller
+  // can narrow a page, but naming an approval queue "overview" cannot lift it.
+  function forPlan(plan, evidence = true) {
+    const b = plan.brief, layout = plan.pageLayout.mode;
+    const prefs = {...b.system?.preferences,...b.preferences};
+    const reference = plan.admin.reference?.page;
+    const strict = reference === "log" ? "log" : reference === "access" ? "settings" :
+      ({form:"form",queue:"review",assignment:"review",shift:"review",matrix:"settings",table:"ledger"})[layout];
+    const inferred = ({conversation:b.fields.run ? "execution":"detail", gallery:"list", profiles:"detail",
+      comparison:"analysis",ranking:"analysis"})[layout] || "workspace";
+    const narrower = ["log","ledger","review","settings","form"].includes(b.pageType);
+    const pageType = narrower ? b.pageType : strict || b.pageType || inferred;
+    const source = b.designMode ? "page" : b.system?.designLock ? "locked" : prefs.designMode ? "project" : "default";
+    return resolve({
+      requested:b.designMode ?? prefs.designMode ?? "modern", pageType, source, evidence,
+      constrained: (b.frequency || plan.design?.interaction.frequency) === "high" || b.volume === "large" || b.device === "mobile" ||
+        Boolean(b.component && b.component.kind !== "chart"),
+      excluded:prefs.avoidExpressions?.includes("brand"),
+      allowed:!prefs.brandPages || prefs.brandPages.includes(pageType)
+    });
+  }
+  function presentation(mode, layout, graphic) {
+    // An alternative uses the same bindings and never displaces required controls.
+    const alternate = {conversation:"spectrum",board:"swatches",comparison:"group"}[layout];
+    if (mode.effective==="explore" && alternate) {
+      const i=graphic.variants.findIndex(v=>v.key===alternate);
+      if (i>0) graphic.variants.unshift(...graphic.variants.splice(i,1));
+    }
+    const pair = ({
+      board:["列头显示数量，保留标准任务卡和拖动入口。","按分组对齐分段进度，选中后定位同一批任务。"],
+      conversation:["按顺序列步骤名、状态和读数，右侧保留回执。","沿用标准步骤条，用图标、状态与真实耗时辅助查找。"],
+      comparison:["对齐主值、对比期与差值，配标准趋势图。","在同一坐标轴区分本期与上期，读数与明细跟随选择。"],
+      time:["保留日期、泳道、区间及原始起止值。","沿用时间轴，在同一刻度下对齐区间、依赖和冲突提示。"]
+    })[layout] || ["保持既有信息顺序，用分隔与固定列轴组织内容。","优先优化对象标题、主值、分组间距及选中反馈。"];
+    return mode.maxFeatureAreas ? "主区仅使用「"+graphic.variants[0].name+"」，其余区域沿用项目控件。" :
+      pair[mode.effective==="classic"?0:1];
+  }
+  const api = {labels, pageTypes, templates, resolve, forTemplate, forPlan, presentation, valid};
+  if (typeof module !== "undefined" && module.exports) module.exports = api;
+  else globalThis.OrbitDesignModes = api;
+})();
+(() => {
+  "use strict";
+  const modes=OrbitDesignModes, el=id=>document.getElementById(id);
+  const urls={agent:"agent.html?run=R-260618-1024#workspace",project:"project.html?project=p1#board",launch:"launch.html?days=30#overview"};
+  const scene=el("scene"), info=el("info"), pin=el("pin"), details=el("details");
+  const icons={
+    classic:"M3 3h14v14H3zM3 8h14M8 8v9",
+    modern:"M3 4h14v12H3zM8 4v12M8 10h9",
+    brand:"M10 2l8 6-8 10L2 8zM2 8h16M10 2l4 6-4 10L6 8z",
+    explore:"M10 2l2.3 5.7L18 10l-5.7 2.3L10 18l-2.3-5.7L2 10l5.7-2.3z",
+    info:"M10 18a8 8 0 1 0 0-16 8 8 0 1 0 0 16ZM10 9v5M10 6v.15",
+    lock:"M4 9h12v9H4zM6 9V6a4 4 0 0 1 8 0v3M10 13v1",
+    open:"M4 9h12v9H4zM6 9V6a4 4 0 0 1 8 0M10 13v1"
+  };
+  const icon=k=>`<svg aria-hidden="true" viewBox="0 0 20 20" fill="none" width="16" height="16" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path d="${icons[k]}"/></svg>`;
+  const start=new URLSearchParams(location.search);
+  let current, timer;
+  const frames=new Map(), origin=location.protocol==="file:"?"*":location.origin;
+  const storageKey=id=>"orbit.template-modes.v1:"+location.pathname+":"+id;
+  const label=k=>modes.labels[k];
+  function announce(text){
+    clearTimeout(timer);el("notice").textContent=text;
+    timer=setTimeout(()=>el("notice").textContent="",2400);
+  }
+  function refresh(){
+    const {id,route,requested,locked}=current;
+    const mode=modes.forTemplate(id,route,requested);
+    for (const button of el("switches").children)
+      button.setAttribute("aria-pressed",button.dataset.mode===requested);
+    info.innerHTML=icon("info")+`<span>${mode.reduced?"本页 · "+mode.name:locked&&locked!==requested?"临时试用":"模式说明"}</span>`;
+    info.setAttribute("aria-label",mode.reduced?"本页采用"+mode.name+"，查看原因":"查看本页模式");
+    info.classList.toggle("active",mode.reduced);
+    pin.innerHTML=icon(locked?"lock":"open")+`<span>${locked?"已锁定":"锁定模式"}</span>`;
+    pin.setAttribute("aria-pressed",!!locked);
+    pin.title=locked?"解除当前模板的锁定 · "+label(locked):"为当前模板锁定"+label(requested);
+    pin.setAttribute("aria-label",pin.title);
+    details.innerHTML=`<strong>${mode.reduced?label(requested)+" → ":""}${mode.name}</strong>
+      <p>${mode.reduced?mode.reason+"。":""}${mode.guidance}</p>
+      <p>${locked?"本模板已锁定「"+label(locked)+"」。试用其他模式不会覆盖锁定值。":"锁定后，重新打开当前模板会沿用所选模式。其他模板独立设置。"}</p>
+      ${locked && locked!==requested?'<button id="restore">恢复'+label(locked)+'</button>':""}`;
+    if(el("restore"))el("restore").onclick=()=>{change(locked);hide();info.focus()};
+    document.title=scene.selectedOptions[0].text+" · "+mode.name+" · Orbit";
+  }
+  function sync(){
+    current.frame.contentWindow.postMessage({modeLab:"apply",requested:current.requested},origin);
+  }
+  function change(key){
+    current.requested=key;sync();refresh();
+  }
+  function show(id,override){
+    if(!Object.hasOwn(urls,id))id="agent";
+    if(current)current.frame.hidden=true;
+    scene.value=id;
+    if(!frames.has(id)){
+      let locked=null;
+      try{const value=localStorage.getItem(storageKey(id));if(modes.valid(value))locked=value}catch{}
+      const requested=modes.valid(override)?override:locked||"modern";
+      const frame=document.createElement("iframe"),url=new URL(urls[id],location.href);
+      url.searchParams.set("modeLab","1");url.searchParams.set("designMode",requested);
+      frame.src=url.href;frame.title=scene.selectedOptions[0].text;
+      frame.addEventListener("load",()=>{if(current?.frame===frame)sync()});
+      current={id,locked,requested,frame,route:""};
+      frames.set(id,current);
+      el("stage").append(frame);
+    }else{
+      current=frames.get(id);current.frame.hidden=false;sync();
+    }
+    refresh();
+  }
+  function hide(){details.hidden=true;info.setAttribute("aria-expanded","false")}
+  el("switches").innerHTML=Object.entries(modes.labels).map(([key,name])=>`<button data-mode="${key}">${icon(key)}${name}</button>`).join("");
+  el("switches").onclick=e=>{
+    const b=e.target.closest("button");
+    if(b){change(b.dataset.mode);hide()}
+  };
+  info.onclick=()=>{details.hidden=!details.hidden;info.setAttribute("aria-expanded",!details.hidden)};
+  document.addEventListener("pointerdown",e=>{if(!info.contains(e.target)&&!details.contains(e.target))hide()});
+  document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!details.hidden){hide();info.focus()}});
+  addEventListener("blur",()=>{if(document.activeElement?.tagName==="IFRAME")hide()});
+  pin.onclick=()=>{
+    const {id,locked,requested}=current;
+    try{
+      if(locked)localStorage.removeItem(storageKey(id));
+      else localStorage.setItem(storageKey(id),requested);
+    }catch{announce("本机暂时无法保存，仍可切换预览");return}
+    current.locked=locked?null:requested;
+    const url=new URL(location.href);
+    if(url.searchParams.has("mode")){
+      url.searchParams.delete("mode");
+      history.replaceState(null,"",url);
+    }
+    refresh();hide();announce(locked?"已解除锁定":"已为"+scene.selectedOptions[0].text+"锁定「"+label(requested)+"」");
+  };
+  window.addEventListener("message",e=>{
+    if(!current || e.source!==current.frame.contentWindow ||
+      (e.origin!==location.origin && !(location.protocol==="file:" && e.origin==="null")) ||
+      e.data?.modeLab!=="rendered" || e.data.template!==current.id ||
+      e.data.requested!==current.requested || typeof e.data.route!=="string")return;
+    current.route=e.data.route; refresh();
+  });
+  scene.onchange=()=>{
+    show(scene.value);hide();
+    const url=new URL(location.href);url.searchParams.set("scene",current.id);url.searchParams.delete("mode");
+    history.replaceState(null,"",url);
+  };
+  show(start.get("scene"),start.get("mode"));
+})();
+</script></body></html>

@@ -6,9 +6,9 @@ const { compose, describe, presets, resourcePresets, workflowPresets, templates 
 const { css } = require("../saas-ui-composer/scripts/component.js");
 
 const fields = { time: "统计周", group: "门店编号", metric: "销售份数", record: "销售单号" };
-const base = { role: "店长", entity: "烘焙门店", goal: "核对周销量", intent: "analyze", fields, theme: "paper" };
+const base = { role: "店长", entity: "烘焙门店", goal: "核对周销量", intent: "analyze", fields, theme: "paper",designMode:"brand" };
 const preferences = { brandMotif: "麦穗切口" };
-const graphic = (b, extra) => compose({ ...b, preferences, ...extra }).design.brandGraphic;
+const graphic = (b, extra) => compose({ ...b, designMode:"brand", preferences, ...extra }).design.brandGraphic;
 const drop = (fields, ...names) => Object.fromEntries(Object.entries(fields).filter(([key]) => !names.includes(key)));
 
 test("识别图形落在同一批观测上，沿用既有布局、权限、图表和项目变量", () => {
@@ -33,7 +33,7 @@ test("识别图形落在同一批观测上，沿用既有布局、权限、图�
 });
 
 test("项目传递轮廓，跨页按当前任务重算。允许清除、排除或只在本页用品牌表达", () => {
-  const system = compose({ ...base, preferences: { brandMotif: "  麦穗切口 " } }).design.system;
+  const system = compose({ ...base, preferences: { designMode:"brand", brandMotif: "  麦穗切口 " } }).design.system;
   const existing = { ...workflowPresets.crm, projectMode: "existing", system };
   const board = compose(existing).design.brandGraphic;
   assert.equal(board.motif, "麦穗切口");
@@ -124,7 +124,7 @@ test("跨场景和只读模式的所有定位键均可在当前授权字段中�
   assert.equal(graphic(workflowPresets.agent).variants[0].key, "execution");
   for (const b of [base, ...Object.values({ ...templates, ...workflowPresets, ...presets, ...resourcePresets })]) {
     for (const overrides of [{}, { access: "read", scope: "self" }]) {
-      const p = compose({ ...b, preferences, ...overrides });
+      const p = compose({ ...b, designMode:"brand", preferences, ...overrides });
       const { variants } = p.design.brandGraphic;
       const allowed = Object.values(b.fields).filter(name => p.brief.scope !== "self" || name !== b.fields.owner);
       for (const v of variants) {

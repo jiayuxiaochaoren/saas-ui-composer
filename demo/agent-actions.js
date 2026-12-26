@@ -35,7 +35,7 @@ function route(){
   const v=p.get("view"),other=p.get("compare");
   state.page=Object.hasOwn(pages,key)?key:"workspace";
   state.view=Object.hasOwn(views,v)?v:"A";
-  state.compare=Object.hasOwn(views,other)&&v!==other?other:null;
+  state.compare=!prismModeLab&&Object.hasOwn(views,other)&&v!==other?other:null;
   state.run=runBy(p.get("run"))?.id||db.runs[0].id;
   const r=current();
   state.step=r.steps.find(s=>s.id===p.get("step"))?.id||null;
@@ -288,7 +288,7 @@ function clickAction(e) {
     case "compare":
       state.compare=state.compare?null:state.view==="A"?"B":"A";
       setURL();render();$('.lens [data-act="compare"]').focus({preventScroll:true});break;
-    case "metric":state.metric=state.metric==="ms"?"tokens":"ms";render();break;
+    case "metric":state.metric=state.metric==="ms"?"tokens":"ms";prismModeLab?replaceModeLens():render();break;
     case "detail":case "tab":case "report":
       state[act]=value;render();$('[data-act="'+act+'"][aria-pressed=true]').focus({preventScroll:true});break;
     case "clear":state[state.page]=blankFilter();render();break;

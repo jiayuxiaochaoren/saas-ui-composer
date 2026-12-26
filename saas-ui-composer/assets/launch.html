@@ -1131,6 +1131,77 @@ html[data-lab-frame][data-emphasis=glow] .pane .feature{background-image:radial-
 @media(max-width:500px){
  html[data-lab-frame] .actions>.btn:first-child:not(.primary){flex-basis:100%}
 }
+
+
+/* Design-mode comparisons: the shared toolbar replaces the nested study selector. */
+.mode-workspace #top{gap:12px;min-height:82px;height:auto;padding-block:17px;margin-bottom:6px;border:0}
+.mode-workspace #top>div{display:flex;align-items:center;gap:14px;min-width:0}
+.mode-workspace #top .actions{gap:9px;margin-top:0}
+.mode-workspace #top :is(h1,.scope){white-space:nowrap}
+.mode-workspace #top .find{height:var(--control-h)}
+@media(max-width:1420px){
+ .mode-workspace #top .find{min-width:var(--control-h);justify-content:center;padding:5px}
+ .mode-workspace #top .find :is(span,kbd){display:none}
+}
+@media(max-width:1050px){
+ .mode-workspace #top{gap:8px}
+ .mode-workspace #top .actions{gap:6px}
+}
+@media(max-width:760px){
+ .mode-workspace #top{flex-wrap:wrap;min-height:0;padding-block:12px;margin-bottom:4px;gap:10px 6px}
+ .mode-workspace #top .actions{flex-basis:100%}
+ .mode-workspace #top .find{margin-left:auto}
+ .mode-workspace #top h1{font-size:22px}
+}
+@media(max-width:525px){
+ .mode-workspace #top{position:relative;padding-top:14px}
+ .mode-workspace #top .find{margin-right:102px}
+ .mode-workspace #top .btn.primary{position:absolute;right:0;top:14px;padding-inline:9px}
+ .mode-workspace #top .field{flex:1;min-width:0}
+ .mode-workspace #top .field:last-of-type{flex:1.44}
+ [data-orbit] .mode-workspace #top .actions select:not([size]){width:100%;max-width:none;font-size:12px}
+}
+@media(max-width:350px){
+ .mode-workspace #top{column-gap:2px}
+ .mode-workspace #top h1{font-size:19px}
+ .mode-workspace #top .find{margin-right:94px}
+ .mode-workspace #top .btn.primary{padding-inline:7px;font-size:12px}
+}
+/* Keep all six sections, actions and time series. The restrained view favours
+   fixed row axes, the standard overview separates the main trend by contrast. */
+.mode-workspace .vA4 .editor{gap:14px;--inset:clamp(12px,1.2cqi,22px)}
+.mode-workspace .vA4 .editor .panel{padding-block:9px;border-radius:5px}
+.mode-workspace .vA4 .editor .title{margin-bottom:8px}
+.mode-workspace .vA4 .editor .title h2{font-size:15px}
+.mode-workspace .vA4 .study-icon{display:none}
+.mode-workspace .vA4 .period .sticks{min-height:clamp(108px,16cqi,208px)}
+.mode-workspace .vA4 .period .column i{border-radius:0;background:var(--deep);width:54%}
+.mode-workspace .vA4 .period .column:is(:hover,:focus-visible,.peak) i{background:var(--red)}
+.mode-workspace .vA4 .period .column i:before{display:none}
+.mode-workspace .vA4 .editor :is(.project-row,.todo,.keyword-row):not(.tablehead){min-height:44px;padding-block:3px;border-top-style:solid}
+.mode-workspace .vA4 .track{mask-image:none;height:3px}
+.mode-workspace .vA4 .todo label{min-height:34px}
+
+.mode-workspace .vA5 .editor{--numeric:var(--number);gap:clamp(15px,1.5cqi,23px)}
+.mode-workspace .vA5 .editor .panel{
+ border-color:var(--rule);border-radius:15px;padding-block:16px;
+ box-shadow:0 1px 2px var(--faint),0 6px 20px var(--faint)
+}
+.mode-workspace .vA5 .editor .title{border:0;margin-bottom:14px;padding:0}
+.mode-workspace .vA5 .title h2{font-size:17px}
+.mode-workspace .vA5 .metric[aria-pressed=true] span:first-child{display:flex;align-items:center;gap:6px;text-decoration:none}
+.mode-workspace .vA5 .metric[aria-pressed=true] span:first-child:before{content:"";display:block;width:6px;height:6px;border-radius:50%;background:var(--teal)}
+.mode-workspace .vA5 .metric strong{font-weight:550;letter-spacing:-.035em}
+.mode-workspace .vA5 .metric[aria-pressed=true] strong{font-weight:615;font-size:clamp(19px,6cqi,44px)}
+.mode-workspace .vA5 .period{--series-main:var(--teal);--second:var(--slate);--chart-area-opacity:.18;--chart-stroke:2.1;--chart-dot:3.2px}
+.mode-workspace .vA5 .period .column.peak i{box-shadow:0 0 0 4px var(--sea)}
+.mode-workspace .vA5 .period .prior-line{stroke-width:1.5}
+.mode-workspace .vA5 .stage-row .phase{border-radius:3px}
+.mode-workspace .vA5 .editor .logo{border-radius:9px;width:32px;height:32px}
+.mode-workspace .vA5 .editor :is(.project-row,.todo,.keyword-row):not(.tablehead){min-height:50px;padding-block:7px}
+@container figures (max-width:360px){
+ .mode-workspace .vA5 .metric[aria-pressed=true] span:first-child:before{display:none}
+}
 /* Sub-studies stay inside the brand edition. The top row remains A1–A6. */
 .brand-heading .brand-switch{display:flex;align-items:center;gap:2px;padding:3px;background:var(--soft);border-radius:10px}
 .brand-switch button{min-height:30px;padding:4px 11px;white-space:nowrap;font-size:13px;color:var(--muted);font-weight:500}
@@ -1325,6 +1396,144 @@ html[data-lab-frame][data-emphasis=glow] .pane .feature{background-image:radial-
 .pane[data-expression="brand"]{--expr-numeric:Georgia,Times New Roman,serif;--expr-title:19px;--expr-weight:550;--expr-tracking:-0.045em;--expr-divider:0.42;--expr-stroke:2.5px;--expr-radius:16px;--expr-row:11px;--expr-figure:48px;--expr-muted-figure:28px;--chart-stroke:2.5px;--chart-dot:4px;--chart-bar:54%;--chart-radius:4px;--chart-grid-opacity:0.16;--chart-area-opacity:0.09;--chart-dash:7 4;--chart-curve:monotone;}
 </style></head>
 <body data-orbit>
+<script>
+// Shared by the compiler, interactive planner and local business templates.
+// This axis controls the permitted presentation, independently of a palette.
+(function () {
+  "use strict";
+  const labels = Object.freeze({ classic: "经典稳健", modern: "现代精致", brand: "品牌特色", explore: "创意探索" });
+  const guidance = {
+    classic: "沿用标准控件、稳定列轴和常显操作，保留准确原值。",
+    modern: "优先用成熟组件。通过排印、层次、材质、对齐和反馈打磨细节。",
+    brand: "仅在一个主区域用品牌形状辅助判断，保留文字与标准操作。",
+    explore: "围绕同一个业务判断尝试新的空间或数据表达，保留标准视图与返回路径。"
+  };
+  const pageTypes = {
+    overview:"概览", execution:"执行过程", analysis:"分析", workspace:"工作区",
+    list:"普通列表", detail:"详情", log:"日志与记录", ledger:"逐笔核对",
+    settings:"设置与权限", form:"表单与录入", review:"审核与处置"
+  };
+  const keys = Object.keys(labels);
+  const valid = k => typeof k === "string" && Object.hasOwn(labels,k);
+  function resolve({requested = "modern", pageType = "workspace", constrained = false,
+    excluded = false, allowed = true, evidence = true, source = "default"} = {}) {
+    if (!valid(requested)) throw Error("designMode 可选 "+keys.join(", "));
+    if (typeof pageType!=="string" || !Object.hasOwn(pageTypes,pageType)) throw Error("未知 pageType "+pageType);
+    let ceiling = "explore", reason = "";
+    if (["ledger","settings","log","review","form"].includes(pageType)) {
+      ceiling = "classic"; reason = pageTypes[pageType]+"需要固定读数和操作位置";
+    } else if (["detail","list"].includes(pageType)) {
+      ceiling = "modern"; reason = "常规"+pageTypes[pageType]+"优先复用项目控件";
+    } else if (constrained || excluded || !allowed || !evidence) {
+      ceiling = "modern";
+      reason = excluded ? "项目已排除品牌表达" : !allowed ? "超出项目允许的特色区域" :
+        constrained ? "密集、高频或窄屏操作优先保持稳定" : "缺少可验证的图形与业务数据关系";
+    }
+    const reduced = keys.indexOf(requested)>keys.indexOf(ceiling);
+    const effective = reduced ? ceiling : requested;
+    const functionalOnly = reduced && constrained && !excluded && allowed &&
+      ["overview","execution","workspace","analysis"].includes(pageType);
+    return {requested, effective, source, pageType, reduced, functionalOnly,
+      name:labels[effective], reason: reduced ? reason : "", guidance:guidance[effective],
+      maxFeatureAreas: ["brand","explore"].includes(effective) ? 1 : 0};
+  }
+
+  // A template opts in only the areas for which it has a working alternate.
+  const templates = {
+    agent: {home:"workspace", pages:{workspace:"execution",runs:"log",reviews:"review",agents:"list",tools:"settings",reports:"analysis"}},
+    project: {home:"board", pages:{board:"workspace",gantt:"workspace",load:"analysis",deps:"workspace",list:"ledger"}},
+    launch: {home:"overview", pages:{overview:"overview",projects:"list",tasks:"list",discover:"list",keywords:"list",rivals:"analysis",links:"list",seo:"analysis",income:"ledger",tools:"form"}}
+  };
+  function forTemplate(id, route, requested) {
+    const spec=templates[id];
+    const page=route || spec.home;
+    const pageType=Object.hasOwn(spec.pages,page)?spec.pages[page]:"detail";
+    return resolve({requested,pageType,allowed: page===spec.home,source:"trial"});
+  }
+  // Classify the actual work before consulting a project preference. A caller
+  // can narrow a page, but naming an approval queue "overview" cannot lift it.
+  function forPlan(plan, evidence = true) {
+    const b = plan.brief, layout = plan.pageLayout.mode;
+    const prefs = {...b.system?.preferences,...b.preferences};
+    const reference = plan.admin.reference?.page;
+    const strict = reference === "log" ? "log" : reference === "access" ? "settings" :
+      ({form:"form",queue:"review",assignment:"review",shift:"review",matrix:"settings",table:"ledger"})[layout];
+    const inferred = ({conversation:b.fields.run ? "execution":"detail", gallery:"list", profiles:"detail",
+      comparison:"analysis",ranking:"analysis"})[layout] || "workspace";
+    const narrower = ["log","ledger","review","settings","form"].includes(b.pageType);
+    const pageType = narrower ? b.pageType : strict || b.pageType || inferred;
+    const source = b.designMode ? "page" : b.system?.designLock ? "locked" : prefs.designMode ? "project" : "default";
+    return resolve({
+      requested:b.designMode ?? prefs.designMode ?? "modern", pageType, source, evidence,
+      constrained: (b.frequency || plan.design?.interaction.frequency) === "high" || b.volume === "large" || b.device === "mobile" ||
+        Boolean(b.component && b.component.kind !== "chart"),
+      excluded:prefs.avoidExpressions?.includes("brand"),
+      allowed:!prefs.brandPages || prefs.brandPages.includes(pageType)
+    });
+  }
+  function presentation(mode, layout, graphic) {
+    // An alternative uses the same bindings and never displaces required controls.
+    const alternate = {conversation:"spectrum",board:"swatches",comparison:"group"}[layout];
+    if (mode.effective==="explore" && alternate) {
+      const i=graphic.variants.findIndex(v=>v.key===alternate);
+      if (i>0) graphic.variants.unshift(...graphic.variants.splice(i,1));
+    }
+    const pair = ({
+      board:["列头显示数量，保留标准任务卡和拖动入口。","按分组对齐分段进度，选中后定位同一批任务。"],
+      conversation:["按顺序列步骤名、状态和读数，右侧保留回执。","沿用标准步骤条，用图标、状态与真实耗时辅助查找。"],
+      comparison:["对齐主值、对比期与差值，配标准趋势图。","在同一坐标轴区分本期与上期，读数与明细跟随选择。"],
+      time:["保留日期、泳道、区间及原始起止值。","沿用时间轴，在同一刻度下对齐区间、依赖和冲突提示。"]
+    })[layout] || ["保持既有信息顺序，用分隔与固定列轴组织内容。","优先优化对象标题、主值、分组间距及选中反馈。"];
+    return mode.maxFeatureAreas ? "主区仅使用「"+graphic.variants[0].name+"」，其余区域沿用项目控件。" :
+      pair[mode.effective==="classic"?0:1];
+  }
+  const api = {labels, pageTypes, templates, resolve, forTemplate, forPlan, presentation, valid};
+  if (typeof module !== "undefined" && module.exports) module.exports = api;
+  else globalThis.OrbitDesignModes = api;
+})();
+// The shell owns the requested mode. The business frame owns data and navigation.
+(() => {
+  const params = new URLSearchParams(location.search);
+  if (params.get("modeLab") !== "1") return;
+  const root=document.documentElement, template=root.dataset.template;
+  const modes=OrbitDesignModes, origin=location.protocol==="file:"?"*":location.origin;
+  let requested=modes.valid(params.get("designMode"))?params.get("designMode"):"modern";
+  function apply() {
+    const route=location.hash.slice(1);
+    const detail=modes.forTemplate(template,route,requested);
+    const previous=root.dataset.designMode;
+    root.dataset.designMode=detail.effective;
+    if (previous && previous!==detail.effective)
+      window.dispatchEvent(new CustomEvent("orbit-design-mode",{detail}));
+    if (parent!==self) parent.postMessage({modeLab:"rendered",template,route,requested},origin);
+  }
+  addEventListener("message", e=>{
+    if (parent===self || e.source!==parent || (e.origin!==location.origin && !(location.protocol==="file:" && e.origin==="null")) || e.data?.modeLab!=="apply" ||
+        !modes.valid(e.data.requested)) return;
+    requested=e.data.requested;
+    apply();
+  });
+  // Some of these offline demos route with replaceState instead of hashchange.
+  for(const method of ["pushState","replaceState"]){
+    const original=history[method];
+    history[method]=function(...args){
+      const prior=location.hash;
+      const result=original.apply(this,args);
+      if(location.hash!==prior) queueMicrotask(apply);
+      return result;
+    };
+  }
+  addEventListener("hashchange",apply);
+  addEventListener("popstate",apply);
+  // Return links leave the lab instead of opening Orbit inside another shell.
+  if (parent!==self) document.addEventListener("click",event=>{
+    const link=event.target.closest("a[href]");
+    if (link && !link.target && link.href.split(/[?#]/)[0]===new URL("orbit.html",location.href).href)
+      link.target="_top";
+  },true);
+  apply();
+})();
+</script>
 <a class="skip" href="#main">跳到工作区</a>
 <aside id="rail" aria-label="工作区导航"></aside>
 <button id="shade" data-act="collapse" aria-label="收起导航" tabindex="-1"></button>
@@ -1674,6 +1883,14 @@ const menus={
 };
 let trialLanguage = null;
 const params=new URLSearchParams(location.search);
+// The design lab owns the comparison controls and keeps one live workspace.
+// Standalone workspaces and the theme lab still use their own view selectors.
+const launchModeLab=params.get("modeLab")==="1";
+function launchModeView(){
+ const mode=document.documentElement.dataset.designMode;
+ const editions={classic:"A4",modern:"A5",brand:"A6.1",explore:"A6.2"};
+ return Object.hasOwn(editions,mode)?editions[mode]:editions.modern;
+}
 const validView=x=>Object.hasOwn(views,x);
 let db=LaunchData.seed();
 const state={view:validView(params.get("view"))?params.get("view"):"A",second:null,days:30,scope:"",query:"",phase:-1,
@@ -1736,17 +1953,25 @@ function header(data){
  const switchName=study?"原版 A":"A1–A6";
  const subSwitch=compareTo?act("editions",icon(study?"arrow-left":"swatches",16)+`<span>${switchName}</span>`,"editions",compareTo,
   `title="${study?"返回原版 A 与其他布局":"试用 A1–A6 六种视觉方案"}" aria-label="${study?"返回原版 A":"切换至 A1–A6 视觉方案"}"`):"";
- $("#top").classList.toggle("has-editions",!!compareTo);
- $("#top").classList.toggle("study",study);
- $("#top").innerHTML=ib("collapse","sidebar","切换导航","","collapse")+`<div id="variants" role="group" aria-label="${study?"A 版视觉方案":"工作台方案"}">${choices.map(id=>
+ $("#top").classList.toggle("has-editions",!launchModeLab&&!!compareTo);
+ $("#top").classList.toggle("study",!launchModeLab&&study);
+ const variants=launchModeLab?"":`<div id="variants" role="group" aria-label="${study?"A 版视觉方案":"工作台方案"}">${choices.map(id=>
  `<button aria-label="${id} ${views[id][0]}" aria-pressed="${edition===id}" data-view="${id}"><b>${id}</b><span>${views[id][0]}</span></button>`).join("")}</div>${subSwitch}
- ${act("compare",icon("columns",17)+`<span>${second?"退出对照":"左右对照"}</span>`,"compare","","aria-label='左右对照' aria-pressed='"+!!second+"'")}
- ${act("search",icon("magnifying-glass",17)+"<span>搜索站点、关键词</span><kbd>⌘ K</kbd>","find","","aria-label='搜索站点、关键词'")}`;
- const brandMode=page==="overview" && edition==="A6";
- $("#heading").innerHTML=`<div class="heading${brandMode?" brand-heading":""}"><div><h1>${page==="overview"?"出海工作台":menus[page][0]}</h1>${brandMode?voyageSwitch(view):page==="overview"&&!second?`<small class="current-name">${views[view][0]}</small>`:""}<small class="scope">${page==="overview"?`${data.projects.length} 个站点<span>·</span>${data.keywords.filter(k=>!k.saved).length} 个待验证机会`:""}</small></div>
- <div class="actions">${document.documentElement.hasAttribute("data-lab-frame")&&page!=="overview"?act("go","返回概览","btn","overview"):""}<label class="field">${icon("globe-hemisphere-west",16)}<select aria-label="站点范围" id="scope">${options([["","全部站点"],...db.projects.map(p=>[p.id,p.name])],scope)}</select></label>
+ ${act("compare",icon("columns",17)+`<span>${second?"退出对照":"左右对照"}</span>`,"compare","","aria-label='左右对照' aria-pressed='"+!!second+"'")}`;
+ const collapse=ib("collapse","sidebar","切换导航","","collapse");
+ const searchButton=act("search",icon("magnifying-glass",17)+"<span>搜索站点、关键词</span><kbd>⌘ K</kbd>","find","","aria-label='搜索站点、关键词'");
+ const brandMode=!launchModeLab&&page==="overview" && edition==="A6";
+ const pageHeading=`<div><h1>${page==="overview"?"出海工作台":menus[page][0]}</h1>${brandMode?voyageSwitch(view):!launchModeLab&&page==="overview"&&!second?`<small class="current-name">${views[view][0]}</small>`:""}<small class="scope">${page==="overview"?`${data.projects.length} 个站点<span>·</span>${data.keywords.filter(k=>!k.saved).length} 个待验证机会`:""}</small></div>`;
+ const actions=`<div class="actions">${document.documentElement.hasAttribute("data-lab-frame")&&page!=="overview"?act("go","返回概览","btn","overview"):""}<label class="field">${icon("globe-hemisphere-west",16)}<select aria-label="站点范围" id="scope">${options([["","全部站点"],...db.projects.map(p=>[p.id,p.name])],scope)}</select></label>
  <label class="field">${icon("calendar-blank",16)}<select aria-label="统计周期" id="days" title="2025 年 1 月，统计至 1 月 30 日">${options([7,14,30].map(n=>[n,`01.${String(31-n).padStart(2,"0")}–01.30 · ${n}天`]),days)}</select></label>
- ${act("new",icon("plus",17)+"新建项目","btn primary")}</div></div>`;
+ ${act("new",icon("plus",17)+"新建项目","btn primary")}</div>`;
+ if(launchModeLab){
+  $("#stage").classList.add("mode-workspace");
+  $("#top").innerHTML=collapse+pageHeading+searchButton+actions;
+ }else{
+  $("#top").innerHTML=collapse+variants+searchButton;
+  $("#heading").innerHTML=`<div class="heading${brandMode?" brand-heading":""}">${pageHeading}${actions}</div>`;
+ }
 }
 function viewContent(code,data){
  const [name,focus,structure,entry]=views[code];
@@ -1799,7 +2024,7 @@ function render(){
 function periodChart(t,metric,sample,observed) {
  const series=t.series, prior=t.previous.series, n=series.length;
  if(!observed)return '<div class="period-empty">暂无观测记录</div>';
- const line=sample.key==="brand";
+ const line=sample.key==="brand" || (launchModeLab && sample.key==="productivity");
  const max=Math.max(...series.concat(prior).map(p=>p[metric]));
  const step=10**Math.floor(Math.log10((max||1)/3));
  const gap=Math.max(1, Math.ceil(max/(3*step))*step);
@@ -1807,8 +2032,9 @@ function periodChart(t,metric,sample,observed) {
  const peak=series.reduce((best,p,i)=>p[metric]>series[best][metric]?i:best,0);
  const day=p=>p.date.slice(5).replace("-","/");
  const points=arr=>arr.map((p,i)=>[(i+.5)*1000/n,200-2*pct(p[metric])]);
- const latest=chartPath(points(series),sample.curve);
- const previous=chartPath(points(prior),sample.curve);
+ const interpolation=launchModeLab&&line?"monotone":sample.curve;
+ const latest=chartPath(points(series),interpolation);
+ const previous=chartPath(points(prior),interpolation);
  const read=t=>day(t)+" · "+val(t[metric]);
  const ticks=Array.from({length:7},(_,i)=>Math.round(i*(n-1)/6));
  // Each day is a full-height native button. Geometry alone never captures clicks.
@@ -1965,7 +2191,7 @@ function editorial(d,sample){
  if(sample && ["productivity","brand"].includes(sample.key)) return commercialOverview(d,sample);
  return `<div class="editor layout">
  <section class="panel feature">${title("经营概况",more("seo","搜索表现"),"01")}
- ${switchMetrics(d.totals,["clicks","impressions","revenue"])}${bars(d.totals,state.metric)}</section>
+ ${switchMetrics(d.totals,["clicks","impressions","revenue"])}${launchModeLab?periodChart(d.totals,state.metric,sample,d.projects.some(p=>p.daily.length)):bars(d.totals,state.metric)}</section>
  ${distribution(d,"02",sample)}${projectsBlock(d,"03")}${tasksBlock(d,"04")}${keywordBlock(d,"05")}${contributors(d,"06")}</div>`;
 }
 function contributors(d,idx=""){
@@ -2711,7 +2937,7 @@ function go(page,phase=-1){
  document.body.classList.remove("open");
  Object.assign(state,{page,phase,p:1,query:"",sort:"default",asc:false,mode:"all"});
  const url=new URL(location.href);
- url.searchParams.set("view",state.view);
+ if(!launchModeLab)url.searchParams.set("view",state.view);
  if(state.second)url.searchParams.set("compare",state.second);else url.searchParams.delete("compare");
  url.hash=page==="overview"?"":page;
  if(url.href!==location.href)history.pushState(null,"",url);
@@ -2720,8 +2946,8 @@ function go(page,phase=-1){
 }
 function restore(){
  const u=new URL(location.href),name=u.hash.slice(1);
- const view=document.documentElement.hasAttribute("data-lab-frame")?state.view:validView(u.searchParams.get("view"))?u.searchParams.get("view"):"A";
- let second=u.searchParams.get("compare");
+ const view=launchModeLab?launchModeView():document.documentElement.hasAttribute("data-lab-frame")?state.view:validView(u.searchParams.get("view"))?u.searchParams.get("view"):"A";
+ let second=launchModeLab?null:u.searchParams.get("compare");
  if(!validView(second)||view===second)second=null;
  Object.assign(state,{view,second,page:Object.hasOwn(menus,name)?name:"overview",phase:-1,p:1,query:"",mode:"all"});
  if(box.open)box.close(); render();estimate();
@@ -2865,7 +3091,7 @@ function handle(e){
  case "save":saveWord(id);break;
  case "scope":state.scope=id;go("overview");break;
  case "phase":go("projects",+id);break;
- case "day":dayDetails(+id,b.closest(".vA6")?state.metric:"clicks");break;
+ case "day":dayDetails(+id,launchModeLab||b.closest(".vA6")?state.metric:"clicks");break;
  case "cluster":showGroup(id.split(","));break;
  case "select-site":state.focus=id;finish();$("#main .inspect .site")?.focus();break;
  case "focus":state.focus=id;draw(locationOf(b));break;
@@ -2903,6 +3129,17 @@ function preview(e){
 }
 for(const event of ["pointerover","pointerout","focusin","focusout"])document.addEventListener(event,preview);
 window.addEventListener("popstate",restore);
+if(launchModeLab)window.addEventListener("orbit-design-mode",()=>{
+ const view=launchModeView();
+ if(view===state.view)return;
+ // Changing a presentation must not call go(), which resets the active route,
+ // its filters and modal. Keep any open form mounted, including unsaved edits.
+ const retarget=target=>target?.replace(`[data-composition="${state.view}"]`,`[data-composition="${view}"]`);
+ const target=retarget(locationOf(document.activeElement));
+ returnFocus=retarget(returnFocus);
+ state.view=view;
+ if(state.page==="overview")draw(target);
+});
 initLinks();restore();
 // The lab is allowed to change presentation only. Keep this frame's business
 // state (including edits and dialogs) independent of the comparison neighbour.

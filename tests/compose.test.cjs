@@ -298,11 +298,13 @@ test("离线预览使用的浏览器接口与 Node 结果一致", () => {
     context,
   );
   runInNewContext(readFileSync(require.resolve("../saas-ui-composer/scripts/brand-graphics.js"),"utf8"), context);
+  runInNewContext(readFileSync(require.resolve("../saas-ui-composer/scripts/design-modes.js"),"utf8"), context);
+  runInNewContext(readFileSync(require.resolve("../saas-ui-composer/scripts/revision.js"),"utf8"), context);
   runInNewContext(readFileSync(script, "utf8"), context);
   const api = context.SaaSComposer;
   const report = { ...base, intent: "analyze", fields: { time, metric, group: "车间编号" },
     preferences: { brandMotif: "扳手的开口" } };
-  for (const brief of [personal, report]) {
+  for (const brief of [personal, report, { ...report, designRequest: "优化一下这个页面" }]) {
     const preview = api.compose(brief);
     assert.deepEqual(JSON.parse(JSON.stringify(preview)), compose(brief));
     assert.equal(api.describe(preview), describe(compose(brief)));

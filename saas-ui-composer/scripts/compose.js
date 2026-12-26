@@ -14,6 +14,10 @@
     ? require("./patterns.js") : globalThis.OrbitPatterns;
   const planGraphic = typeof module !== "undefined" && module.exports
     ? require("./brand-graphics.js") : globalThis.OrbitBrandGraphic;
+  const modes = typeof module !== "undefined" && module.exports
+    ? require("./design-modes.js") : globalThis.OrbitDesignModes;
+  const revisionKit = typeof module !== "undefined" && module.exports
+    ? require("./revision.js") : globalThis.OrbitRevision;
   const intents = {
     analyze: "判断变化与来源",
     lookup: "检索与核对",
@@ -164,7 +168,10 @@
     const distinct = keys => keys.every(clean) && new Set(keys.map(k => f[k])).size === keys.length;
     const extra = (...keys) => keys.filter(k => clean(k) && !Object.keys(f).some(j => j !== k && f[j] === f[k]));
     const compact = b.volume === "large" || b.device === "mobile" || b.frequency === "high";
-    const decorate = !compact && !(b.preferences?.avoidExpressions ?? b.system?.preferences?.avoidExpressions)?.includes("brand");
+    // A named chart may have been requested as a generic "collection".
+    // Resolve it as that one component, without adding a second display area.
+    const target = requested ? {...plan,brief:{...b,component:{...component,kind:"chart"}}} : plan;
+    const decorate = !compact && modes.forPlan(target).maxFeatureAreas > 0;
     const change = permission !== "read";
     function add(id, enabled, keys, apply, fallback, optional = []) {
       if (!enabled || !distinct(keys) || (requested && requested !== id)) return;
@@ -1039,6 +1046,10 @@
       "device",
       "theme",
       "projectMode",
+      "designRequest",
+      "revisionLevel",
+      "designMode",
+      "pageType",
       "style",
       "expression",
       "preferences",
@@ -1066,10 +1077,18 @@
       if (!values.includes(brief[key])) throw Error(key + " 可选 " + values.join(", "));
     if ("projectMode" in brief && !["new", "redesign", "existing"].includes(brief.projectMode))
       throw Error("projectMode 可选 new, redesign, existing");
+    if ("designRequest" in brief) {
+      if (!valid(brief.designRequest)) throw Error("designRequest 需要非空改版要求");
+      brief.designRequest = brief.designRequest.trim();
+    }
+    if (brief.projectMode === "new" && ("designRequest" in brief || "revisionLevel" in brief))
+      throw Error("新项目无需 designRequest 或 revisionLevel");
     if ("theme" in brief && (!valid(brief.theme) || !Object.hasOwn(themeKit.themes, brief.theme)))
       throw Error("未知主题 " + brief.theme);
     if ("compareLayouts" in brief && typeof brief.compareLayouts !== "boolean")
       throw Error("compareLayouts 需要布尔值");
+    if ("designMode" in brief && !modes.valid(brief.designMode)) throw Error("未知 designMode");
+    if ("pageType" in brief && (!valid(brief.pageType)||!Object.hasOwn(modes.pageTypes, brief.pageType))) throw Error("未知 pageType");
     componentKit.validate(brief);
     if (!record(brief.fields)) throw Error("fields 需要字段名映射");
     for (const [k, v] of Object.entries(brief.fields))
@@ -1469,7 +1488,7 @@
     return { ...candidate, hierarchy, desktop, components: regions.flatMap(r => r.components), path, chart, permission };
   }
 
-  function arrangePage(plan, group) {
+  function arrangePage(plan, group, revision) {
     const { brief: b, design, pageLayout: { mode, relation }, permission } = plan;
     const f = b.fields;
     chooseExpression(plan);
@@ -1515,7 +1534,7 @@
       `核对「${plan.admin.reference ? b.entity : id}」与关联信息`);
     const primary = candidates.get(primaryKey);
     const bindings = { object, axis, amount, due, group };
-    const alternatives = b.compareLayouts ? [...candidates.values()].filter(c => c !== primary)
+    const alternatives = (b.compareLayouts ?? revision?.deep) ? [...candidates.values()].filter(c => c !== primary)
       .map(candidate => layoutAlternative(plan, candidate, bindings)) : [];
     design.composition = { primary, alternatives };
 
@@ -1594,8 +1613,40 @@
     };
   }
 
+  // Save only the approved visual system. No business fields, examples,
+  // filters, access rules or temporary page trials become project defaults.
+  function lockProject(plan, notes = {}) {
+    if (plan.palette.provisional) throw Error("请先确认项目色板再锁定");
+    const system = JSON.parse(JSON.stringify(plan.design.system));
+    if (system.designLock) throw Error("请先解除原项目锁定");
+    system.preferences = {...system.preferences,designMode:system.preferences?.designMode || "modern"};
+    if (!system.preferences.preferredExpression && !plan.brief.expression)
+      system.preferences.preferredExpression = plan.design.expression.key;
+    system.designLock = {
+      navigation:"保留原导航分组、入口与当前位置",
+      layout:"沿用对应页面骨架和主操作位置",
+      type:"沿用已确认的字体、字号与数字对齐",
+      surfaces:"继承项目边框、圆角、阴影和表面层次",
+      density:plan.design.interaction.density,
+      components:"沿用项目组件库中的表格、分页、筛选、表单与弹框",
+      ...notes, style:plan.design.style.key
+    };
+    componentKit.validate({system});
+    return system;
+  }
+
   function compose(input) {
     const brief = normalize(input);
+    const revision = (brief.designRequest || "revisionLevel" in brief || brief.projectMode === "redesign")
+      ? revisionKit.resolveRevision(brief.designRequest || "重新设计", brief) : null;
+    if (revision && (!brief.projectMode || !revision.deep)) brief.projectMode = "existing";
+    const lock = brief.system?.designLock;
+    if (lock) {
+      brief.projectMode = "existing";
+      brief.style = lock.style;
+      delete brief.theme;
+      delete brief.preferences;
+    }
     const { entity, intent, fields: f, access, scope, volume, device } = brief;
     const decision = patterns.decide(brief);
     const warnings = decision.warnings;
@@ -1886,8 +1937,8 @@
       });
     }
     extendWorkflow(result);
-    const workflow = workflowControls(result);
     result.pageLayout = layoutReview(result, decision.page);
+    const workflow = workflowControls(result);
     result.design = componentKit.derive(result, group, workflow.operation);
     result.density = result.design.interaction.density;
     if (brief.emphasis && brief.emphasis !== result.design.emphasis.key)
@@ -1912,8 +1963,27 @@
       c.gates.push(result.pageLayout.scope);
       if (!read) c.states.push("复核候选", "提交中", "生效或还原");
     }
-    arrangePage(result, group);
-    const graphic = planGraphic(result);
+    arrangePage(result, group, revision);
+    const policy = modes.forPlan(result);
+    const graphic = policy.maxFeatureAreas || policy.functionalOnly ? planGraphic(result) : {
+      mode:"none",target:result.design.hierarchy?.primary.title || result.title,
+      reason:policy.reason || policy.guidance, motif:null,variants:[],compact:""
+    };
+    const resolved = modes.forPlan(result,graphic.variants.length > 0);
+    resolved.presentation = modes.presentation(resolved, result.pageLayout.mode, graphic);
+    result.design.mode = resolved;
+    if (revision) result.design.revision = revisionKit.planRevision(result, revision);
+    if (resolved.functionalOnly && graphic.variants.length) {
+      graphic.mode = "functional";
+      graphic.reason = "只在标准控件内保留定位标记，不增加特色区域。";
+    }
+    if (lock) {
+      result.design.acceptance.quality.push(...Object.entries(lock).filter(([key])=>key!=="style").map(([,v])=>"项目锁定 · "+v));
+      if (input.theme || input.preferences || (input.style && input.style!==lock.style))
+        result.warnings.push("已沿用锁定的项目配色、风格与偏好。调整项目基准前需显式解锁。");
+    }
+    // Alternatives share the same slot. Never add up the number of variants.
+    graphic.activeKey = resolved.maxFeatureAreas ? graphic.variants[0]?.key || null : null;
     result.design.brandGraphic = graphic;
     result.design.acceptance.brandGraphic = graphic.variants.length ? [
       "确认每组定位键只对应一个对象、观测或约定的汇总值。遇到重名或重复记录，补充分组或保留明细，不擅自合计。",
@@ -1949,18 +2019,25 @@
     const { brief: b, title, reason, main, support, action, mobile, density, warnings } = plan;
     const c = plan.design.component;
     const cards = plan.design.cards;
-    const { composition, expression, chart, brandGraphic } = plan.design;
+    const { composition, expression, chart, brandGraphic, revision } = plan.design;
     const { style, emphasis, interaction, acceptance, color, material } = plan.design;
     const bindings = (roles) => Object.entries(roles).map(([part, token]) => part + " " + token).join("、");
     const mapping = Object.entries(b.fields)
       .map(([k, v]) => fields[k] + "「" + v + "」")
       .join("、");
     return [
-      b.projectMode === "new"
-        ? "用 $saas-ui-composer 按主要业务确定项目主题，建立共用控件，结合数据与权限实现页面。"
-        : b.projectMode === "redesign"
-          ? "用 $saas-ui-composer 重新选择主题和编排组件，说明替换的控件与交互。保留现有业务数据、权限与操作结果。"
+      revision?.deep
+        ? "用 $saas-ui-composer 先诊断原页，重新编排首屏，自行比较并选优落地。说明替换的控件与交互，保留业务契约、权限和已确认的设计约定。"
+        : b.projectMode === "new"
+          ? "用 $saas-ui-composer 按主要业务确定项目主题，建立共用控件，结合数据与权限实现页面。"
           : "用 $saas-ui-composer 检查当前项目，沿用已有组件和权限边界，按本次要求给出方案或实现页面。",
+      ...(revision ? [
+        ...(b.designRequest ? ["用户改版要求 · " + b.designRequest] : []),
+        "改版幅度 · " + revision.level + " " + revision.name + " · " + revision.reason,
+        ...(revision.select ? ["原页诊断与选优 · " + revision.select] : []),
+        ...revision.directions.map(d => "试排 · " + [d.focus, d.structure, d.entry, d.craft].join(" · ")),
+        "改版验收 · " + revision.verify,
+      ] : []),
       "岗位与对象 · " + b.role + " / " + b.entity,
       "业务目标 · " + b.goal,
       "主要任务 · " +
@@ -2001,6 +2078,8 @@
           " · " + r.title + (r.fields.length ? "〔" + r.fields.join("、") + "〕" : "") + " · " + r.action + " · " + r.fallback),
         "同质化验收 · " + acceptance.distinction.join(" "),
       ] : []),
+      "设计模式 · " + (plan.design.mode.reduced ? modes.labels[plan.design.mode.requested]+" → " : "") +
+        plan.design.mode.name + " · " + (plan.design.mode.reason ? plan.design.mode.reason+"。" : "") + plan.design.mode.guidance + plan.design.mode.presentation,
       "视觉复核 · " + acceptance.quality.join(" "),
       `视觉语言 · ${expression.name} · ${expression.type}${expression.surface}沿用项目色板和控件规格。`,
       "业务图形 · " + brandGraphic.target + " · " + brandGraphic.reason,
@@ -2101,7 +2180,7 @@
       "按实际路由、接口和业务规则调整。若需要实现，用真实渲染检查主流程、空态、失败恢复、超宽屏和窄屏。",
     ].join("\n");
   }
-  const api = { compose, describe, reviewVariants, intents, fields, layouts, templates, workflowPresets, moduleNames, presets: patterns.presets, resourcePresets: patterns.resourcePresets };
+  const api = { compose, describe, resolveRevision: revisionKit.resolveRevision, lockProject, reviewVariants, intents, fields, layouts, templates, workflowPresets, moduleNames, presets: patterns.presets, resourcePresets: patterns.resourcePresets };
   if (typeof module !== "undefined" && module.exports) {
     module.exports = api;
     if (require.main === module) {

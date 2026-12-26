@@ -61,6 +61,14 @@ function renderGraphic(){
     <div class="meter">${[...tasks].sort((a,b)=>(b.status==="done")-(a.status==="done")).map(t=>`<i class="${t.status}" data-key="${t.id}"></i>`).join("")}</div>
     <div class="flags">${["blocked","late"].map((k,i)=>tab(k,"",i?"逾期任务":"等待前置",icon(i?"clock":"graph",15)+(i?"已逾期":"等待前置")+`<b>${tasks.filter(i?late:hasBlock).length}</b>`,ui.risk===k)).join("")}</div></section>`;
   const region=$("#graphics");
+  if(weftModes){
+    region.className="";
+    region.hidden=ui.fold;
+    region.dataset.reading=weftModes.current();
+    region.innerHTML=ui.fold?"":sum+weftModes.panel(tasks);
+    markScope();
+    return;
+  }
   region.className=ui.compare?"dual":"";
   region.hidden=ui.fold;
   region.innerHTML=ui.fold?"":(ui.compare?"":sum)+graphicPanel(ui.view,tasks,false)+(ui.compare?graphicPanel(ui.compare,tasks,true):"");

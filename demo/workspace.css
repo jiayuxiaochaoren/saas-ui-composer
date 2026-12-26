@@ -493,13 +493,21 @@ button:focus-visible {
   margin: 8px 0 12px;
   overflow-wrap: anywhere;
 }
-.plan .plan-visual {
+.plan :is(.plan-visual, .revision-result) {
   font-size: 13px;
   line-height: 1.65;
   overflow-wrap: anywhere;
   margin-bottom: 18px;
   border-block: 1px solid var(--line);
   padding: 14px 0 8px;
+}
+.plan .revision-direction dl {
+  gap: 6px;
+  border: 0;
+  padding: 2px 0 8px;
+}
+.plan .revision-verify {
+  margin: 8px 0 6px;
 }
 .plan .visual-name,
 .plan .profile-sample {
@@ -562,12 +570,12 @@ button:focus-visible {
   font-size: 12px;
   font-weight: 500;
 }
-.plan .visual-review summary {
+.plan :is(.visual-review, .revision-direction) summary {
   color: var(--accent);
   cursor: pointer;
   padding-block: 6px;
 }
-.plan .visual-review summary:hover {
+.plan :is(.visual-review, .revision-direction) summary:hover {
   text-decoration: underline;
   text-underline-offset: 3px;
 }

@@ -1,10 +1,29 @@
 # SaaS UI Composer
 
-针对 **SaaS 和后台管理系统** 的 Codex Skill。读懂现有项目的角色、数据和操作，再决定首屏该展示什么、哪些区域随选择联动、哪些区域应独立排版。随附可离线操作的 Orbit 工作台和七套业务模板。
+针对 **SaaS 和后台管理系统** 的 Codex Skill。读懂现有项目的角色、数据和操作，再决定首屏该展示什么、哪些区域随选择联动、哪些区域应独立排版。随附 Orbit 工作台、12 套离线业务模板和设计模式对照页。
 
 A Codex skill for designing and reviewing SaaS dashboards and internal tools. Includes offline, interactive templates, a rule-based layout planner and browser checks. The skill and examples are written in Chinese.
 
-[下载 Skill](https://github.com/jiayuxiaochaoren/saas-ui-composer/releases/latest/download/saas-ui-composer.zip) · [安装](#安装) · [页面设计流程](saas-ui-composer/references/page-layout.md) · [编排器输入](saas-ui-composer/references/brief.md) · [MIT](LICENSE)
+[下载已发布版本](https://github.com/jiayuxiaochaoren/saas-ui-composer/releases/latest/download/saas-ui-composer.zip) · [一句话改版](#一句话改版) · [安装](#安装) · [页面设计流程](saas-ui-composer/references/page-layout.md) · [编排器输入](saas-ui-composer/references/brief.md) · [MIT](LICENSE)
+
+## 一句话改版
+
+在已有项目中，打开要调整的工作台，直接告诉 Codex 想改什么。
+
+> 用 $saas-ui-composer 优化一下这个 ERP 工作台。
+
+整页优化默认按 **L3 深度改版** 处理。先找出用户进入页面后要做的第一件事，再用相同数据和权限试排不同结构。条件允许时比较三种方向，自行选优并实现一版。如果想先看方案，可以补一句「先给我三版预览，暂时不改代码」。
+
+| 你可以这样说 | 改版幅度 | 主要改动 |
+| --- | --- | --- |
+| 只微调间距 | L1 细节优化 | 修复指定问题，检查悬停、焦点等关联状态 |
+| 保留布局，提升质感 | L2 视觉升级 | 调整字阶、分组、对齐和反馈，保留原操作路径 |
+| 优化一下工作台 | L3 深度改版 | 重排首屏主次、区域比例和常用入口 |
+| 大胆探索全新交互 | L4 创意重构 | 比较新旧操作方式，保留常规视图和返回路径 |
+
+**以经营工作台为例**，如果店长每天先核对近七日净额，而七天里只有一天有交易，可以用紧凑的逐日表展示采购、销售、零售，把商品和仓库数量移到对应入口旁。选中日期后更新当日读数，七日合计保持不变。零值和缺失分别展示。
+
+改版时保留业务接口、权限和已确认的项目约定。「保留品牌色」仍允许重排内容，「不动布局」会限制改动范围。验收时用同一视口、日期和筛选条件对照前后页面，检查第一眼能否找到关键依据、下一步是否容易完成。只换色、缩小卡片或多放一排按钮，不能证明深度改版有效。详见[改版判断与验收](saas-ui-composer/references/redesign.md)。
 
 ## 在线体验
 
@@ -68,9 +87,11 @@ A Codex skill for designing and reviewing SaaS dashboards and internal tools. In
 | [![销售趋势、商品表现、渠道贡献和订单履约](previews/commerce-overview.png)](https://jiayuxiaochaoren.github.io/saas-ui-composer/previews/commerce-overview.png) | [![岗位进度、面试安排、阶段停留与团队历史指标](previews/hiring-overview.png)](https://jiayuxiaochaoren.github.io/saas-ui-composer/previews/hiring-overview.png) |
 | [商品表现](previews/products.png) · [订单管理](previews/orders.png) · [履约分析](previews/fulfillment.png) | [候选人](previews/hiring-candidates.png) · [岗位](previews/hiring-jobs.png) · [面试日程](previews/interviews.png) |
 
-GitHub Pages 提供 Orbit 订阅工作台和行川物流调度的交互演示，其余模板可在本节查看截图。视频解说截图来自新版 AICS Studio，使用公开版插画和模拟波形。下载包里的视频模板是轻量离线版。
+GitHub Pages 提供 Orbit 订阅工作台和行川物流调度的交互演示，更多交互示例见[离线业务模板](#离线业务模板)。视频解说截图来自新版 AICS Studio，使用公开版插画和模拟波形。下载包里的视频模板是轻量离线版。
 
 ## 安装
+
+本页介绍仓库源码中的功能。发行包和在线演示可能晚于源码更新。
 
 下载上方压缩包，解压后将其中的 `saas-ui-composer` 文件夹放进个人技能目录或项目的 `.agents/skills/`。检查文件夹下能直接看到 `SKILL.md`。也可以克隆仓库，从源码安装到个人目录。
 
@@ -127,12 +148,23 @@ test ! -e "$HOME/.codex/skills/saas-ui-composer" && cp -R saas-ui-composer "$HOM
 | [选择与排期](previews/kit-choice.png) | 日期范围、重复日期、跨日免打扰、搜索多选、组织树、地址级联、时段预约、套餐计费 |
 | [操作与反馈](previews/kit-flow.png) | 拖动排序、二次确认开关、成员选择、金额隐私、撤销与重做、行内重命名、分组通知、可撤销归档 |
 
+### 改版幅度和设计模式
+
+改版幅度决定哪些区域可以调整。[设计模式](saas-ui-composer/references/design-modes.md)决定如何表现这些区域。比如对账页能重排筛选区和凭证依据，同时沿用稳定的金额列和复核控件。
+
+打开离线版 [modes.html](saas-ui-composer/assets/modes.html)，选择 AI Agent、项目协作或出海经营，在同一批数据上切换「经典稳健」「现代精致」「品牌特色」「创意探索」。在 [Orbit 编排器](saas-ui-composer/assets/orbit.html?tool=planner)中选择「已有项目」，填写「改版要求」，即可查看幅度、试排方向和验收要点。已锁定的项目沿用确认过的设计规范。页面试用不会覆盖项目偏好。
+
 ### 离线业务模板
 
-保留技能目录中的八个 HTML 文件。智能家居、物流调度和医疗管理可分别打开 `home.html`、`dispatch.html` 和 `medical.html`。在 Orbit、生产、电商、招聘和视频解说中，点击左上角的场景名切换，按 Ctrl K 或 ⌘ K 搜索模块和记录。打开下载版即可在本机操作，页面使用模拟数据。最新代码请使用仓库主分支，发行包按版本更新。
+跨页预览时，请将 `saas-ui-composer/assets/` 下的 14 个 HTML 文件放在同一目录。智能家居、物流调度和医疗管理可分别打开 `home.html`、`dispatch.html` 和 `medical.html`。在 Orbit、生产、电商、招聘和视频解说中，点击左上角的场景名切换，按 Ctrl K 或 ⌘ K 搜索模块和记录。打开下载版即可在本机操作，页面使用模拟数据。最新代码请使用仓库主分支，发行包按版本更新。
 
-| 离线文件 | 可以尝试的操作 | 相关截图 |
+| 离线文件 | 可以尝试的操作 | 截图与参考 |
 | --- | --- | --- |
+| [agent.html](saas-ui-composer/assets/agent.html) | 跟踪一次模拟运行，选中步骤查看工具调用及回执 | [AI Agent 工作台](saas-ui-composer/references/templates.md#可操作的页面) |
+| [project.html](saas-ui-composer/assets/project.html) | 切换看板、甘特图与负载，改期后检查依赖和成员工时 | [项目协作](saas-ui-composer/references/templates.md#可操作的页面) |
+| [launch.html](saas-ui-composer/assets/launch.html) | 保持业务数据不变，切换首屏结构和视觉语言 | [出海工作台对照](saas-ui-composer/references/layout-diversity.md#出海工作台对照) |
+| [crm.html](saas-ui-composer/assets/crm.html) | 从客户跟进进入商机，查看合同与回款 | [弦光 CRM](saas-ui-composer/references/templates.md#弦光-crm) |
+| [finance.html](saas-ui-composer/assets/finance.html) | 从收支趋势查当日流水，追踪付款和回单 | [衡序财务](saas-ui-composer/references/templates.md#衡序财务) |
 | [`medical.html`](saas-ui-composer/assets/medical.html) | 从排班表选空档，用虚构信息登记预约、报到取号、叫号并完成接诊。刷新后恢复示例 | [总览](previews/medical-overview.png) · [排班](previews/medical-schedule.png) · [分诊](previews/medical-queue.png) |
 | [`dispatch.html`](saas-ui-composer/assets/dispatch.html) | 在派车工作台选车，发车后上报并处置异常，完成签收和回单核验 | [总览](previews/dispatch-overview.png) · [派车](previews/dispatch-dispatch.png) · [异常](previews/dispatch-exceptions.png) · [分析](previews/dispatch-reports.png) |
 | `home.html` | 选择房间，调节设备，切换全屋场景，模拟定时计划 | [全屋总览](previews/home-overview.png) · [用电分析](previews/home-energy.png) |
@@ -170,7 +202,7 @@ test ! -e "$HOME/.codex/skills/saas-ui-composer" && cp -R saas-ui-composer "$HOM
 | 核对数据与操作 | [回款概览](https://jiayuxiaochaoren.github.io/saas-ui-composer/#overview) · [明细](https://jiayuxiaochaoren.github.io/saas-ui-composer/#ledger) · [销售管道](https://jiayuxiaochaoren.github.io/saas-ui-composer/#pipeline) · [续费跟进](https://jiayuxiaochaoren.github.io/saas-ui-composer/#renewal) · [跟进日程](https://jiayuxiaochaoren.github.io/saas-ui-composer/#schedule) |
 | 检查超宽屏与下拉细节 | [销售管道](previews/pipeline-wide.png) · [续费详情](previews/renewal-wide.png) · [已跟进](previews/renewal-done.png) · [窄桌面](previews/renewal-narrow.png) · [2 倍下拉控件](previews/select-2x.png) |
 
-**配色选择**　在自定义编排中选择项目阶段。新项目与整套重新设计按业务推荐内置色板。已有项目沿用原视觉规范，演示页用当前工作台模拟宿主。也可以明确指定配色。自动化接入使用 [projectMode 与 system](saas-ui-composer/references/brief.md)。
+**配色选择**　在自定义编排中选择项目阶段。新项目与整套重新设计按业务推荐内置色板。已有项目沿用已确认的配色和控件规范，仍可重排未锁定的区域。演示页用当前工作台模拟宿主。也可以明确指定配色。自动化接入使用 [projectMode 与 system](saas-ui-composer/references/brief.md)。
 
 ## 用在另一个项目
 
@@ -193,6 +225,9 @@ Codex 从实际项目中提炼任务和字段。命令行工具接收结构化�
 ```sh
 node saas-ui-composer/scripts/compose.js --text <<'JSON'
 {
+  "designRequest": "优化一下续费工作台",
+  "projectMode": "existing",
+  "system": {"name": "示例工作台", "brand": "#28594f"},
   "role": "客户成功专员",
   "entity": "订阅",
   "goal": "按到期日逐一核对客户并记录结果",
@@ -203,6 +238,8 @@ node saas-ui-composer/scripts/compose.js --text <<'JSON'
 JSON
 ```
 
+`designRequest` 描述希望如何改版，`goal` 描述业务目标。上例的绿色仅作演示。去掉 `--text` 可查看 `design.revision` 的判断依据、试排方向和验收要点。脚本只生成建议，实际页面仍需结合项目代码和渲染结果验证。详见[简报参数](saas-ui-composer/references/brief.md#一句话调整已有界面)。
+
 参考 [技能入口](saas-ui-composer/SKILL.md)、[上游案例对照](saas-ui-composer/references/reference-atlas.md)、[模板索引与迁移注意事项](saas-ui-composer/references/templates.md)。可用 [控件样式](saas-ui-composer/assets/controls.css) 与 [几何检查脚本](saas-ui-composer/scripts/geometry-audit.js) 独立校验项目。
 
 [所有控件的间距与交互状态](saas-ui-composer/references/craft.md#内容边界与状态检查)按角色决定对齐轴。可以在[跨状态测量](saas-ui-composer/references/reference-atlas.md#跨状态测量)中使用常态基线检查四边距离、内容位置和实际命中区域。
@@ -212,14 +249,12 @@ JSON
 编辑 `demo/`、`index.html` 或共享编排脚本后，在项目根目录重建单文件模板。以下检查使用 Node 18+，浏览器测试需要可加载的 Playwright 和本地浏览器。可用 `CHROMIUM` 指定 Chromium 可执行文件。
 
 ```sh
-node scripts/build-scenes.cjs
-node scripts/build-home.cjs
-node scripts/build-dispatch.cjs
-node scripts/build-sample.cjs
-node scripts/build-scenes.cjs --check
-node scripts/build-home.cjs --check
-node scripts/build-dispatch.cjs --check
-node scripts/build-sample.cjs --check
+for name in scenes home dispatch medical finance crm agent project launch modes sample; do
+  node "scripts/build-$name.cjs" || exit 1
+done
+for file in scripts/build-*.cjs; do
+  node "$file" --check || exit 1
+done
 node --test tests/*.test.cjs
 ```
 
@@ -228,6 +263,9 @@ node --test tests/*.test.cjs
 ```sh
 npm install --no-save --package-lock=false playwright
 npx playwright install chromium webkit
+node tests/planner-revision.cjs
+node tests/planner-modes.cjs
+node tests/mode-lab.cjs
 node tests/scenes.cjs
 node tests/home.cjs
 ENGINE=webkit node tests/home.cjs

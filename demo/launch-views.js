@@ -55,7 +55,7 @@ function editorial(d,sample){
  if(sample && ["productivity","brand"].includes(sample.key)) return commercialOverview(d,sample);
  return `<div class="editor layout">
  <section class="panel feature">${title("经营概况",more("seo","搜索表现"),"01")}
- ${switchMetrics(d.totals,["clicks","impressions","revenue"])}${bars(d.totals,state.metric)}</section>
+ ${switchMetrics(d.totals,["clicks","impressions","revenue"])}${launchModeLab?periodChart(d.totals,state.metric,sample,d.projects.some(p=>p.daily.length)):bars(d.totals,state.metric)}</section>
  ${distribution(d,"02",sample)}${projectsBlock(d,"03")}${tasksBlock(d,"04")}${keywordBlock(d,"05")}${contributors(d,"06")}</div>`;
 }
 function contributors(d,idx=""){

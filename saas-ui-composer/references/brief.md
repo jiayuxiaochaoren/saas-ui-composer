@@ -2,9 +2,28 @@
 
 先从项目提炼角色、任务与字段。脚本离线按规则选择，不扫描仓库。没有 Node 时打开[自定义编排](../assets/orbit.html?tool=planner)或按下表推演。每份简报只描述一个角色的一项任务，只填字段名或业务口径。
 
-先读 `pageLayout`。`mode` 是实际入口模式，`relation` 说明区域关系，`scope` 说明联动范围，`alignment` 区分共用轴和独立布局，`verify` 给出操作检查。再看[逐页视觉选择](#逐页视觉选择)，按[页面验收流程](page-layout.md)补齐断点和应保持不变的量。
+先读 `pageLayout` 和[本页设计模式](design-modes.md)。`design.mode.requested` 是初始选择，`effective` 是最终模式，`reason` 解释页面降级，`presentation` 给出组件选择，`maxFeatureAreas` 约束特色主区。回到 `pageLayout`，`mode` 是实际入口模式，`relation` 说明区域关系，`scope` 说明联动范围，`alignment` 区分共用轴和独立布局，`verify` 给出操作检查。再看[逐页视觉选择](#逐页视觉选择)，按[页面验收流程](page-layout.md)补齐断点和应保持不变的量。
 
 按 `design.reuse.items` 查候选交互。用 `name` 搜索或将 `example` 拼到 `assets/orbit.html?tool=` 后。把 `bindings` 中的字段逐一核对到项目接口，按 `apply` 实现联动，按 `fallback` 检查缺字段时的退路。再结合 `design.reuse.scope`、`permission` 和服务端授权限制操作，按 `design.reuse.verify` 复测。空映射只提供交互参照。无合适候选时从[项目控件](component-design.md)组合。
+
+## 一句话调整已有界面
+
+用户直接说「优化一下这个工作台」即可。先读[改版取舍与验收](redesign.md)。从项目取角色、目标、字段和权限，将用户原话另存为 `designRequest`。在[离线编排器](../assets/orbit.html?tool=planner)选择「已有项目」或「重新设计」，在「改版要求」填写短句。只要核对范围时可以直接运行以下代码。
+
+```js
+const { resolveRevision, compose } = require("./scripts/compose.js")
+const designRequest = "优化一下这个 ERP 工作台"
+console.log(resolveRevision(designRequest).level) // L3
+const plan = compose({
+  designRequest, role: "店长", entity: "经营工作台", intent: "analyze",
+  goal: "按日期核对七天采购、销售与零售净额",
+  fields: { time: "业务日期", metric: "净额", group: "业务类别" },
+  projectMode: "existing", system: { name: "示例工作台", brand: "#28594f" }
+})
+console.log(plan.design.revision.directions)
+```
+
+`design.revision` 中的 `level`、`reason`、`directions` 和 `verify` 分别说明幅度、选择依据、试排和验收。脚本只按常见短句辅助判断，无法从字段名得知记录条数、使用频率或真实审美问题。按上下文纠正，明确限制优先。用户原话会出现在简报和导出中，不放敏感内容。没有改版要求且未选重新设计时，原有简报行为不变。
 
 ## 运行简报
 
@@ -41,10 +60,15 @@ node -p 'JSON.stringify(require("./scripts/compose.js").presets.routes)' | node 
 | `environment` | `office` 日常办公、`night` 低光值守、`control` 监控调度、`editing` 专业编辑、`living` 空间控制 | 用 `palette.mode` 对照实际光照条件，按 `design.style` 处理空间层级 |
 | `frequency` | `high` 高频、`normal` 常规、`low` 偶尔 | 用 `design.interaction` 对照密度和反馈强度，按 `design.motion` 落实终态 |
 | `style` | [六种风格](themes.md#视觉风格) `minimal`、`soft`、`industrial`、`immersive`、`workstation`、`spatial` | 查 `design.style.reason` 与实际间距、控件高度、圆角、边界和阴影，保留宿主已有规格 |
+| `designMode` | 本页试用 `classic`、`modern`、`brand`、`explore` | 仅在本页生效，不修改项目偏好。未指定时继承项目，缺省采用现代精致 |
+| `pageType` | `overview`、`execution`、`analysis`、`workspace`、`list`、`detail`、`log`、`ledger`、`settings`、`form`、`review` | 按实际任务推导，必要时指定。审计、表单、权限和核对不能伪装成概览 |
+| `preferences.designMode`、`preferences.brandPages` | 项目模式与允许特色的页面用途数组 | 省略范围时按任务判断，空数组全部关闭。配置示例见[项目确认与继承](design-modes.md#项目确认与继承) |
+| `system.designLock` | 由 `lockProject(plan, notes)` 生成，随 `system` 保存 | 锁定实际配色、控件规格与项目风格，保留项目约定和避用项 |
 | `preferences` | [项目偏好与继承](layout-diversity.md#项目偏好与继承)中的首选、排除项、参考与细节 | 按字段覆盖 `system.preferences`，从 `design.system` 传给后续页面，文字要求进入 `design.acceptance.quality` |
 | `preferences.brandMotif` | 已确认的品牌轮廓或形状描述，1–100 字，`null` 清除继承值 | 按[品牌图形的编排](#品牌图形的编排)选择本页用法。仅作设计依据，不作为样式、代码或资源地址 |
 | `expression` | [视觉语言](layout-diversity.md#视觉语言) `swiss`、`bauhaus`、`japanese`、`nordic`、`editorial`、`instrument`、`ledger`、`refined`、`airy`、`finance`、`data`、`productivity`、`brand` | 仅本页指定。按 `design.hierarchy` 分配主次，将 `design.expression.tokens` 用到各区。精品品牌仅在本页或项目明确指定时启用。固定布局按[视觉验收](layout-diversity.md#同布局视觉验收)检查 |
-| `compareLayouts` | `true` 或 `false`，默认关闭 | 按 `design.composition.primary` 选择首屏。开启后逐个[试排备选布局](layout-diversity.md#试排备选布局)，核对 `alternatives` 中各自的 `desktop`、`hierarchy`、`components`、`chart`、`path` 和 `permission`。指定 `component` 时沿用原页面 |
+| `designRequest`、`revisionLevel` | 已有页面的简短要求，也可直接指定 `L1` 至 `L4` | 省略级别时按语义估计。项目设计锁、局部控件、明确的限制优先。只传 `projectMode: "redesign"` 时整页默认为 L3。新建页省略两项 |
+| `compareLayouts` | `true` 或 `false`，L3/L4 默认开启，其余默认关闭 | 按 `design.composition.primary` 选择首屏。开启后逐个[试排备选布局](layout-diversity.md#试排备选布局)，核对 `alternatives` 中各自的 `desktop`、`hierarchy`、`components`、`chart`、`path` 和 `permission`。指定 `component` 时沿用原页面 |
 | `emphasis` | [六种撞色](themes.md#场景选择与撞色) `micro`、`dual`、`feature`、`glow`、`series`、`muted` | 查 `design.emphasis.reason` 与 `design.color.bindings`。面积和饱和度只用于试排，按实测对比度调整 |
 
 图表由任务与 `fields` 推导。查 [`design.chart`](metrics.md#图表编排与读图验收) 的 `kind` 和 `encoding`，用 `tokens` 或 `--css` 绑定图形。若 `kind` 为 `none`，按 `fallback` 保留可核对的信息。图表演示页的 `kind`、`scenario` 只用于切换样本，不传入简报。
@@ -75,9 +99,9 @@ JS
 
 ## 品牌图形的编排
 
-每页都按当前任务和字段重算 `design.brandGraphic`。它给出绘制与操作建议，实际图形在目标组件内实现。先看 `target` 和 `reason`。有已确认的图形或明确选用 `brand` 时可在主区融合图形（`integrated`）。一般页面从业务对象提取功能标记（`functional`），高频或密集页面将标记收敛到控件内部。逐笔核对、项目排除 `brand`、无合适证据时保留原控件（`none`）。指定图形不自动改选视觉语言。
+每页都按当前任务和字段重算 `design.brandGraphic`。它给出绘制与操作建议，实际图形在目标组件内实现。先看 `target` 和 `reason`。仅在模式允许且有数据依据时，可在主区融合图形（`integrated`）。一般页面从业务对象提取功能标记（`functional`），高频或密集页面将标记收敛到控件内部。逐笔核对、项目排除 `brand`、无合适证据时保留原控件（`none`）。指定图形不自动改选视觉语言。
 
-`variants` 按推荐顺序给出可选做法。挑一个服务于主任务的方案。用 `bindings` 复核数据来源，用 `keys` 中的实际字段名同步同一范围内的选中项。先验证键在目标数据粒度上唯一。按 `geometry`、`interaction`、`fallback` 和 `compact` 实现与回退。按 `design.acceptance.brandGraphic` 做[对照验收](brand-graphics.md#对照验收)。示例编号只指向交互参考。切换备选布局时按新的任务重新编排。
+以 `design.mode.maxFeatureAreas` 为准。为零时只保留必要的普通控件和定位标记，`activeKey` 为空。`variants` 按推荐顺序给出可选做法。挑一个服务于主任务的方案。用 `bindings` 复核数据来源，用 `keys` 中的实际字段名同步同一范围内的选中项。先验证键在目标数据粒度上唯一。按 `geometry`、`interaction`、`fallback` 和 `compact` 实现与回退。按 `design.acceptance.brandGraphic` 做[对照验收](brand-graphics.md#对照验收)。示例编号只指向交互参考。切换备选布局时按新的任务重新编排。
 
 下面用相同的项目形状对照趋势和客户跟进。切到看板时标记跟随商机编号。只有 `stageSince` 和 `now` 分别对应当前阶段进入时刻与同一业务时钟时才比较时长。
 
@@ -86,7 +110,7 @@ const { compose, workflowPresets } = require("./scripts/compose.js")
 const crm = workflowPresets.crm
 const report = compose({
   ...crm, intent: "analyze", goal: "查看每天新增商机的来源", projectMode: "new",
-  preferences: { brandMotif: "文件夹标签的斜切角" },
+  preferences: { designMode: "brand", brandMotif: "文件夹标签的斜切角" },
   fields: { record: "商机编号", time: "新增日", group: "来源渠道", metric: "新增商机数" }
 })
 const board = compose({
@@ -98,7 +122,7 @@ for (const page of [report, board]) console.dir(page.design.brandGraphic, { dept
 
 ### 从动作验证组件和图形
 
-在[执行简报](../assets/orbit.html?tool=planner&scene=agent)和[协作简报](../assets/orbit.html?tool=planner&scene=collaboration)里切换「主要动作」，依次看主区、可复用组件和品牌图形。仅将样本作为交互参考。项目中应替换角色、对象、业务目标、字段及授权。应用 `design.reuse.items` 时核对 `bindings`、`apply`、`fallback`。按 `example` 定位 Orbit 组件，按图形候选的 `href` 打开对应本地业务页。选一个主图即可，其余保留为备选。
+在[执行简报](../assets/orbit.html?tool=planner&scene=agent)和[协作简报](../assets/orbit.html?tool=planner&scene=collaboration)里将「本页设计模式」切到「品牌特色」，再切换「主要动作」，依次看主区、可复用组件和品牌图形。仅将样本作为交互参考。项目中应替换角色、对象、业务目标、字段及授权。应用 `design.reuse.items` 时核对 `bindings`、`apply`、`fallback`。按 `example` 定位 Orbit 组件，按图形候选的 `href` 打开对应本地业务页。选一个主图即可，其余保留为备选。
 
 | 想核对的动作 | 除了对象键还需要哪些字段 | 删减与回退试验 |
 | --- | --- | --- |
@@ -147,7 +171,7 @@ for (const page of [report, board]) console.dir(page.design.brandGraphic, { dept
 
 从[跨页业务编排](templates.md#跨页业务编排)或 `workflowPresets` 载入可编辑简报。财务用 `account`、`currency` 分隔金额口径，`metric` 表示实际支出。CRM 用 `customer` 关联客户、`record` 定位商机。Agent 用 `run`、`step` 定位批次及步骤，`tool` 与 `receipt` 区分调用和回执。项目任务以 `project`、`record` 定位，`dependency` 指向前置任务，`load` 与 `capacity` 使用同一期间的工时。只取实际可用的映射。
 
-用 `system` 传项目规格，`component` 传组件名、交互类型和现有参照。用 `design.system` 确认项目级尺寸和基色，`design.color.page` 只列本页有变化的颜色。按 `design.color.bindings` 绑定组件部位，按 `design.color.series` 配对图例和数据系列，再按 `design.color.verify` 检查换肤。`design.component` 说明结构、状态、键盘和窄屏行为，`spacing` 说明对齐与间距。详见[完整输入示例](component-design.md)。若单独接入编排器，保持 `themes.js`、`patterns.js`、`component.js` 和 `compose.js` 同目录，浏览器按此顺序加载。
+用 `system` 传项目规格，`component` 传组件名、交互类型和现有参照。用 `design.system` 确认项目级尺寸和基色，`design.color.page` 只列本页有变化的颜色。按 `design.color.bindings` 绑定组件部位，按 `design.color.series` 配对图例和数据系列，再按 `design.color.verify` 检查换肤。`design.component` 说明结构、状态、键盘和窄屏行为，`spacing` 说明对齐与间距。详见[完整输入示例](component-design.md)。若单独接入编排器，保持 `themes.js`、`patterns.js`、`component.js`、`brand-graphics.js`、`design-modes.js`、`revision.js` 和 `compose.js` 同目录，浏览器按此顺序加载。
 
 按[控件索引](dawn-patterns.md#可检索示例)确认 `component.kind`。例如在 `routes` 输入中增加 `"component":{"name":"线路地图","kind":"collection"}`。再去掉 `geo`，查看 `design.component.gates` 的限制，`design.component.example` 应为 null。进度控件的 `fields.completed` 和 `fields.total` 只绑定同一任务、阶段和单位，依据不足时用不定进度。
 

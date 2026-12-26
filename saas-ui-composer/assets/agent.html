@@ -663,8 +663,262 @@ body[data-page=agents] #main>.orbit-pager [data-page-size]{display:none}
  .compare .lens-end{min-height:56px}
  .compare .lens-end .peek-btn,.compare .lens-end .link{min-height:29px}
 }
+/* The normal standalone workspace retains its original three lenses. */
+:root[data-design-mode=classic] .card{border-radius:8px;box-shadow:none}
+:root[data-design-mode=classic] :is(.badge,.step,.snippet,#composer,.attachment){border-radius:5px}
+.prism-lab .lens-head{justify-content:flex-start;gap:12px;border-bottom:0;padding-bottom:5px}
+.prism-lab .lens-head h2{display:flex}
+.prism-lab .pm-note{font-size:12px;color:var(--muted);border-left:1px solid var(--line);padding-left:12px}
+.prism-lab .pm-switch{margin-left:auto;gap:5px;font-size:12px;font-weight:500;color:var(--muted);padding:0 9px;min-height:30px;border:1px solid var(--line);background:var(--surface);border-radius:7px}
+.prism-lab .pm-switch:hover{color:var(--accent);background:var(--hover)}
+.prism-lab .pm-sequence{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:10px 2% 19px}
+.prism-lab .pm-step{
+ --tone:var(--accent);--ground:var(--tint);--core:var(--primary);
+ font-size:13px;min-width:0;position:relative;border-radius:10px;
+}
+.prism-lab :is(.pm-review,.pm-unknown){--tone:var(--warning-ink);--ground:var(--warn-bg);--core:var(--warning)}
+.prism-lab :is(.pm-rejected,.pm-failed){--tone:var(--danger-ink);--ground:color-mix(in srgb,var(--danger) 11%,var(--surface));--core:var(--danger)}
+.prism-lab .pm-waiting{--tone:var(--muted);--ground:var(--soft);--core:var(--muted)}
+.pm-sequence .pm-step{flex-direction:column;gap:3px;line-height:1.55;padding:8px 0 6px}
+.pm-step .pm-read{font-size:12px;color:var(--tone);display:flex;align-items:center;gap:4px}
+.pm-done .pm-read{color:var(--muted)}
+.pm-done .pm-read svg{color:var(--moss)}
+.pm-step:is(.preview,:hover) b,.pm-step[aria-pressed=true] b{color:var(--tone)}
+.prism-lab .pm-step:focus-visible{outline-offset:-1px}
+.pm-art{display:grid;place-items:center;width:100%;margin-bottom:6px;position:relative}
+.pm-step:not(:last-child) .pm-art::before,
+.pm-step:not(:first-child) .pm-art::after{
+ content:"";position:absolute;pointer-events:none;height:1px;width:50%;right:0;top:50%;
+ background:color-mix(in srgb,var(--primary) 48%,var(--surface))
+}
+.pm-step:not(:first-child) .pm-art::after{left:0;right:auto}
+.pm-step:has(+.pm-step:not(.pm-done)) .pm-art::before,.pm-step:not(.pm-done) .pm-art::after{
+ background:repeating-linear-gradient(90deg,var(--muted) 0 4px,transparent 4px 8px);
+ opacity:.5
+}
+.pm-object{display:grid;place-items:center;position:relative;z-index:1;font-style:normal}
+.prism-lab[data-mode=classic] .pm-object{
+ width:22px;height:22px;border-radius:50%;background:var(--ground);color:var(--tone);
+ box-shadow:0 0 0 5px var(--surface)
+}
+.prism-lab[data-mode=classic] .pm-done .pm-object{background:var(--primary);color:var(--on-primary)}
+.prism-lab[data-mode=classic] .pm-step[aria-pressed=true] .pm-object{outline:1.5px solid var(--tone);outline-offset:3px}
+.prism-lab[data-mode=classic] .pm-step:is(:hover,.preview){background:linear-gradient(0deg,var(--soft),transparent 70%)}
+.prism-lab[data-mode=classic] .pm-sequence{padding-block:13px 15px}
+.prism-lab[data-mode=modern] .pm-object{
+ width:48px;height:48px;border-radius:15px;background:linear-gradient(153deg,var(--surface),var(--ground));
+ color:var(--tone);border:1px solid color-mix(in srgb,var(--tone) 17%,var(--surface));
+ box-shadow:inset 0 1px 0 var(--surface),0 2px 3px color-mix(in srgb,var(--tone) 7%,transparent),0 7px 19px color-mix(in srgb,var(--tone) 6%,transparent),0 0 0 7px var(--surface);
+}
+.pm-object i{position:absolute;bottom:-4px;right:-4px;display:grid;place-items:center;width:19px;height:19px;border-radius:50%;border:2px solid var(--surface);background:var(--tone);color:var(--on-primary)}
+.prism-lab[data-mode=modern] .pm-step[aria-pressed=true] .pm-object{outline:1.5px solid var(--core);outline-offset:3px}
+.prism-lab[data-mode=modern] .pm-step:is(.preview,:hover) .pm-object{border-color:var(--core)}
+.prism-lab[data-mode=modern] .pm-art{margin-bottom:13px}
+.pm-share{display:block;height:4px;width:min(58%,96px);background:linear-gradient(90deg,var(--core) var(--share),var(--soft) 0);border-radius:5px;margin-top:5px}
+.pm-share.pm-missing{background:repeating-linear-gradient(115deg,var(--line) 0 2px,transparent 2px 4px)}
+.prism-lab[data-mode=brand]{background:linear-gradient(170deg,var(--surface),color-mix(in srgb,var(--tint) 40%,var(--surface)) 62%,var(--surface) 93%)}
+.prism-lab[data-mode=brand] .pm-sequence{padding-block:0 12px}
+.prism-lab[data-mode=brand] .pm-art{height:clamp(79px,16cqw,172px);margin-bottom:3px}
+.prism-lab[data-mode=brand] .pm-art::before,.prism-lab[data-mode=brand] .pm-art::after{top:76%}
+.prism-lab[data-mode=brand] .pm-step:not(:last-child) .pm-object::before{content:"";position:absolute;right:0;width:1px;height:8px;top:calc(76% - 4px);background:var(--core);pointer-events:none;opacity:.7}
+.prism-lab[data-mode=brand] .pm-step[aria-pressed=true] .pm-read{color:var(--tone);background:var(--ground);font-weight:550;box-shadow:0 0 0 2px var(--ground)}
+.prism-lab[data-mode=brand] .pm-read{padding:1px 7px;border-radius:6px}
+.prism-lab[data-mode=brand] .pm-step:is(:hover,.preview) b{text-decoration:underline;text-underline-offset:3px}
+.prism-lab[data-mode=brand] .pm-object{height:100%;width:100%;min-width:0}
+.crystal{
+ --polish:color-mix(in srgb,var(--core) 2%,white);
+ --mist:color-mix(in srgb,var(--core) 13%,white);
+ --wash:color-mix(in srgb,var(--core) 31%,white);
+ --glow:color-mix(in srgb,var(--core) 57%,white);
+ --edge:color-mix(in srgb,var(--core) 69%,white);
+ --crystal:color-mix(in oklch,var(--core) 92%,var(--ink));
+ --facet:color-mix(in srgb,var(--core) 82%,black);
+ position:absolute;width:100%;height:100%;pointer-events:none
+}
+:root[data-theme=dark] .crystal{
+ --mist:color-mix(in srgb,var(--core) 48%,var(--surface));
+ --wash:color-mix(in srgb,var(--core) 66%,var(--surface));
+ --crystal:color-mix(in srgb,var(--core) 75%,var(--surface));
+ --facet:color-mix(in srgb,var(--core) 49%,black)
+}
+.cut-object{transition:transform .18s ease-out}
+.pm-step:is(:hover,.preview,:focus-visible) .cut-object{transform:translateY(-2px)}
+.pm-waterfall{padding:3px calc(var(--pad) - 8px) 15px}
+.pm-waterfall .pm-step{
+ display:grid;width:100%;grid-template-columns:96px minmax(0,1fr) 66px 58px;
+ padding:6px 8px;column-gap:8px;border-radius:7px;font-size:13px
+}
+.pm-waterfall .pm-step:is(:hover,.preview){background:var(--soft)}
+.pm-waterfall .pm-step[aria-pressed=true]{background:var(--ground);box-shadow:inset 3px 0 var(--core)}
+.pm-waterfall b{display:flex;align-items:center;gap:9px}
+.pm-index,.pm-weight{font-size:12px;color:var(--muted);font-weight:450}
+.pm-waterfall :is(.pm-read,.pm-weight){justify-self:end}
+.pm-range{position:relative;height:21px;display:block;background:linear-gradient(90deg,var(--line) 1px,transparent 1px) 0 0/20% 100%;border-right:1px solid var(--line)}
+.pm-block{position:absolute;inset:2px auto 2px var(--start);width:var(--share);border-radius:3px;
+ background:repeating-linear-gradient(109deg,transparent 0 4px,color-mix(in srgb,var(--surface) 31%,transparent) 4px 5px),linear-gradient(90deg,color-mix(in srgb,var(--core) 69%,var(--surface)),var(--core));box-shadow:inset -2px 0 var(--core);
+}
+.pm-nodata{position:absolute;right:0;inset-block:2px;display:grid;place-items:center;width:22px;border:1px dashed var(--tone);border-radius:3px;color:var(--tone);background:var(--ground)}
+@container lens (max-width:520px){
+ .prism-lab .pm-note{display:none}
+ .prism-lab .pm-sequence{padding-inline:4px}
+ .prism-lab .pm-step{font-size:12px}
+ .pm-step .pm-read{font-size:11px;gap:1px}
+ .prism-lab[data-mode=modern] .pm-object{width:37px;height:37px;border-radius:11px}
+ .prism-lab[data-mode=modern] .pm-object>svg{width:20px;height:20px}
+ .prism-lab[data-mode=brand] .pm-art{height:18cqw}
+ .prism-lab[data-mode=brand] .pm-read{padding-inline:1px}
+ .pm-waterfall .pm-step{grid-template-columns:54px minmax(0,1fr) 50px 38px;column-gap:4px}
+ .pm-index{display:none}
+ .pm-weight{font-size:10px}
+ .prism-lab .lens-end .peek-btn{width:100%;justify-content:space-between}
+}
+@container lens (max-width:372px){
+ .prism-lab .pm-step{font-size:11px}
+ .prism-lab[data-mode=brand] .pm-read svg{display:none}
+ .prism-lab[data-mode=modern] .pm-object{width:32px;height:32px}
+ .pm-object i{width:17px;height:17px}
+ .pm-step .pm-read{font-size:10px}
+}
 </style></head>
 <body data-orbit>
+<script>
+// Shared by the compiler, interactive planner and local business templates.
+// This axis controls the permitted presentation, independently of a palette.
+(function () {
+  "use strict";
+  const labels = Object.freeze({ classic: "经典稳健", modern: "现代精致", brand: "品牌特色", explore: "创意探索" });
+  const guidance = {
+    classic: "沿用标准控件、稳定列轴和常显操作，保留准确原值。",
+    modern: "优先用成熟组件。通过排印、层次、材质、对齐和反馈打磨细节。",
+    brand: "仅在一个主区域用品牌形状辅助判断，保留文字与标准操作。",
+    explore: "围绕同一个业务判断尝试新的空间或数据表达，保留标准视图与返回路径。"
+  };
+  const pageTypes = {
+    overview:"概览", execution:"执行过程", analysis:"分析", workspace:"工作区",
+    list:"普通列表", detail:"详情", log:"日志与记录", ledger:"逐笔核对",
+    settings:"设置与权限", form:"表单与录入", review:"审核与处置"
+  };
+  const keys = Object.keys(labels);
+  const valid = k => typeof k === "string" && Object.hasOwn(labels,k);
+  function resolve({requested = "modern", pageType = "workspace", constrained = false,
+    excluded = false, allowed = true, evidence = true, source = "default"} = {}) {
+    if (!valid(requested)) throw Error("designMode 可选 "+keys.join(", "));
+    if (typeof pageType!=="string" || !Object.hasOwn(pageTypes,pageType)) throw Error("未知 pageType "+pageType);
+    let ceiling = "explore", reason = "";
+    if (["ledger","settings","log","review","form"].includes(pageType)) {
+      ceiling = "classic"; reason = pageTypes[pageType]+"需要固定读数和操作位置";
+    } else if (["detail","list"].includes(pageType)) {
+      ceiling = "modern"; reason = "常规"+pageTypes[pageType]+"优先复用项目控件";
+    } else if (constrained || excluded || !allowed || !evidence) {
+      ceiling = "modern";
+      reason = excluded ? "项目已排除品牌表达" : !allowed ? "超出项目允许的特色区域" :
+        constrained ? "密集、高频或窄屏操作优先保持稳定" : "缺少可验证的图形与业务数据关系";
+    }
+    const reduced = keys.indexOf(requested)>keys.indexOf(ceiling);
+    const effective = reduced ? ceiling : requested;
+    const functionalOnly = reduced && constrained && !excluded && allowed &&
+      ["overview","execution","workspace","analysis"].includes(pageType);
+    return {requested, effective, source, pageType, reduced, functionalOnly,
+      name:labels[effective], reason: reduced ? reason : "", guidance:guidance[effective],
+      maxFeatureAreas: ["brand","explore"].includes(effective) ? 1 : 0};
+  }
+
+  // A template opts in only the areas for which it has a working alternate.
+  const templates = {
+    agent: {home:"workspace", pages:{workspace:"execution",runs:"log",reviews:"review",agents:"list",tools:"settings",reports:"analysis"}},
+    project: {home:"board", pages:{board:"workspace",gantt:"workspace",load:"analysis",deps:"workspace",list:"ledger"}},
+    launch: {home:"overview", pages:{overview:"overview",projects:"list",tasks:"list",discover:"list",keywords:"list",rivals:"analysis",links:"list",seo:"analysis",income:"ledger",tools:"form"}}
+  };
+  function forTemplate(id, route, requested) {
+    const spec=templates[id];
+    const page=route || spec.home;
+    const pageType=Object.hasOwn(spec.pages,page)?spec.pages[page]:"detail";
+    return resolve({requested,pageType,allowed: page===spec.home,source:"trial"});
+  }
+  // Classify the actual work before consulting a project preference. A caller
+  // can narrow a page, but naming an approval queue "overview" cannot lift it.
+  function forPlan(plan, evidence = true) {
+    const b = plan.brief, layout = plan.pageLayout.mode;
+    const prefs = {...b.system?.preferences,...b.preferences};
+    const reference = plan.admin.reference?.page;
+    const strict = reference === "log" ? "log" : reference === "access" ? "settings" :
+      ({form:"form",queue:"review",assignment:"review",shift:"review",matrix:"settings",table:"ledger"})[layout];
+    const inferred = ({conversation:b.fields.run ? "execution":"detail", gallery:"list", profiles:"detail",
+      comparison:"analysis",ranking:"analysis"})[layout] || "workspace";
+    const narrower = ["log","ledger","review","settings","form"].includes(b.pageType);
+    const pageType = narrower ? b.pageType : strict || b.pageType || inferred;
+    const source = b.designMode ? "page" : b.system?.designLock ? "locked" : prefs.designMode ? "project" : "default";
+    return resolve({
+      requested:b.designMode ?? prefs.designMode ?? "modern", pageType, source, evidence,
+      constrained: (b.frequency || plan.design?.interaction.frequency) === "high" || b.volume === "large" || b.device === "mobile" ||
+        Boolean(b.component && b.component.kind !== "chart"),
+      excluded:prefs.avoidExpressions?.includes("brand"),
+      allowed:!prefs.brandPages || prefs.brandPages.includes(pageType)
+    });
+  }
+  function presentation(mode, layout, graphic) {
+    // An alternative uses the same bindings and never displaces required controls.
+    const alternate = {conversation:"spectrum",board:"swatches",comparison:"group"}[layout];
+    if (mode.effective==="explore" && alternate) {
+      const i=graphic.variants.findIndex(v=>v.key===alternate);
+      if (i>0) graphic.variants.unshift(...graphic.variants.splice(i,1));
+    }
+    const pair = ({
+      board:["列头显示数量，保留标准任务卡和拖动入口。","按分组对齐分段进度，选中后定位同一批任务。"],
+      conversation:["按顺序列步骤名、状态和读数，右侧保留回执。","沿用标准步骤条，用图标、状态与真实耗时辅助查找。"],
+      comparison:["对齐主值、对比期与差值，配标准趋势图。","在同一坐标轴区分本期与上期，读数与明细跟随选择。"],
+      time:["保留日期、泳道、区间及原始起止值。","沿用时间轴，在同一刻度下对齐区间、依赖和冲突提示。"]
+    })[layout] || ["保持既有信息顺序，用分隔与固定列轴组织内容。","优先优化对象标题、主值、分组间距及选中反馈。"];
+    return mode.maxFeatureAreas ? "主区仅使用「"+graphic.variants[0].name+"」，其余区域沿用项目控件。" :
+      pair[mode.effective==="classic"?0:1];
+  }
+  const api = {labels, pageTypes, templates, resolve, forTemplate, forPlan, presentation, valid};
+  if (typeof module !== "undefined" && module.exports) module.exports = api;
+  else globalThis.OrbitDesignModes = api;
+})();
+// The shell owns the requested mode. The business frame owns data and navigation.
+(() => {
+  const params = new URLSearchParams(location.search);
+  if (params.get("modeLab") !== "1") return;
+  const root=document.documentElement, template=root.dataset.template;
+  const modes=OrbitDesignModes, origin=location.protocol==="file:"?"*":location.origin;
+  let requested=modes.valid(params.get("designMode"))?params.get("designMode"):"modern";
+  function apply() {
+    const route=location.hash.slice(1);
+    const detail=modes.forTemplate(template,route,requested);
+    const previous=root.dataset.designMode;
+    root.dataset.designMode=detail.effective;
+    if (previous && previous!==detail.effective)
+      window.dispatchEvent(new CustomEvent("orbit-design-mode",{detail}));
+    if (parent!==self) parent.postMessage({modeLab:"rendered",template,route,requested},origin);
+  }
+  addEventListener("message", e=>{
+    if (parent===self || e.source!==parent || (e.origin!==location.origin && !(location.protocol==="file:" && e.origin==="null")) || e.data?.modeLab!=="apply" ||
+        !modes.valid(e.data.requested)) return;
+    requested=e.data.requested;
+    apply();
+  });
+  // Some of these offline demos route with replaceState instead of hashchange.
+  for(const method of ["pushState","replaceState"]){
+    const original=history[method];
+    history[method]=function(...args){
+      const prior=location.hash;
+      const result=original.apply(this,args);
+      if(location.hash!==prior) queueMicrotask(apply);
+      return result;
+    };
+  }
+  addEventListener("hashchange",apply);
+  addEventListener("popstate",apply);
+  // Return links leave the lab instead of opening Orbit inside another shell.
+  if (parent!==self) document.addEventListener("click",event=>{
+    const link=event.target.closest("a[href]");
+    if (link && !link.target && link.href.split(/[?#]/)[0]===new URL("orbit.html",location.href).href)
+      link.target="_top";
+  },true);
+  apply();
+})();
+</script>
 <a class="skip" href="#main">跳到工作区</a>
 <aside id="rail" aria-label="主导航"></aside>
 <button type="button" aria-label="关闭导航" id="shade" data-act="collapse" tabindex="-1"></button>
@@ -1315,6 +1569,7 @@ function topbar(){
   ${iBtn("theme",document.documentElement.dataset.theme==="dark"?"sun":"moon","切换明暗模式")}</div>`;
 }
 function lens(r,v,secondary=false) {
+  if(prismModeLab)return modeLens(r);
   const key=secondary?"second":"view";
   const selected=focusStep(r);
   const modes=Object.entries(views).map(([k,[name,glyph]])=>`<button type="button" data-act="${key}" data-view="${k}" aria-label="${k} ${name}" aria-pressed="${k===v}">${icon(glyph,16)}${name}</button>`).join("");
@@ -1407,6 +1662,157 @@ function workspace(){
       ${state.compare?`<div class="compare">${lens(r,state.view)}${lens(r,state.compare,true)}</div>`:lens(r,state.view)}
       ${chat(r)}${trace(r)}
     </div>`;
+}
+;
+// The lab shares the workspace's selected run, inspection, permissions and receipts.
+// Replace just the execution visual, leaving draft inputs, scroll and dialogs alone.
+const prismModeLab=query.get("modeLab")==="1";
+function prismLabMode(){
+  const mode=document.documentElement.dataset.designMode;
+  return ["classic","modern","brand","explore"].includes(mode)?mode:"modern";
+}
+function replaceModeLens(){
+  const old=$(".prism-lab");
+  if(!old)return;
+  const focused=old.contains(document.activeElement)?document.activeElement:null;
+  old.outerHTML=modeLens(current());
+  if(focused){
+    const next=$$(".prism-lab button").find(b=>b.dataset.step===focused.dataset.step&&b.dataset.act===focused.dataset.act);
+    next?.focus({preventScroll:true});
+  }
+}
+if(prismModeLab)window.addEventListener("orbit-design-mode",()=>{
+  if($(".prism-lab")?.dataset.mode!==prismLabMode())replaceModeLens();
+});
+
+// The same material palette is derived from each step's status and theme.
+// No bitmap layers, platform pedestals or disconnected animation.
+function cutGlass(kind,i){
+  const id="crystal-"+i;
+  const paint=token=>`url(#${id}-${token})`;
+  const rgb=token=>`var(--${token})`;
+  const gradient=(token,colors,dir='x2="1" y2="0"')=>`<linearGradient id="${id}-${token}" ${dir}>${colors.split(' ').map((key,i,ls)=>`<stop offset="${i/(ls.length-1)}" stop-color="${rgb(key)}"/>`).join("")}</linearGradient>`;
+  const gloss="var(--polish)";
+  const defs=`<defs>
+    ${gradient('edge','wash mist wash wash glow edge')}
+    ${gradient('top','mist polish mist wash','x2=".82" y2="1"')}
+    ${gradient('spine','glow crystal facet core crystal glow')}
+    ${gradient('light','polish mist wash glow crystal','x2=".65" y2=".96"')}
+    ${gradient('dark','wash crystal facet','x2=".3" y2="1"')}
+    ${gradient('front','mist wash glow wash','x2=".87" y2=".76"')}
+    <radialGradient id="${id}-orb" cx=".21" cy=".23" r=".89">
+      <stop stop-color="${gloss}"/><stop offset=".34" stop-color="var(--mist)"/><stop offset=".79" stop-color="var(--wash)"/><stop offset=".98" stop-color="var(--edge)"/><stop offset="1" stop-color="var(--mist)"/>
+    </radialGradient>
+    <radialGradient id="${id}-shadow"><stop stop-color="var(--facet)" stop-opacity=".4"/><stop offset="1" stop-color="var(--facet)" stop-opacity="0"/></radialGradient>
+  </defs>`;
+  function object(){
+    if(kind==="source")return [73,51,29].map((y,j)=>`<g transform="translate(60 ${y})">
+      ${j===0?"":`<path d="M-24 9H24V22A24 9 0 0 1-24 22Z" fill="${paint('spine')}"/>`}
+      <path d="M-31 0H31V11A31 11 0 0 1-31 11Z" fill="${paint('edge')}" stroke="var(--edge)" stroke-width=".45"/>
+      <ellipse rx="31" ry="11" fill="${paint('top')}" stroke="${gloss}"/>
+      <ellipse rx="29" ry="9.5" fill="none" stroke="var(--edge)" opacity=".52" stroke-width=".5"/>
+      <path d="M-28 15Q-7 27 23 18" stroke="${gloss}" stroke-width=".7" fill="none"/>
+      <path d="M16 14l5-1v3l-5 1z" fill="var(--facet)" opacity=".44"/>
+      ${j!==2?"":`<ellipse rx="14" ry="5.1" fill="${paint('dark')}" stroke="${gloss}"/><ellipse cy="1.3" rx="12.5" ry="3.7" fill="${paint('front')}" stroke="var(--mist)"/>`}
+    </g>`).join("");
+    if(kind==="search")return `<g transform="translate(60 57)">
+      <g transform="rotate(-16)">
+        <circle r="36" fill="${paint('orb')}" stroke="var(--edge)" stroke-width=".7"/>
+        <g stroke="${gloss}" stroke-width=".85" fill="none">
+          <circle r="35.4"/><ellipse rx="17" ry="35.5"/><ellipse rx="30" ry="35.5"/><path d="M0-36V36M-36 0Q0 16 36 0M-32-17Q0 -3 32-17M-31 18Q0 32 31 18"/>
+        </g>
+      </g>
+      <path d="M-36 1C-63 29 -37 34 10 16S65 -29 32-15" fill="none" stroke="${paint('spine')}" stroke-width="3"/>
+      <path d="M-36 0C-63 28 -37 33 10 15S65 -30 32-16" fill="none" stroke="${gloss}" stroke-width=".7"/>
+      <circle cx="29" cy="7" r="4.2" fill="${paint('dark')}" stroke="${gloss}" stroke-width=".9"/><circle cx="28" cy="5.8" r="1.3" fill="${gloss}"/>
+    </g>`;
+    if(kind==="analyze")return [[30,83,27],[49,88,50],[70,82,66],[90,78,43]].map(([x,y,h])=>`<g transform="translate(${x} ${y})" stroke-width=".75" stroke="${gloss}">
+      <path d="M-10 0v-${h}l10 5v${h}Z" fill="${paint("light")}"/><path d="M9 1v-${h}l-9 4v${h}Z" fill="${paint("dark")}"/>
+      <path d="M-8-${h-2}V-1L0 3l6-2" stroke="var(--mist)" opacity=".52" fill="none"/>
+      <path transform="translate(0 -${h})" d="M-10 0l9-4 10 5-9 4Z" fill="${paint("top")}"/>
+    </g>`).join("");
+    if(kind==="compose")return `<g>
+      <rect transform="translate(48 15) skewY(13)" width="44" height="62" rx="5" fill="${paint('light')}" stroke="var(--edge)"/>
+      <rect transform="translate(44 17) skewY(13)" width="45" height="62" rx="5" fill="${paint('dark')}" stroke="${gloss}"/>
+      <g transform="translate(29 23) skewY(13)">
+        <path d="M5 0H35L48 13V57q0 5-5 5H5q-5 0-5-5V5q0-5 5-5" fill="${paint('front')}" stroke="var(--edge)"/>
+        <path d="M5 1H34L47 14V57q0 4-4 4H5q-4 0-4-4V5q0-4 4-4Z" fill="none" stroke="${gloss}"/>
+        <path d="M33 0V11Q33 15 37 15H47" stroke="${gloss}" fill="${paint('dark')}"/>
+        <g stroke="var(--facet)" stroke-width="1.7" stroke-linecap="round" fill="none">
+          <path d="M9 40h27M9 46h27M9 52h18M9 31l9-8 8 4 10-10"/>
+          <circle cx="9" cy="31" r="1"/><circle cx="18" cy="23" r="1"/><circle cx="26" cy="27" r="1"/><circle cx="36" cy="17" r="1"/>
+        </g>
+      </g>
+    </g>`;
+    return `<g stroke="${gloss}" stroke-width=".85">
+      <path d="M12 47 103 17 41 63Z" fill="${paint("light")}"/>
+      <path d="M41 63 103 17 54 68 39 89Z" fill="${paint("dark")}"/>
+      <path d="M39 89 54 68 65 75Z" fill="var(--facet)"/>
+      <path d="M54 68 103 17 78 86Z" fill="${paint("light")}"/>
+      <path d="M55 68 78 86 103 17M12 47 41 63 39 89" stroke="var(--core)" fill="none"/>
+    </g>`;
+  }
+  return `<svg class="crystal" viewBox="0 0 120 108" aria-hidden="true" stroke-linejoin="round">${defs}
+    <ellipse cx="66" cy="93" rx="50" ry="12" fill="${paint('shadow')}" opacity=".6"/>
+    <ellipse cx="57" cy="93" rx="${kind==="search"?19:32}" ry="${kind==="send"?4:6}" fill="${paint('shadow')}" opacity="${kind==="send"?.28:.84}"/>
+    <g class="cut-object">${object()}</g></svg>`;
+}
+
+function modeLens(run){
+  const mode=prismLabMode(),selected=focusStep(run),metric=state.metric,time=metric==="ms";
+  const total=subtotal(run,metric);
+  const reading=n=>time?duration(n):fmt(n);
+  const steps=run.steps.map((s,i)=>{
+    const measured=s[metric]!=null||s.previous?.[metric]!=null;
+    const value=measured?(s[metric]||0)+(s.previous?.[metric]||0):null;
+    const share=total&&measured?100*value/total:0;
+    const amount=measured?reading(value):"未记录";
+    const shown=s.status==="done"?amount:label(s.status);
+    const index=String(i+1).padStart(2,"0");
+    const attrs=`type="button" class="pm-step pm-${s.status}" data-act="step" data-step="${esc(s.id)}" aria-pressed="${s===selected}" aria-label="${esc(s.name)}，${label(s.status)}，${amount}${!time&&measured?" tokens":""}"`;
+    return {s,i,value,share,amount,shown,index,attrs};
+  });
+  let content;
+  if(mode==="explore"){
+    let offset=0;
+    const rows=steps.map(({s,value,index,share,shown,attrs})=>{
+      const start=offset;
+      offset+=share;
+      const hint=value==null?"未记录":!total?"—":share.toFixed(1)+"%";
+      return `<button ${attrs} style="--start:${start}%;--share:${share}%">
+        <b><span class="pm-index">${index}</span>${esc(s.name)}</b>
+        <span class="pm-range">${value==null?`<span class="pm-nodata">${icon(stateIcons[s.status],13)}</span>`:`<span class="pm-block"></span>`}</span>
+        <span class="pm-read">${shown}</span><span class="pm-weight">${hint}</span>
+      </button>`;
+    }).join("");
+    content=`<div class="pm-waterfall">${rows}</div>`;
+  }else{
+    content=`<div class="pm-sequence">${steps.map(({s,i,attrs,shown,share,value})=>{
+      const symbol=mode==="brand"?cutGlass(s.kind,i):mode==="classic"?icon(stateIcons[s.status],14):icon(toolGlyph[s.kind],24);
+      return `<button ${attrs}>
+        <span class="pm-art"><span class="pm-object">${symbol}${mode==="modern"?`<i>${icon(stateIcons[s.status],11)}</i>`:""}</span></span>
+        <b>${esc(s.name)}</b>
+        <span class="pm-read">${s.status==="done"&&mode==="brand"?icon("check",13):""}${shown}</span>
+        ${mode==="modern"?`<span aria-hidden="true" class="pm-share ${value==null?"pm-missing":""}" style="--share:${share}%"></span>`:""}
+      </button>`;
+    }).join("")}</div>`;
+  }
+  const headline=mode==="explore"?(time?"累计耗时":"累计用量"):"执行过程";
+  const peak=steps.reduce((a,b)=>a.share>b.share?a:b);
+  const note=mode==="explore"?"按调用顺序累计":mode==="modern"&&total>0?
+    esc(peak.s.name)+"占"+(time?"调用耗时":"用量")+" "+peak.share.toFixed(1)+"%":"";
+  return `<article class="card lens prism-lab" data-view="${state.view}" data-mode="${mode}" aria-label="${headline}">
+    <header class="lens-head">
+      <h2>${mode==="brand"?mark(20):""}${headline}</h2>
+      ${note?`<span class="pm-note">${note}</span>`:""}
+      <button type="button" class="pm-switch" data-act="metric" aria-label="切换为${time?"用量":"耗时"}" title="切换为${time?"用量":"耗时"}">${icon("arrows-down-up",14)}${time?"耗时":"Tokens"}</button>
+    </header>
+    ${content}
+    <div class="lens-end">
+      <button type="button" class="peek-btn" data-act="jump" aria-label="查看所选步骤详情"><span class="peek">${icon("cursor-click",15)}${esc(selected.name)} · ${label(selected.status)}</span>${icon("arrow-up-right",13)}</button>
+      <span title="已记录的各次工具调用耗时之和">${icon("timer",15)}调用耗时 <b>${duration(subtotal(run,"ms"))}</b></span>
+      <span>${icon("stack",15)}<b>${fmt(subtotal(run,"tokens"))}</b> Tokens</span>
+    </div></article>`;
 }
 ;
 function empty(text){return `<div class="empty">${icon("tray",30)}${esc(text)}</div>`}
@@ -1554,7 +1960,7 @@ function route(){
   const v=p.get("view"),other=p.get("compare");
   state.page=Object.hasOwn(pages,key)?key:"workspace";
   state.view=Object.hasOwn(views,v)?v:"A";
-  state.compare=Object.hasOwn(views,other)&&v!==other?other:null;
+  state.compare=!prismModeLab&&Object.hasOwn(views,other)&&v!==other?other:null;
   state.run=runBy(p.get("run"))?.id||db.runs[0].id;
   const r=current();
   state.step=r.steps.find(s=>s.id===p.get("step"))?.id||null;
@@ -1807,7 +2213,7 @@ function clickAction(e) {
     case "compare":
       state.compare=state.compare?null:state.view==="A"?"B":"A";
       setURL();render();$('.lens [data-act="compare"]').focus({preventScroll:true});break;
-    case "metric":state.metric=state.metric==="ms"?"tokens":"ms";render();break;
+    case "metric":state.metric=state.metric==="ms"?"tokens":"ms";prismModeLab?replaceModeLens():render();break;
     case "detail":case "tab":case "report":
       state[act]=value;render();$('[data-act="'+act+'"][aria-pressed=true]').focus({preventScroll:true});break;
     case "clear":state[state.page]=blankFilter();render();break;

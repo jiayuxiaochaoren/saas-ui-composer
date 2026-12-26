@@ -73,7 +73,8 @@ function navigation() {
     <button data-do="planner">${icon("PanelsTopLeft", 18)}自定义编排</button>
     <button data-do="catalog" ${state.catalog ? 'aria-current="page"' : ""}>${icon("Blocks", 18)}组件参考</button>
     <button data-do="appearance">${icon("SwatchBook", 18)}主题配色</button>
-    ${Scene.online ? "" : `<button data-do="lab">${icon("Lab", 18)}主题实验室</button>`}
+    ${Scene.online ? "" : `<button data-do="lab">${icon("Lab", 18)}主题实验室</button>
+    <button data-do="modes">${icon("Layers3", 18)}设计模式对照</button>`}
     ${state.catalog ? "" : `<button data-do="explain">${icon("Layers3", 18)}布局依据</button>`}</nav>`;
 }
 const avatarFor = (name) =>

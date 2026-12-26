@@ -101,6 +101,8 @@ async function planner(p) {
   ]) {
     await p.goto(base + "?tool=planner&scene=" + scene);
     await p.waitForSelector("#result .plan-reuse");
+    if (!await p.locator(".visual-form").evaluate(e=>e.open)) await p.click(".visual-form>summary");
+    await choose("designMode","brand");
     assert.deepEqual(await samples(), hrefs.map(href => new URL(href,base).href));
     assert.equal(await p.locator('#result [aria-label="业务交互参考"] a[href*="compare="]').count(),1);
     await choose("access","read");
