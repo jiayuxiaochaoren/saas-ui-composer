@@ -488,10 +488,83 @@
       );
     }
     const requested = b.component && named(plan, c.kind, c.name);
-    if (requested?.enabled) operation(requested.key);
-    if (!b.component || requested || ["chart", "collection"].includes(c.kind)) {
+    const precise = b.component && !requested && c.example?.includes("&item=");
+    if (precise) {
+      // A named control is the entire scope, even if its host page also has charts.
+      const keys = {
+        "fields&item=list-pagination": "record order stage group",
+        "choice&item=ck-period": f.time ? "time" : "start deadline",
+      };
+      add(c.name, c.example, keys[c.example] || "", c.structure, c.gates[0] || c.compact);
+    } else if (!b.component || requested || ["chart", "collection"].includes(c.kind)) {
+      if (requested?.enabled) operation(requested.key);
       for (const key of eligible(plan)) if (key !== requested?.key) operation(key);
     } else if (c.example) add(c.name, c.example, "", c.structure, c.gates[0] || c.compact);
+    // Match the active surface, not every module available in the template.
+    const trendControl = b.component && c.example === "charts" && mode === "comparison";
+    if (!items.length && (!b.component || trendControl) && !plan.admin.reference) {
+      const visible = (...keys) =>
+        distinct(...keys.map((k) => f[k])) &&
+        !(b.scope === "self" && keys.some((k) => f[k] === f.owner));
+      const commerce = !b.component && plan.template === "commerce";
+      const id = plan.template === "commerce" ? "order" : "record";
+      const fulfillment = commerce && plan.admin.entry === "fulfillment";
+      const products = commerce && plan.admin.entry === "products";
+      const orders = commerce && plan.admin.entry === "orders";
+      const trend = mode === "comparison" && !fulfillment && visible("time", "metric");
+      let rows;
+      if (trend) {
+        const source = visible("time", "metric", id);
+        const series = visible("time", "metric", "group") && f.group !== f[id];
+        rows = source ? id + " time" + (series ? " group" : "") : "";
+        add(
+          source ? "趋势与来源明细" : "趋势读数",
+          "charts&item=chart-quality",
+          "time metric" + (series ? " group" : "") + (source ? " " + id : ""),
+          "用指针和方向键查看同一时点，缺测处断开。" +
+            (source ? "确认后按当前范围核对来源，返回恢复选点。" : "仅显示汇总读数。"),
+          "缺历史时只作分组或明细核对，缺独立标识时隐藏逐条定位。",
+        );
+      } else if (fulfillment && visible("time", "stage", "order")) {
+        rows = "order time stage";
+        add(
+          "点阵时段卡",
+          "cards&item=dc-wait",
+          rows,
+          "迁移时段选择与前后步进。按时段和阶段去重计单，选择后核对同范围订单。",
+          "缺时段、阶段或独立订单标识时保留清单，禁用计数联动。",
+        );
+      } else if (products && visible("product", "metric", "time", "order")) {
+        rows = "order time product";
+        add(
+          "商品贡献排行",
+          "charts",
+          "product metric",
+          "复用同刻度横条和数值列，按商品核对来源订单。",
+          "缺行级归属时只列订单，不把整单金额重复算给每种商品。",
+        );
+      } else if (orders && visible("order")) {
+        rows = visible("order", "stage") ? "order stage" : "order";
+      } else if (mode === "table" && b.volume === "large" && visible("record", "time")) {
+        rows = "record time";
+      }
+      if (!b.component && (trend || (rows && (products || fulfillment))))
+        add(
+          "日期范围",
+          "choice&item=ck-period",
+          "time",
+          "确认期间后同步汇总与明细，比例用同范围分子和分母重算。取消保留原条件。",
+          "时间边界不明或仅有快照时保留当前范围。",
+        );
+      if (rows && !b.component)
+        add(
+          "列表分页",
+          "fields&item=list-pagination",
+          rows,
+          "仅长明细分页，筛选回首页，汇总覆盖全部结果，详情返回恢复页码与选中行。",
+          "单页时收起翻页，缺稳定标识时取消跨页选择，未知总量时不推算末页。",
+        );
+    }
     if (!items.length) {
       const generic = {
         table: [
@@ -511,11 +584,11 @@
           "无时限时保持原有队列顺序。",
         ],
         comparison: [
-          "趋势与来源明细",
-          "charts",
-          "metric time group record order",
-          "点选日期联动同一范围的来源行。",
-          "缺历史时只作分组或明细核对。",
+          "来源核对",
+          "fields",
+          "record order stage group",
+          "仅核对可见字段与当前范围。",
+          "缺独立维度或指标时省略统计联动。",
         ],
         ranking: [
           "同刻度排行",
@@ -639,23 +712,11 @@
       };
       const spec = generic[mode];
       if (spec) add(...spec);
-      if (
-        mode === "comparison" &&
-        f.record &&
-        f.time &&
-        f.metric &&
-        f.group &&
-        !(b.scope === "self" && f.group === f.owner)
-      )
-        add(
-          "期间与分组筛选",
-          "choice&item=ck-period",
-          "time group record",
-          "切换期间后同步分组结果与来源记录，比例按同范围分子、分母重算。",
-          "缺明细标识时保留汇总并隐藏逐条定位。",
-        );
     }
-    if (b.component && c.example && !items.some((i) => i.example === c.example))
+    if (
+      b.component && c.example &&
+      !items.some((i) => i.example === c.example || i.example.startsWith(c.example + "&item="))
+    )
       add(c.name, c.example, "", c.structure, c.gates[0] || c.compact);
     return {
       items,
@@ -666,7 +727,7 @@
           review: "变更先复核，提交后等回执。",
           write: "核实可执行状态和接口，失败还原。",
         }[permission],
-      verify: "对照实际控件的来源、字段、选中与返回。移除一项关键依据，再验证降级路径。",
+      verify: "先定位项目已有控件，核对字段、权限和交互。只补缺失能力，验证选中与返回，再移除一项关键依据检查降级。",
     };
   }
   const api = { fields, layouts, presets, resourcePresets, named, decide, reuse };

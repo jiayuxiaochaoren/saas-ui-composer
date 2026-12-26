@@ -22,7 +22,27 @@ const {resolve}=require("node:path");
     await open();
     assert.equal((await read()).mode.effective,"modern");
     assert.equal((await read()).primary,null);
+    const refs = page.locator(".benchmark-review");
+    await refs.locator("summary").click();
+    assert.equal(await refs.locator("nav a").count(),3);
+    for(const [theme,material] of [["ink","白透黑"],["commerce","黑透白"],["glass","黑透白"],["ink","白透黑"]]){
+      await page.selectOption("#brief-theme",theme);
+      assert.equal(await refs.locator("summary").textContent(),"审美基准 · 电商仪表盘 / "+material);
+      assert.ok(await refs.evaluate(el=>el.open));
+    }
+    for (const link of await refs.locator("a").all()) {
+      const label=(await link.textContent()).trim();
+      const [tab]=await Promise.all([page.waitForEvent("popup"),link.click()]);
+      await tab.waitForLoadState();
+      if(label==="电商仪表盘") await tab.waitForSelector(".dashboard [data-shop=metric]");
+      else {
+        await tab.waitForSelector('[data-lib-tab="precision"]');
+        assert.equal(await tab.getAttribute("html","data-palette"),label==="白透黑"?"ink":"glass");
+      }
+      await tab.close();
+    }
     await page.selectOption("#profile-mode","brand");
+    assert.equal(await refs.count(),0);
     await page.fill("#profile-name","项目甲");
     await page.fill("#profile-dislikes","荧光底座");
     await page.selectOption("#profile-scope","overview,execution");
@@ -57,6 +77,7 @@ const {resolve}=require("node:path");
     assert.equal((await read()).system.designLock,undefined);
     await page.selectOption("#profile-scope","none");
     assert.equal((await read()).mode.effective,"modern");
+    await refs.locator("summary").click();
     for(const width of [320,390,820,1440]){
       await page.setViewportSize({width,height:890});
       assert(await page.locator("#sheet").evaluate(el=>el.scrollWidth<=el.clientWidth+2),"planner overflow "+width);

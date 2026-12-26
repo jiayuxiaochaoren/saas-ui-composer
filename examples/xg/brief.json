@@ -1,0 +1,18 @@
+{
+  "role": "销售负责人",
+  "entity": "弦光 CRM 客户管理",
+  "intent": "advance",
+  "access": "write",
+  "goal": "在所选负责人范围内，按客户核对跟进记录，推进商机、签约并核销到账金额",
+  "designRequest": "重排 CRM，保持业务数据、功能与鸢尾和柿橙配色不变",
+  "revisionLevel": "L3",
+  "projectMode": "existing",
+  "system": {"name": "弦光 CRM", "brand": "#5042A0"},
+  "volume": "large",
+  "fields": {
+    "customer": "客户 ID", "record": "业务记录编号", "stage": "对象状态或销售阶段",
+    "owner": "负责人", "time": "记录时间", "deadline": "下次跟进时间",
+    "thread": "沟通历史", "group": "客户来源、行业或城市", "metric": "商机或合同金额",
+    "completed": "已执行量", "total": "同一口径目标量"
+  }
+}

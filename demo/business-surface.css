@@ -1,0 +1,77 @@
+/* Only inside the standalone shadow root. The SONO host already has the source rules. */
+#scene[data-kind] {
+  font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  color:var(--ink); --paper:var(--surface); --field-bg:var(--control);
+  --compare:var(--chart-2); --lilac:var(--compare); --orange:var(--chart-3);
+  --pad:clamp(15px,1.6vw,32px); --gap:clamp(14px,1.3vw,26px);
+  font-variant-numeric:tabular-nums; text-align:left; width:100%;
+}
+#scene .ui-frame {min-width:0}
+#scene[data-kind] .ui-frame:has(> #feedback) {min-height:16px}
+#scene[data-kind] select {color:var(--ink); background-color:var(--field-bg)}
+#scene[data-kind] :is(input,select,.panel,td,th,.segment,.ranked button,#receipt) {border-color:var(--line)}
+#scene[data-kind] .segment {width:fit-content;max-width:100%;flex-wrap:wrap}
+#scene[data-kind] .segment button {border-radius:7px}
+#scene[data-kind] .segment [aria-pressed=true] {background:var(--raised);color:var(--ink);box-shadow:var(--control-shadow)}
+#scene[data-kind] .segment button[aria-pressed=false],#scene[data-kind] .series {color:var(--muted)}
+#scene[data-kind] button.series::before {border-color:var(--compare)}
+#scene[data-kind] .order-filters label {width:auto;flex:1 1 180px;min-width:0}
+#scene[data-kind] .order-filters input {min-width:0;color:var(--ink)}
+#scene[data-kind] .order-filters input::placeholder {color:var(--muted)}
+#scene[data-kind] .order-filters [data-shop=clear] {background:var(--soft);color:var(--ink)}
+#scene[data-kind] .order-filters select {max-width:100%}
+#scene[data-kind] #receipt {inset:0; margin:auto; width:min(430px,calc(100vw - 26px)); background:var(--surface)}
+#scene[data-kind] #receipt .headline button {background:var(--soft)}
+#scene[data-kind] #receipt :is(dt,p) {color:var(--muted)}
+#scene[data-kind] [data-shop].lime {background:var(--accent);color:var(--on-accent)}
+#scene[data-kind] [data-shop].lime:hover {filter:brightness(1.06)}
+#scene[data-kind] .measures button {min-width:0;color:var(--ink);border-color:var(--line)}
+#scene[data-kind] .measures button[aria-pressed=true] strong {color:var(--accent)}
+#scene[data-kind] .measures button > span {flex-wrap:wrap}
+#scene[data-kind] .measures strong {font-size:clamp(16px,3.3cqw,34px);overflow-wrap:anywhere}
+#scene[data-kind] .ticks div {border-color:var(--line)}
+#scene[data-kind] :is(.ticks,.datelines,.by-channel button span,.units,.ordinal,.measures button>span,.ranked small,.ranked .unit) {color:var(--muted)}
+#scene[data-kind] .completion {display:flex;flex-wrap:wrap;align-items:center}
+#scene[data-kind] .completion span {color:var(--muted)}
+#scene[data-kind] .meter {background:linear-gradient(to right,var(--ink) var(--share),var(--line) var(--share))}
+#scene[data-kind] .s0 {color:var(--warning-ink,var(--ink)); background:var(--warning-soft,var(--soft))}
+#scene[data-kind] .s1 {color:var(--chart-2-ink,var(--ink));background:color-mix(in srgb,var(--chart-2) 12%,transparent)}
+#scene[data-kind] .s2 {color:var(--success-ink,var(--ink));background:var(--success-soft,var(--soft))}
+#scene[data-kind] .ranked button:is(:hover,:focus-visible),#scene[data-kind] .by-channel button:is(:hover,:focus-visible){background:var(--soft)}
+#scene[data-kind] .by-channel button {gap:10px}
+#scene[data-kind] .ranked button:not(:has(.product-image)) {grid-template-columns:24px minmax(0,1fr) auto auto}
+@container(max-width:750px) {
+ #scene[data-kind] .ranked button:not(:has(.product-image)) :is(.product-share,.channel-share,.units) {display:none}
+}
+#scene[data-kind] .donut {width:min(54%,190px)}
+#scene[data-kind] .trend-title {margin-bottom:15px}
+#scene[data-kind] .plot {margin-right:12px}
+/* Standalone tables allow arbitrary columns. Keep their native axes and
+   scroll within the host instead of applying the mobile order-card layout. */
+#scene[data-kind=ui-table] .ui-frame {overflow:auto}
+#scene[data-kind=ui-table] table {display:table; width:100%; margin:0; table-layout:auto; white-space:nowrap}
+#scene[data-kind=ui-table] thead {display:table-header-group}
+#scene[data-kind=ui-table] tbody {display:table-row-group}
+#scene[data-kind=ui-table] tr {display:table-row}
+#scene[data-kind=ui-table] .ui-frame :is(th,td) {display:table-cell; width:auto; padding:10px; text-align:start; position:static}
+#scene[data-kind=ui-table] .ui-frame th {color:var(--muted)}
+#scene[data-kind=ui-table] .ui-frame td {color:var(--ink); height:56px}
+#scene[data-kind=ui-table] tbody tr:not(:last-child) td {border-bottom:1px solid var(--line)}
+#scene[data-kind=ui-table] tbody tr:is(:hover,:focus-within) {background:var(--soft)}
+#scene[data-kind=ui-table] tbody tr:not(:has(button:enabled)) {cursor:default}
+#scene[data-kind=ui-table] :is(th,td)::before {content:none}
+#scene[data-kind=ui-feedback] #feedback.preview {position:static;transform:none;max-width:100%;width:fit-content;white-space:normal}
+@container(max-width:520px) {
+ #scene[data-kind] .measures {grid-template-columns:1fr}
+ #scene[data-kind] .measures button {padding:5px 0;border:0;flex-direction:row;justify-content:space-between;align-items:center}
+ #scene[data-kind] .measures button > span {padding:0}
+ #scene[data-kind] .measures em {position:static}
+ #scene[data-kind] .legend {flex-wrap:wrap}
+ #scene[data-kind] .plot-head {flex-wrap:wrap;gap:8px}
+ #scene[data-kind] .plot {margin-left:40px;font-size:10px}
+ #scene[data-kind] .headline {flex-wrap:wrap;gap:8px}
+ #scene[data-kind] .breakdown {display:grid;grid-template-columns:1fr}
+ #scene[data-kind] .ranked button:not(:has(.product-image)) {grid-template-columns:20px 1fr auto}
+ #scene[data-kind] .ranked button:not(:has(.product-image)) :is(.unit,.ph) {display:none}
+ #scene[data-kind] .ranked button:not(:has(.product-image)) > span {grid-column:auto;grid-row:auto}
+}

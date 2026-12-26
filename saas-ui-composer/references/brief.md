@@ -4,7 +4,11 @@
 
 先读 `pageLayout` 和[本页设计模式](design-modes.md)。`design.mode.requested` 是初始选择，`effective` 是最终模式，`reason` 解释页面降级，`presentation` 给出组件选择，`maxFeatureAreas` 约束特色主区。回到 `pageLayout`，`mode` 是实际入口模式，`relation` 说明区域关系，`scope` 说明联动范围，`alignment` 区分共用轴和独立布局，`verify` 给出操作检查。再看[逐页视觉选择](#逐页视觉选择)，按[页面验收流程](page-layout.md)补齐断点和应保持不变的量。
 
+实现时先查 `design.library.items`。每项给出 `id`、`group`、`exportName`、`guide`、`usage`、`props`、`bindings`、`adapt`、`reason`、`readOnly` 和 `reference`。用 `command` 或 `node scripts/library.js add <选定的 ID> --out <项目目录>` 取模块，按 `imports` 调整到目标相对路径。`style` 描述编排方向。按 `guide` 映射参数，把 `theme` 或 `tokens` 传给原件。对照同 ID 的组件参考，保留原有造型和状态。`unmatched` 是未直接匹配的示例引用。详见[目标项目复用](component-reuse.md)和[独立库](../components/README.md)。
+
 按 `design.reuse.items` 查候选交互。用 `name` 搜索或将 `example` 拼到 `assets/orbit.html?tool=` 后。把 `bindings` 中的字段逐一核对到项目接口，按 `apply` 实现联动，按 `fallback` 检查缺字段时的退路。再结合 `design.reuse.scope`、`permission` 和服务端授权限制操作，按 `design.reuse.verify` 复测。空映射只提供交互参照。无合适候选时从[项目控件](component-design.md)组合。
+
+当 `design.mode.effective` 为 `modern` 时，`design.mode.benchmarks` 列出[三套审美基准](design-modes.md#现代精致的审美基准)。取 `active` 为真的两项，按 `role` 和 `rule` 核对本页。电商仪表盘负责层级与强调，白透黑或黑透白按 `design.color.mode` 负责材质。`key` 仅标识参考来源，不能写回 `theme` 或项目偏好。其他模式返回空数组。编排器和复制的简报会显示本页生效的基准。
 
 ## 一句话调整已有界面
 
@@ -72,6 +76,8 @@ node -p 'JSON.stringify(require("./scripts/compose.js").presets.routes)' | node 
 | `emphasis` | [六种撞色](themes.md#场景选择与撞色) `micro`、`dual`、`feature`、`glow`、`series`、`muted` | 查 `design.emphasis.reason` 与 `design.color.bindings`。面积和饱和度只用于试排，按实测对比度调整 |
 
 图表由任务与 `fields` 推导。查 [`design.chart`](metrics.md#图表编排与读图验收) 的 `kind` 和 `encoding`，用 `tokens` 或 `--css` 绑定图形。若 `kind` 为 `none`，按 `fallback` 保留可核对的信息。图表演示页的 `kind`、`scenario` 只用于切换样本，不传入简报。
+
+`design.style.craft` 给出 `components`、`cards`、`charts`、`interaction` 和 `verify` 五项细则。先按[任务与字段](component-reuse.md)核对 `design.reuse.items` 的具体参考，再落到项目控件。图表几何取 `design.chart.tokens`，显式视觉语言与已有项目优先，沿用缺测和采样约束。可在[同色电商仪表盘](../assets/orbit.html?tool=lab&scene=commerce&pair=style)固定同一组订单，切换风格检查读数、选择和下钻。
 
 新建或重新设计且未指定色板时，显式传入 `environment` 会校正自动推荐的明暗。`office` 试浅色。`control` 下航空调度与机械臂监控保留日间浅色，生产与船舶监控沿用各自深色。低光值守传 `night`。若实际照明不同，可指定 `theme`。已有项目保持原色板，`design.style.inherited` 提醒优先核实项目尺寸与阴影。
 

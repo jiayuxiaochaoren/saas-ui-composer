@@ -2,20 +2,33 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const assert = require("node:assert/strict");
-const { pathToFileURL } = require("node:url");
 const { chromium, webkit } = require("playwright");
-const { gallery } = require("../scripts/pages-gallery.cjs");
+const { gallery, publish } = require("../scripts/pages-gallery.cjs");
 const output = path.resolve(__dirname, "../dist/pages");
 const live = process.argv.includes("--live");
-const home = live
-  ? "https://jiayuxiaochaoren.github.io/saas-ui-composer/"
-  : pathToFileURL(path.join(output, "index.html")).href;
+const home = "https://jiayuxiaochaoren.github.io/saas-ui-composer/";
 const dispatch = new URL("dispatch.html", home);
 const routeMap = "dispatch.html#routes?view=map";
+const shop = new URL("sono/", home);
+const crm = new URL("xg/", home);
+
+// Exercise ESM imports and directory indexes under the real project prefix
+// without opening a server or sending requests to GitHub in the default run.
+async function fromBuild(route) {
+  const url = new URL(route.request().url());
+  url.search = url.hash = "";
+  if (!url.href.startsWith(home)) return route.fulfill({ status: 403 });
+  const relative = url.href.slice(home.length) + (url.pathname.endsWith("/") ? "index.html" : "");
+  const file = path.join(output, relative);
+  if (!fs.existsSync(file) || !fs.statSync(file).isFile()) return route.fulfill({ status: 404 });
+  await route.fulfill({ path: file });
+}
+
 async function run() {
   if (!live) {
+    publish(path.resolve(__dirname, ".."), output, true);
     const entries = fs.readdirSync(output).filter((f) => f !== ".git");
-    assert.deepEqual(entries.sort(), [".nojekyll", "LICENSE", "dispatch.html", "index.html", "previews"]);
+    assert.deepEqual(entries.sort(), [".nojekyll", "LICENSE", "dispatch.html", "index.html", "previews", "sono", "xg"]);
     const actual = fs.readdirSync(path.join(output, "previews")).map((x) => "previews/" + x);
     assert.deepEqual(actual.sort(), [...new Set(Object.values(gallery))].sort());
     for (const f of actual)
@@ -32,7 +45,9 @@ async function run() {
     const c = await browser.newContext({
       viewport: { width: 1440, height: 980 },
       reducedMotion: "reduce",
+      serviceWorkers: "block",
     });
+    if (!live) await c.route("**/*", fromBuild);
     const errors = [];
     c.on("page", (p) => p.on("pageerror", (e) => errors.push(e.message)));
     c.on("response", (r) => {
@@ -43,7 +58,7 @@ async function run() {
     async function goto(target = "") {
       const url = new URL(target, home);
       const res = await p.goto(url.href);
-      if (live && res) assert.equal(res.status(), 200, url.href);
+      if (res) assert.equal(res.status(), 200, url.href);
       if (url.pathname === dispatch.pathname) {
         const [view, query] = url.hash.slice(1).split("?");
         await p.waitForSelector(`#main[data-view="${view || "overview"}"]`);
@@ -51,11 +66,24 @@ async function run() {
           const mode = new URLSearchParams(query).get("view") || "cards";
           await p.waitForSelector(`.rt-work[data-mode="${mode}"]`);
         }
+      } else if (url.pathname === shop.pathname || url.pathname === crm.pathname) {
+        const edition = url.searchParams.get("edition") || "library";
+        await p.waitForSelector(`[data-edition="${edition}"][aria-pressed=true]`);
+        if (url.pathname === shop.pathname) {
+          const view = url.searchParams.get("view") || "overview";
+          const region = { overview: ".workbench", products: ".catalog", orders: ".orders", fulfillment: ".operations" }[view];
+          await p.waitForSelector("#shop " + region);
+        } else {
+          const page = url.hash.slice(1).split("?")[0] || "overview";
+          await p.waitForSelector(`body[data-page="${page}"] #main h1`);
+        }
       } else await p.waitForSelector("#workspace");
       return url;
     }
     async function checkWidth(width) {
       await p.setViewportSize({ width, height: 980 });
+      // Native charts remeasure their containers in a ResizeObserver.
+      await p.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
       assert(
         await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1),
         "Overflow at " + width + " on " + p.url(),
@@ -208,7 +236,23 @@ async function run() {
         assert(Object.values(gallery).includes(v), v);
       }
     }
-    if (live) {
+    for (const target of ["sono/?edition=library", "xg/?edition=library#reports"]) {
+      const url = await goto(target);
+      const commerce = url.pathname === shop.pathname;
+      await checkWidth(1440);
+      for (const edition of ["original", "library"]) {
+        await p.click(`[data-edition="${edition}"]`);
+        await p.waitForSelector(`[data-edition="${edition}"][aria-pressed=true]`);
+        assert.equal(new URL(p.url()).searchParams.get("edition"), edition);
+        assert.equal(new URL(p.url()).hash, url.hash);
+      }
+      await p.click(commerce ? "[data-shop=reuse]" : "[data-act=usage]");
+      await p.waitForSelector(commerce ? "dialog[open] .usage" : "#dialog .xg-audit code");
+      await p.keyboard.press("Escape");
+      await checkWidth(390);
+      await checkWidth(1440);
+    }
+    {
       const targets = [
         ...new Set(
           [
@@ -218,14 +262,14 @@ async function run() {
           ].map((m) => m[1]),
         ),
       ];
-      assert(targets.length >= 5);
+      assert(targets.length, "No project preview links in README");
       for (const url of targets) {
         if (url.endsWith(".png")) {
           assert(verified.has(url), "Expected the same screenshot opened from Orbit: " + url);
           continue;
         }
         const { pathname, hash, searchParams } = await goto(url);
-        if (pathname === dispatch.pathname) continue;
+        if ([dispatch.pathname, shop.pathname, crm.pathname].includes(pathname)) continue;
         assert.equal(await palette(), "glass", url);
         const tool = searchParams.get("tool");
         if (tool === "appearance" || tool === "planner") await p.waitForSelector("dialog[open]");
@@ -235,7 +279,7 @@ async function run() {
       console.log(targets.length, "README entries verified");
     }
     assert.deepEqual(errors, []);
-    console.log(home, "Orbit and dispatch workflows, themes, catalog, planner and previews passed");
+    console.log(live ? home : output, "Orbit, dispatch, SONO, CRM, themes, catalog, planner and previews passed");
   } finally {
     await browser.close();
   }

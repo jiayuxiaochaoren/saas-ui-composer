@@ -2,6 +2,24 @@
 // Finance uses the actual Orbit ledger. The service desk is a separate local shift sample.
 const orbitCardLibrary = (() => {
   const ph = Scene.icon;
+  // Single-card hosts create a new instance of this same library per mount.
+  const props = typeof originalProps === "undefined" ? {} : originalProps;
+  const standalone = typeof originalEmit === "function";
+  const emit = (type, detail) => {
+    if (standalone && !props.disabled && !props.readOnly) originalEmit(type, detail);
+  };
+  const safe = (value) => Scene.escape(String(value ?? ""));
+  const validKey = (id) => Number.isFinite(id) || (typeof id === "string" && id.trim() !== "");
+  const keyed = (rows) =>
+    rows.every((r) => validKey(r?.id)) && new Set(rows.map((r) => r.id)).size === rows.length;
+  const validNumber = (value) => Number.isFinite(value) && value >= 0;
+  const validSeries = (values) => Array.isArray(values) && values.length && values.every(validNumber);
+  const start =
+    Number.isInteger(props.startHour) && props.startHour >= 0 && props.startHour <= 23
+      ? props.startHour
+      : 7;
+  const unit = props.unit ?? "件";
+
   const patterns = [
     ["solid", "纯色强调卡", "任务分派", "待分派运单 物流 派车", "Package"],
     ["cutout", "异形结构卡", "快捷切换", "空闲车辆 物流 选车 凹角", "Layers3"],
@@ -11,12 +29,7 @@ const orbitCardLibrary = (() => {
     ["integrated", "内容融合卡", "分时趋势", "入库 货量 面积图", "ChartSpline"],
   ];
   const items = [
-    ...patterns.map(([key, title, use, terms, icon]) => [
-      "card-" + key,
-      title,
-      use + " " + terms,
-      icon,
-    ]),
+    ...patterns.map(([key, title, use, terms, icon]) => ["card-" + key, title, use + " " + terms, icon]),
     ["dc-money", "回款入口卡", "金额 总览 凹角 下钻 财务 KPI", "Wallet"],
     ["dc-volume", "微趋势卡", "接待会话 折线 火花线", "ChartSpline"],
     ["dc-flag", "重点指标卡", "超时 待接手 高优先级", "CircleAlert"],
@@ -26,7 +39,7 @@ const orbitCardLibrary = (() => {
   ].map(([id, title, keywords, icon]) => ({ id, title, keywords, icon }));
 
   // Completed 1-hour intervals. The weighted average is computed from sessions, not samples.
-  const hours = [
+  const hours = props.hours ?? [
     [38, 3],
     [61, 5],
     [87, 7],
@@ -43,40 +56,76 @@ const orbitCardLibrary = (() => {
     [68, 4],
     [41, 3],
   ];
-  const cases = [
+  const cases = props.cases?.map((r) => [r.customer, r.label, r.age, r.note]) ?? [
     ["松果科技", "发票抬头变更", "21 分钟", "发票尚未开具，待核对新的开票信息。"],
     ["折线实验室", "续费后席位未更新", "18 分钟", "客户已续费，需核对授权席位与同步记录。"],
     ["方糖创意", "账单金额差异", "16 分钟", "请对照本月增购明细核实差额。"],
   ];
+  if (
+    !Array.isArray(hours) ||
+    hours.length > 24 ||
+    !hours.every((h) => Array.isArray(h) && validNumber(h[0]) && Number.isSafeInteger(h[1]) && h[1] >= 0)
+  )
+    throw new TypeError("分时数据应包含非负数量和整分钟");
   const total = hours.reduce((n, [v]) => n + v, 0);
-  const mean = hours.reduce((n, [v, t]) => n + v * t, 0) / total;
+  const mean = total ? hours.reduce((n, [v, t]) => n + v * t, 0) / total : null;
   const peak = hours.reduce((max, row, i) => (row[1] > hours[max][1] ? i : max), 0);
-  const stamp = (i) => (i + 7).toString().padStart(2, "0") + ":00";
+  const stamp = (i) => ((i + start) % 24).toString().padStart(2, "0") + ":00";
   const padded = (n) => String(n).padStart(2, "0");
-  function money() {
-    return Object.entries(paymentTypes)
-      .map(([key, name], i) => {
-        const rows = receipts.filter((r) => r.day > -30 && (key === "all" || r.type === key));
+  function ledger() {
+    return (
+      props.items ??
+      Object.entries(paymentTypes).map(([id, name], i) => {
+        const rows = receipts.filter((r) => r.day > -30 && (id === "all" || r.type === id));
         const prior = receipts.filter(
-          (r) => r.day <= -30 && r.day > -60 && (key === "all" || r.type === key),
+          (r) => r.day <= -30 && r.day > -60 && (id === "all" || r.type === id),
         );
-        const diff = (sumAmounts(rows) / sumAmounts(prior) - 1) * 100;
-        return `<button type="button" data-dc-type="${key}" title="查看${name}明细" class="dc-account">
+        return {
+          id,
+          label: i ? name + "回款" : "全部回款",
+          value: sumAmounts(rows),
+          count: rows.length,
+          previous: sumAmounts(prior),
+        };
+      })
+    );
+  }
+  function money() {
+    const entries = ledger();
+    const disabled = !keyed(entries);
+    return entries
+      .map(({ id, label, count, value, previous }, i) => {
+        const diff =
+          Number.isFinite(value) && Number.isFinite(previous) && previous > 0
+            ? (value / previous - 1) * 100
+            : null;
+        const delta =
+          diff === null
+            ? "—"
+            : `${ph(diff < 0 ? "arrow-down-right" : "arrow-up-right", 15)}${Math.abs(diff).toFixed(1)}%`;
+        return `<button type="button" data-dc-type="${safe(id)}" data-entry="${i}" title="查看${safe(label)}明细" class="dc-account"${disabled ? " disabled" : ""}>
         <span class="dc-skin" aria-hidden="true"><i></i></span><span class="dc-entry">${ph("arrow-up-right", 22)}</span>
-        <span class="dc-name">${i ? name + "回款" : "全部回款"}<small>${rows.length} 笔</small></span>
-        <strong>${currency(sumAmounts(rows))}</strong>
-        <span class="dc-change"><b>${ph(diff < 0 ? "arrow-down-right" : "arrow-up-right", 15)}${Math.abs(diff).toFixed(1)}%</b><span>较上期</span></span>
+        <span class="dc-name">${safe(label)}${validNumber(count) ? `<small>${count} 笔</small>` : ""}</span>
+        <strong>${Number.isFinite(value) ? currency(value) : "—"}</strong>
+        <span class="dc-change"><b>${delta}</b><span>较上期</span></span>
       </button>`;
       })
       .join("");
   }
   function spark() {
-    const points = hours.map(([v], i) => [i * 10, 62 - v * 0.36]);
-    const path = points.reduce(
-      (d, [x, y], i) =>
-        i ? d + ` C${x - 5} ${points[i - 1][1]},${x - 5} ${y},${x} ${y}` : `M${x} ${y}`,
-      "",
-    );
+    const step = 140 / Math.max(1, hours.length - 1);
+    const scale = Math.min(0.36, 60 / Math.max(1, ...hours.map(([v]) => v)));
+    const points = hours.map(([v], i) => [i * step, 62 - v * scale]);
+    const path =
+      points.length === 1
+        ? `M0 ${points[0][1]}H140`
+        : points.reduce(
+            (d, [x, y], i) =>
+              i
+                ? d + ` C${x - step / 2} ${points[i - 1][1]},${x - step / 2} ${y},${x} ${y}`
+                : `M${x} ${y}`,
+            "",
+          );
     return `<svg viewBox="-1 0 142 63" aria-hidden="true" preserveAspectRatio="none">
       <defs><linearGradient id="dc-af" x2="0" y2="1"><stop stop-color="currentColor" stop-opacity=".19"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs>
       <path d="${path}L140 63H0Z" fill="url(#dc-af)"/><path d="${path}" fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linecap="round"/>
@@ -118,30 +167,31 @@ const orbitCardLibrary = (() => {
     </svg>`;
   }
   function waiting() {
-    return `<section id="dc-wait" class="dc-tile" tabindex="-1" aria-label="分时首次响应">
-      <div class="dc-line"><h3>首次响应时长</h3><small>高峰 ${stamp(peak)} · ${hours[peak][1]} 分钟</small></div>
-      <div class="dc-clock"><strong>${mean.toFixed(1)}</strong><span>分钟<small>今日平均</small></span>
+    const max = Math.max(12, hours[peak][1]);
+    return `<section id="dc-wait" class="dc-tile" tabindex="-1" aria-label="${safe(props.label ?? "分时首次响应")}">
+      <div class="dc-line"><h3>${safe(props.label ?? "首次响应时长")}</h3><small>高峰 ${stamp(peak)} · ${hours[peak][1]} 分钟</small></div>
+      <div class="dc-clock"><strong>${mean == null ? "—" : mean.toFixed(1)}</strong><span>分钟<small>今日平均</small></span>
         <div class="dc-controls">
           <button type="button" data-dc-step="-1" aria-label="上一小时">${icon("ChevronLeft", 15)}</button>
           <output aria-live="off"></output>
           <button type="button" data-dc-step="1" aria-label="下一小时">${icon("ChevronRight", 15)}</button>
         </div></div>
-      <div class="dc-dots" role="group" aria-label="按小时查看平均首次响应时长">
+      <div class="dc-dots" style="grid-template-columns:repeat(${hours.length},minmax(${hours.length > 15 ? "16px" : "0"},1fr))${hours.length > 15 ? ";overflow-x:auto" : ""}" role="group" aria-label="按小时查看平均首次响应时长">
       ${hours
         .map(
           (
             [v, t],
             i,
           ) => `<button type="button" data-dc-hour="${i}" aria-pressed="false" aria-label="${stamp(i)}，平均 ${t} 分钟，接待 ${v} 次">
-          <span aria-hidden="true">${Array.from({ length: t }, (_, k) => `<i style="--tone:${(1 - k / 16).toFixed(2)}"></i>`).join("")}</span>
+          <span aria-hidden="true">${Array.from({ length: Math.ceil(t * (12 / max)) }, (_, k) => `<i style="--tone:${(1 - k / 16).toFixed(2)}"></i>`).join("")}</span>
           <small>${stamp(i).slice(0, 2)}</small></button>`,
         )
         .join("")}
       </div></section>`;
   }
   function queue() {
-    return `<section id="dc-summary" tabindex="-1" aria-label="值班摘要">
-      <div class="dc-line"><h3>${ph("stack", 21)}AI 值班摘要</h3><small>模拟摘要</small></div>
+    return `<section id="dc-summary" tabindex="-1" aria-label="${safe(props.label ?? "值班摘要")}">
+      <div class="dc-line"><h3>${ph("stack", 21)}${safe(props.label ?? "AI 值班摘要")}</h3><small>${safe(props.subtitle ?? (props.cases ? "" : "模拟摘要"))}</small></div>
       <div class="dc-hero"><strong>${padded(cases.length)}</strong><span>条超时会话<small>等待接手</small></span></div>
       ${ribbon()}
       <div class="dc-queue" role="group" aria-label="选择超时会话">
@@ -151,24 +201,26 @@ const orbitCardLibrary = (() => {
             [who, what, when],
             i,
           ) => `<button type="button" data-dc-case="${i}" aria-pressed="${i === 0}" aria-controls="dc-reason">
-        <i aria-hidden="true"></i><span><b>${what}</b><small>${who}</small></span><span class="dc-age">${when}</span></button>`,
+        <i aria-hidden="true"></i><span><b>${safe(what)}</b><small>${safe(who)}</small></span><span class="dc-age">${safe(when)}</span></button>`,
         )
         .join("")}
       </div>
-      <p id="dc-reason">${cases[0][3]}</p>
+      <p id="dc-reason">${safe(cases[0]?.[3])}</p>
       <div class="dc-bar"><button type="button" data-dc-claim></button><span role="status"></span></div>
     </section>`;
   }
 
   // The queue and vehicle picker share a single shift. Other panels are readouts
   // for the same depot, independent of dispatches that have not left yet.
-  const inbound = [126, 189, 154, 218, 248, 183, 202, 279, 232];
+  const inbound = props.values ?? [126, 189, 154, 218, 248, 183, 202, 279, 232];
   const busiest = inbound.indexOf(Math.max(...inbound));
-  const revenue = [
+  const revenue = props.revenue ?? [
     [7200, 8100, 6900, 8200, 9600, 8800, 11800],
     [27140, 39600, 32200, 58400, 43200, 51800],
   ];
-  const account = "¥26,840.00";
+  const account = props.amount ?? "¥26,840.00";
+  const reference = props.reference ?? (props.amount == null ? "HZ · 1182 · 0836" : "");
+  const fleetSize = props.fleetSize ?? (props.fleet ? props.fleet.length : 6);
 
   function lamp() {
     return `<svg class="dsx-lamp" viewBox="0 0 150 147" preserveAspectRatio="xMidYMin meet" aria-hidden="true">
@@ -200,169 +252,228 @@ const orbitCardLibrary = (() => {
   }
   function arrivalChart() {
     // Smooth each interval with horizontal tangents, passing through every sample.
-    const x = (i) => 20 + 40 * i;
-    const y = (i) => 100 - (inbound[i] - 100) * 0.45;
+    const step = 360 / inbound.length;
+    const x = (i) => step * (i + 0.5);
+    const y = props.values
+      ? (i) => 100 - inbound[i] * (82 / Math.max(1, ...inbound))
+      : (i) => 100 - (inbound[i] - 100) * 0.45;
     let curve = `M-30 104 Q0 ${y(0)} ${x(0)} ${y(0)}`;
     for (let i = 1; i < inbound.length; i++) {
-      const m = x(i) - 20;
+      const m = x(i) - step / 2;
       curve += ` C${m} ${y(i - 1)} ${m} ${y(i)} ${x(i)} ${y(i)}`;
     }
     curve += ` Q360 ${y(inbound.length - 1)} 385 59`;
-    return `<div class="dsx-plot" role="group" aria-label="入库时段">
+    const interval = Math.max(3, Math.ceil(inbound.length / 4));
+    return `<div class="dsx-plot" role="group" aria-label="${safe(props.label ?? "入库时段")}">
       <svg viewBox="0 0 360 130" preserveAspectRatio="none" class="dsx-chart" aria-hidden="true">
         <defs><linearGradient id="dsx-area" x2="0" y2="1"><stop stop-color="currentColor" stop-opacity=".4"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs>
         <path d="${curve} V140H-30Z" fill="url(#dsx-area)"/>
         <path d="${curve}" fill="none" stroke="currentColor" stroke-width="2.3" vector-effect="non-scaling-stroke"/>
       </svg>
-      ${inbound.map((v, i) => `<button type="button" data-hour-index="${i}" style="--point:${(y(i) * 100) / 130}%" aria-pressed="${i === busiest}" aria-label="${stamp(i)} 入库 ${v} 件" tabindex="${i === busiest ? 0 : -1}"><span>${i % 3 === 1 ? stamp(i) : ""}</span></button>`).join("")}
+      ${inbound.map((v, i) => `<button type="button" data-hour-index="${i}" style="--point:${(y(i) * 100) / 130}%" aria-pressed="${i === busiest}" aria-label="${stamp(i)} ${safe(props.label ?? "入库")} ${v} ${safe(unit)}" tabindex="${i === busiest ? 0 : -1}"><span>${i % interval === Math.floor(interval / 2) && (inbound.length - i) * 2 >= interval ? stamp(i) : ""}</span></button>`).join("")}
     </div>`;
   }
-  function showcase() {
+  function showcase(only) {
     const bodies = {
-      solid: `<div class="dsx-face">
-        <div class="dsx-head">${ph("package", 19)}待分派运单<button type="button" data-recall>撤销</button></div>
+      solid: () => `<div class="dsx-face">
+        <div class="dsx-head">${ph("package", 19)}${safe(props.label ?? "待分派运单")}<button type="button" data-recall>撤销</button></div>
         <div class="dsx-value"><strong></strong><span>单</span></div>
         <span class="dsx-caption" role="status"></span>
-        <button type="button" data-send aria-controls="card-cutout"></button>
+        <button type="button" data-send${only ? "" : ' aria-controls="card-cutout"'}></button>
       </div>`,
-      cutout: `<button type="button" class="dsx-face" aria-controls="card-solid">
+      cutout: () => `<button type="button" class="dsx-face"${only ? "" : ' aria-controls="card-solid"'}>
         <span class="dc-skin" aria-hidden="true"><i></i></span>
-        <span class="dsx-head">${ph("truck", 19)}空闲车辆</span>
-        <span class="dsx-value"><strong></strong><span> / 6 辆</span></span>
-        <span class="dsx-meter" aria-hidden="true">${"<i></i>".repeat(6)}</span>
+        <span class="dsx-head">${ph("truck", 19)}${safe(props.label ?? "空闲车辆")}</span>
+        <span class="dsx-value"><strong></strong><span> / ${fleetSize} 辆</span></span>
+        <span class="dsx-meter" aria-hidden="true">${"<i></i>".repeat(Math.min(32, fleetSize))}</span>
         <span class="dsx-car"></span><span class="dc-entry">${ph("arrows-clockwise", 22)}</span>
       </button>`,
-      glow: `<div class="dsx-face">
-        ${lamp()}<div class="dsx-head">月台照明<button type="button" role="switch" aria-checked="true" aria-label="月台照明"></button></div>
+      glow: () => `<div class="dsx-face">
+        ${lamp()}<div class="dsx-head">${safe(props.label ?? "月台照明")}<button type="button" role="switch" aria-checked="true" aria-label="${safe(props.label ?? "月台照明")}"></button></div>
         <div class="dsx-value"><strong>68</strong><span>%</span></div>
-        <span class="dsx-caption">3 号月台 · 亮度</span>
-        <label>${ph("sun-dim", 18)}<input type="range" min="1" max="100" value="68" aria-label="月台亮度">${ph("sun", 20)}</label>
+        <span class="dsx-caption">${safe(props.note ?? "3 号月台 · 亮度")}</span>
+        <label>${ph("sun-dim", 18)}<input type="range" min="1" max="100" value="68" aria-label="${safe(props.note ?? "月台亮度")}">${ph("sun", 20)}</label>
       </div>`,
-      gradient: `<div class="dsx-face">
-        <div class="dsx-head">运输收入<span class="dsx-period"><button type="button">本周</button><button type="button">本月</button></span></div>
+      gradient: () => `<div class="dsx-face">
+        <div class="dsx-head">${safe(props.label ?? "运输收入")}<span class="dsx-period"><button type="button">本周</button><button type="button">本月</button></span></div>
         <div class="dsx-value"><strong></strong></div>
         <span class="dsx-caption"></span>
         <div class="dsx-bars" role="img"></div>
       </div>`,
-      texture: `<div class="dsx-face">
-        ${bankPattern()}<div class="dsx-head">${ph("wallet", 19)}待结算运费<button type="button" aria-label="隐藏结算信息">${ph("eye", 18)}</button></div>
-        <div class="dsx-value"><strong>${account}</strong></div>
-        <span class="dsx-caption">11 月账单 · 19 笔</span>
-        <span class="dsx-ref">HZ · 1182 · 0836</span>
+      texture: () => `<div class="dsx-face">
+        ${bankPattern()}<div class="dsx-head">${ph("wallet", 19)}${safe(props.label ?? "待结算运费")}<button type="button" aria-label="隐藏结算信息">${ph("eye", 18)}</button></div>
+        <div class="dsx-value"><strong>${safe(account)}</strong></div>
+        <span class="dsx-caption">${safe(props.note ?? (props.amount == null ? "11 月账单 · 19 笔" : ""))}</span>
+        <span class="dsx-ref">${safe(reference)}</span>
       </div>`,
-      integrated: `<div class="dsx-face">
-        <div class="dsx-head">分时入库<span></span></div>
-        <div class="dsx-value"><strong></strong><span>件</span></div>
+      integrated: () => `<div class="dsx-face">
+        <div class="dsx-head">${safe(props.label ?? "分时入库")}<span></span></div>
+        <div class="dsx-value"><strong></strong><span>${safe(unit)}</span></div>
         ${arrivalChart()}
       </div>`,
     };
-    return `<div class="dsx-grid">${patterns
+    return `<div class="dsx-grid"${only ? ' style="grid-template-columns:minmax(0,1fr)"' : ""}>${patterns
+      .filter(([key]) => !only || only === "card-" + key)
       .map(
         ([key, title, use]) =>
-          `<article id="card-${key}" tabindex="-1" aria-labelledby="card-${key}-heading">
-        <h4 id="card-${key}-heading">${title}<span>${use}</span></h4>${bodies[key]}
+          `<article id="card-${key}" tabindex="-1" ${only && props.showTitle === false ? `aria-label="${title}" style="grid-template-rows:1fr"` : `aria-labelledby="card-${key}-heading"`}>
+        ${only && props.showTitle === false ? "" : `<h4 id="card-${key}-heading">${title}<span>${use}</span></h4>`}${bodies[key]()}
       </article>`,
       )
       .join("")}</div>`;
   }
   function bindShowcase(one, find) {
-    const jobs = ["HZ-0732 · 宁波北仑", "HZ-0741 · 嘉兴桐乡", "HZ-0758 · 苏州吴中"];
-    const fleet = ["陈悦 · 浙 A 3682K", "王彬 · 浙 A 6791L", "沈亮 · 浙 A 1307M"];
-    const assigned = [];
     const picker = one("#card-cutout button"),
       assign = one("[data-send]"),
       undo = one("[data-recall]");
-    function dispatch() {
-      const left = fleet.length;
-      for (const id of ["solid", "cutout"])
-        one("#card-" + id + " strong").textContent = padded(left);
-      one("#card-solid .dsx-caption").textContent = jobs[assigned.length] || "本批运单已全部分派";
-      undo.disabled = !assigned.length;
-      assign.disabled = !left;
-      assign.innerHTML = left
-        ? `分派给 ${fleet[0].split(" · ")[0]} ${ph("arrow-right", 17)}`
-        : `${ph("check", 16)} 分派完成`;
-      picker.disabled = left < 2;
-      one(".dsx-car").textContent = left
-        ? fleet[0] + (left > 1 ? " · 换车" : "")
-        : "本班车辆均已安排";
-      find("#card-cutout .dsx-meter i").forEach((bar, i) => bar.toggleAttribute("data-free", i < left));
-    }
-    function updateFleet() {
+    if (picker || assign) {
+      const jobs =
+        props.jobs ??
+        (props.fleet
+          ? []
+          : ["HZ-0732 · 宁波北仑", "HZ-0741 · 嘉兴桐乡", "HZ-0758 · 苏州吴中"].map((label) => ({
+              id: label,
+              label,
+            })));
+      const fleet =
+        props.fleet?.slice() ??
+        (props.jobs
+          ? []
+          : ["陈悦 · 浙 A 3682K", "王彬 · 浙 A 6791L", "沈亮 · 浙 A 1307M"].map((label) => ({
+              id: label,
+              label,
+            })));
+      const assigned = [];
+      const controlled = props.fleet != null || props.jobs != null;
+      function dispatch() {
+        const left = fleet.length,
+          pending = jobs.length - assigned.length;
+        if (assign) {
+          one("#card-solid strong").textContent = padded(pending);
+          one("#card-solid .dsx-caption").textContent =
+            jobs[assigned.length]?.label ?? "本批运单已全部分派";
+          undo.disabled = !assigned.length;
+          assign.disabled = !left || !pending || !keyed(jobs) || !keyed(fleet);
+          assign.innerHTML = !pending
+            ? `${ph("check", 16)} 分派完成`
+            : left
+              ? `分派给 ${safe(String(fleet[0].label).split(" · ")[0])} ${ph("arrow-right", 17)}`
+              : "暂无可用车辆";
+        }
+        if (picker) {
+          one("#card-cutout strong").textContent = padded(left);
+          picker.disabled = left < 2 || !keyed(fleet);
+          one(".dsx-car").textContent = left
+            ? fleet[0].label + (left > 1 ? " · 换车" : "")
+            : "本班车辆均已安排";
+          const free = fleetSize > 32 ? Math.round((32 * left) / fleetSize) : left;
+          find("#card-cutout .dsx-meter i").forEach((bar, i) =>
+            bar.toggleAttribute("data-free", i < free),
+          );
+        }
+      }
+      function updateFleet() {
+        dispatch();
+        if (picker) orbitCue(one(".dsx-car"), "value");
+        if (assign) orbitCue(assign, "value");
+      }
+      if (picker)
+        picker.onclick = () => {
+          fleet.push(fleet.shift());
+          updateFleet();
+          emit("select", { id: fleet[0].id });
+        };
+      if (assign)
+        assign.onclick = () => {
+          const detail = { id: jobs[assigned.length].id, vehicle: fleet[0].id };
+          if (!controlled) {
+            assigned.push(fleet.shift());
+            updateFleet();
+            if (assign.disabled) undo.focus();
+          }
+          emit("request", detail);
+        };
+      if (undo)
+        undo.onclick = () => {
+          fleet.unshift(assigned.pop());
+          updateFleet();
+          if (!assigned.length) assign.focus();
+          emit("undo", { id: jobs[assigned.length].id, vehicle: fleet[0].id });
+        };
       dispatch();
-      orbitCue(one(".dsx-car"), "value");
-      orbitCue(assign, "value");
     }
-    picker.onclick = () => {
-      fleet.push(fleet.shift());
-      updateFleet();
-    };
-    assign.onclick = () => {
-      assigned.push(fleet.shift());
-      updateFleet();
-      if (!fleet.length) undo.focus();
-    };
-    undo.onclick = () => {
-      fleet.unshift(assigned.pop());
-      updateFleet();
-      if (!assigned.length) assign.focus();
-    };
-    dispatch();
-
     const light = one("#card-glow button"),
       range = one("#card-glow input");
-    function illuminate() {
-      const value = range.disabled ? 0 : Number(range.value);
-      light.setAttribute("aria-checked", String(!range.disabled));
-      one("#card-glow strong").textContent = String(value);
-      one("#card-glow .dsx-face").style.setProperty("--power", value / 100);
-      range.setAttribute("aria-valuetext", range.value + "%");
-      range.style.setProperty("--progress", (range.disabled ? 0 : ((value - 1) / 99) * 100) + "%");
-    }
-    light.onclick = () => {
-      range.disabled = !range.disabled;
+    if (light) {
+      if (Number.isFinite(props.value)) range.value = props.value;
+      range.disabled = props.enabled === false;
+      function illuminate(event) {
+        const value = range.disabled ? 0 : Number(range.value);
+        light.setAttribute("aria-checked", String(!range.disabled));
+        one("#card-glow strong").textContent = String(value);
+        one("#card-glow .dsx-face").style.setProperty("--power", value / 100);
+        range.setAttribute("aria-valuetext", range.value + "%");
+        range.style.setProperty("--progress", (range.disabled ? 0 : ((value - 1) / 99) * 100) + "%");
+        if (event) emit("change", { enabled: !range.disabled, value: Number(range.value) });
+      }
+      light.onclick = (event) => {
+        range.disabled = !range.disabled;
+        illuminate(event);
+      };
+      range.oninput = illuminate;
       illuminate();
-    };
-    range.oninput = illuminate;
-    illuminate();
+    }
 
     const periods = find(".dsx-period button"),
       bars = one(".dsx-bars");
-    function period(index) {
-      const values = revenue[index],
-        sum = values.reduce((a, b) => a + b, 0);
-      const delta = (sum / [54800, 233600][index] - 1) * 100;
-      periods.forEach((button, i) => button.setAttribute("aria-pressed", String(i === index)));
-      one("#card-gradient strong").textContent = "¥" + sum.toLocaleString("en-US");
-      one("#card-gradient .dsx-caption").textContent =
-        `较上${index ? "月" : "周"}同期 +${delta.toFixed(1)}%`;
-      bars.innerHTML = values
-        .map((n) => `<i style="height:${(n / Math.max(...values)) * 100}%"></i>`)
-        .join("");
-      bars.setAttribute(
-        "aria-label",
-        (index ? "每五天" : "每天") + "运输收入（元） " + values.join("、"),
+    if (bars) {
+      function period(index) {
+        const values = revenue[index],
+          sum = values.reduce((a, b) => a + b, 0);
+        const prior = props.revenue ? props.previous?.[index] : [54800, 233600][index];
+        const delta = (sum / prior - 1) * 100;
+        periods.forEach((button, i) => button.setAttribute("aria-pressed", String(i === index)));
+        one("#card-gradient strong").textContent = "¥" + sum.toLocaleString("en-US");
+        one("#card-gradient .dsx-caption").textContent =
+          validNumber(prior) && prior > 0
+            ? `较上${index ? "月" : "周"}同期 ${delta >= 0 ? "+" : ""}${delta.toFixed(1)}%`
+            : "暂无同期数据";
+        bars.innerHTML = values
+          .map((n) => `<i style="height:${(n / Math.max(1, ...values)) * 100}%"></i>`)
+          .join("");
+        bars.setAttribute(
+          "aria-label",
+          (index ? "每五天" : "每天") + (props.label ?? "运输收入") + "（元） " + values.join("、"),
+        );
+      }
+      periods.forEach(
+        (button, i) =>
+          (button.onclick = () => {
+            period(i);
+            orbitCue(bars, "value");
+            emit("change", { period: i });
+          }),
       );
+      period(props.period === 1 ? 1 : 0);
     }
-    periods.forEach(
-      (button, i) =>
-        (button.onclick = () => {
-          period(i);
-          orbitCue(bars, "value");
-        }),
-    );
-    period(0);
     const privacy = one("#card-texture button");
-    privacy.onclick = () => {
-      const hide = privacy.toggleAttribute("data-hidden");
-      privacy.setAttribute("aria-label", hide ? "显示结算信息" : "隐藏结算信息");
-      privacy.innerHTML = ph(hide ? "eye-slash" : "eye", 18);
-      one("#card-texture strong").textContent = hide ? "••••••" : account;
-      one(".dsx-ref").textContent = hide ? "HZ · •••• · ••••" : "HZ · 1182 · 0836";
-      orbitCue(one(".dsx-ref"), "value");
-    };
+    if (privacy)
+      privacy.onclick = () => {
+        const hide = privacy.toggleAttribute("data-hidden");
+        privacy.setAttribute("aria-label", hide ? "显示结算信息" : "隐藏结算信息");
+        privacy.innerHTML = ph(hide ? "eye-slash" : "eye", 18);
+        one("#card-texture strong").textContent = hide ? "••••••" : account;
+        one(".dsx-ref").textContent = hide
+          ? props.reference != null || props.amount != null
+            ? "••••••"
+            : "HZ · •••• · ••••"
+          : reference;
+        orbitCue(one(".dsx-ref"), "value");
+        emit("change", { hidden: hide });
+      };
 
     const slots = find(".dsx-plot button");
+    if (!slots.length) return;
     let chosen = busiest;
     function preview(i) {
       slots.forEach((button, j) => button.toggleAttribute("data-active", i === j));
@@ -377,6 +488,7 @@ const orbitCardLibrary = (() => {
         button.tabIndex = i === j ? 0 : -1;
       });
       preview(i);
+      emit("select", { index: i, time: stamp(i), value: inbound[i] });
     }
     slots.forEach((button, i) => {
       button.onpointerenter = () => preview(i);
@@ -392,6 +504,90 @@ const orbitCardLibrary = (() => {
     one(".dsx-plot").onpointerleave = () => preview(chosen);
     preview(chosen);
   }
+  function moneyGroup() {
+    if (props.items?.length === 0) return "";
+    return `<div id="dc-money"${props.items ? ' style="grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr))"' : ""} tabindex="-1" role="group" aria-label="进入对应回款明细">${money()}</div>`;
+  }
+  function volumeCard() {
+    return `<section class="dc-tile" id="dc-volume" tabindex="-1" aria-label="${safe(props.label ?? "接待会话")}">
+            <div class="dc-line"><i>${ph("chats-circle", 19)}</i><small>今日累计</small></div>
+            <span>${safe(props.label ?? "接待会话")}</span><strong>${total.toLocaleString("en-US")}</strong>
+            <small>峰值 ${Math.max(...hours.map(([v]) => v))} 次 / 小时</small>${spark()}
+          </section>`;
+  }
+  function flagCard() {
+    return `<button type="button" class="dc-tile" id="dc-flag" ${standalone ? "" : 'aria-controls="dc-summary"'}>
+            <span class="dc-line"><i>${ph("timer", 19)}</i><span>定位会话 ${ph("arrow-right", 14)}</span></span>
+            <span>${safe(props.label ?? "超时待接手")}</span><strong>${padded(props.count ?? cases.length)}</strong><small>${safe(props.note ?? "已等待 15 分钟以上")}</small>
+          </button>`;
+  }
+  function capacityCard() {
+    const used = props.used ?? 41,
+      limit = props.capacity ?? 50;
+    const label = safe(props.label ?? "坐席占用率"),
+      ratio = used / limit;
+    const segments = Array.from({ length: 25 }, (_, i) => {
+      const fill = Math.round(Math.min(1, Math.max(0, ratio * 25 - i)) * 100);
+      const surface =
+        fill === 0
+          ? "var(--line)"
+          : fill === 100
+            ? "var(--dc-spark)"
+            : `linear-gradient(to right, var(--dc-spark) ${fill}%, var(--line) ${fill}%)`;
+      return `<i style="background:${surface}"></i>`;
+    }).join("");
+    return `<section class="dc-tile" id="dc-capacity" tabindex="-1" aria-label="${safe(props.label ?? "坐席使用情况")}">
+            <div class="dc-line"><i>${ph("users-three", 19)}</i><small>${used} / ${limit} ${safe(props.unit ?? "人")}</small></div>
+            <span>${label}</span><strong>${Math.round(ratio * 100)}<em>%</em></strong>
+            <div class="dc-gauge" role="meter" aria-label="${label}" aria-valuemin="0" aria-valuemax="${limit}" aria-valuenow="${used}">${segments}</div>
+          </section>`;
+  }
+  const overviewCards = { "dc-volume": volumeCard, "dc-flag": flagCard, "dc-capacity": capacityCard };
+  function renderItem(id) {
+    if (!items.some((item) => item.id === id)) throw new RangeError("未知卡片 " + id);
+    if (
+      id === "card-cutout" &&
+      (!Number.isSafeInteger(fleetSize) || fleetSize < (props.fleet?.length ?? 0))
+    )
+      throw new RangeError("车辆上限无效");
+    if (id === "card-gradient" && (revenue.length !== 2 || !revenue.every(validSeries)))
+      throw new RangeError("需要本周与本月的非负收入序列");
+    if (id === "card-integrated" && (!validSeries(inbound) || inbound.length > 24))
+      throw new RangeError("需要 1 至 24 个小时的非负入库数量");
+    if (
+      id === "dc-capacity" &&
+      (props.used != null || props.capacity != null) &&
+      !(
+        validNumber(props.used) &&
+        validNumber(props.capacity) &&
+        props.capacity > 0 &&
+        props.used <= props.capacity
+      )
+    )
+      throw new RangeError("需要已用量和大于零的容量，且已用量不能超过容量");
+    if (
+      id === "dc-flag" &&
+      props.count != null &&
+      !(Number.isSafeInteger(props.count) && props.count >= 0)
+    )
+      throw new RangeError("需提供非负数量");
+    const card = id.startsWith("card-")
+      ? showcase(id)
+      : id === "dc-money"
+        ? moneyGroup()
+        : id === "dc-wait"
+          ? hours.length
+            ? waiting()
+            : ""
+          : id === "dc-summary"
+            ? cases.length
+              ? queue()
+              : ""
+            : id === "dc-volume" && !hours.length
+              ? ""
+              : `<div class="dc-overview" style="grid-template-columns:minmax(0,1fr)">${overviewCards[id]()}</div>`;
+    return `<div class="dc-stage">${card || '<div class="dc-tile" role="status">暂无数据</div>'}</div>`;
+  }
   function render() {
     return `<div class="dc-stage">
       <div class="dc-sub"><h3>杭州分拨中心</h3><small>日班 · 独立模拟数据</small>
@@ -399,24 +595,13 @@ const orbitCardLibrary = (() => {
       </div>
       ${showcase()}
       <div class="dc-sub"><h3>订阅回款</h3><small>11 月 1 日 – 30 日</small></div>
-      <div id="dc-money" tabindex="-1" role="group" aria-label="进入对应回款明细">${money()}</div>
+      ${moneyGroup()}
       <div class="dc-sub"><h3>客服值班</h3><small>今日 · 07:00 – 22:00 · 模拟数据</small></div>
       <div class="dc-service">
         <div class="dc-overview">
-          <section class="dc-tile" id="dc-volume" tabindex="-1" aria-label="接待会话">
-            <div class="dc-line"><i>${ph("chats-circle", 19)}</i><small>今日累计</small></div>
-            <span>接待会话</span><strong>${total.toLocaleString("en-US")}</strong>
-            <small>峰值 ${Math.max(...hours.map(([v]) => v))} 次 / 小时</small>${spark()}
-          </section>
-          <button type="button" class="dc-tile" id="dc-flag" aria-controls="dc-summary">
-            <span class="dc-line"><i>${ph("timer", 19)}</i><span>定位会话 ${ph("arrow-right", 14)}</span></span>
-            <span>超时待接手</span><strong>${padded(cases.length)}</strong><small>已等待 15 分钟以上</small>
-          </button>
-          <section class="dc-tile" id="dc-capacity" tabindex="-1" aria-label="坐席使用情况">
-            <div class="dc-line"><i>${ph("users-three", 19)}</i><small>41 / 50 人</small></div>
-            <span>坐席占用率</span><strong>82<em>%</em></strong>
-            <div class="dc-gauge" role="meter" aria-label="坐席占用率" aria-valuemin="0" aria-valuemax="50" aria-valuenow="41">${"<i></i>".repeat(25)}</div>
-          </section>
+          ${volumeCard()}
+          ${flagCard()}
+          ${capacityCard()}
         </div>
         ${waiting()}${queue()}
       </div></div>`;
@@ -450,8 +635,11 @@ const orbitCardLibrary = (() => {
       orbitChartIntro("desk-capacity", one("#dc-capacity"), "trace", ".dc-gauge", replay);
       orbitChartIntro("desk-wait", one(".dc-dots"), "rise", "button > span", replay);
     }
-    intro();
-    one("[data-card-replay]").onclick = () => intro(true);
+    if (typeof orbitChartIntro === "function") {
+      intro();
+      const replayButton = one("[data-card-replay]");
+      if (replayButton) replayButton.onclick = () => intro(true);
+    }
     const picked = new Set();
     let current = 0,
       locked = peak;
@@ -460,18 +648,18 @@ const orbitCardLibrary = (() => {
       cols.forEach((col, j) => col.toggleAttribute("data-preview", j === i));
       one(".dc-clock output").textContent = `${stamp(i)} · ${v} 次 · ${t} 分钟`;
     }
-    function select(i) {
+    function select(i, notify = true) {
       locked = i;
       cols.forEach((col, j) => {
         col.setAttribute("aria-pressed", String(i === j));
         col.tabIndex = i === j ? 0 : -1;
       });
       showHour(i);
+      if (notify) emit("select", { index: i, time: stamp(i), count: hours[i][0], minutes: hours[i][1] });
     }
     for (const button of find("[data-dc-step]"))
-      button.onclick = () =>
-        select((locked + Number(button.dataset.dcStep) + cols.length) % cols.length);
-    select(peak);
+      button.onclick = () => select((locked + Number(button.dataset.dcStep) + cols.length) % cols.length);
+    if (cols.length) select(peak, false);
     cols.forEach((col, i) => {
       col.onpointerenter = (e) => {
         if (e.pointerType !== "touch") showHour(i);
@@ -499,58 +687,92 @@ const orbitCardLibrary = (() => {
       claim.innerHTML = picked.has(i)
         ? ph("arrow-u-up-left", 16) + "撤销接手"
         : ph("check", 16) + "接手会话";
-      claim.setAttribute(
-        "aria-label",
-        (picked.has(i) ? "撤销接手" : "接手会话") + " · " + cases[i][0],
-      );
+      claim.setAttribute("aria-label", (picked.has(i) ? "撤销接手" : "接手会话") + " · " + cases[i][0]);
       one(".dc-bar [role=status]").textContent = picked.has(i)
         ? "我已接手"
         : "待接手 " + (cases.length - picked.size) + " 条";
     }
-    choose(0);
-    rows.forEach(
-      (r, i) =>
-        (r.onclick = () => {
-          if (i === current) return;
-          choose(i);
-          orbitCue(one("#dc-reason"));
-        }),
-    );
-    claim.onclick = () => {
-      if (picked.has(current)) picked.delete(current);
-      else picked.add(current);
-      const count = cases.length - picked.size;
-      one("#dc-flag small").textContent = count ? "已等待 15 分钟以上" : "全部已接手";
-      one(".dc-hero small").textContent = count ? "等待接手" : "全部已接手";
-      one("#dc-flag .dc-line span").innerHTML =
-        (count ? "定位会话" : "查看会话") + ph("arrow-right", 14);
-      one("#dc-flag").toggleAttribute("data-clear", count === 0);
-      for (const el of find(".dc-hero strong,#dc-flag strong")) {
-        el.textContent = padded(count);
+    const flag = one("#dc-flag");
+    if (claim) {
+      choose(0);
+      if (props.cases && !keyed(props.cases)) {
+        for (const row of rows) row.disabled = true;
+        claim.disabled = true;
       }
-      const row = rows[current];
-      row.toggleAttribute("data-mine", picked.has(current));
-      row.querySelector(".dc-age").textContent = picked.has(current)
-        ? "我已接手"
-        : cases[current][2];
-      choose(current);
-      one(".dc-bar [role=status]").textContent =
-        (picked.has(current) ? "已接手" : "已撤销") + " · 剩 " + count + " 条";
-      orbitCue(one(".dc-strands"), "ribbon");
-      for (const el of find(".dc-hero strong, #dc-flag strong")) orbitCue(el, "value");
-    };
-    one("#dc-flag").onclick = () => {
-      const idx = rows.findIndex((_, i) => !picked.has(i));
-      choose(idx < 0 ? current : idx);
-      rows[current].focus({ preventScroll: true });
-      one("#dc-summary").scrollIntoView({ block: "nearest" });
-      orbitCue(rows[current], "value");
-    };
+      rows.forEach(
+        (r, i) =>
+          (r.onclick = () => {
+            if (i === current) return;
+            choose(i);
+            orbitCue(one("#dc-reason"));
+            emit("select", { id: props.cases?.[i].id ?? i });
+          }),
+      );
+      claim.onclick = () => {
+        if (props.cases) {
+          emit("request", { id: props.cases[current].id, action: "claim" });
+          return;
+        }
+        if (picked.has(current)) picked.delete(current);
+        else picked.add(current);
+        const count = cases.length - picked.size;
+        if (flag) one("#dc-flag small").textContent = count ? "已等待 15 分钟以上" : "全部已接手";
+        one(".dc-hero small").textContent = count ? "等待接手" : "全部已接手";
+        if (flag)
+          one("#dc-flag .dc-line span").innerHTML =
+            (count ? "定位会话" : "查看会话") + ph("arrow-right", 14);
+        flag?.toggleAttribute("data-clear", count === 0);
+        for (const el of find(".dc-hero strong,#dc-flag strong")) {
+          el.textContent = padded(count);
+        }
+        const row = rows[current];
+        row.toggleAttribute("data-mine", picked.has(current));
+        row.querySelector(".dc-age").textContent = picked.has(current) ? "我已接手" : cases[current][2];
+        choose(current);
+        one(".dc-bar [role=status]").textContent =
+          (picked.has(current) ? "已接手" : "已撤销") + " · 剩 " + count + " 条";
+        orbitCue(one(".dc-strands"), "ribbon");
+        for (const el of find(".dc-hero strong, #dc-flag strong")) orbitCue(el, "value");
+        emit("change", { id: current, claimed: picked.has(current) });
+      };
+    }
+    if (flag)
+      flag.onclick = () => {
+        if (!claim) {
+          emit("select", { count: props.count ?? cases.length });
+          return;
+        }
+        const idx = rows.findIndex((_, i) => !picked.has(i));
+        choose(idx < 0 ? current : idx);
+        rows[current].focus({ preventScroll: true });
+        one("#dc-summary").scrollIntoView({ block: "nearest" });
+        orbitCue(rows[current], "value");
+      };
     for (const el of find("[data-dc-type]"))
       el.onclick = () => {
+        if (standalone) {
+          const id = props.items ? props.items[Number(el.dataset.entry)].id : el.dataset.dcType;
+          emit("select", { id });
+          return;
+        }
         state.days = 30;
         drill({ type: el.dataset.dcType });
       };
   }
-  return { items, render, bind };
+  function bindItem(root, id) {
+    bind(root);
+    const targets = [...root.querySelectorAll("button,input,.dsx-plot")];
+    if (props.disabled || props.readOnly) {
+      targets.forEach((node) => {
+        if ("disabled" in node) node.disabled = true;
+      });
+    }
+    return () => {
+      for (const node of targets) {
+        node.onclick = node.oninput = node.onkeydown = node.onfocus = null;
+        node.onpointerenter = node.onpointerleave = null;
+      }
+    };
+  }
+  return { items, render, bind, renderItem, bindItem };
 })();

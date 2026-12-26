@@ -1189,12 +1189,6 @@ body[data-view="catalog"] .page-head {
   outline: 1px solid var(--line);
   outline-offset: -1px;
 }
-/* Keep the control row steady when a taller full-page screenshot is selected. */
-html[data-pages] :is(.domain-grid article a, .example-shot) img {
-  aspect-ratio: 3 / 2;
-  object-fit: cover;
-  object-position: top;
-}
 .domain-grid article a span {
   display: flex;
   align-items: center;

@@ -1,0 +1,11 @@
+{
+  "name": "@orbit/local-ui",
+  "version": "0.2.0",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./index.mjs",
+    "./manifest.json": "./manifest.json"
+  }
+}

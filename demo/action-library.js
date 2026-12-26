@@ -173,7 +173,7 @@ const orbitActions = (() => {
     const split = one(".qa-split"),
       items = [...menu.querySelectorAll("button")];
     function outside(event) {
-      if (!split.contains(event.target)) closeMenu();
+      if (!event.composedPath().includes(split)) closeMenu();
     }
     function closeMenu(restore = false) {
       if (menu.hidden) return;

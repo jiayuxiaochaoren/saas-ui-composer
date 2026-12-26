@@ -51,7 +51,7 @@ async function test() {
       assert.equal(await source(),"page");
       assert.equal(await page.evaluate(()=>activePlan.design.expression.key),key);
       assert.deepEqual(await state(),saved);
-      const link = await page.locator(".plan-visual nav a").first().getAttribute("href");
+      const link = await page.locator('.plan-visual nav[aria-label="出海工作台视觉参考"] a').first().getAttribute("href");
       assert.ok(link.endsWith("launch.html?view="+sample));
       assert.deepEqual(await page.evaluate(()=>[activePlan.brief.goal,activePlan.layout,activePlan.palette.key]),original);
       assert.equal(await page.locator(".profile-sample strong").evaluate(el=>getComputedStyle(el).fontSize),

@@ -1,0 +1,184 @@
+/* All sales views share the CRM palette and native focus, search and action rules. */
+body[data-edition=library] {
+  .cp-search > label {display:flex;width:100%;align-items:center}
+  .cp-search label > svg {position:absolute;left:12px;color:var(--muted);pointer-events:none}
+  .cp-tools:has(#cp-stage) .cp-tabs {margin-inline-start:auto}
+  .cp-tools .cp-tabs .tabs {background:var(--recessed)}
+  .cp-tools .cp-tabs button {padding-inline:16px}
+  .cp-tools .cp-tabs button[aria-pressed=true] {color:var(--accent);font-weight:600}
+  .cp-tools .row {min-width:0}
+
+  /* Scale every active lane against the same largest amount. Lanes grow independently. */
+  .cp-board {gap:clamp(12px,1.15vw,22px)}
+  .cp-lane {gap:11px}
+  .cp-lane > header {padding:0 2px 4px;border:0;background:none}
+  .cp-lane h2 {font-size:15px}
+  .cp-lane h2 .ph {color:color-mix(in srgb,var(--lane) 68%,var(--ink))}
+  .cp-lane h2 small {background:color-mix(in srgb,var(--lane) 13%,var(--surface))}
+  .cp-stage-value {flex-wrap:wrap;gap:3px 8px;margin:5px 0 9px;align-items:baseline}
+  .cp-stage-value b {font-size:clamp(19px,7.4cqi,27px);line-height:1.35;letter-spacing:-.04em;overflow-wrap:anywhere}
+  .cp-stage-value small,.cp-ref,.cp-assigned {font-size:12px;color:var(--muted)}
+  .cp-stage-bar {background:color-mix(in srgb,var(--lane) 10%,var(--surface));height:4px;border-radius:4px}
+  .cp-stage-bar i {display:block;height:100%;border-radius:inherit;background:var(--lane)}
+  .cp-lane .cp-stack {gap:10px}
+  .cp-card {--inset:clamp(12px,5.35cqi,20px);padding:var(--inset);gap:12px;border-radius:14px}
+  .cp-card .cp-context {display:grid;gap:9px;min-width:0}
+  .cp-card.cp-leader {
+    padding:0;gap:0;background:color-mix(in srgb,var(--lane) 5%,var(--surface));
+    box-shadow:0 0 0 1px color-mix(in srgb,var(--lane) 18%,var(--line));
+  }
+  .cp-card.cp-leader:is(:hover,:focus-within) {box-shadow:0 0 0 1px var(--lane),var(--lift)}
+  .cp-leader .cp-context {padding:13px var(--inset) var(--inset)}
+  .cp-leader .xg-mount {min-width:0}
+  .cp-card .cp-value strong {font-size:clamp(17px,6.4cqi,22px)}
+  .cp-card .cp-company {padding-right:0}
+  .cp-card .cp-next {line-height:1.55;padding-block:1px}
+  .cp-card .cp-next .cp-when {font-weight:600}
+  .cp-card .cp-next[data-urgency=late] svg {color:var(--danger-ink)}
+  .cp-card .cp-next[data-urgency=today] svg {color:var(--accent)}
+  .cp-card footer {padding-top:9px}
+  .cp-card footer button[data-act=cp-move] {color:var(--accent);background:var(--surface)}
+  .cp-card footer button[data-act=cp-move]:is(:hover,:focus-visible) {background:var(--primary);color:var(--on-primary)}
+
+  /* Contract totals follow search and owner. Only the ledger follows the status buttons. */
+  .cp-ledger-summary {display:grid;grid-template-columns:minmax(195px,1fr) minmax(0,3.5fr);align-items:stretch;gap:10px;padding:9px}
+  .cp-collected {display:grid;align-content:center;gap:6px;padding:11px 16px;background:var(--tint);color:var(--accent);border-radius:11px;min-width:0}
+  .cp-collected h3 {font-size:13px}
+  .cp-collected .between {font-size:12px;flex-wrap:wrap}
+  .cp-collected > strong {color:var(--ink);font-size:clamp(22px,1.95vw,32px);line-height:1.2;letter-spacing:-.035em;overflow-wrap:anywhere}
+  .cp-filters {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+  .cp-ledger-summary .cp-filters button {
+    display:grid;align-content:center;justify-content:stretch;gap:8px;padding:12px clamp(10px,1vw,20px);
+    border-radius:10px;color:var(--muted);min-width:0
+  }
+  .cp-filters button > span {display:flex;align-items:center;flex-wrap:wrap;gap:5px}
+  .cp-filters svg {color:color-mix(in srgb,var(--tone) 70%,var(--ink))}
+  .cp-filters small {font-size:12px;white-space:nowrap;margin-left:auto}
+  .cp-filters button b {font-size:clamp(18px,1.52vw,27px);margin:0}
+  .cp-filters button[aria-pressed=true] > span {color:color-mix(in srgb,var(--tone) 56%,var(--ink))}
+  .cp-rate {display:flex;align-items:center;gap:8px;min-width:0;font-size:12px}
+  .cp-rate .completion {order:1;font-size:12px;line-height:1.4;color:var(--ink);font-variant-numeric:tabular-nums}
+  .cp-rate .completion strong {font:inherit}
+  .cp-rate .completion span {display:none}
+  .cp-rate .meter {flex:1;min-width:0;height:5px;border-radius:8px;background:var(--line);overflow:hidden}
+  .cp-rate .meter::before {content:"";display:block;height:100%;width:var(--share);background:var(--accent);border-radius:inherit}
+  .cp-rate.cp-complete .meter::before {background:var(--chart-5)}
+  .cp-limit {font-size:12px}
+  .cp-code > div {font-size:12px;color:var(--muted);line-height:1.35}
+  .cp-code .cp-person {margin-top:4px;gap:5px}
+  .cp-code .cp-person img {width:19px;height:19px}
+  .cp-term {font-size:12px}
+  .cp-contract-list td.cp-balance b:not(.cp-late) {font-weight:500}
+  .cp-records .cp-progress {text-align:right}
+  .cp-records .cp-company b,.cp-records .cp-company small {overflow-wrap:anywhere}
+  .cp-contract-list .cp-code {white-space:normal;overflow-wrap:anywhere}
+  .cp-contract-list td:last-child button:not(.link) {min-height:31px}
+
+  /* The deadline filter remains on the same scale as the outstanding balance. */
+  .cp-collections {grid-template-columns:minmax(0,1fr)}
+  .cp-aging-summary {display:grid;grid-template-columns:minmax(264px,30%) minmax(0,1fr);gap:var(--gap)}
+  .cp-term-filter {display:grid;align-content:center;gap:4px;padding:12px 14px}
+  .cp-term-filter > .between {padding:0 5px 4px 12px}
+  .cp-term-filter button.plain {
+    display:grid;grid-template-columns:minmax(135px,1fr) minmax(35px,2.2fr) minmax(95px,1fr) 16px;
+    align-items:center;gap:14px;width:100%;min-height:41px;padding:7px 11px;color:var(--ink);
+  }
+  .cp-term-filter button.plain[aria-pressed=true] {background:var(--tint);border-color:color-mix(in srgb,var(--accent) 38%,var(--line))}
+  .cp-term-filter button span {display:flex;gap:8px;align-items:center;text-align:left;flex-wrap:wrap}
+  .cp-term-filter button small {font-size:12px;color:var(--muted)}
+  .cp-term-filter button b {text-align:right;font-size:15px;letter-spacing:-.015em;overflow-wrap:anywhere}
+  .cp-term-filter button i {display:block;height:8px;border-radius:5px;background:var(--subtle)}
+  .cp-term-filter button i::after {content:"";display:block;height:100%;width:var(--part);border-radius:inherit;background:var(--tone)}
+  .cp-term-filter button .ph {color:var(--muted)}
+  .cp-due-row .cp-due small {margin:4px 0 0}
+  .cp-due-balance b {display:block;font-size:17px;letter-spacing:-.02em}
+  .cp-due-progress > span {display:block;white-space:normal}
+  .cp-due-progress .cp-rate {max-width:205px;margin-top:4px}
+  .cp-due-progress .cp-rate .completion {color:var(--muted)}
+}
+
+@media(min-width:761px) {
+  body[data-edition=library] {
+    .cp-contract-list table {min-width:1010px}
+    .cp-contract-list th.cp-code {width:max(86px,9cqi)}
+    .cp-contract-list th.cp-term {width:max(100px,9cqi)}
+    .cp-contract-list th.cp-money {width:max(110px,9cqi)}
+    .cp-contract-list th.cp-progress {width:max(94px,9cqi)}
+    .cp-contract-list th.cp-state {width:max(104px,9cqi);text-align:left}
+    .cp-contract-list th:last-child {width:max(148px,10cqi)}
+    .cp-contract-list td.cp-state {text-align:left}
+    .cp-contract-list :is(td,th).cp-money {text-align:right;padding-inline:clamp(4px,4.5cqi - 51px,16px)}
+    .cp-contract-list td.cp-money {font-size:12px;letter-spacing:-.03em}
+    .cp-contract-list :is(th,td):first-child {padding-right:6px}
+    .cp-contract-list :is(th,td):not(:first-child,:last-child,.cp-money) {padding-inline:clamp(6px,.7cqi,16px)}
+    .cp-contract-list .cp-person img {display:block}
+    .cp-contract-list td:last-child button.link {margin-inline-end:-6px}
+  }
+}
+@media(max-width:1180px) {
+  body[data-edition=library] {
+    .cp-ledger-summary {grid-template-columns:minmax(180px,1fr) minmax(0,2.6fr)}
+    .cp-filters {grid-template-columns:repeat(2,minmax(0,1fr))}
+    .cp-ledger-summary .cp-filters button {grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px;padding:9px}
+    .cp-filters small {margin-left:0}
+    .cp-filters button b {font-size:17px}
+  }
+}
+@media(max-width:900px) {
+  body[data-edition=library] {
+    .cp-aging-summary {grid-template-columns:minmax(240px,35%) minmax(0,1fr)}
+    .cp-term-filter button.plain {grid-template-columns:minmax(110px,1fr) minmax(28px,1.1fr) minmax(80px,1fr) 14px;gap:8px}
+    .cp-term-filter button b {font-size:14px}
+    .cp-filters svg {display:none}
+  }
+}
+@media(max-width:760px) {
+  body[data-edition=library] {
+    .cp-ledger-summary,.cp-aging-summary {grid-template-columns:minmax(0,1fr)}
+    .cp-ledger-summary .cp-filters button {grid-template-columns:minmax(0,1fr);padding:9px 11px}
+    .cp-collected {grid-template-columns:1fr auto;gap:5px}
+    .cp-collected .between > span {display:none}
+    .cp-collected .cp-rate {grid-column:1/-1}
+    .cp-collected > strong {text-align:right}
+    .cp-filters small {margin-left:auto}
+    .cp-term-filter {padding:10px}
+    .cp-term-filter button.plain {grid-template-columns:minmax(78px,1fr) minmax(12px,1fr) minmax(85px,1fr) 14px;padding-inline:11px}
+    .cp-term-filter button span {gap:2px 6px;display:grid}
+    .cp-term-filter > .between {padding-inline:11px}
+    .cp-contract-list td:first-child {grid-column:1/-1}
+    .cp-contract-list td.cp-code,.cp-contract-list td.cp-balance {text-align:left}
+    .cp-contract-list .cp-code .cp-person {justify-content:flex-start}
+    .cp-contract-list td.cp-term,.cp-contract-list td.cp-paid {text-align:right}
+    .cp-contract-list td.cp-state {text-align:left}
+    .cp-contract-list .cp-progress,.cp-contract-list .cp-money {align-self:start}
+    .cp-records td:is(.cp-money,.cp-progress,.cp-closed,.cp-planned)::before,.cp-receipt-list td:last-child::before {
+      display:block;font-size:12px;color:var(--muted);margin-bottom:4px
+    }
+    .cp-contract-list td.cp-total::before {content:"合同金额"}
+    .cp-contract-list td.cp-paid::before {content:"已回款"}
+    .cp-contract-list td.cp-balance::before {content:"待收金额"}
+    .cp-contract-list td.cp-progress::before {content:"回款进度"}
+    .cp-contract-list td.cp-state small::before {content:"截止 "}
+    .cp-deal-list td.cp-money::before {content:"商机金额"}
+    .cp-deal-list td.cp-closed::before {content:"结单日期"}
+    .cp-deal-list td.cp-planned::before {content:"预计签约"}
+    .cp-receipt-list td:last-child::before {content:"实收金额"}
+    .cp-records .cp-note {max-width:none}
+  }
+}
+@media(max-width:640px) {
+  body[data-edition=library] {
+    .cp-tools .cp-tabs {margin:0}
+    .cp-tools:has(#cp-stage) {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px}
+    .cp-tools:has(#cp-stage) > .row {display:contents}
+    .cp-tools:has(#cp-stage) .cp-search {grid-column:1/-1}
+    .cp-tools #cp-urgent,.cp-tools .cp-tabs button {padding-inline:10px;min-height:38px}
+    .cp-tools #cp-urgent {min-height:44px;font-size:12px}
+    .cp-tools #cp-stage,.cp-tools #cp-sort {width:100%;min-width:0}
+    .cp-tools #cp-stage {grid-column:1}
+    .cp-tools .cp-tabs {justify-self:end}
+    .cp-tools:has(#cp-stage):not(:has(#cp-urgent)) .cp-tabs {grid-column:1/-1}
+    .cp-payments .cp-search {order:-1}
+    .cp-lane h2 {font-size:14px}
+  }
+}

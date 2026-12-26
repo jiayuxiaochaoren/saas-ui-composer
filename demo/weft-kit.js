@@ -2,15 +2,39 @@
 // Four independent pairs. Share Weft's geometry, calendar and planning rules,
 // but never read or write the live workspace or any other catalog example.
 const orbitWeftKit = (() => {
-  const base = WeftData.seed(), project = base.projects[0];
+  const props = typeof originalProps === "undefined" ? {} : originalProps;
+  const data = props.data;
+  const emit = (type,detail) => {
+    if (typeof originalEmit === "function") originalEmit(type,detail);
+  };
+  const statuses = {todo:"待开始", doing:"进行中", review:"待验收", done:"已完成"};
+  const stages = Object.keys(statuses);
+  // The diagram uses four slots per side. Keep the host's task keys on the
+  // controls, and reject ambiguous ownership or links before laying out a graph.
+  function adapt({project,people,tasks}) {
+    const id = key => typeof key==="string" && /^[\w-]+$/.test(key);
+    const unique = list => Array.isArray(list) && list.length && list.every(x=>id(x?.id))
+      && new Set(list.map(x=>x.id)).size === list.length;
+    if (!id(project?.id) || !unique(people) || !unique(tasks)) return null;
+    const members = people.map(p=>p.id);
+    if (!people.every(p=>Number.isFinite(p.capacity) && p.capacity>0)) return null;
+    const ids = new Set(tasks.map(t=>t.id));
+    const rows = tasks.map(t=>({...t, project:t.project??project.id, checks:t.checks??[], deps:t.deps??[]}));
+    if (!rows.every(t=>t.project===project.id && members.includes(t.owner) && typeof t.title==="string" &&
+      stages.includes(t.status) && [0,1,2,3].includes(t.group) && Number.isFinite(t.hours) && t.hours>0 &&
+      Array.isArray(t.checks) && t.checks.every(Boolean) && Array.isArray(t.deps) && t.deps.every(d=>ids.has(d) && d!==t.id) &&
+      WeftData.workdays(t.start,t.end).length)) return null;
+    return {projects:[{...project,members}],people,tasks:rows};
+  }
+  const source = data ? adapt(data) : WeftData.seed();
+  const base = source || {projects:[{members:[]}],people:[],tasks:[]}, project = base.projects[0];
   const tasks = db => db.tasks.filter(t => t.project === project.id);
   const find = (id, db = base) => db.tasks.find(t => t.id === id);
   const people = base.people.filter(p => project.members.includes(p.id));
   const person = id => people.find(p => p.id === id);
   const avatar = id => `<img alt="" width="21" height="21" src="${scenePortrait(people.indexOf(person(id)))}">`;
-  const groups = ["品牌设计", "内容制作", "产品研发", "市场运营"];
-  const statuses = {todo:"待开始", doing:"进行中", review:"待验收", done:"已完成"};
-  const stages = Object.keys(statuses);
+  const groups = ["品牌设计", "内容制作", "产品研发", "市场运营"].map((name,i)=>data?esc(data.groups?.[i]??"分组 "+(i+1)):name);
+  const shortId = id => data ? id : id.slice(3);
   const label = t => `${t.id} · ${esc(t.title)}`;
   const date = iso => `${+iso.slice(5,7)}/${+iso.slice(8)}`;
   const interval = t => date(t.start) + "–" + date(t.end);
@@ -73,15 +97,22 @@ const orbitWeftKit = (() => {
       <div class="wf-lanes">${stages.map(s=>{
         const rows = list.filter(t=>t.status===s);
         return `<div><div class="wf-lane-name">${mark(s)}${statuses[s]}<b>${rows.length}</b></div>
-          ${rows.map(row=>button("card:"+row.id,thread(row.group)+`<span class="wf-card-id">${row.id.slice(3)}</span><span class="wf-card-title">${esc(row.title)}</span>`,
+          ${rows.map(row=>button("card:"+row.id,thread(row.group)+`<span class="wf-card-id">${shortId(row.id)}</span><span class="wf-card-title">${esc(row.title)}</span>`,
           `aria-label="${label(row)} · ${statuses[s]}" aria-pressed="${row===t}" title="${label(row)}"`)).join("")||'<small>—</small>'}</div>`;
       }).join("")}</div>
       <div class="wf-line">${status(`<b>${label(t)}</b><br>${esc(person(t.owner).name)} · ${hours(t.hours)} · ${esc(note)}`)}
-      ${advance?button("advance",advance,`class="wf-primary" ${blocked.length?"disabled":""}`):""}</div>`;
+      ${advance?button("advance",advance,`class="wf-primary" ${blocked.length||props.readOnly?"disabled":""}`):""}</div>`;
   }
 
   // B. Daily work is allocated once across working days. Calendar gaps stay visible.
   const ridgeChart = WeftYarn.ridge(tasks(base),groups);
+  if (data && source) {
+    const t = find(props.selected) || base.tasks[0];
+    const point = ridgeChart.points.find(p=>p.date<=props.day && props.day<=p.end) ||
+      ridgeChart.points.find(p=>p.ids.includes(t.id));
+    Object.assign(initial, {selected:t.id,node:t.id,day:point.date,bar:point.ids.includes(t.id)?t.id:"",
+      owner:t.owner,swatch:t.id,date:WeftData.workdays(t.start,t.end)[0]});
+  }
   const scale = step => `<div class="wf-scale" aria-hidden="true">${ridgeChart.points
     .filter((_,i)=>i%step===0).map(p=>`<small>${date(p.date)}</small>`).join("")}</div>`;
   function ridge(state) {
@@ -106,9 +137,10 @@ const orbitWeftKit = (() => {
       ${status(`<b>${date(selected.date)} · ${hours(selected.total)} · ${selected.ids.length} 项</b><br>${t?label(t)+" · "+interval(t):"计划工时按工作日均分，点选日期查看排期"}`)}`;
   }
   function gantt(state) {
-    const {points,max} = ridgeChart;
+    const {points} = ridgeChart;
+    const max = Math.max(...points.map(p=>p.total));
     const ids = points.find(p=>p.date===state.day).ids;
-    const x = d => points.findIndex(p=>p.date===d);
+    const x = d => points.findIndex(p=>p.date<=d && d<=p.end);
     const bars = ids.map(id=>{
       const t = find(id);
       const left = x(t.start), span = x(t.end)-left+1;
@@ -137,7 +169,7 @@ const orbitWeftKit = (() => {
           <div class="wf-patches">${rows.map(row=>{
             const text = `${label(row)} · ${statuses[row.status]} · ${hours(row.hours)}`;
             const stitches = row.checks.map(c=>`<i class="${c.done?"wf-sewn":""}"></i>`).join("");
-            return button("swatch:"+row.id,`<span>${mark(row.status)}${row.id.slice(3)}</span><span class="wf-stitches">${stitches}</span>`,
+            return button("swatch:"+row.id,`<span>${mark(row.status)}${shortId(row.id)}</span><span class="wf-stitches">${stitches}</span>`,
               `style="--yarn:${yarn(row.group)}" aria-pressed="${row===t}" title="${text}" aria-label="${text}" aria-controls="weft-load"`);
           }).join("")}</div></div>`;
       }).join("")}</div>
@@ -149,7 +181,7 @@ const orbitWeftKit = (() => {
     const dates = workdays(first,shift(first,4));
     const {hours:used,capacity,tasks:list} = load(base,state.owner,state.date);
     const text = (who,d,h,cap) => `${esc(person(who).name)} · ${date(d)} · ${hours(h)} / ${hours(cap)}${h>cap?" · 超出 "+hours(h-cap):""}`;
-    return `<div class="wf-line"><b>全部项目</b><small>每日计划 / 可用工时</small></div>
+    return `<div class="wf-line"><b>${data?esc(project.name):"全部项目"}</b><small>每日计划 / 可用工时</small></div>
       <div class="wf-load"><small>成员</small>${dates.map(d=>`<small>${date(d)}</small>`).join("")}
         ${people.map(p=>`<span>${avatar(p.id)}${esc(p.name)}</span>${dates.map(d=>{
           const {hours:h,capacity:cap} = load(base,p.id,d);
@@ -164,22 +196,33 @@ const orbitWeftKit = (() => {
 
   // D. A small connected subgraph. The simulator still resolves all successors,
   // workdays and over-capacity days against the complete database.
-  const chain = ["SN-111","SN-106","SN-115","SN-117","SN-118"];
+  // The original graph has two incoming ports and two serial outgoing ports.
+  // Recenter around the selected task and omit ports with no real dependency.
+  function neighborhood(t,db) {
+    const row = [t.deps[0], t.deps[1], t.id];
+    for (let i=2;i<=3;i++)
+      row.push(row[i] && db.tasks.find(next=>!row.includes(next.id) && next.deps.includes(row[i]))?.id);
+    return row;
+  }
   function deps(state) {
     const db = state.applied?.db || base;
     const t = find(state.node,db);
     const blocked = WeftData.blocked(db,t);
-    const edges = chain.flatMap(id=>find(id,db).deps.filter(dep=>chain.includes(dep)).map(dep=>[dep,id]));
-    const nodes = chain.map(id=>{
+    const chain = data ? neighborhood(t,db) : ["SN-111","SN-106","SN-115","SN-117","SN-118"];
+    const edges = [[0,2],[1,2],[2,3],[3,4]].map(([a,b])=>[chain[a],chain[b]]);
+    const nodes = chain.map((id,index)=>{
+      if (!id) return "";
       const row = find(id,db);
       const text = `${label(row)} · ${statuses[row.status]} · ${interval(row)}`;
-      return button("node:"+id,`<span>${thread(row.group)}${id.slice(3)}${mark(row.status)}</span><b>${esc(row.title)}</b><small>${interval(row)}</small>`,
-        `title="${text}" aria-label="${text}" aria-controls="weft-impact" ${state.applied?"disabled":""} aria-pressed="${t===row}"`);
+      const slot = data ? `style="grid-area:${["1/1","2/1","1/3/3","1/5/3","1/7/3"][index]}"` : "";
+      return button("node:"+id,`<span>${thread(row.group)}${shortId(id)}${mark(row.status)}</span><b>${esc(row.title)}</b><small>${interval(row)}</small>`,
+        `title="${text}" aria-label="${text}" aria-controls="weft-impact" ${slot} ${state.applied?"disabled":""} aria-pressed="${t===row}"`);
     });
-    return `<div class="wf-line"><b>专题页上线</b><small>${state.applied?"撤销改期后可重新选择":"前置 → 后续 · 虚线表示等待"}</small></div>
+    return `<div class="wf-line"><b>${data?esc(project.name):"专题页上线"}</b><small>${state.applied?"撤销改期后可重新选择":"前置 → 后续 · 虚线表示等待"}</small></div>
       <div class="wf-graph">
         ${nodes[0]}${nodes[1]}
         ${edges.map(([dep,id],i)=>{
+          if (!dep || !id || !find(id,db).deps.includes(dep)) return "";
           const pending = find(dep,db).status!=="done";
           return `<svg class="wf-edge wf-edge-${i} ${[dep,id].includes(t.id)?"wf-active":""}" viewBox="0 0 40 100" preserveAspectRatio="none" aria-hidden="true">
             <path d="${i===0?"M0 0C24 0 17 50 40 50":i===1?"M0 100C24 100 17 50 40 50":"M0 50H40"}" vector-effect="non-scaling-stroke" fill="none" stroke="currentColor" stroke-width="1.6" ${pending?'stroke-dasharray="4 3"':""}/>
@@ -211,7 +254,7 @@ const orbitWeftKit = (() => {
       ${changes.map(x=>`<div><span>${thread(find(x.id).group)}${x.id}</span><span>${interval(find(x.id))}</span><b>${interval(x)}</b></div>`).join("")}
       </div><div class="wf-line">
       ${status(`<b>${state.applied?"已应用":"延长 "+state.delay+" 个工作日"} · 顺延 ${changes.length-1} 项</b><br><span class="${alerts.length?"wf-warning":""}">${alerts.join(" · ")||"未新增超负载或延期"}</span>`)}
-      ${state.applied?button("undo",icon("RotateCcw",14)+"撤销改期",'class="wf-link"'):button("apply","应用改期",'class="wf-primary"')}</div>`;
+      ${state.applied?button("undo",icon("RotateCcw",14)+"撤销改期",'class="wf-link"'):button("apply","应用改期",`class="wf-primary" ${props.readOnly?"disabled":""}`)}</div>`;
   }
 
   function update(s,key) {
@@ -245,7 +288,7 @@ const orbitWeftKit = (() => {
         break;
       case "peak":
       case "day":
-        s.day = action==="peak" ? ridgeChart.points.find(p=>p.total===ridgeChart.max).date : value;
+        s.day = action==="peak" ? ridgeChart.points.reduce((a,b)=>a.total>=b.total?a:b).date : value;
         s.bar = "";
         break;
       case "bar": s.bar = s.bar===value?"":value; break;
@@ -268,7 +311,7 @@ const orbitWeftKit = (() => {
 
   const item = (name,title,icon,keywords,view) => ({
     id:"weft-"+name,title,icon,keywords:"Weft 织序 项目协作 "+keywords,
-    render: (state=initial) => view(state),
+    render: (state=initial) => source ? view(state) : '<small role="status">暂无可展示的排期任务</small>',
   });
   const items = [
     item("flow","交织流向","Layers3","织带 流向图 分组 状态 筛选 任务 桑基图", flow),
@@ -281,43 +324,69 @@ const orbitWeftKit = (() => {
     item("impact","改期影响预览","CalendarClock","排期调整 延期 顺延 冲突 联动 撤销", impact),
   ];
   function bind(root) {
+    if (!source) return;
+    const events = new AbortController();
+    const {signal} = events;
     const state = {...initial};
     const cards = items.map(item=>root.querySelector("#"+item.id));
     const controls = ["查看看板","查看排期","查看负载","查看影响"];
     controls.forEach((text,index)=>{
       const target = cards[2*index+1];
-      const h3 = cards[2*index].querySelector("h3");
+      const h3 = cards[2*index]?.querySelector("h3");
+      if (!h3 || (!target && typeof originalEmit!=="function")) return;
       const group = document.createElement("div");
       group.className = "wf-heading";
       h3.replaceWith(group);
       group.append(h3);
       const jump = document.createElement("button");
       jump.type = "button";
-      jump.setAttribute("aria-controls",target.id);
+      if (target) jump.setAttribute("aria-controls",target.id);
       jump.innerHTML = text+icon("ArrowRight",14);
-      jump.onclick = () => {
+      jump.addEventListener("click",() => {
+        if (!target) return emit("open",{target:items[2*index+1].id,...selection(index*2)});
         target.focus({preventScroll:true});
         target.scrollIntoView({block:"nearest"});
-      };
+      },{signal});
       group.append(jump);
     });
+    function selection(pair) {
+      if (pair===0) return {id:state.selected,filter:state.slice};
+      if (pair===2) return {id:state.bar,day:state.day};
+      if (pair===4) return {id:state.swatch,owner:state.owner,day:state.date};
+      return {id:state.node,delay:state.delay};
+    }
     root.addEventListener("click",e=>{
       const btn = e.target.closest("[data-wf]");
       if (!btn || btn.disabled) return;
       const key = btn.dataset.wf, origin = btn.closest(".kit-cell");
       const pair = cards.indexOf(origin) & ~1;
+      if (pair<0) return;
+      if (data && (key==="advance" || key==="apply")) {
+        if (props.readOnly) return;
+        if (key==="advance") {
+          const t = find(state.selected);
+          const status = stages[stages.indexOf(t.status)+1];
+          if (status && !WeftData.blocked(base,t).length) emit("request",{action:key,id:t.id,status});
+        } else {
+          const {changes,error} = proposal(state);
+          if (!error) emit("request",{action:key,id:state.node,changes:changes.map(({id,start,end})=>({id,start,end}))});
+        }
+        return;
+      }
       update(state,key);
-      for (const i of [pair,pair+1]) cards[i].querySelector(".kit-body").innerHTML = items[i].render(state);
+      for (const i of [pair,pair+1]) if (cards[i]) cards[i].querySelector(".kit-body").innerHTML = items[i].render(state);
       const dest = key==="apply" ? "undo" : key==="undo" ? "apply" : key;
       const control = origin.querySelector(`[data-wf="${dest}"]:not(:disabled)`);
       (control || origin.querySelector('[aria-pressed=true]') || origin).focus({preventScroll:true});
-    });
+      emit("select",{action:key.split(":")[0],...selection(pair)});
+    },{signal});
     root.addEventListener("keydown",e=>{
       if (e.target.matches("g[data-wf]") && ["Enter"," "].includes(e.key)) {
         e.preventDefault();
         if (!e.repeat) e.target.dispatchEvent(new MouseEvent("click",{bubbles:true}));
       }
-    });
+    },{signal});
+    return () => events.abort();
   }
   return {items,bind};
 })();

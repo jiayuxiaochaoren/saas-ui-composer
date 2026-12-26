@@ -265,6 +265,21 @@ function graphicExample(v, compare = "") {
   const params = "view=" + view + access + (compare ? "&compare=" + compare : "");
   return { label: view + " · " + label + (access ? "（只读）" : ""), href: Scene.url(key, page, params) };
 }
+function benchmarkSummary({benchmarks}) {
+  if (!benchmarks.length) return "";
+  const active = benchmarks.filter(ref => ref.active);
+  return `<details class="visual-review benchmark-review">
+    <summary>审美基准 · ${active.map(ref=>esc(ref.name)).join(" / ")}</summary>
+    <dl>${active.map(ref=>`<div><dt>${esc(ref.role)}</dt><dd>${esc(ref.rule)}</dd></div>`).join("")}</dl>
+    ${Scene.online ? "" : `<nav class="plan-modules" aria-label="现代精致参考">
+      ${benchmarks.map(ref => {
+        const href = ref.key === "commerce" ? Scene.url("commerce") : Scene.url("orbit","","tool=precision&theme="+ref.key);
+        return `<a href="${esc(href)}" target="_blank" rel="noopener">${esc(ref.name)} ${icon("ArrowUpRight",13)}</a>`;
+      }).join("")}
+    </nav>`}
+  </details>`;
+}
+
 function brandSummary({brandGraphic, acceptance}) {
   if (!brandGraphic) return "";
   const {mode, reason, target, motif, variants, compact} = brandGraphic;
@@ -345,6 +360,7 @@ function visualSummary(design) {
     <div class="visual-name mode-result"><strong>${esc(design.mode.name)}</strong>
       <small>${design.system.designLock?"项目已锁定 · ":""}${design.mode.reduced?"按页面调整":design.mode.source==="page"?"本页试用":"项目模式"}</small></div>
     <p>${esc(design.mode.reason ? design.mode.reason+"。" : "")}${esc(design.mode.presentation)}</p>
+    ${benchmarkSummary(design.mode)}
     <div class="visual-name"><strong>${esc(name)}</strong><small>${esc(origin)}</small></div>
     <div class="profile-sample" aria-label="数字排印示例" style="${style}">
       <span>排印示例</span><strong>1,286</strong><b>628</b>
@@ -381,6 +397,11 @@ function visualSummary(design) {
         </div>`).join("")}
         <div><dt>窄屏</dt><dd>${esc(hierarchy.compact.join(" → "))}</dd></div></dl>` : ""}
       <ol>${acceptance.quality.map(text=>`<li>${esc(text)}</li>`).join("")}</ol>
+    </details>
+    <details class="visual-review style-review"><summary>风格细则 · ${esc(design.style.name)}</summary>
+      <dl>${[["components","组件造型"],["cards","卡片设计"],["charts","图表表现"],["interaction","交互细节"],["verify","风格验收"]]
+        .map(([k,label])=>`<div><dt>${label}</dt><dd>${esc(design.style.craft[k])}</dd></div>`).join("")}</dl>
+      ${Scene.online ? "" : `<nav class="plan-modules"><a href="${Scene.url("orbit")}?tool=lab&amp;scene=commerce&amp;pair=style&amp;style=${design.style.key}" target="_blank" rel="noopener">用电商仪表盘对照风格 ${icon("ArrowUpRight",13)}</a></nav>`}
     </details>
   </section>`;
 }
@@ -620,6 +641,7 @@ function explainPlan(p, editable = false) {
       p.layout === "queue" ? "renewal" : "orbit");
   const labQuery = new URLSearchParams({tool:"lab",scene:preview,style:p.design.style.key,
     emphasis:p.design.emphasis.key,theme:p.palette.key,expression:p.design.expression.key});
+  if (preview==="commerce" && p.design.expression.source==="recommended") labQuery.delete("expression");
   const params = new URLSearchParams(p.parameters).toString();
   const example = (id) => Scene.url(p.template, id, esc(params));
   const reference = p.admin.reference;
@@ -723,6 +745,22 @@ function explainPlan(p, editable = false) {
     ${visualSummary(p.design)}
     <section class="plan-reuse" aria-label="组件复用">
       <strong>可复用组件</strong>
+      <details class="plan-imports plan-regions">
+        <summary>按区域查看选型 · ${p.design.library.regions.length} 处</summary>
+        <small>按当前任务和可用字段推荐。各区域独立核对，导入时合并相同组件。</small>
+        ${p.design.library.regions.map(r => {
+          const info=r.id ? `<a href="${Scene.url("orbit")}?tool=library&item=${encodeURIComponent(r.id)}${paletteQuery}" target="_blank" rel="noopener">${esc(r.name)} ${icon("ArrowUpRight",13)}</a>` :
+            r.status==="adapt" ? "需要适配" : "缺少可用原件";
+          return `<p><b>${esc(r.key)}</b> · ${info}<br>${esc(r.reason)}
+            <small>${esc(Object.values(r.bindings).join(" · "))}</small></p>`;
+        }).join("")}
+      </details>
+      ${p.design.library.items.length ? `<section class="plan-imports">
+        <b>可直接引入 · ${p.design.library.items.length} 项</b>
+        <details><summary>接入项目</summary><code>${esc(p.design.library.command)}</code><code>${esc(p.design.library.imports)}</code>
+        <small>在目标项目执行，可更改输出目录。下方示例用于核对交互。</small>
+        ${p.design.library.items.map(c=>`<p><b>${esc(c.name)}</b> · ${esc(c.adapt)}</p>`).join("")}</details>
+      </section>` : ""}
       ${p.design.reuse.items.map((item) => `<div>
         <a target="_blank" rel="noopener" href="${Scene.url("orbit")}?tool=${esc(item.example)}${paletteQuery}">${esc(item.name)} ${icon("ArrowUpRight", 14)}</a>
         <span>${esc(Object.values(item.bindings).join(" · "))}</span>
@@ -965,7 +1003,8 @@ function refreshPlan() {
   try {
     activePlan = compose(data);
     planPreferences.remember(activePlan.brief);
-    const reviewing = $("#result .visual-review:not(.brand-review)")?.open;
+    const reviewing = $("#result .visual-review:not(.brand-review, .benchmark-review)")?.open;
+    const benchmarksOpen = $("#result .benchmark-review")?.open;
     const directions = Array.from(document.querySelectorAll("#result .revision-direction"), el => el.open);
     const openGraphics = new Set(Array.from(document.querySelectorAll("#result [data-graphic][open]"), el=>el.dataset.graphic));
     const wasOpen = $("#result .component-plan")?.open;
@@ -974,7 +1013,8 @@ function refreshPlan() {
       if (i < directions.length) el.open = directions[i];
     });
     if (wasOpen) $("#result .component-plan").open = true;
-    if (reviewing) $("#result .visual-review:not(.brand-review)").open = true;
+    if (reviewing) $("#result .visual-review:not(.brand-review, .benchmark-review)").open = true;
+    if (benchmarksOpen && $("#result .benchmark-review")) $("#result .benchmark-review").open = true;
     for (const el of document.querySelectorAll("#result [data-graphic]"))
       el.open = openGraphics.has(el.dataset.graphic);
     $("#system-export").onclick = () =>

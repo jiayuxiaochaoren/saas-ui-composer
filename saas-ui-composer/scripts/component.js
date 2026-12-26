@@ -149,8 +149,53 @@
   };
   // Presentation changes never add a field, a permission or a workflow. The lab and
   // the brief compiler use the same profiles. Percentages are starting points only.
+  const craftProfiles = {
+    minimal: {
+      components: "同组按钮共用细边，选中用短底线或勾选，图标和标签沿同一基线。",
+      cards: "同一范围的读数共用一块平面，细线分组，单位与金额列各自对齐。",
+      charts: "弱化网格，保留基线和必要刻度。小标记配直接标签，精确值留在同一列。",
+      interaction: "悬停只改变当前行底色，键盘焦点另加轮廓。切换选项时固定列宽。",
+      verify: "切换到最长读数，再用键盘返回，检查列轴、焦点和选中标记。",
+    },
+    soft: {
+      components: "分段选择器共用内嵌底槽，活动按钮用短投影抬起，边缘给焦点环留空。",
+      cards: "只给独立内容区柔影，标题和主值靠拢，辅助行用留白分组。",
+      charts: "圆点贴合真实读数，放宽标签间距。色面仅用于零点可见的单一非负系列。",
+      interaction: "按下时收短投影，松开恢复。移动到邻项时保留原选择和内容位置。",
+      verify: "关闭投影和动效，确认仍能从轮廓和文字分清底槽、当前项与禁用项。",
+    },
+    industrial: {
+      components: "短直边控件紧凑成组，数字等宽，单位预留固定位置，状态带文字。",
+      cards: "用直角分区和细分隔线对齐标题、数值与状态，同量纲共用读数基线。",
+      charts: "刻度与原值对齐，准线止于绘图区。缺测留断点，异常用形状和文字定位。",
+      interaction: "聚焦后原位显示精确值。连续更新沿用选中对象，跳过重复入场。",
+      verify: "交替显示零值、长值和缺测，检查单位不跳位、缺测与零值可区分。",
+    },
+    immersive: {
+      components: "常态弱化边线，当前项用局部亮边和文字标明。焦点另加清晰轮廓。",
+      cards: "靠相邻表面的明度差分层，主值最醒目，说明与状态保留可读对比。",
+      charts: "突出当前系列和定位点，弱化次网格。比较系列保留线型或纹理及名称。",
+      interaction: "悬停或聚焦仅强调目标，提示避让读数。离开后恢复原选中状态。",
+      verify: "用灰度查看选中项，再悬停旁边的对象，核对两者的轮廓和可读数值。",
+    },
+    workstation: {
+      components: "工具条紧贴作用区，同一操作组共享边框，保留工具名和按下状态。",
+      cards: "让面板标题与工具条共用分隔线。相邻工作区按需调宽，滚动时保留标题。",
+      charts: "让游标、刻度和对应明细共用定位键，精确读数放在固定区域。",
+      interaction: "键盘可达工具和分隔条。调宽面板保持当前对象，退出工具时焦点回到原处。",
+      verify: "缩窄工作区并切换工具，核对选区、滚动位置及键盘返回路径。",
+    },
+    spatial: {
+      components: "触控面留出指间距，活动件与底槽分层，名称和当前读数靠近对应对象。",
+      cards: "关联对象共用一块操作面，当前对象与反馈相邻。无坐标时按归属分组。",
+      charts: "有明确量程时用分段刻度辅助定位，精确值常显。缺量程保留原图与读数。",
+      interaction: "点按只反馈当前对象，手指移开后仍能读数。有调节时区分预览与实际回报。",
+      verify: "触屏连续选择相邻对象，确认读数跟随目标，手指和浮层不遮挡结果。",
+    },
+  };
   function style(key, name, description, space, controlHeight, controlRadius, panelRadius, shadow, border) {
-    return Object.freeze({ key, name, description, space, controlHeight, controlRadius, panelRadius, shadow, border });
+    return Object.freeze({ key, name, description, space, controlHeight, controlRadius, panelRadius, shadow, border,
+      craft: Object.freeze(craftProfiles[key]) });
   }
   const styles = Object.freeze({
     minimal: style("minimal", "极简专业", "细线分组，小圆角，数值按列对齐。仅浮层和控件局部使用阴影。", 8, 34, 6, 10, "none", 1),
@@ -160,6 +205,33 @@
     workstation: style("workstation", "编辑工作站", "工具栏紧贴工作区，面板可调宽并独立滚动，保留定位刻度。", 6, 32, 5, 8, "var(--control-shadow, 0 1px 2px #0000000c)", 1),
     spatial: style("spatial", "空间控制", "实物与位置对应，读数和目标并置，调节时只反馈当前对象。", 12, 44, 12, 24, "var(--surface-shadow, 0 4px 16px #00000012, 0 12px 36px #0000000a)", .6),
   });
+  // Resolve these notes after card selection and chart field validation. They are
+  // scoped to the current task, so a local edit cannot prescribe a new workspace.
+  function styleCraft({ brief, design, permission }) {
+    const { style, chart, cards } = design;
+    const craft = { ...styles[style.key].craft };
+    if (brief.component) {
+      craft.cards = "沿用当前容器，仅处理控件内部的形态和状态。";
+      craft.verify = "检查控件的焦点、禁用和反馈，确保相邻内容与命中区不移动。";
+    } else if (!cards.items.length) {
+      craft.cards = "保留现有内容分组，用留白和对齐体现层级，省去额外展示卡。";
+    }
+    if (style.key === "workstation" && (brief.component || brief.device === "mobile" || style.inherited || !cards.items.length)) {
+      craft.components = "工具与作用对象相邻，对齐图标和文字，保留常用入口。";
+      if (!brief.component) craft.cards = "沿用已有分区，工具按组换行，保留当前对象。";
+      craft.interaction = "保持原操作顺序和焦点，关闭工具后返回原对象。";
+    }
+    if (chart.kind === "none") craft.charts = chart.fallback;
+    else if (chart.treatment === "sampled") craft.charts = "按实测间隔直线连接，不填色，缺测处断开。精确值可回查。";
+    else if (style.key === "soft" && chart.treatment === "grouped")
+      craft.charts = "圆润的标记与原值对齐，用线型或纹理区分分组，省去面积填充。";
+    if (permission === "read") craft.interaction = style.key === "spatial"
+      ? "只读时点按切换查看对象，读数避开手指，保留定位和返回路径。"
+      : craft.interaction + "只读操作保留查看和定位。";
+    if (permission === "review") craft.interaction += "单独复核对象与范围，明确确认后才提交。";
+    if (style.inherited) craft.verify += "与项目中同类控件对照，核对原有尺寸、图标与布局约束。";
+    return craft;
+  }
   function emphasis(key, name, description, area, saturation) {
     return Object.freeze({ key, name, description, area, saturation });
   }
@@ -243,9 +315,21 @@
     productivity: chartMarks(1.5, 2.5, 66, 2, .22, 0,   "4 3"),
     brand:        chartMarks(2.5, 4,   54, 4, .16, .09, "7 4", "monotone"),
   };
-  function chartTokens(key, treatment) {
+  // Only use these defaults for an unlocked visual study. Explicit graphic
+  // languages and existing projects retain the established marks above.
+  const styleMarks = {
+    minimal:     chartMarks(1.6, 2.5, 62, 1, .18, 0,   "5 4"),
+    soft:        chartMarks(2.4, 3.5, 60, 6, .14, .12, "6 5", "monotone"),
+    industrial:  chartMarks(1.5, 2.5, 78, 0, .32, 0,   "3 2"),
+    immersive:   chartMarks(2.6, 4,   58, 3, .12, .09, "8 4"),
+    workstation: chartMarks(1.8, 3,   70, 1, .24, 0,   "4 3"),
+    spatial:     chartMarks(3,   4.5, 64, 5, .16, .06, "6 4"),
+  };
+  function chartTokens(key, treatment, styleKey) {
     expressionTokens(key);
-    const marks = chartProfiles[key];
+    if (styleKey !== undefined && (typeof styleKey !== "string" || !Object.hasOwn(styleMarks, styleKey)))
+      throw Error("style 可选 " + Object.keys(styleMarks).join(", "));
+    const marks = styleKey === undefined ? chartProfiles[key] : styleMarks[styleKey];
     if (treatment === "sampled")
       return Object.freeze({ ...marks, "chart-curve": "linear", "chart-area-opacity": "0" });
     if (treatment === "grouped")
@@ -505,7 +589,9 @@
     }
     const language = visual?.expression?.key || system.preferences?.preferredExpression;
     if (language) {
-      const marks = chartTokens(language, visual?.chart?.treatment);
+      const useStyle = visual?.chart?.kind && visual.chart.kind !== "none" &&
+        !visual.style.inherited && visual.expression?.source === "recommended";
+      const marks = chartTokens(language, visual?.chart?.treatment, useStyle ? visual.style.key : undefined);
       for (const [key, value] of Object.entries({ ...expressionTokens(language), ...marks }))
         variables.push(`  --${key}: ${value};`);
     }
@@ -924,6 +1010,15 @@
     [/^(?:form|batch)$/, /依赖勾选|依赖复选/i, "tactile&item=tk-deps", "setting"],
     [/^(?:range|media)$/, /对比滑块|分屏对比/i, "tactile&item=tk-split"],
     [/^(?:command)$/, /连点按钮|累计投票/i, "tactile&item=tk-vote"],
+    [/^loading$/, /转轮|加载指示器|spinner/i, "loading&item=ld-spinner"],
+    [/^loading$/, /骨架屏|skeleton/i, "loading&item=ld-skeleton"],
+    [/^(?:chart|collection)$/, /本月实收|实收趋势卡/, "featured&item=live-income"],
+    [/^collection$/, /商机进度/, "featured&item=live-deal"],
+    [/^(?:collection|timeline)$/, /回访时间线/, "featured&item=live-timeline"],
+    [/^(?:collection|timeline)$/, /日程详情/, "featured&item=live-event"],
+    [/^chart$/, /回款热力图/, "featured&item=live-calendar"],
+    [/^chart$/, /回款图表组/, "charts&item=chart-panels"],
+    [/^chart$/, /回款趋势对照/, "charts&item=chart-quality"],
     [/^(?:loading|import)$/, /分片续传|断点续传/i, "loading&item=ld-resume"],
     [/^(?:loading|batch|import)$/, /失败项重试|部分失败重试/i, "loading&item=ld-batch"],
     [/^(?:loading|import)$/, /阶段进度|阶段等待/i, "loading&item=ld-stages"],
@@ -1147,7 +1242,7 @@
       baseline: `${system.name} · 间距基数 ${system.space}px · 控件高 ${system.controlHeight}px · 控件圆角 ${system.controlRadius}px · 面板圆角 ${system.panelRadius}px · ${system.icons}`,
     };
   }
-  const api = { derive, validate, colorRoles, css, kinds, studio, styles, emphases, visualPlan, expressions, expressionTokens, chartTokens };
+  const api = { derive, validate, colorRoles, css, kinds, studio, styles, styleCraft, emphases, visualPlan, expressions, expressionTokens, chartTokens };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else globalThis.OrbitComponents = api;
 })();

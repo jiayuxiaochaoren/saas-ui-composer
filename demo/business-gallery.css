@@ -1,0 +1,12 @@
+.business-samples {display:grid;gap:var(--gap,18px);grid-template-columns:repeat(12,minmax(0,1fr));container-type:inline-size}
+.business-samples article {grid-column:span 4;min-width:0;scroll-margin-block-start:110px;padding:20px;border-radius:var(--radius,14px);border:1px solid var(--line);background:var(--surface);box-shadow:var(--surface-shadow)}
+.business-samples h3 {margin:0 0 16px;font-size:14px}
+.business-samples output {display:block;margin-top:8px;font-size:12px;color:var(--muted);overflow-wrap:anywhere}
+.business-samples :is(#ui-table,#ui-ranking) {grid-column:1/-1}
+.business-samples :is(#ui-filters,#ui-trend) {grid-column:span 8}
+.business-samples [data-sample] {min-width:0}
+@container(max-width:1000px) {
+  .business-samples article {grid-column:span 6}
+  .business-samples :is(#ui-filters,#ui-trend) {grid-column:1/-1}
+}
+@container(max-width:650px){.business-samples article {grid-column:1/-1;padding:14px}}

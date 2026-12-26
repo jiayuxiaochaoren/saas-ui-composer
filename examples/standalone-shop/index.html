@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>销售概览 · 折页文具</title>
+  <link rel="stylesheet" href="./ui/style.css">
+  <link rel="stylesheet" href="./shop.css">
+  <script type="module" src="./app.mjs"></script>
+</head>
+<body>
+  <header>
+    <div class="frame mast">
+      <div class="brand">
+        <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true">
+          <path fill="var(--accent)" d="M1 2h24L13 14H1zm0 15h11v13H1zm14 0h16L18 30h-3z"/>
+          <path fill="var(--chart-2-ink)" d="M17 14 30 1v13z"/>
+        </svg>
+        折页文具
+      </div>
+      <span class="scope">店铺经营</span>
+      <span class="demo">演示数据</span>
+    </div>
+  </header>
+  <main class="frame">
+    <div class="heading">
+      <h1>销售概览</h1>
+      <span class="period">
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
+          <rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18"/>
+        </svg>
+        2026 年 11 月 23 日至 29 日
+      </span>
+    </div>
+    <section class="panel overview" aria-label="全周成交汇总">
+      <div class="totals">
+        <div id="revenue"></div>
+        <div id="volume"></div>
+      </div>
+      <div class="chart">
+        <div id="trend"></div>
+        <span class="hint">选中日期查看当天订单。键盘可用方向键定位，回车确认。</span>
+      </div>
+    </section>
+    <section class="panel records" aria-labelledby="orders-title">
+      <div class="row">
+        <h2 id="orders-title">订单明细</h2>
+        <span id="selection" role="status"></span>
+        <button type="button" id="reset" disabled>清除筛选</button>
+      </div>
+      <div id="table"></div>
+      <div id="pager"></div>
+    </section>
+    <noscript>请启用 JavaScript 查看销售数据。</noscript>
+  </main>
+  <dialog aria-labelledby="detail-title">
+    <form method="dialog">
+      <h2 id="detail-title">订单详情</h2>
+      <button autofocus>关闭</button>
+    </form>
+    <dl></dl>
+  </dialog>
+</body>
+</html>

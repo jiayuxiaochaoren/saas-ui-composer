@@ -1,0 +1,242 @@
+// Storefront originals. The host supplies icons, escaping and the delegated button contract.
+const number = n => n.toLocaleString("zh-CN");
+const cash = n => "¥" + n.toLocaleString("zh-CN", {
+  minimumFractionDigits: Number.isInteger(n) ? 0 : 2,
+  maximumFractionDigits: 2,
+});
+const valid = n => Number.isFinite(n) && n >= 0;
+const pressed = on => `aria-pressed="${!!on}"`;
+const keyed = item => item?.id != null && item.id !== "";
+const priorColor = "var(--compare, var(--lilac, #b0a1ff))";
+const seriesColors = ["var(--accent)", priorColor, "var(--chart-3, var(--orange))"];
+// The same validated colour is used for a segment and its legend key.
+function colorToken(value) {
+  if (typeof value === "string" &&
+      /^(?:#[a-f\d]{3,8}|[a-z]+|var\(--[\w-]+\)|(?:rgba?|hsla?)\([\d.,% /+-]+\))$/i.test(value))
+    return value;
+}
+const tone = (value, i) => colorToken(value) ?? seriesColors[i] ?? `var(--chart-${i+1}, hsl(${i*137.5} 62% 56%))`;
+const empty = (p, esc) => `<p role="status">${esc(p.emptyLabel ?? "暂无数据")}</p>`;
+const more = (label, view, {button, esc, icon}) =>
+  label ? button("view", view, esc(label) + " " + icon("arrow-up-right", 16)) : "";
+
+let serial = 0;
+function chart(p, ui) {
+  const {esc, icon, button} = ui;
+  const {days = [], metrics = [], bars = false, labels = {}, title = "销售趋势"} = p;
+  const index = metrics[p.index] ? Number(p.index) : 0;
+  const metric = metrics[index];
+  const n = days.length;
+  const heading = p.showTitle === false ? "" :
+    `<div class="headline trend-title"><h2>${esc(title)}</h2>${more(p.moreLabel, 2, ui)}</div>`;
+  const overrides = ["accent", "compare"].map((key, i) => {
+    const value = colorToken(p.colors?.[i]);
+    return value && value !== `var(--${key})` ? `--${key}:${value}` : "";
+  }).filter(Boolean);
+  const colors = overrides.length ? ` style="${overrides.join(";")}"` : "";
+  const start = `<section class="panel trend" aria-label="${esc(title)}"${colors}>${heading}`;
+  if (!metric || !n || !days.every(keyed)) return start + empty(p, esc) + "</section>";
+
+  const sample = value => valid(value) ? value : null;
+  const now = days.map((_, i) => sample(metric.values?.[i]));
+  const before = days.map((_, i) => sample(metric.previous?.[i]));
+  const comparable = metric.previous?.length === n && before.some(valid);
+  const compare = comparable && p.compare !== false;
+  const format = (m, v) => valid(v) ? (m.format || number)(v) : "—";
+  const indicators = metrics.map((m, i) => {
+    const pct = m.delta;
+    const change = compare && Number.isFinite(pct)
+      ? `<em class="${pct < 0 ? "neg" : "pos"}">${icon(pct < 0 ? "trend-down" : "trend-up", 15, "bold")}${Math.abs(pct).toFixed(1)}%</em>`
+      : "";
+    const summary = typeof m.value === "string" ? m.value : format(m, m.value);
+    return button("metric", i, `<span>${esc(m.title)}${change}</span><strong>${esc(summary)}</strong>`, pressed(index === i));
+  }).join("");
+  const columns = metrics.length < 3 ? ` style="grid-template-columns:repeat(${metrics.length},minmax(0,1fr))"` : "";
+  const measures = `<div class="measures"${columns}>${indicators}</div>`;
+  if (!now.some(valid)) return start + measures + empty(p, esc) + "</section>";
+
+  // Keep zero days on the baseline. Break both the line and its area at missing readings.
+  const peak = Math.max(...now, ...(compare ? before : []));
+  const factor = Math.max(1, Math.pow(10, Math.floor(Math.log10(peak / 4))));
+  const step = Math.ceil(peak / 4 / factor) * factor || 1;
+  const X = i => ((i + 0.5) * 1000) / n;
+  const Y = y => 200 - (y / step) * 50;
+  const path = (list, fill = false) => list.map((y, i) => {
+    if (y === null) return "";
+    const cmd = list[i - 1] == null
+      ? fill ? `M${X(i)},200 L` : "M"
+      : `C${X(i - 0.55)},${Y(list[i - 1])} ${X(i - 0.45)},${Y(y)} `;
+    return cmd + X(i) + "," + Y(y) + (fill && list[i + 1] == null ? ` L${X(i)},200Z` : "");
+  }).join(" ");
+  const glow = p.id != null && /^[\w-]+$/.test(p.id) ? "orbit-glow-" + p.id : "orbit-glow" + ++serial;
+  const lines = bars
+    ? now.map((v, i) => v === null ? "" :
+        `<rect x="${X(i) - 300 / n}" y="${Y(v)}" width="${600 / n}" height="${200 - Y(v)}" rx="3" fill="var(--accent)"/>`).join("")
+    : `<linearGradient id="${glow}" x2="0" y2="1"><stop stop-color="var(--accent)" stop-opacity=".32"/><stop offset="1" stop-color="var(--accent)" stop-opacity="0"/></linearGradient>
+       <path d="${path(now, true)}" fill="url(#${glow})"/><path d="${path(now)}" stroke="var(--accent)" stroke-width="2.6" vector-effect="non-scaling-stroke"/>`;
+  const prior = compare
+    ? `<path d="${path(before)}" stroke="${priorColor}" stroke-dasharray="5 5" stroke-width="2" vector-effect="non-scaling-stroke"/>`
+    : "";
+  const ticks = Array.from({length: 5}, (_, i) =>
+    `<div style="top:${i * 25}%"><span>${number((4 - i) * step)}</span></div>`).join("");
+  const points = now.map((v, i) => {
+    const day = days[i];
+    const label = esc(day.label);
+    const value = esc(format(metric, v));
+    const prevLabel = esc(day.previousLabel ?? "");
+    const prev = compare ? esc(format(metric, before[i])) : "";
+    const detail = label + " " + value + (compare ? `，${esc(labels.previous ?? "上期")} ${prevLabel} ${prev}` : "");
+    const tip = `<span class="day-tip"><b><time>${label}</time> ${value}</b>${compare ? `<span><time>${prevLabel}</time> ${prev}</span>` : ""}</span>`;
+    return button("day", day.id, (v === null ? "" : `<i style="top:${Y(v) / 2}%"></i>`) + tip,
+      `aria-label="${detail}，${esc(labels.point ?? "查看当日订单")}" tabindex="${i === n - 1 ? 0 : -1}"`);
+  }).join("");
+  const datelines = days.map((d, i) =>
+    (i % Math.max(1, Math.floor(n / 6)) === 0 && i < n - 1 - Math.floor(n / 12)) || i === n - 1
+      ? `<span style="left:${X(i) / 10}%">${esc(d.label)}</span>` : "").join("");
+  const compareButton = comparable
+    ? button("compare", 0, esc(labels.compare ?? "对比上期"), `class="series" ${pressed(compare)}`) : "";
+  const modes = ui.render("ui-segment", {
+    action: "bars", label: labels.mode ?? "图表类型", value: bars ? 1 : 0, region: "chart-mode",
+    items: [
+      {value: 0, label: labels.line ?? "折线图", icon: "chart-line-up"},
+      {value: 1, label: labels.bars ?? "柱状图", icon: "chart-bar"},
+    ],
+  });
+  const plotLabel = labels.plot ?? `${metric.plotTitle ?? metric.title}趋势，方向键切换日期，回车查看订单`;
+  const mix = typeof p.contribution === "function" ? p.contribution() : "";
+  return `${start}${measures}
+    <div class="plot-head"><span class="series">${esc(labels.current ?? "本期")}</span>
+      ${compareButton}${modes}
+    </div>
+    <div class="plot" role="group" aria-label="${esc(plotLabel)}">
+      <div class="ticks">${ticks}</div>
+      <svg aria-hidden="true" viewBox="0 0 1000 200" fill="none" preserveAspectRatio="none">${lines}${prior}</svg>
+      <div class="datelines">${datelines}</div><div class="points">${points}</div>
+    </div>
+    ${mix ? `<div class="contribution">${mix}</div>` : ""}
+  </section>`;
+}
+
+function donut(p, {esc, button, icon}) {
+  const {title = "渠道销售额", items = [], format = cash} = p;
+  const active = items.map((item, i) => ({...item, color: tone(item.color, i)}))
+    .filter(item => keyed(item) && valid(item.value) && item.value > 0)
+    .sort((a, b) => b.value - a.value);
+  const total = active.reduce((sum, item) => sum + item.value, 0);
+  const count = esc(p.countLabel ?? active.length + " 个渠道");
+  const header = `<section class="panel split"><div class="headline"><h2>${esc(title)}</h2><span>${count}</span></div>`;
+  if (!total) return header + empty(p, esc) + "</section>";
+  let start = 0;
+  const arcs = active.map(item => {
+    const pct = item.value / total * 100;
+    item.percent = pct.toFixed(1) + "%";
+    const gap = active.length === 1 ? 0 : Math.min(1.2, pct / 2);
+    const line = `<circle cx="100" cy="100" r="83" pathLength="100" stroke="${item.color}" stroke-width="22"
+      stroke-dasharray="${pct - gap} 100" stroke-dashoffset="${-start}" />`;
+    start += pct;
+    return line;
+  }).join("");
+  const rows = active.map(item => button("channel", item.id,
+    `<i style="background:${item.color}"></i>${esc(item.label)}<span>${item.percent}</span><b>${esc(format(item.value))}</b>${icon("caret-right", 14)}`)).join("");
+  return `${header}
+    <div class="breakdown">
+      <div class="donut">
+        <svg viewBox="0 0 200 200" fill="none" aria-hidden="true"><g transform="rotate(-90 100 100)">${arcs}</g></svg>
+        <span>${esc(active[0].label)}<b>${active[0].percent}</b></span>
+      </div>
+      <div class="by-channel">${rows}</div>
+    </div></section>`;
+}
+
+function progress(p, {esc}) {
+  const {used, total, label = "已完成", unit = "单", precision = 1} = p;
+  const pct = valid(used) && valid(total) && total > 0 ? (100 * used) / total : null;
+  const details = [label, valid(used) ? used : "—", "/", valid(total) ? total : "—", unit]
+    .filter(s => s !== "").join(" ");
+  const display = pct === null ? "—" : pct.toFixed(Math.max(0, Math.min(20, precision))) + "%";
+  const readout = `<div class="completion"><strong>${display}</strong><span>${esc(details)}</span></div>`;
+  if (pct === null) return readout;
+  const share = Math.min(100, pct);
+  return readout + `<div class="meter" role="progressbar" aria-label="${esc(label)}" aria-valuenow="${share}" aria-valuetext="${esc(details)}" style="--share:${share}%"></div>`;
+}
+
+function ranking(p, ui) {
+  const {esc, icon, button} = ui;
+  const {items = [], channels = [], colors = [], format = cash, compact, labels = {}} = p;
+  const full = !compact && p.full !== false;
+  const title = p.title ?? (full ? "商品排行" : "热销商品");
+  const sort = full && p.sort === 1 ? 1 : 0;
+  const field = sort ? "qty" : "amount";
+  const ranked = items.filter(keyed).sort((a, b) => (b[field] ?? -1) - (a[field] ?? -1));
+  const panel = compact ? "shelf panel" : "panel ranking" + (full ? " catalog" : "");
+  const start = `<section class="${panel}"><div class="headline"><h2>${esc(title)}`;
+  if (!ranked.length) return start + "</h2></div>" + empty(p, esc) + "</section>";
+  const showShare = p.showShare !== false;
+  const total = showShare && p.total === undefined
+    ? ranked.reduce((sum, item) => sum + (valid(item.amount) ? item.amount : 0), 0)
+    : p.total;
+  const guide = full && labels.guide !== "" ? `<small class="rank-guide">${esc(labels.guide ?? "选择商品查看订单")}</small>` : "";
+  const actions = !full ? more(p.moreLabel ?? "全部商品", 1, ui) : p.showSort === false ? "" : ui.render("ui-segment", {
+    action: "sort", label: labels.sort ?? "商品排序", value: sort, region: "sort",
+    items: [{value: 0, label: labels.amount ?? "销售额"}, {value: 1, label: labels.qty ?? "销量"}],
+  });
+  const header = `${start}${guide}</h2>${actions}</div>`;
+  const mix = full && showShare && channels.length > 0 && ranked.every(item =>
+    item.series?.length === channels.length && item.series.every(valid));
+  const channelColors = channels.map((_, i) => tone(colors[i], i));
+  const shareLabel = esc(labels.share ?? "销售额占比");
+  const byChannel = series => {
+    const peak = Math.max(...series);
+    const best = peak ? `${esc(channels[series.indexOf(peak)])} ${esc(labels.top ?? "贡献最高")} · ${esc(format(peak))}`
+      : esc(labels.noSales ?? "暂无销售");
+    const segments = series.map((v, i) => v ? `<i style="background:${channelColors[i]};flex:${v}"></i>` : "").join("");
+    return `<span class="channel-share"><span class="strip">${segments}</span><small>${best}</small></span>`;
+  };
+  const entries = ranked.map((item, i) => {
+    const {id, amount, qty, price, orders} = item;
+    const sku = esc(item.sku ?? item.label);
+    const label = esc(item.sku ? item.label ?? "" : "");
+    const art = typeof p.picture === "function" ? p.picture(id) : "";
+    const ordinal = String(i + 1).padStart(2, "0");
+    const value = valid(amount) ? esc(format(amount)) : "—";
+    const units = valid(qty) ? `${qty} ${esc(labels.qtyUnit ?? "件")}` : "";
+    const quantity = units ? `<small>${units}</small>` : "";
+    const share = showShare && valid(amount) && valid(total) && total > 0 ? (100 * amount) / total : null;
+    const width = Math.min(100, share ?? 0);
+    const ratio = share === null ? "—" : share.toFixed(1) + "%";
+    if (compact) {
+      const name = [sku, label, value, units, showShare && `${shareLabel} ${ratio}`, esc(labels.open ?? "查看订单")].filter(Boolean).join(" · ");
+      const track = showShare ? `<span class="sku-track" aria-hidden="true"><i style="width:${width}%"></i></span>` : "";
+      return button("product", id,
+        `<span class="sku-top">${art}<span><b>${sku}</b><small>${label}</small></span>
+          <span class="rank">${ordinal}</span></span>
+         <span class="sku-stat"><strong>${value}</strong>${quantity}</span>${track}`,
+        `aria-label="${name}" title="${name}"`);
+    }
+    const color = full && item.color ? `<span> · ${esc(item.color)}</span>` : "";
+    const unit = full && valid(price) ? `<span class="unit">${esc(labels.price ?? "单价")} ${esc(format(price))}</span>` : "";
+    const strip = !full || !showShare ? "" : mix ? byChannel(item.series) :
+      `<span class="product-share"><span class="strip"><i style="width:${width}%;background:var(--accent)"></i></span>
+         <small>${shareLabel} ${ratio}</small></span>`;
+    const count = full && valid(orders) ? `<span class="units">${orders} ${esc(labels.orderUnit ?? "单")}</span>` : "";
+    return button("product", id,
+      `<span class="ordinal">${ordinal}</span>${art}
+        <span class="pname"><b>${sku}</b><small>${label}${color}</small></span>
+        ${unit}${strip}${count}
+        <span class="pvalue"><b>${value}</b>${quantity}</span>${full ? icon("caret-right", 16) : ""}`,
+      `title="${esc(labels.open ?? "查看该商品的订单")}"`);
+  }).join("");
+  const legend = mix ? `<div class="legend">${channels.map((c, i) =>
+    `<span><i style="background:${channelColors[i]}"></i>${esc(c)}</span>`).join("")}</div>` : "";
+  return `${header}<div class="${compact ? "shelf-row" : "ranked"}">${entries}</div>${legend}</section>`;
+}
+
+export function plot(id, props = {}, ui) {
+  switch (id) {
+    case "ui-trend": return chart(props, ui);
+    case "ui-donut": return donut(props, ui);
+    case "ui-progress": return progress(props, ui);
+    case "ui-ranking": return ranking(props, ui);
+    default: throw new RangeError("Unknown plot " + id);
+  }
+}

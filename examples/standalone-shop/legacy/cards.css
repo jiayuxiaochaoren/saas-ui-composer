@@ -1,0 +1,32 @@
+.ocu :is(.oc-card-face,.oc-batch,.oc-feedback,.oc-alloc-row) {overflow-wrap:anywhere}
+.ocu :is(.oc-card-face,.oc-feedback b,.oc-alloc-title span,.oc-alloc-row small)[data-tone=danger] {--card-color:var(--oc-danger)}
+.ocu .oc-card-face[data-tone=success] {--card-color:var(--oc-success)}
+.ocu .oc-card-face[data-tone=warning] {--card-color:var(--oc-warning)}
+.ocu .oc-card-face {display:grid;gap:calc(var(--oc-gap)*1.75);width:100%;border:1px solid var(--oc-line);border-radius:var(--oc-panel-radius);background:var(--oc-surface);padding:calc(var(--oc-gap)*2.5);text-align:left;color:var(--oc-ink);box-shadow:var(--oc-shadow)}
+.ocu .oc-card-face strong {font-size:clamp(25px,2vw,36px);line-height:1.25;letter-spacing:-.035em;color:var(--card-color,var(--oc-ink))}
+.ocu .oc-card-face small {font-size:14px;font-weight:500;letter-spacing:0}
+.ocu .oc-card-note,.ocu .oc-alloc-title {display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:var(--oc-gap);font-size:13px;color:var(--oc-muted)}
+.ocu .oc-card-note b {color:var(--card-color,var(--oc-accent))}
+.ocu .oc-card-face[data-variant=solid] {background:var(--oc-accent);border-color:transparent;color:var(--oc-on-accent)}
+.ocu .oc-card-face[data-variant=solid] :is(strong,span,b) {color:inherit}
+.ocu .oc-card-face[data-variant=cutout] {background:linear-gradient(115deg,var(--oc-tint),var(--oc-surface));border-color:color-mix(in srgb,var(--oc-accent) 14%,var(--oc-surface))}
+.ocu .oc-card-face[data-variant=cutout] b {background:var(--oc-surface);border-radius:var(--oc-radius);padding:6px 10px;box-shadow:var(--oc-shadow)}
+.ocu button.oc-card-face:hover {border-color:var(--oc-accent);box-shadow:0 3px 12px color-mix(in srgb,var(--oc-accent) 12%,transparent)}
+.ocu .oc-alloc-title {padding:0 0 var(--oc-gap);color:var(--oc-ink);font-size:15px}
+.ocu .oc-alloc-title span,.ocu .oc-feedback b {color:var(--card-color,var(--oc-ink))}
+.ocu .oc-alloc-head,.ocu .oc-alloc-row {display:grid;gap:var(--oc-gap);grid-template-columns:repeat(3,minmax(0,1fr));width:100%;padding:calc(1.4 * var(--oc-gap));text-align:right;border-radius:var(--oc-radius)}
+.ocu .oc-alloc-head {color:var(--oc-muted);font-size:12px}
+.ocu :is(.oc-alloc-head,.oc-alloc-row)>:first-child {text-align:left}
+.ocu button.oc-alloc-row:hover {background:var(--oc-soft)}
+.ocu button.oc-alloc-row[aria-pressed=true] {background:var(--oc-tint);box-shadow:inset 3px 0 var(--oc-accent)}
+.ocu .oc-alloc-row>i {grid-column:1/-1;margin:3px 1px;height:6px;position:relative;background:var(--oc-line);border-radius:2px}
+.ocu .oc-alloc-row i i {display:block;height:100%;background:var(--oc-accent);border-radius:inherit}
+.ocu .oc-alloc-row em {position:absolute;width:2px;top:-3px;bottom:-3px;margin-left:-1px;background:var(--oc-ink);box-shadow:0 0 0 1px var(--oc-surface)}
+.ocu .oc-alloc-row small {grid-column:1/-1;color:var(--card-color)}
+.ocu .oc-batch,.ocu .oc-feedback {display:flex;flex-wrap:wrap;gap:var(--oc-gap);padding:calc(var(--oc-gap)*2);align-items:center;border-radius:var(--oc-panel-radius);background:var(--oc-soft)}
+.ocu .oc-batch span {margin-right:auto}
+.ocu .oc-feedback {flex-direction:column;text-align:center;color:var(--oc-muted);padding-block:calc(var(--oc-gap)*4)}
+.ocu .oc-feedback i {width:70%;height:10px;background:var(--oc-line);border-radius:3px}
+.ocu :is(.oc-feedback,.oc-batch) button {padding:4px 12px;border-radius:var(--oc-radius);background:var(--oc-surface);box-shadow:var(--oc-shadow);min-height:var(--oc-height);color:var(--oc-accent)}
+.ocu :is(.oc-feedback,.oc-batch) button:disabled {opacity:.5}
+.ocu :is(.oc-feedback,.oc-batch) button:enabled:hover {background:var(--oc-tint);box-shadow:inset 0 0 0 1px var(--oc-accent)}

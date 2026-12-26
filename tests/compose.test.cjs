@@ -300,6 +300,8 @@ test("离线预览使用的浏览器接口与 Node 结果一致", () => {
   runInNewContext(readFileSync(require.resolve("../saas-ui-composer/scripts/brand-graphics.js"),"utf8"), context);
   runInNewContext(readFileSync(require.resolve("../saas-ui-composer/scripts/design-modes.js"),"utf8"), context);
   runInNewContext(readFileSync(require.resolve("../saas-ui-composer/scripts/revision.js"),"utf8"), context);
+  runInNewContext(readFileSync(require.resolve("../demo/component-bundle.js"),"utf8"), context);
+  runInNewContext(readFileSync(require.resolve("../saas-ui-composer/scripts/library.js"),"utf8"), context);
   runInNewContext(readFileSync(script, "utf8"), context);
   const api = context.SaaSComposer;
   const report = { ...base, intent: "analyze", fields: { time, metric, group: "车间编号" },

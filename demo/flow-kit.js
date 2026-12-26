@@ -1,12 +1,20 @@
 "use strict";
 // Each example owns its draft and never writes to the workspace or a network endpoint.
 const orbitFlowKit = (() => {
+  // One set of renderers serves both the Orbit group and individually mounted controls.
+  const props = typeof originalProps === "object" && originalProps ? originalProps : {};
+  const emit = typeof originalEmit === "function" ? originalEmit : () => {};
   const ph = (glyph, size = 17) => Scene.icon(glyph, size);
-  const members = ["林清", "高悦", "陈筱", "沈宇", "方言", "叶禾"];
+  const customMembers = Array.isArray(props.members) && props.members.length;
+  const members = customMembers ? props.members.map(x => String(x.label))
+    : ["林清", "高悦", "陈筱", "沈宇", "方言", "叶禾"];
+  const memberId = i => customMembers ? props.members[i].id : i;
+  const queue = Array.isArray(props.items) ? props.items :
+    ["渠道归因", "套餐续费", "回款核对"].map((label, id) => ({ label, id }));
   const face = (i) =>
-    typeof scenePortrait === "function"
+    !customMembers && typeof scenePortrait === "function"
       ? `<img class="fk-face" src="${scenePortrait(i)}" alt="">`
-      : `<span class="fk-face" aria-hidden="true">${members[i][0]}</span>`;
+      : `<span class="fk-face" aria-hidden="true">${esc(members[i].slice(0, 1))}</span>`;
   const item = (key, title, keywords, glyph, render) => ({
     id: "fk-" + key,
     title,
@@ -20,8 +28,8 @@ const orbitFlowKit = (() => {
       "拖动排序",
       "顺序 队列 拖拽 移动 置顶 reorder drag",
       "ArrowUpDown",
-      () => `<ol class="fk-list" aria-label="报表生成队列">
-    ${["渠道归因", "套餐续费", "回款核对"]
+      () => `<ol class="fk-list" aria-label="${esc(props.label || "报表生成队列")}">
+    ${queue.map(x => esc(x.label))
       .map(
         (name) => `<li class="fk-job">
       <button type="button" class="fk-grip" aria-label="拖动调整${name}，或使用上下方向键" aria-keyshortcuts="ArrowUp ArrowDown"><i></i></button>
@@ -51,7 +59,7 @@ const orbitFlowKit = (() => {
       <small class="fk-people"></small>
       <div id="fk-picker" popover="auto" role="dialog" aria-label="编辑报价复核人">
       <b>选择复核人</b>
-      ${members.map((name, i) => `<label>${face(i)}${name}<input type="checkbox" value="${i}"></label>`).join("")}
+      ${members.map((name, i) => `<label>${face(i)}${esc(name)}<input type="checkbox" value="${i}"></label>`).join("")}
       <div class="fk-pair"><button type="button" popovertarget="fk-picker" popovertargetaction="hide">取消</button><button type="button" class="primary fk-apply">应用</button></div></div>`,
     ),
     item(
@@ -84,10 +92,10 @@ const orbitFlowKit = (() => {
       "内联 输入 编辑 文件夹 名称 校验 inline edit",
       "PencilLine",
       () => `
-      ${["年度合同", "客户报价"]
+      ${(Array.isArray(props.value) ? props.value : ["年度合同", "客户报价"])
         .map(
           (name, i) => `<div class="fk-dir">
-      <button type="button" class="fk-name">${ph("folder-simple", 20)}<span>${name}</span>${icon("Pencil", 16)}</button>
+      <button type="button" class="fk-name">${ph("folder-simple", 20)}<span>${esc(name)}</span>${icon("Pencil", 16)}</button>
       <div class="fk-edit" hidden><input type="text" aria-label="文件夹名称" maxlength="16" aria-describedby="fk-hint"><button type="button" aria-label="保存名称">${icon("Check", 16)}</button><button type="button" aria-label="取消修改">${icon("X", 16)}</button></div>
       </div>`,
         )
@@ -118,6 +126,7 @@ const orbitFlowKit = (() => {
     const list = root.querySelector("ol");
     const jobs = () => Array.from(list.children);
     const status = root.querySelector("[role=status]");
+    const itemIds = new Map(jobs().map((el, i) => [el, queue[i].id]));
     let drag;
     const positions = () =>
       jobs().forEach((row, i) => {
@@ -144,6 +153,7 @@ const orbitFlowKit = (() => {
         });
       (source.disabled ? row.querySelector(".fk-grip") : source).focus({ preventScroll: true });
       status.textContent = `${row.querySelector("span").textContent} 已移至第 ${to + 1} 位`;
+      emit("change", { value: jobs().map(el => itemIds.get(el)) });
     }
     function end(commit) {
       if (!drag) return;
@@ -222,7 +232,8 @@ const orbitFlowKit = (() => {
     const review = root.querySelector(".fk-pair");
     const [cancel, apply] = review.querySelectorAll("button");
     const hint = root.querySelector(".fk-security");
-    let shared = false;
+    let shared = !!props.value;
+    if (props.label) root.querySelector(".fk-split b").textContent = props.label;
     function draw(ask = false) {
       toggle.setAttribute("aria-checked", shared);
       toggle.setAttribute("aria-expanded", ask);
@@ -233,9 +244,11 @@ const orbitFlowKit = (() => {
         : `${ph(shared ? "eye" : "lock-key", 23)}<span><b>${shared ? "链接公开" : "团队私有"}</b><small>${shared ? "持链接者均可查看" : "仅团队成员可查看"}</small></span>`;
     }
     function finish(next) {
+      const changed = shared !== next;
       shared = next;
       draw();
       toggle.focus({ preventScroll: true });
+      if (changed) emit("change", { value: shared });
     }
     toggle.onclick = () => {
       if (shared || !review.hidden) return finish(false);
@@ -258,7 +271,14 @@ const orbitFlowKit = (() => {
     const boxes = [...panel.querySelectorAll("input")];
     const open = root.querySelector(".fk-stack"),
       apply = panel.querySelector(".fk-apply");
-    let chosen = [0, 1, 2, 3];
+    let chosen = Array.isArray(props.value) || customMembers
+      ? boxes.flatMap((_, i) => props.value?.includes(memberId(i)) ? [i] : [])
+      : [0, 1, 2, 3];
+    if (props.label) {
+      root.querySelector(".fk-split b").textContent = props.label;
+      panel.querySelector("b").textContent = props.label;
+      [open, panel].forEach(el => el.setAttribute("aria-label", "编辑" + props.label));
+    }
     function draw() {
       open.innerHTML =
         chosen.slice(0, 3).map(face).join("") +
@@ -298,6 +318,7 @@ const orbitFlowKit = (() => {
       draw();
       panel.hidePopover();
       open.focus({ preventScroll: true });
+      emit("change", { value: chosen.map(memberId) });
     };
     draw();
     return () => placement?.abort();
@@ -307,7 +328,10 @@ const orbitFlowKit = (() => {
     const toggle = root.querySelector(".fk-mask"),
       total = root.querySelector(".fk-total"),
       bars = root.querySelector(".fk-bars");
-    const data = [1900, 2200, 3700, 2650, 4100, 4650, 5340];
+    if (props.label) root.querySelector(".fk-split span").textContent = props.label;
+    const data = Array.isArray(props.data) ? props.data.map(v => Number.isFinite(v) ? Math.max(0, v) : 0)
+      : [1900, 2200, 3700, 2650, 4100, 4650, 5340];
+    const peak = data.reduce((a, b) => Math.max(a, b), 1);
     function draw(hidden) {
       toggle.setAttribute("aria-label", hidden ? "显示金额" : "隐藏金额");
       toggle.innerHTML = ph(hidden ? "eye-slash" : "eye", 19);
@@ -318,12 +342,16 @@ const orbitFlowKit = (() => {
       bars.innerHTML = data
         .map(
           (n, i) =>
-            `<i style="height:${hidden ? 40 : Math.round((n / Math.max(...data)) * 100)}%"></i>`,
+            `<i style="height:${hidden ? 40 : Math.round((n / peak) * 100)}%"></i>`,
         )
         .join("");
     }
-    toggle.onclick = () => draw(!bars.classList.contains("fk-redacted"));
-    draw(false);
+    toggle.onclick = () => {
+      const hidden = !bars.classList.contains("fk-redacted");
+      draw(hidden);
+      emit("change", { value: hidden });
+    };
+    draw(!!props.value);
   }
 
   function versions(root) {
@@ -331,9 +359,9 @@ const orbitFlowKit = (() => {
     const [undo, redo] = root.querySelectorAll(".fk-history button");
     const data = [4, 7, 6, 9, 8, 5, 7, 6, 10, 8, 11];
     const points = data.map((value, i) => `${i * 20},${60 - value * 5}`).join(" ");
-    const history = [0, 1];
-    let index = 1;
-    function draw() {
+    const history = [0, 1, 2].includes(props.value) ? [props.value] : [0, 1];
+    let index = history.length - 1;
+    function draw(notify = true) {
       const style = history[index];
       buttons.forEach((b, i) => b.setAttribute("aria-pressed", i === style));
       undo.disabled = index === 0;
@@ -349,6 +377,7 @@ const orbitFlowKit = (() => {
             .join("");
       root.querySelector(".fk-chart").innerHTML =
         `<svg viewBox="0 0 200 62" preserveAspectRatio="none" width="100%" height="58" fill="currentColor">${style === 2 ? `<polygon points="0,60 ${points} 200,60" opacity=".18"/>` : ""}${shape}</svg>`;
+      if (notify) emit("change", { value: style, revision: index + 1 });
     }
     buttons.forEach(
       (b, i) =>
@@ -370,7 +399,7 @@ const orbitFlowKit = (() => {
       draw();
       if (redo.disabled) undo.focus({ preventScroll: true });
     };
-    draw();
+    draw(false);
   }
   function rename(root) {
     const rows = [...root.querySelectorAll(".fk-dir")];
@@ -416,6 +445,7 @@ const orbitFlowKit = (() => {
         name.textContent = next;
         message("已保存名称");
         close();
+        emit("change", { value: rows.map(el => el.querySelector(".fk-name span").textContent), index: rows.indexOf(row) });
       };
       cancel.onclick = () => {
         message("已取消修改");
@@ -440,8 +470,8 @@ const orbitFlowKit = (() => {
     const unread = [2, 1, 3],
       groups = root.querySelectorAll("[data-group]");
     const all = root.querySelector(".fk-all");
-    const seen = unread.map(() => false);
-    function draw() {
+    const seen = unread.map((_, i) => !!props.value?.[i]);
+    function draw(notify = true) {
       const n = unread.reduce((sum, value, i) => sum + (seen[i] ? 0 : value), 0);
       root.querySelector("[role=status]").textContent = `${n} 条未读`;
       all.disabled = !n;
@@ -454,6 +484,7 @@ const orbitFlowKit = (() => {
         btn.querySelector("b").textContent = seen[i] ? "已读" : unread[i];
         btn.classList.toggle("fk-read", seen[i]);
       });
+      if (notify) emit("change", { value: seen.slice(), unread: n });
     }
     groups.forEach(
       (btn, i) =>
@@ -467,23 +498,32 @@ const orbitFlowKit = (() => {
       draw();
       groups[0].focus({ preventScroll: true });
     };
-    draw();
+    draw(false);
   }
   function archive(root) {
     const button = root.querySelector(".fk-archive"),
       status = root.querySelector("[role=status]"),
       file = root.querySelector(".fk-file");
-    button.onclick = () => {
-      const archived = file.classList.toggle("fk-stored");
+    if (props.label) file.querySelector("b").textContent = props.label;
+    if (props.description != null || props.label) file.querySelector("small").textContent = props.description || "";
+    function draw(archived) {
+      file.classList.toggle("fk-stored", archived);
       button.innerHTML = archived ? `${icon("RefreshCcw", 16)}撤销` : `${icon("Inbox", 16)}归档`;
       status.textContent = archived ? "已移入归档箱" : "已恢复到进行中";
+    }
+    if (props.value === true) draw(true);
+    button.onclick = () => {
+      const value = !file.classList.contains("fk-stored");
+      draw(value);
+      emit("change", { value });
     };
   }
   function bind(root) {
     const init = { reorder, guard, team, privacy, version: versions, rename, inbox, archive };
-    const disposers = Object.entries(init).map(([id, start]) =>
-      start(root.querySelector("#fk-" + id)),
-    );
+    const disposers = Object.entries(init).map(([id, start]) => {
+      const cell = root.querySelector("#fk-" + id);
+      if (cell) return start(cell);
+    });
     return () => disposers.forEach((dispose) => dispose?.());
   }
   return { items, bind };

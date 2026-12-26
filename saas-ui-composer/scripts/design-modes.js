@@ -58,6 +58,7 @@
     const prefs = {...b.system?.preferences,...b.preferences};
     const reference = plan.admin.reference?.page;
     const strict = reference === "log" ? "log" : reference === "access" ? "settings" :
+      plan.layout === "queue" ? "review" :
       ({form:"form",queue:"review",assignment:"review",shift:"review",matrix:"settings",table:"ledger"})[layout];
     const inferred = ({conversation:b.fields.run ? "execution":"detail", gallery:"list", profiles:"detail",
       comparison:"analysis",ranking:"analysis"})[layout] || "workspace";
@@ -71,6 +72,32 @@
       excluded:prefs.avoidExpressions?.includes("brand"),
       allowed:!prefs.brandPages || prefs.brandPages.includes(pageType)
     });
+  }
+
+  // Read the resolved task and surfaces. References must never replace a project token.
+  function benchmarks(plan) {
+    const { brief, design, palette } = plan;
+    if (design.mode.effective !== "modern") return [];
+    const { color, emphasis, chart, hierarchy, mode } = design;
+    const light = color.mode === "light";
+    const scope = brief.component
+      ? "只对齐控件内的标签、读数和操作，保留宿主尺寸与布局。"
+      : design.revision?.level === "L1"
+        ? "只核对指定部位与相邻控件的对齐和反馈，不扩大修改范围。"
+      : ["list","detail"].includes(mode.pageType)
+        ? "对象名称、状态和操作各自对齐，切换对象时保留选中标记和操作位置。"
+        : chart.kind !== "none" && mode.pageType === "analysis"
+          ? "主图与明细共用筛选范围。主值、单位和图例对齐，缺失数据时收回相应标记和空位。"
+          : "先辨认「" + hierarchy.primary.title + "」，对齐同组标题、读数和操作，辅助信息降低视觉权重。";
+    const preview = palette.provisional ? "暂按示例试排，核实项目背景明暗后再应用。" : "";
+    return [
+      { key:"commerce", name:"电商仪表盘", role:"层级与强调", active:true,
+        rule:scope + "沿用项目色板，按「" + emphasis.name + "」分配强调色。" },
+      { key:"ink", name:"白透黑", role:"浅色材质", active:light,
+        rule:preview + "让卡面比画布更亮，内嵌槽压暗，活动件用细边或短阴影区分。保留原有色温。" },
+      { key:"glass", name:"黑透白", role:"深色材质", active:!light,
+        rule:preview + "用明度差分开画布、卡面和浮层，弱化边缘。局部提亮主读数、活动件和焦点，避免整块发光。" }
+    ];
   }
   function presentation(mode, layout, graphic) {
     // An alternative uses the same bindings and never displaces required controls.
@@ -88,7 +115,7 @@
     return mode.maxFeatureAreas ? "主区仅使用「"+graphic.variants[0].name+"」，其余区域沿用项目控件。" :
       pair[mode.effective==="classic"?0:1];
   }
-  const api = {labels, pageTypes, templates, resolve, forTemplate, forPlan, presentation, valid};
+  const api = {labels, pageTypes, templates, resolve, forTemplate, forPlan, presentation, benchmarks, valid};
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else globalThis.OrbitDesignModes = api;
 })();

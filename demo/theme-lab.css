@@ -203,3 +203,22 @@
   #theme-lab .tl-body {overflow:auto}
   #theme-lab .tl-views {min-height:590px}
 }
+
+#theme-lab.tl-shop [data-tl=by-style] {border:1px solid var(--line);white-space:nowrap}
+#theme-lab.tl-shop [data-tl=by-style][aria-pressed=true] {background:var(--ink);color:var(--surface)}
+#theme-lab.tl-shop .tl-style-pairs button {white-space:nowrap}
+@container (min-width: 1051px) {
+  #theme-lab.tl-shop .tl-style-pairs button span:last-child {display:none}
+}
+@container (max-width: 1050px) {
+  #theme-lab.tl-shop .tl-style-pairs button span:first-child {display:none}
+}
+@container (max-width: 940px) {
+  #theme-lab.tl-shop .tl-modes {flex-wrap:wrap;row-gap:7px}
+  #theme-lab.tl-shop .tl-style-pairs {order:3;width:100%}
+  #theme-lab.tl-shop .tl-style-pairs button {flex:1;padding-inline:2px}
+}
+@container (max-width: 470px) {
+  #theme-lab.tl-shop [data-tl=recommend] {display:none}
+  #theme-lab.tl-shop .tl-extra {gap:2px}
+}

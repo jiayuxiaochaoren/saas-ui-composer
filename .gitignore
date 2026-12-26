@@ -17,3 +17,5 @@ dist/
 .idea/
 .vscode/
 demo/stills/
+/examples/original-catalog/ui/
+/examples/standalone-shop/ui/

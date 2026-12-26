@@ -52,6 +52,11 @@ const ThemeLab = (() => {
     timeline: ["视频解说 · 时间轴", "studio", "timeline", "track"],
   };
   const pairs = { finance: ["mulberry", "pine"], crm: ["iris", "glass"] };
+  const stylePairs = [
+    ["soft", "industrial", "柔和 / 工业"],
+    ["minimal", "immersive", "极简 / 沉浸"],
+    ["workstation", "spatial", "工作站 / 空间"],
+  ];
   const scenePair = scene => pairs[cases[scene][1]];
   const plans = new Map();
   function recommendation(scene) {
@@ -128,6 +133,8 @@ const ThemeLab = (() => {
     if (settings.expression) {
       const marks = {...expressionTokens(settings.expression), ...chartTokens(settings.expression)};
       for (const [key, value] of Object.entries(marks)) vars["--"+key] = value;
+    } else if (scene==="commerce") {
+      for (const [key,value] of Object.entries(chartTokens("data","standard",style))) vars["--"+key] = value;
     }
     Object.assign(vars, {
       "--brand": tokens.primary, "--space": s.space+"px", "--control-h": s.controlHeight+"px",
@@ -202,6 +209,12 @@ const ThemeLab = (() => {
         else if (presets.B.expression===language) presets.B.expression="productivity";
       }
     }
+    let stylePair = scene==="commerce" && (params.get("pair")==="style" || !params.has("compare"));
+    if (stylePair) {
+      const second = params.get("compareStyle");
+      const [a,b] = stylePairs.find(([a,b])=>[a,b].includes(presets.A.style));
+      presets.B = {...presets.A,style:Object.hasOwn(styles,second) ? second : a===presets.A.style ? b : a};
+    }
     const choices = { A: {...presets.A}, B: {...presets.B} };
     const lab = document.createElement("dialog");
     lab.id = "theme-lab";
@@ -258,6 +271,9 @@ const ThemeLab = (() => {
           <button data-tl="A">方案 A</button><button data-tl="B">方案 B</button>
         </div>
         <span class="tl-desc"></span>
+        <div class="tl-toggle tl-style-pairs" role="group" aria-label="电商风格组合" hidden>
+          ${stylePairs.map(([a,b,label],i)=>`<button data-tl="styles" data-set="${i}" aria-label="A · ${styles[a].name}　B · ${styles[b].name}"><span>${styles[a].name} / ${styles[b].name}</span><span>${label}</span></button>`).join("")}
+        </div>
         <div hidden class="tl-toggle tl-arrange" role="group" aria-label="出海方案对照">
           <button data-tl="by-expression" title="以左侧为准，统一版式、配色和风格">语言对照</button>
           <button data-tl="by-layout" title="以左侧为准，统一视觉语言、配色和风格">版式对照</button>
@@ -266,6 +282,7 @@ const ThemeLab = (() => {
           ${orbitCatalog.comparisonGroups.map(([key,label]) => `<button data-tl="jump" data-group="${key}">${label}</button>`).join("")}
         </div>
         <div class="tl-extra">
+          <button hidden data-tl="by-style" aria-pressed="false" title="同步配色、视觉语言与撞色设置，风格可分别选择">同色对照</button>
           <button hidden data-tl="mono" aria-pressed="false" title="切换黑白对照与模板原配色">黑白对照</button>
           <button data-tl="recommend" title="两边使用相同的场景风格与撞色方式，保留各自配色">${symbol("sliders-horizontal")}按场景推荐</button>
           ${iconButton("reload","重新载入两边的演示数据","arrows-clockwise")}
@@ -324,7 +341,7 @@ const ThemeLab = (() => {
     }
     function send(id) { post(id, { ...current(id), orbitLab:"apply", still }); }
     let scrollPosition;
-    const synced = () => scene === "components" || !!scenePair(scene);
+    const synced = () => scene === "components" || !!scenePair(scene) || stylePair;
     function receive(e) {
       if ((e.origin !== location.origin && !(location.protocol === "file:" && e.origin === "null")) || !["ready","painted","scroll"].includes(e.data?.orbitLab)) return;
       const id = ["A","B"].find(k => e.source === view(k)?.contentWindow);
@@ -357,7 +374,7 @@ const ThemeLab = (() => {
         const loading = screen.querySelector(".tl-loading");
         loading.textContent = "正在载入业务页面…";
         frame.src = scene==="launch" ? Scene.url(file,choices[id].layout)+"&labFrame=1"
-          : Scene.url(file,hash,scene === "components" ? "labFrame=1&kitCompare=1" : "labFrame=1");
+          : Scene.url(file,hash,["components","commerce"].includes(scene) ? "labFrame=1&kitCompare=1" : "labFrame=1");
         view(id)?.remove();
         screen.append(frame);
         frame.onload = () => { send(id); resize(); measure(); };
@@ -414,6 +431,14 @@ const ThemeLab = (() => {
     each(".tl-screen",el=>observer.observe(el));
     const comparingMono = () => choices.A.theme==="ink" && choices.B.theme==="glass";
     function syncPairButton() {
+      const lock = get('[data-tl="by-style"]');
+      lock.hidden = scene!=="commerce";
+      lock.setAttribute("aria-pressed",String(stylePair));
+      get(".tl-style-pairs").hidden = !stylePair || still;
+      each('[data-tl="styles"]', el => {
+        const [a,b] = stylePairs[el.dataset.set];
+        el.setAttribute("aria-pressed",String(choices.A.style===a && choices.B.style===b));
+      });
       const button=get('[data-tl="mono"]');
       button.hidden=!scenePair(scene);
       button.setAttribute("aria-pressed",String(comparingMono()));
@@ -428,7 +453,8 @@ const ThemeLab = (() => {
     function layout() {
       syncPairButton();
       lab.classList.toggle("tl-launch",scene==="launch");
-      get(".tl-desc").hidden = scene==="launch";
+      lab.classList.toggle("tl-shop",scene==="commerce");
+      get(".tl-desc").hidden = scene==="launch" || stylePair && !still;
       get(".tl-kits").hidden = still || scene!=="components";
       get(".tl-desc").textContent = still ? "灰度 · 动效已关 · 指针交互已锁定" :
         scene==="components" ? "同组控件 · 同步滚动 · 独立操作" : scenePair(scene) ? "模拟数据 · 同页同步滚动 · 操作独立" : "模拟数据 · 两侧可独立操作";
@@ -480,6 +506,11 @@ const ThemeLab = (() => {
       audit();
     }
     function update(id) {
+      if (stylePair) {
+        const other = id==="A" ? "B" : "A";
+        choices[other]={...choices[id],style:choices[other].style};
+        drawControls(other); send(other);
+      }
       drawControls(id); syncPairButton(); send(id);
       if (drawer==="library" && active===id) {
         const input = get(".tl-form input");
@@ -507,7 +538,7 @@ const ThemeLab = (() => {
       }
       update(id);
     });
-    let businessPair, beforeLaunch;
+    let businessPair, beforeLaunch, beforeCommerce;
     function switchScene(next) {
       // Compare launch variants on a shared palette without overwriting a
       // user's two configurations when they return to the other scenes.
@@ -523,12 +554,27 @@ const ThemeLab = (() => {
           }
         }
       }
+      if (scene==="commerce" && beforeCommerce) {
+        Object.assign(choices,beforeCommerce.choices);
+        Object.assign(presets,beforeCommerce.presets);
+        followScene=beforeCommerce.followScene;
+      } else if (scene==="commerce" && stylePair) {
+        // Direct entry has no earlier comparison to restore.
+        choices.B.theme=presets.B.theme=secondary;
+      }
+      stylePair=next==="commerce";
       if (next==="components") {
         businessPair={ A:choices.A.theme, B:choices.B.theme };
         presets.A.theme=choices.A.theme="ink";
         presets.B.theme=choices.B.theme="glass";
       } else if (scene==="components" && businessPair) {
         for (const id of ["A","B"]) presets[id].theme=choices[id].theme=businessPair[id];
+      }
+      if (stylePair) {
+        beforeCommerce={choices:{...choices},presets:{...presets},followScene};
+        presets.A={theme:"commerce"};
+        presets.B={theme:"commerce"};
+        followScene=true;
       }
       if (next==="launch") {
         beforeLaunch={choices:{...choices},presets:{...presets},followScene};
@@ -538,8 +584,9 @@ const ThemeLab = (() => {
       }
       scene=next;
       useStrategies();
+      if (stylePair) presets.B.style="industrial";
       for (const id of ["A","B"]) {
-        if (scene==="launch") choices[id]={...presets[id]};
+        if (scene==="launch" || stylePair) choices[id]={...presets[id]};
         else if (followScene) choices[id]={...presets[id],theme:choices[id].theme,expression:choices[id].expression};
         drawControls(id);
       }
@@ -553,6 +600,18 @@ const ThemeLab = (() => {
       const cmd = button.dataset.tl;
       const id = button.closest("[data-slot]")?.dataset.slot;
       if (cmd==="exit") lab.close();
+      if (scene==="commerce" && cmd==="by-style") {
+        stylePair=!stylePair;
+        scrollPosition=null;
+        if (stylePair) update(visible().length===1 ? active : "A");
+        layout();
+        notify(stylePair ? "配色与撞色设置已同步，两侧风格可单独切换" : "两侧可单独调整配色");
+      }
+      if (stylePair && cmd==="styles") {
+        [choices.A.style,choices.B.style]=stylePairs[button.dataset.set];
+        update("A");
+        if (drawer==="library") library();
+      }
       if (scene==="launch" && (cmd==="by-expression" || cmd==="by-layout")) {
         const {A,B} = choices;
         choices.B = {...A};
@@ -624,7 +683,7 @@ const ThemeLab = (() => {
       window.removeEventListener("message",receive);lab.remove();
       if (params.get("tool")==="lab") {
         const url=new URL(location.href);
-        for (const key of ["tool","scene","style","emphasis","expression","pair","compare"]) url.searchParams.delete(key);
+        for (const key of ["tool","scene","style","compareStyle","emphasis","expression","pair","compare"]) url.searchParams.delete(key);
         try {history.replaceState(history.state,"",url);} catch {}
       }
     },{once:true});

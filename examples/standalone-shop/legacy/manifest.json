@@ -1,0 +1,402 @@
+[
+  {
+    "id": "data-table",
+    "name": "业务明细表",
+    "group": "data",
+    "exportName": "dataTable",
+    "description": "按列核对当前页记录并选择对象，窄屏折为带字段名的记录。",
+    "props": "label, columns: {key, label, numeric?}[], rows: {id, …}[], selected?, empty?。传当前页，select → {id}。",
+    "references": [
+      "widgets"
+    ]
+  },
+  {
+    "id": "distribution",
+    "name": "构成拆分",
+    "group": "data",
+    "exportName": "distribution",
+    "description": "核对同一总体下互斥分类的数量和占比，选择分类可筛选明细。",
+    "props": "label, items: {id, label, value}[], unit?, selected?。非负、合计大于零才计算占比，select → {id}。",
+    "references": [
+      "charts"
+    ]
+  },
+  {
+    "id": "metric",
+    "name": "指标与微趋势",
+    "group": "data",
+    "exportName": "metric",
+    "description": "单一关键数字配基期变化与短期走势，适合经营概览或汇总栏。",
+    "props": "label, value, unit?, previous?, values?: (number|null)[], id?。提供 id 可下钻，select → {id}。",
+    "references": [
+      "cards&item=dc-volume",
+      "cards&item=dc-money"
+    ]
+  },
+  {
+    "id": "pagination",
+    "name": "列表分页",
+    "group": "data",
+    "exportName": "pagination",
+    "description": "列表或主从导航翻页，保持页容量切换前的首条记录可见，支持服务端总数。",
+    "props": "total, page?, size?, sizes?, label?, controlled?。change → {page, size, start, end}，区间从零开始，不含 end。",
+    "references": [
+      "fields&item=list-pagination"
+    ]
+  },
+  {
+    "id": "ranking",
+    "name": "条形排名",
+    "group": "data",
+    "exportName": "ranking",
+    "description": "按业务顺序比较多个对象，正负同轴，选择对象可联动明细。",
+    "props": "label, items: {id, label, value}[], unit?, selected?。顺序由调用方提供，select → {id}。",
+    "references": [
+      "charts"
+    ]
+  },
+  {
+    "id": "trend",
+    "name": "趋势对照",
+    "group": "data",
+    "exportName": "trend",
+    "description": "核对同一指标的本期与基期，悬停或方向键逐点读值，缺测处断线。",
+    "props": "label, items: {id, label, value, previous?, time?}[], unit?, kind?: 'line'|'bar', selected?。点击或回车 select → {id}。",
+    "references": [
+      "charts&item=chart-quality"
+    ]
+  },
+  {
+    "id": "action",
+    "name": "操作按钮",
+    "group": "controls",
+    "exportName": "action",
+    "description": "提交、导出或归档，可要求二次确认，等待回执时防止重复操作。",
+    "props": "label、tone:primary|secondary|danger、confirm:确认文案、pending、run({signal}) 可选。确认后发出 action，异步回执发出 success 或 error。",
+    "references": [
+      "actions",
+      "flow&item=fk-archive"
+    ]
+  },
+  {
+    "id": "money",
+    "name": "金额输入",
+    "group": "controls",
+    "exportName": "money",
+    "description": "录入报价、回款与预算。精确到分，支持粘贴千分位与校验边界。",
+    "props": "label、symbol。value、min（默认 0）、max 用整数分。回车或失焦时 change 返回 value，空值为 null。",
+    "references": [
+      "precision&item=pk-money"
+    ]
+  },
+  {
+    "id": "multi-select",
+    "name": "搜索多选",
+    "group": "controls",
+    "exportName": "multiSelect",
+    "description": "筛选标签、渠道或分配对象。搜索时保留已选项，支持数量上限。",
+    "props": "label、placeholder、options:[{id,label,disabled?}]、value:id[]、max；change 返回 value、id、selected。",
+    "references": [
+      "choice&item=ck-tags"
+    ]
+  },
+  {
+    "id": "period",
+    "name": "日期范围",
+    "group": "controls",
+    "exportName": "period",
+    "description": "看板、对账和报表筛选。按业务截止日选最近几天，或编辑起止日再应用。",
+    "props": "label、value:[起日,止日]、min、max。日期用 YYYY-MM-DD（含首尾），presets 为天数数组，以 max 截止。change 返回 value 和 days。",
+    "references": [
+      "choice&item=ck-period"
+    ]
+  },
+  {
+    "id": "progress",
+    "name": "进度与等待",
+    "group": "controls",
+    "exportName": "progress",
+    "description": "批量处理、分片上传和导入进度。总量不明时保留阶段说明。",
+    "props": "label、value、max（默认 100）、tone、steps:可选分段数、pendingLabel。缺失 value 或 max 为 null 时不展示百分比。",
+    "references": [
+      "loading&item=ld-resume",
+      "loading&item=ld-stages"
+    ]
+  },
+  {
+    "id": "range",
+    "name": "双端区间",
+    "group": "controls",
+    "exportName": "range",
+    "description": "按价格、库存或时长的实际分布联动筛选，支持拖动两端与键盘微调。",
+    "props": "label、value:[下限,上限]、min、max、step、unit、bins:等宽区间计数数组；拖动预览，松开或键盘选择后 change 返回 value。",
+    "references": [
+      "precision&item=pk-price"
+    ]
+  },
+  {
+    "id": "search",
+    "name": "列表搜索",
+    "group": "controls",
+    "exportName": "search",
+    "description": "检索列表和客户资料，兼容中文输入，Esc 清空。",
+    "props": "label、placeholder、value；change 返回 value，回车另发 submit。",
+    "references": [
+      "fields"
+    ]
+  },
+  {
+    "id": "segments",
+    "name": "分段选择",
+    "group": "controls",
+    "exportName": "segments",
+    "description": "在看板和列表之间切换视图，或切换统计粒度。方向键选择。",
+    "props": "label、options:[{id,label,disabled?}]、value:id；change 返回 value。",
+    "references": [
+      "fields"
+    ]
+  },
+  {
+    "id": "status",
+    "name": "状态标签",
+    "group": "controls",
+    "exportName": "status",
+    "description": "订单、任务或合同状态。文字、图形与色彩共同区分异常和完成态。",
+    "props": "label、tone:neutral|accent|success|warning|danger。",
+    "references": [
+      "fields",
+      "actions"
+    ]
+  },
+  {
+    "id": "stepper",
+    "name": "数量步进器",
+    "group": "controls",
+    "exportName": "stepper",
+    "description": "调节席位、容量或用量，支持长按连调和直接输入。",
+    "props": "label、min、max、step、value、unit；change 返回 value。",
+    "references": [
+      "precision&item=pk-quantity"
+    ]
+  },
+  {
+    "id": "switch",
+    "name": "回执开关",
+    "group": "controls",
+    "exportName": "toggle",
+    "description": "通知或同步设置。可选接入保存回执，提交时锁定该项，失败恢复上次值。",
+    "props": "label、description、value:boolean、save({value,signal}) 可选。成功 change 返回 value，拒绝发出 error。",
+    "references": [
+      "tactile&item=tk-sync"
+    ]
+  },
+  {
+    "id": "board",
+    "name": "任务看板",
+    "group": "workflows",
+    "exportName": "board",
+    "description": "按业务阶段分列任务，点选任务查看详情，保留空列与未分类记录。",
+    "props": "columns[{id,label}]，items[{id,label,column,owner?,note?,status?,tone?}]；select → {id}，不移动任务。",
+    "references": [
+      "weft&item=weft-board"
+    ]
+  },
+  {
+    "id": "capacity",
+    "name": "可用容量",
+    "group": "workflows",
+    "exportName": "capacity",
+    "description": "对照总量与当前可用量，或逐项核对单个资源能否满足需求。",
+    "props": "items[{id,label,capacity,available}]，可用量为数值，单件运力模式传布尔并提供 demand；unit；select → {id}。",
+    "references": [
+      "operations&item=ops-capacity",
+      "resources&item=res-capacity"
+    ]
+  },
+  {
+    "id": "dependencies",
+    "name": "任务依赖",
+    "group": "workflows",
+    "exportName": "dependencies",
+    "description": "围绕当前任务核对直接前置和后续，点击关联任务继续追溯。",
+    "props": "items[{id,label,dependsOn:[任务 ID],status?,tone?}]，selected 指定中心；select → {id}。",
+    "references": [
+      "weft&item=weft-deps"
+    ]
+  },
+  {
+    "id": "gantt",
+    "name": "甘特排期",
+    "group": "workflows",
+    "exportName": "gantt",
+    "description": "在共同日历上比较任务起止，缺失或异常区间保留待核对记录。",
+    "props": "items[{id,label,start,end,status?,tone?,note?}]，日期 YYYY-MM-DD，含首尾；select → {id}。",
+    "references": [
+      "weft&item=weft-gantt"
+    ]
+  },
+  {
+    "id": "location",
+    "name": "多层级空间选择器",
+    "group": "workflows",
+    "exportName": "location",
+    "description": "逐级定位楼栋、楼层与区域，同名对象通过完整位置区分。",
+    "props": "levels 为层级名称，items[{id,label,path:[层级名称…],note?}]；select → {id,path}。",
+    "references": [
+      "resources&item=res-location"
+    ]
+  },
+  {
+    "id": "objects",
+    "name": "对象选择列表",
+    "group": "workflows",
+    "exportName": "objects",
+    "description": "按名称、摘要或状态查找对象，选择后联动详情。",
+    "props": "items[{id,label,initials?,note?,status?,tone?}]，仅搜索当前传入的项目；select → {id}。",
+    "references": []
+  },
+  {
+    "id": "occupancy",
+    "name": "资源占用时间轴",
+    "group": "workflows",
+    "exportName": "occupancy",
+    "description": "在统一时钟下查看占用与预计释放，斜纹区分预计时段。",
+    "props": "items[{id,label,start,end,estimated?,status?,tone?}] 和 now 均为同一时区 YYYY-MM-DDTHH:mm；select → {id}。",
+    "references": [
+      "resources&item=res-timeline"
+    ]
+  },
+  {
+    "id": "receipt",
+    "name": "调用参数与回执",
+    "group": "workflows",
+    "exportName": "receipt",
+    "description": "核对所选步骤的参数和回执。未知结果保持未知，查看不触发重试。",
+    "props": "items[{id,label,input?,output?,status,tone?}]，字段使用脱敏纯文本，tab 为 input 或 output；select → {id,tab}。",
+    "references": [
+      "prism&item=prism-receipt"
+    ]
+  },
+  {
+    "id": "resources",
+    "name": "分组资源卡",
+    "group": "workflows",
+    "exportName": "resources",
+    "description": "按真实房间或区域排列资源，保留位置、状态与当前选择。",
+    "props": "items[{id,label,group,position?,status,tone?,note?}]，glyph 可选 bed，compact 紧凑排列；select → {id}。",
+    "references": [
+      "resources&item=res-map",
+      "resources&item=res-cards"
+    ]
+  },
+  {
+    "id": "route-map",
+    "name": "线路示意图",
+    "group": "workflows",
+    "exportName": "routeMap",
+    "description": "用站点坐标标出所选线路，点线或搜索清单核对起终点。",
+    "props": "stations[{id,label,x,y}] 北向为正，items[{id,label,from,to}] 引用站点 ID；select → {id}。",
+    "references": [
+      "operations&item=ops-map"
+    ]
+  },
+  {
+    "id": "routes",
+    "name": "双向线路卡",
+    "group": "workflows",
+    "exportName": "routes",
+    "description": "按同一尺度比较站点之间的往返运量，选方向查明细。",
+    "props": "items[{id,label,from,to,outbound?,inbound?}]，unit、selected、direction；select → {id,direction}。",
+    "references": [
+      "operations&item=ops-routes"
+    ]
+  },
+  {
+    "id": "slots",
+    "name": "分时对比",
+    "group": "workflows",
+    "exportName": "slots",
+    "description": "比较同单位的时段总量，选时段下钻同范围记录。",
+    "props": "items[{id,label,value,note?}]、unit；select → {id}。",
+    "references": [
+      "operations&item=ops-volume"
+    ]
+  },
+  {
+    "id": "steps",
+    "name": "执行步骤",
+    "group": "workflows",
+    "exportName": "steps",
+    "description": "按调用顺序定位单步耗时与状态，选择后可联动对应回执。",
+    "props": "items[{id,label,tool?,ms?,status,tone?}] 按执行顺序传入；select → {id}。",
+    "references": [
+      "prism&item=prism-steps"
+    ]
+  },
+  {
+    "id": "timeline",
+    "name": "跟进时间线",
+    "group": "workflows",
+    "exportName": "timeline",
+    "description": "按传入顺序复核跟进、审批或操作记录，点选单条查看关联对象。",
+    "props": "items[{id,label,time,owner?,note?,status?,tone?}]；select → {id}。",
+    "references": []
+  },
+  {
+    "id": "workload",
+    "name": "成员负载",
+    "group": "workflows",
+    "exportName": "workload",
+    "description": "按人和时段核对实际用量与上限，选单元格查看超额或缺失数据。",
+    "props": "columns[{id,label}]，items[{id,label,limit,values:[用量…]}]，unit、column；select → {id,column}。",
+    "references": [
+      "weft&item=weft-load"
+    ]
+  },
+  {
+    "id": "allocation",
+    "name": "预算与承诺额",
+    "group": "cards",
+    "exportName": "allocation",
+    "description": "核对同一账户、同一币种下的分配与承诺金额。超额和缺失值单独提示。",
+    "props": "label, unit, budget, items[{id,label,allocated,committed}], selected?。金额使用同一最小单位。select → {id}。",
+    "references": [
+      "motion&case=cash"
+    ]
+  },
+  {
+    "id": "batch",
+    "name": "批量操作栏",
+    "group": "cards",
+    "exportName": "batch",
+    "description": "对明确选中的记录发出操作请求，保留当前筛选范围。权限与提交由页面管理。",
+    "props": "ids, label?, actions[{id,label,disabled?}], pending?。request → {id,ids}，clear → {}。只读时隐藏动作。",
+    "references": [
+      "fields"
+    ]
+  },
+  {
+    "id": "feedback",
+    "name": "内容状态",
+    "group": "cards",
+    "exportName": "feedback",
+    "description": "在原内容区域区分加载中、无匹配、请求失败和无权限。保留下一步操作。",
+    "props": "state (loading / empty / error / denied), label?, note?, action?。仅空态和失败允许 action → {state}。",
+    "references": [
+      "feedback"
+    ]
+  },
+  {
+    "id": "summary-card",
+    "name": "重点摘要卡",
+    "group": "cards",
+    "exportName": "summaryCard",
+    "description": "单一金额、预警或交接摘要。提供对象和动作时，整个卡片只打开这一项。",
+    "props": "label, value, unit?, note?, id?, action?, variant? (plain / solid / cutout), tone? (warning / danger / success)。select → {id}。",
+    "references": [
+      "cards&item=dc-money",
+      "cards&item=dc-flag",
+      "cards&item=dc-summary"
+    ]
+  }
+]

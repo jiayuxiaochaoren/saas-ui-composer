@@ -23,6 +23,8 @@ const orbitLoading = (() => {
     ["ld-stream", "流式摘要", "文字 流式生成 AI 输出 暂停 续写 生成中 streaming", "MessageSquare"],
     ["ld-trend", "趋势刷新", "保留旧值 局部刷新 图表 增量更新 refresh", "ChartLine"],
     ["ld-more", "按需加载", "客户 分页 加载更多 滚动 追加 load more", "Rows3"],
+    ["ld-spinner", "加载指示器", "加载 转轮 动效 spinner " + indicators.flat().join(" "), "RefreshCw"],
+    ["ld-skeleton", "骨架屏", "首次加载 内容占位 列表 skeleton placeholder", "Rows3"],
   ].map(([id, title, keywords, icon]) => ({ id, title, keywords, icon }));
 
   // Each job has a separate local clock. Stop or navigation invalidates its next update.
@@ -250,24 +252,63 @@ const orbitLoading = (() => {
     }
     return cancel;
   }
+  // Standalone placeholders and the preview share the same structure and width rhythm.
+  function skeletonRow(i, height) {
+    const style = height ? ` style="min-height:${height}px"` : "";
+    return `<div class="ld-row ld-skeleton" aria-hidden="true"${style}>
+        <i class="ui-skeleton"></i><span><i class="ui-skeleton" style="width:${[42, 50, 37][i % 3]}%"></i>
+          <i class="ui-skeleton" style="width:${[63, 53, 60][i % 3]}%"></i></span>
+        <i class="ui-skeleton"></i><i class="ui-skeleton"></i></div>`;
+  }
   function preview(placeholder) {
     return receipts
       .slice(0, 3)
       .map((row, i) => {
-        if (placeholder)
-          return `<div class="ld-row ld-skeleton" aria-hidden="true">
-        <i class="ui-skeleton"></i><span><i class="ui-skeleton" style="width:${[42, 50, 37][i]}%"></i>
-          <i class="ui-skeleton" style="width:${[63, 53, 60][i]}%"></i></span>
-        <i class="ui-skeleton"></i><i class="ui-skeleton"></i></div>`;
+        if (placeholder) return skeletonRow(i);
         return `<button class="ld-row" data-receipt="${row.id}">${mark(row.client)}
         <span><b>${clients[row.client]}</b><small>${row.id} · ${plans[row.plan].name}</small></span>
         <span class="type ${row.type}">${row.type}</span><b>${currency(row.amount)}</b></button>`;
       })
       .join("");
   }
+  const jobMarkup = ({
+          id,
+          title,
+          icon: command,
+        }) => `<article tabindex="-1" id="${id}" class="lib-panel ld-job" aria-labelledby="${id}-heading">
+      <h3 id="${id}-heading">${icon(command, 18)}${title}</h3>
+      <div class="ld-output"></div>
+      <div class="ld-foot"><small role="status"></small><button type="button"></button></div>
+    </article>`;
+  const props = typeof originalProps === "object" && originalProps ? originalProps : {};
+  const jobs = items.filter(({ id }) => id !== "ld-spinner" && id !== "ld-skeleton");
+  function renderItem(id) {
+    const size = Number.isFinite(props.size) && props.size > 0 ? props.size : null;
+    if (id === "ld-spinner") {
+      const type = indicators.find(([key]) => key === props.type)?.[0] || "spin";
+      // Dots scale with their inherited em. The line fills its container.
+      const dimensions = size ? ` style="font-size:${size}px;width:${type === "dots" ? size * 1.65 : size}px;height:${type === "line" ? 4 : size}px"` : "";
+      return `<span id="ld-spinner" class="ld-symbol" role="status" aria-label="${esc(props.label || "加载中")}"${dimensions}>${spinner(size || 23, type)}</span>`;
+    }
+    if (id === "ld-skeleton") {
+      const list = !["line", "avatar", "block"].includes(props.type);
+      const rows = Number.isSafeInteger(props.rows) ? Math.max(1, Math.min(props.rows, 100)) : list ? 3 : 1;
+      const avatar = props.type === "avatar";
+      const height = size || (avatar ? 32 : props.type === "block" ? 96 : 13);
+      const placeholder = `<i class="ui-skeleton" aria-hidden="true" style="height:${height}px;${avatar ? `width:${height}px;--ui-corner:50%` : ""}"></i>`;
+      const body = Array.from({ length: rows }, (_, i) => list ? skeletonRow(i, size) : placeholder).join("");
+      return `<div id="ld-skeleton" role="status" aria-label="${esc(props.label || "加载中")}" ${list ? "data-ld-body" : 'style="display:grid;gap:6px"'}>${body}</div>`;
+    }
+    return jobMarkup(jobs.find(item => item.id === id));
+  }
+  function bindItem(root) {
+    const card = root.querySelector(".ld-job");
+    if (card) return jobDemo(card);
+    root.toggleAttribute("data-ld-static", props.motion === false);
+  }
   function render() {
     return `<div class="ld-grid">
-    <section class="lib-panel ld-preview">
+    <section class="lib-panel ld-preview" id="ld-skeleton" tabindex="-1">
       <div class="ld-head"><h3>回款列表</h3>
       <div class="segmented" role="group" aria-label="回款列表状态">
       <button data-ld-mode="skeleton" aria-pressed="true">骨架屏</button>
@@ -295,7 +336,7 @@ const orbitLoading = (() => {
         <button class="primary" data-ld-run></button></div>
       </div>
     </section>
-    <section class="lib-panel ld-icons">
+    <section class="lib-panel ld-icons" id="ld-spinner" tabindex="-1">
       <div class="ld-head"><h3>加载指示器</h3>
       <button class="plain" data-ld-motion></button></div>
       <div class="ld-types">${indicators
@@ -307,19 +348,7 @@ const orbitLoading = (() => {
         .join("")}</div>
     </section></div>
     <div class="ld-jobs">
-    ${items
-      .map(
-        ({
-          id,
-          title,
-          icon: command,
-        }) => `<article tabindex="-1" id="${id}" class="lib-panel ld-job" aria-labelledby="${id}-heading">
-      <h3 id="${id}-heading">${icon(command, 18)}${title}</h3>
-      <div class="ld-output"></div>
-      <div class="ld-foot"><small role="status"></small><button type="button"></button></div>
-    </article>`,
-      )
-      .join("")}
+    ${jobs.map(jobMarkup).join("")}
     </div>`;
   }
   function bind() {
@@ -430,5 +459,5 @@ const orbitLoading = (() => {
       for (const stop of disposeJobs) stop();
     };
   }
-  return { render, bind, spinner, items };
+  return { render, bind, spinner, items, renderItem, bindItem };
 })();

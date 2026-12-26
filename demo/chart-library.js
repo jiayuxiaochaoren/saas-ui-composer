@@ -236,7 +236,7 @@ const orbitCharts = (() => {
 
   // The comparison is independent of the catalog's shared 7 / 14 / 30 day range.
   // Simulate availability on the view only. Drill-down always uses original IDs.
-  function quality() {
+  function quality(single=false) {
     const root = $("#oc-quality");
     const params = new URLSearchParams(location.search);
     const direct = params.get("item") === "chart-quality";
@@ -248,8 +248,8 @@ const orbitCharts = (() => {
     const entries = (options) => Object.entries(options)
       .map(([key, o]) => `<option value="${key}">${o.name || o}</option>`).join("");
     let kind = choice("kind", kinds, "area");
-    if (direct) $("#lib-charts").before(root);
-    else {
+    if (direct && !single) $("#lib-charts").before(root);
+    else if (!single) {
       const jump = document.createElement("button");
       jump.type = "button";
       jump.className = "plain oq-jump";
@@ -310,6 +310,15 @@ const orbitCharts = (() => {
     let selected = 0;
     let shown = null;
 
+    const bound = single && Array.isArray(originalProps.rows);
+    if (bound) {
+      root.querySelector("#oq-title").textContent = originalProps.title ?? "回款趋势";
+      scenario.value = originalProps.days === 60 ? "dense" : "normal";
+      scenario.closest("label").remove();
+      language.closest("label").remove();
+      empty.querySelector("small").textContent = "当前范围暂无入账记录";
+      empty.querySelector("button").hidden = true;
+    }
     function render() {
       tokens = OrbitComponents.chartTokens(language.value);
       for (const [k, v] of Object.entries({ ...languages[language.value].tokens, ...tokens }))
@@ -339,6 +348,13 @@ const orbitCharts = (() => {
         return { date, offset, rows, amounts, value: sumAmounts(rows) };
       });
       const valid = days.filter(day => day.rows);
+      if (!valid.length) {
+        empty.hidden=false;
+        root.querySelector(".oq-body").hidden=true;
+        plot.replaceChildren();
+        days=null;
+        return;
+      }
       const total = valid.reduce((sum, day) => sum + day.value, 0);
       mean = total / valid.length;
       const missing = count - valid.length;
@@ -346,10 +362,10 @@ const orbitCharts = (() => {
       peakButton.textContent = "峰值 " + peak.date + " · " + currency(peak.value);
       peakButton.onclick = () => { anchor = null; choose(days.indexOf(peak)); plot.focus(); };
       root.querySelector(".oq-summary").innerHTML = `<div>
-        <small>${range(count)} · ${missing ? `${valid.length} 天实收，模拟缺报 ${missing} 天` : `近 ${count} 天实收`}</small>
+        <small>${range(count)} · ${missing ? `${valid.length} 天实收，${single && originalProps.rows ? "缺报" : "模拟缺报"} ${missing} 天` : `近 ${count} 天实收`}</small>
         <strong>${currency(total)}</strong>
       </div>
-      <div class="oq-legend"><span>实收</span><span>其中企业版</span>
+      <div class="oq-legend"><span>实收</span><span>其中${plans[0].name}</span>
         <span>${missing ? "已报日均" : "日均"} ${currency(Math.round(mean))}</span>
       </div>`;
       draw();
@@ -541,6 +557,7 @@ const orbitCharts = (() => {
     };
     drill.onclick = () => {
       const {date,rows,multiple,missing} = selection();
+      if (single && rows.length) return originalEmit("select",{date,ids:rows.map(row=>row.id),missing});
       if (rows.length) inspect({ title: multiple ? "区间回款" : "当日回款", rows, date,
         note: missing ? missing + " 天缺报，仅统计已报日期。" : "", paginate:multiple });
     };
@@ -557,7 +574,9 @@ const orbitCharts = (() => {
       plot.focus({ preventScroll: true });
     };
     render();
-    new ResizeObserver(draw).observe(plot);
+    const observer = new ResizeObserver(draw);
+    observer.observe(plot);
+    return () => observer.disconnect();
   }
 
   function bind() {
@@ -589,5 +608,6 @@ const orbitCharts = (() => {
       if (chartSource != null) inspect(view.references[chartSource], days);
     };
   }
-  return { render: () => '<div id="oc-analysis"></div><section id="oc-quality" class="lib-panel" tabindex="-1" aria-labelledby="oq-title"></section>', bind, intro };
+  const renderItem = () => '<section id="oc-quality" class="lib-panel" tabindex="-1" aria-labelledby="oq-title"></section>';
+  return { render: () => '<div id="oc-analysis"></div>'+renderItem(), bind, intro, renderItem, bindItem:()=>quality(true) };
 })();

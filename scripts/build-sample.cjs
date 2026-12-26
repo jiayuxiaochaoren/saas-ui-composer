@@ -5,6 +5,9 @@ const root = path.join(__dirname, "..");
 const read = (file) => fs.readFileSync(path.join(root, file), "utf8").trimEnd();
 const scripts = [];
 const pages = process.argv.includes("--pages");
+const check = process.argv.includes("--check");
+// Both standalone examples already contain their native ESM exports.
+if (!pages) require("./build-components.cjs");
 const output = path.join(
   root,
   pages ? "dist/pages/index.html" : "saas-ui-composer/assets/orbit.html",
@@ -21,6 +24,7 @@ const source = read("index.html")
       pages && src === "demo/scene-previews.js"
         ? "const scenePreviews = " + JSON.stringify(require("./pages-gallery.cjs").gallery) + ";"
         : pages && src === "demo/medical-shots.js" ? "const medicalShots = {};"
+        : pages && src === "demo/finance-shots.js" ? "const financeShots = {};"
         : pages && src === "demo/crm-shots.js" ? "const crmShots = {};"
         : pages && src === "demo/home-shots.js" ? "const homeShots = {};"
         : pages && src === "demo/dispatch-shots.js" ? "const dispatchShots = {};" : read(src);
@@ -41,11 +45,11 @@ const source = read("index.html")
   .replace("</body>", () => scripts.join("\n") + "\n</body>\n");
 if (!scripts.length || /<(?:link|script)\b[^>]*(?:src|href)=/i.test(source))
   throw new Error("Unexpected external asset");
-if (process.argv.includes("--check")) {
+if (pages) require("./pages-gallery.cjs").publish(root, path.dirname(output), check);
+if (check) {
   if (fs.readFileSync(output, "utf8") !== source)
-    throw new Error("Refresh sample with node scripts/build-sample.cjs");
+    throw new Error("Refresh sample with node scripts/build-sample.cjs" + (pages ? " --pages" : ""));
 } else {
-  if (pages) require("./pages-gallery.cjs").publish(root, path.dirname(output));
   fs.writeFileSync(output, source);
 }
 console.log(`Orbit ${scripts.length} scripts, ${Buffer.byteLength(source)} bytes`);

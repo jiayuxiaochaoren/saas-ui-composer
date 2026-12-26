@@ -5,7 +5,7 @@ const orbitSpaceLab = (() => {
     { label: "演示", level: 30, ac: true, temp: 23 },
     { label: "离开", level: 0, ac: false, temp: 24 },
   ];
-  const rooms = [
+  const sampleRooms = [
     ["远山会议室", 25.5, 48, 0],
     ["云杉工位区", 23.5, 52, 1],
     ["海湾会客区", 24, 46, 2],
@@ -49,16 +49,17 @@ const orbitSpaceLab = (() => {
       ],
     ],
   ];
-  function floorPlan() {
+  function floorPlan(rooms, source) {
     const at = ([x, y]) => `${((100 * x) / 1672).toFixed(3)}% ${((100 * y) / 941).toFixed(3)}%`;
     const illustration = `<img src="${floorImage}" width="1672" height="941" alt="" draggable="false">`;
-    return `<section class="sl-board" aria-label="澄江总部分区控制">
+    const name = source ? esc(source.name || "空间") : "澄江总部";
+    return `<section class="sl-board" aria-label="${name}分区控制">
       <div class="sl-row sl-floor-head">
-        <h3>${icon("Building2", 20)}澄江总部 <span>7F</span></h3>
+        <h3>${icon("Building2", 20)}${name} <span>${source?esc(source.floor??""):"7F"}</span></h3>
         <div class="sl-summary">
           <span>照明 <b class="sl-lights"></b></span>
           <span>空调 <b class="sl-acs"></b></span>
-          <span class="sl-online">6 台设备在线</span>
+          <span class="sl-online">${source?"3 个区域":"6 台设备在线"}</span>
         </div>
       </div>
       <div class="sl-stage">
@@ -81,7 +82,7 @@ const orbitSpaceLab = (() => {
               i,
             ) => `<button type="button" class="sl-room" data-sl-room="${i}" aria-controls="sl-device-panel">
           <span class="sl-room-id" aria-hidden="true">0${i + 1}</span>
-          <b>${name}</b>
+          <b>${esc(name)}</b>
           <span class="sl-room-stats"><span>${temp}°C</span><span class="sl-lux">${icon("Lightbulb", 15)}<span></span></span></span>
           <span class="sl-condition"></span>
           <span class="sl-selected">${icon("Check", 16)}</span>
@@ -91,15 +92,28 @@ const orbitSpaceLab = (() => {
       </div>
     </section>`;
   }
-  function mount(root) {
-    const data = rooms.map(([, , , i]) => ({
-      values: { ...presets[i], last: presets[i].level || 85 },
+  function mount(root, props = {}, emit = () => {}) {
+    const source = props.data;
+    // Anchors and lighting masks belong to the three zones in this exact illustration.
+    if (source && (!Array.isArray(source.rooms) || source.rooms.length!==zones.length ||
+      !source.rooms.every(r=>r?.id!=null && r.name && Number.isFinite(r.actual) &&
+        Number.isFinite(r.rh) && r.rh>=0 && r.rh<=100 && typeof r.ac==="boolean" &&
+        Number.isInteger(r.level) && r.level>=0 && r.level<=100 &&
+        Number.isInteger(r.temp) && r.temp>=18 && r.temp<=30) ||
+      new Set(source.rooms.map(r=>r.id)).size!==zones.length)) {
+      root.textContent = "请提供平面图对应的三个区域";
+      return;
+    }
+    const rooms = source ? source.rooms.map(r=>[r.name,r.actual,r.rh]) : sampleRooms;
+    const data = rooms.map(([, , , i],index) => ({
+      values: source ? {...source.rooms[index],last:source.rooms[index].level||85} :
+        { ...presets[i], last: presets[i].level || 85 },
       undo: null,
     }));
-    let selected = 0;
+    let selected = source ? Math.max(0,source.rooms.findIndex(r=>r.id===props.selected)) : 0;
     root.innerHTML = `<div class="sl-console">
       <div class="sl-grid">
-        ${floorPlan()}
+        ${floorPlan(rooms,source)}
         <section class="sl-inspector" id="sl-device-panel" aria-label="当前空间设备">
           <div class="sl-row"><h3 class="sl-name"></h3><small class="sl-sensor"></small></div>
           <div class="sl-modes" role="group" aria-label="应用场景">
@@ -189,7 +203,11 @@ const orbitSpaceLab = (() => {
       q(".sl-light").checked = !!v.level;
       q(".sl-percent").textContent = v.level + "%";
       q(".sl-undo").disabled = !undo;
-      q("[role=status]").textContent = message || (mode ? mode.label + "模式" : "手动调节");
+      q("[role=status]").textContent = message || (source && undo ? "调节预览" : mode ? mode.label + "模式" : "手动调节");
+    }
+    function request() {
+      const {id,temp,ac,level} = data[selected].values;
+      if (source) emit("request",{action:"adjust",id,temp,ac,level});
     }
     function apply(changes, start) {
       const room = data[selected];
@@ -199,6 +217,7 @@ const orbitSpaceLab = (() => {
       room.undo = start || room.values;
       room.values = values;
       render();
+      if (!start) request();
     }
     const state = () => data[selected].values;
     let before = null,
@@ -206,6 +225,11 @@ const orbitSpaceLab = (() => {
     function startDrag() {
       before = state();
       previousUndo = data[selected].undo;
+    }
+    function finishDrag() {
+      const changed = before && ["temp","ac","level"].some(key=>before[key]!==state()[key]);
+      before = null;
+      if (changed) request();
     }
     function cancelDrag() {
       if (!before) return;
@@ -228,19 +252,21 @@ const orbitSpaceLab = (() => {
           q(`[data-sl-pin="${slRoom}"]`).focus({ preventScroll: true });
         before = null;
         render(rooms[selected][0] + " · 已选中");
+        emit("select",{id:source ? source.rooms[selected].id : selected});
       } else if (slMode != null) apply(presets[slMode]);
       else if (slStep) adjust(state().temp + Number(slStep));
       else if (btn.classList.contains("sl-undo") && data[selected].undo) {
         data[selected].values = data[selected].undo;
         data[selected].undo = null;
-        render("已撤销本区上次调节");
+        render(source?"调节预览":"已撤销本区上次调节");
+        request();
       }
     };
     q(".sl-ac").onchange = (e) => apply({ ac: e.target.checked });
     q(".sl-light").onchange = (e) => apply({ level: e.target.checked ? state().last : 0 });
     level.onpointerdown = startDrag;
     level.oninput = () => apply({ level: level.valueAsNumber }, before);
-    level.onpointerup = level.onblur = () => (before = null);
+    level.onpointerup = level.onblur = finishDrag;
     level.onpointercancel = dial.onpointercancel = cancelDrag;
     dial.onkeydown = (e) => {
       const delta = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1, Home: -12, End: 12 };
@@ -265,8 +291,13 @@ const orbitSpaceLab = (() => {
       drag(e);
     };
     dial.onpointermove = drag;
-    dial.onlostpointercapture = () => (before = null);
+    dial.onlostpointercapture = finishDrag;
     render();
+    return () => {
+      q(".sl-grid").onclick = q(".sl-ac").onchange = q(".sl-light").onchange = null;
+      level.onpointerdown = level.oninput = level.onpointerup = level.onblur = level.onpointercancel = null;
+      dial.onpointerdown = dial.onpointermove = dial.onpointercancel = dial.onlostpointercapture = dial.onkeydown = null;
+    };
   }
   return { mount };
 })();

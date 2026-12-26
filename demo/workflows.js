@@ -120,7 +120,19 @@ const observePlot = new ResizeObserver(() => drawPlot());
 observePlot.observe($("#main"));
 const toolOnLoad = new URLSearchParams(location.search).get("tool");
 const sampleKey = new URLSearchParams(location.search).get("scene");
-if (orbitCatalog.hasGroup(toolOnLoad) && (!location.hash || location.hash === "#catalog")) {
+if (toolOnLoad==="library") {
+  state.catalog=true;
+  render();
+  const id=new URLSearchParams(location.search).get("item");
+  const item=OrbitUI.catalog.find(c=>c.id===id);
+  if(item) window.addEventListener("load",()=>{
+    const group=item.references[0].split("&")[0];
+    document.querySelector('[data-lib-tab="'+group+'"]')?.click();
+    if (item.group==="motion") document.querySelector('[data-ml-scene="'+id.slice(7)+'"]')?.click();
+    else if (id==="chart-quality") document.getElementById("oc-quality")?.scrollIntoView({block:"center"});
+    else orbitCatalog.focusItem(group,id);
+  },{once:true});
+} else if (orbitCatalog.hasGroup(toolOnLoad) && (!location.hash || location.hash === "#catalog")) {
   state.catalog = true;
   render();
   const jump = () => {

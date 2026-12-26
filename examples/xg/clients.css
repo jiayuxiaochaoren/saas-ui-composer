@@ -1,0 +1,238 @@
+/* Use the CRM form submission and preserve the client's scope and selection. */
+body[data-edition=library] #ac-search {min-width:0;max-width:100%}
+body[data-edition=library] .ac-tools #ac-search {flex:1 1 390px}
+body[data-edition=library] .ac-find label {
+  display:flex;
+  align-items:center;
+  width:100%;
+}
+body[data-edition=library] .ac-find label svg {
+  position:absolute;
+  left:12px;
+  color:var(--muted);
+  pointer-events:none;
+}
+body[data-edition=library] .ac-find label input[type=search] {
+  width:100%;
+  padding-inline:37px 38px;
+}
+body[data-edition=library] .ac-search .ac-find>button {right:5px}
+body[data-edition=library] .ac-queue .ac-search {padding:13px; gap:8px}
+body[data-edition=library] .ac-queue .ac-find {flex-basis:138px}
+body[data-edition=library] .ac-queue .ac-rows {display:block; flex:0 1 auto}
+body[data-edition=library] .ac-queue .ac-rows>button {
+  padding:11px 10px;
+  min-height:68px;
+  gap:10px;
+}
+body[data-edition=library] .ac-queue .ac-rows>button[aria-pressed=true] {
+  box-shadow:inset 3px 0 var(--primary);
+  border-color:transparent;
+}
+body[data-edition=library] .ac-queue .ac-rows>button[aria-pressed=true] b {font-weight:650}
+body[data-edition=library] .ac-queue:has(.ac-rows>button:nth-child(8)) {align-self:start}
+body[data-edition=library] .ac-grid:not(:has(.ac-case)) {grid-template-columns:minmax(0,1fr)}
+body[data-edition=library] .ac-grid:not(:has(.ac-case)) .ac-find {flex-grow:0; flex-basis:282px}
+
+/* The appointment and the account totals share the same axes as their evidence. */
+body[data-edition=library] .ac-profile {--account-split:minmax(0,1fr) minmax(0,1.08fr)}
+body[data-edition=library] .ac-profile .ac-summary {padding:0}
+body[data-edition=library] .ac-summary>.between {
+  gap:14px;
+  padding:var(--pad) var(--pad) 0;
+}
+body[data-edition=library] .ac-summary>.between>.row:first-child {gap:13px}
+body[data-edition=library] .ac-summary>.between>.row:last-child {flex-wrap:wrap}
+body[data-edition=library] .ac-summary h2#ac-heading {font-size:clamp(19px,2.6cqi,26px)}
+body[data-edition=library] .ac-summary .ac-byline {padding:15px var(--pad) var(--pad)}
+body[data-edition=library] .ac-priorities {
+  display:grid;
+  grid-template-columns:var(--account-split);
+  border-top:1px solid var(--hair);
+}
+body[data-edition=library] .ac-priorities .ac-agenda {
+  align-items:flex-start;
+  align-content:center;
+  flex-direction:column;
+  justify-content:center;
+  gap:14px;
+  padding:var(--pad);
+  background:color-mix(in srgb,var(--tint) 63%,var(--surface));
+  border:none;
+  border-radius:0 0 0 var(--panel-radius);
+  box-shadow:none;
+}
+body[data-edition=library] .ac-priorities .ac-agenda.late {
+  background:color-mix(in srgb,var(--chart-2) 10%,var(--surface));
+}
+body[data-edition=library] .ac-priorities .ac-plan {gap:14px; align-items:flex-start; width:100%}
+body[data-edition=library] .ac-priorities .ac-plan h3 {
+  line-height:1.5;
+  font-size:clamp(15px,1.75cqi,19px);
+  margin-top:7px;
+}
+body[data-edition=library] .ac-priorities .ac-plan-actions {margin:0 0 0 63px}
+body[data-edition=library] .ac-priorities .ac-date {min-width:49px; min-height:54px}
+@container case (min-width:1150px) {
+  body[data-edition=library] .ac-priorities .ac-context {
+    margin-left:53px;
+    max-width:calc(100% - 53px);
+  }
+}
+body[data-edition=library] .ac-priorities .ac-totals {
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  align-content:center;
+  gap:16px;
+  padding:var(--pad);
+  margin:0;
+  border:none;
+}
+body[data-edition=library] .ac-priorities .ac-totals>div {
+  border:none;
+  padding:0;
+}
+body[data-edition=library] .ac-priorities .ac-totals b {
+  font-size:clamp(17px,2.35cqi,24px);
+  margin-top:3px;
+  font-variant-numeric:tabular-nums;
+}
+body[data-edition=library] .ac-profile .ac-columns {
+  grid-template-columns:var(--account-split);
+  align-items:start;
+}
+body[data-edition=library] .ac-columns>div>section {
+  box-shadow:none;
+  border:none;
+  background:none;
+  border-radius:0;
+}
+body[data-edition=library] .ac-columns>div>section+section {border-top:1px solid var(--hair)}
+body[data-edition=library] .ac-columns .ac-list {padding-bottom:12px; display:block}
+body[data-edition=library] .ac-columns .ac-list>.row+.row {border-top:1px solid var(--hair)}
+body[data-edition=library] .ac-columns .ac-timeline {padding-top:4px}
+body[data-edition=library] .ac-columns .ac-timeline li:not(:last-child) {padding-bottom:18px}
+body[data-edition=library] .ac-active-deal {padding:4px var(--pad) 0}
+body[data-edition=library] .ac-active-deal [data-region=active-deal] {min-width:0}
+body[data-edition=library] .ac-signing {
+  display:flex;
+  gap:6px;
+  align-items:center;
+  margin:12px 0 4px;
+}
+body[data-edition=library] .ac-active-deal+.ac-related:not(:empty) {
+  margin-top:12px;
+  padding-top:4px;
+  border-top:1px solid var(--hair);
+}
+body[data-edition=library] .ac-deals .ac-related:empty {padding:0 0 12px}
+body[data-edition=library] .ac-deals .ac-stage {display:none}
+@container ac-detail (min-width:621px) {
+  body[data-edition=library] .ac-deals .ac-related>button {
+    grid-template-columns:minmax(0,1fr) auto minmax(100px,.46fr) 16px;
+  }
+}
+@container case (max-width:669px) {
+  body[data-edition=library] .ac-profile .ac-priorities,
+  body[data-edition=library] .ac-profile .ac-columns {grid-template-columns:minmax(0,1fr)}
+  body[data-edition=library] .ac-priorities .ac-agenda {border-radius:0}
+  body[data-edition=library] .ac-priorities .ac-plan-actions {margin-left:0}
+  body[data-edition=library] .ac-priorities .ac-totals {gap:12px}
+}
+
+/* Contacts share one table axis so phone, company and owner remain comparable. */
+body[data-edition=library] .ac-book .ac-search {padding:var(--pad)}
+body[data-edition=library] .ac-addresses td {padding-block:13px; white-space:normal}
+body[data-edition=library] .ac-addresses .ac-person-key {gap:12px}
+body[data-edition=library] .ac-addresses .ac-person-key b {font-size:14px}
+body[data-edition=library] .ac-addresses small {display:block; margin-top:3px; font-size:12px}
+body[data-edition=library] .ac-addresses .ac-company {
+  color:var(--accent);
+  text-align:left;
+  padding:5px 8px;
+  margin-left:-9px;
+}
+body[data-edition=library] .ac-addresses .ac-person-actions {justify-content:flex-end; white-space:nowrap}
+body[data-edition=library] .ac-addresses .ac-current {background:var(--tint)}
+body[data-edition=library] :is(.ac-addresses,.ac-leads) [data-act]:focus-visible {outline-offset:-1px}
+
+/* State counts always refer to the current owner, source and text query. */
+body[data-edition=library] .ac-phases {padding:var(--pad) var(--pad) 0}
+body[data-edition=library] .ac-phases .ac-status {
+  display:flex;
+  flex-wrap:wrap;
+  gap:3px;
+  width:fit-content;
+  max-width:100%;
+}
+body[data-edition=library] .ac-phases .ac-status button {
+  display:inline-flex;
+  flex:1 0 auto;
+  min-height:34px;
+  padding:6px 14px;
+  color:var(--muted);
+  background:transparent;
+  box-shadow:none;
+  border:0;
+  border-radius:calc(var(--control-radius) - 2px);
+  white-space:pre;
+}
+body[data-edition=library] .ac-phases .ac-status button:is(:focus-visible,:hover) {color:var(--ink)}
+body[data-edition=library] .ac-phases .ac-status button[aria-pressed=true] {
+  color:var(--accent);
+  background:var(--surface);
+  box-shadow:var(--shadow),0 0 0 1px var(--hair);
+}
+body[data-edition=library] .ac-pool .ac-leads tr:has(:checked) {background:var(--tint)}
+@container accounts (max-width:880px) {
+  body[data-edition=library] .ac-addresses,
+  body[data-edition=library] .ac-addresses tbody {display:block}
+  body[data-edition=library] .ac-addresses thead {display:none}
+  body[data-edition=library] .ac-addresses tr {
+    display:grid;
+    grid-template-columns:minmax(0,1fr) auto;
+    align-items:center;
+    padding:14px var(--pad);
+    gap:8px 14px;
+    border-top:1px solid var(--hair);
+  }
+  body[data-edition=library] .ac-addresses td {display:block; padding:0; height:auto; border:none}
+  body[data-edition=library] .ac-addresses td:nth-child(2) {grid-column:1/-1}
+  body[data-edition=library] .ac-addresses td:nth-child(4) {grid-area:1/2; justify-self:end}
+  body[data-edition=library] .ac-addresses .ac-company {padding-block:2px}
+}
+@container accounts (max-width:600px) {
+  body[data-edition=library] .ac-book .ac-find {flex:1 0 100%}
+  body[data-edition=library] .ac-book select {flex:1; max-width:100%}
+  body[data-edition=library] .ac-phases .ac-status {width:100%}
+  body[data-edition=library] .ac-phases .ac-status button {min-height:38px; padding-inline:9px}
+  body[data-edition=library] .ac-phases {padding:14px 14px 0}
+  body[data-edition=library] .ac-book .ac-person-actions {gap:4px}
+}
+@container accounts (max-width:475px) {
+  body[data-edition=library] .ac-addresses td:nth-child(2) {grid-column:1}
+  body[data-edition=library] .ac-addresses td:nth-child(3) {grid-area:3/1/auto/-1}
+  body[data-edition=library] .ac-addresses td:nth-child(5) {grid-area:2/2}
+  body[data-edition=library] .ac-addresses .ac-reach {
+    display:flex;
+    gap:4px 14px;
+    align-items:baseline;
+    flex-wrap:wrap;
+  }
+  body[data-edition=library] .ac-phases .ac-status {
+    display:grid;
+    grid-template-columns:repeat(6,minmax(0,1fr));
+  }
+  body[data-edition=library] .ac-phases .ac-status button {
+    grid-column:span 2;
+    white-space:nowrap;
+    padding-inline:3px;
+  }
+  body[data-edition=library] .ac-phases .ac-status button:nth-last-child(-n+2) {grid-column:span 3}
+}
+@container accounts (max-width:364px) {
+  body[data-edition=library] .ac-pool .ac-find,
+  body[data-edition=library] .ac-pool select {flex-basis:100%; max-width:100%}
+  body[data-edition=library] .ac-addresses tr {column-gap:8px}
+  body[data-edition=library] .ac-addresses .ac-person-key {gap:8px}
+  body[data-edition=library] .ac-book .ac-person-actions .link .ph {display:none}
+}

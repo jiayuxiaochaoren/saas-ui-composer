@@ -1,6 +1,9 @@
 "use strict";
 // Each control owns a local demo. No data is submitted to a remote service.
 const orbitTactileKit = (() => {
+  // One set of renderers serves both the Orbit group and individually mounted controls.
+  const props = typeof originalProps === "object" && originalProps ? originalProps : {};
+  const emit = typeof originalEmit === "function" ? originalEmit : () => {};
   const glyph = Scene.icon;
   const item = (key, title, keywords, icon, render, setup) => ({
     id: "tk-" + key,
@@ -192,16 +195,26 @@ const orbitTactileKit = (() => {
   function focusMode(root) {
     const sw = root.querySelector("input");
     const status = root.querySelector("small");
+    if (typeof props.value === "boolean") sw.checked = props.value;
+    if (props.label) {
+      root.querySelector(".tk-toggle span").textContent = props.label;
+      sw.setAttribute("aria-label", props.label);
+    }
     const draw = () => {
       status.textContent = sw.checked ? "已静音 · 仅接收紧急提醒" : "已恢复全部通知";
     };
-    sw.onchange = draw;
+    sw.onchange = () => {
+      draw();
+      emit("change", { value: sw.checked });
+    };
     draw();
   }
 
   function checklist(root) {
     const [all, ...tasks] = root.querySelectorAll("input");
     const ring = root.querySelector("circle:last-child");
+    if (props.label) root.querySelector(".tk-all b").textContent = props.label;
+    if (Array.isArray(props.value)) tasks.forEach((el, i) => { el.checked = !!props.value[i]; });
     const draw = () => {
       const count = tasks.filter((i) => i.checked).length;
       all.checked = count === tasks.length;
@@ -215,6 +228,7 @@ const orbitTactileKit = (() => {
           t.checked = all.checked;
         });
       draw();
+      emit("change", { value: tasks.map(t => t.checked) });
     };
     draw();
   }
@@ -222,10 +236,14 @@ const orbitTactileKit = (() => {
   function slider(root, draw) {
     const input = root.querySelector("input");
     const rail = input.parentElement;
-    input.oninput = () => {
+    const isTier = root.id === "tk-tier";
+    const position = isTier ? tiers.indexOf(props.value) : props.value;
+    if (Number.isFinite(position) && position >= 0) input.valueAsNumber = position;
+    input.oninput = (event) => {
       const value = input.valueAsNumber;
       rail.style.setProperty("--tk-position", (value / Number(input.max)) * 100 + "%");
       input.setAttribute("aria-valuetext", draw(value));
+      if (event) emit("change", { value: isTier ? tiers[value] : value });
     };
     input.oninput();
     return input;
@@ -247,9 +265,9 @@ const orbitTactileKit = (() => {
     });
     [back, forward].forEach(
       (button, i) =>
-        (button.onclick = () => {
+        (button.onclick = (event) => {
           input.valueAsNumber += i ? 5 : -5;
-          input.oninput();
+          input.oninput(event);
         }),
     );
   }
@@ -279,49 +297,84 @@ const orbitTactileKit = (() => {
     const sw = root.querySelector("input"),
       status = root.querySelector("[role=status]"),
       retry = root.querySelector("button");
+    const controller = new AbortController();
+    const { signal } = controller;
+    const custom = typeof props.save === "function" || props.label != null ||
+      props.description != null || typeof props.value === "boolean";
+    if (custom) {
+      const label = props.label || "自动备份";
+      root.querySelector(".tk-row b").textContent = label;
+      root.querySelector(".tk-row span small").textContent = props.description || "";
+      root.querySelector(".tk-row > small").textContent = props.save ? "自动保存" : "本地设置";
+      root.querySelector(".tk-toggle span").textContent = "启用";
+      sw.setAttribute("aria-label", label);
+      sw.checked = !!props.value;
+      status.textContent = sw.checked ? "已启用" : "已关闭";
+    }
     let confirmed = sw.checked,
       fail = true,
       timer;
     const busy = () => sw.hasAttribute("aria-busy");
-    // Keep focus during the simulated request. The previous confirmed value survives failure.
+    // Keep focus during the request. The previous confirmed value survives failure.
     sw.onclick = (e) => {
       if (busy()) e.preventDefault();
     };
     function save(value) {
-      if (busy()) return;
+      if (busy() || signal.aborted) return;
       retry.hidden = true;
       sw.checked = value;
       sw.setAttribute("aria-disabled", "true");
       sw.setAttribute("aria-busy", "true");
       status.textContent = "正在保存设置…";
       root.dataset.backup = "saving";
-      timer = setTimeout(() => {
+      function finish(ok) {
+        if (signal.aborted) return;
         sw.removeAttribute("aria-busy");
         sw.removeAttribute("aria-disabled");
-        if (fail) {
-          fail = false;
+        if (!ok) {
           sw.checked = confirmed;
-          status.textContent = "连接中断，已恢复原设置";
+          status.textContent = custom ? "保存失败，已恢复原设置" : "连接中断，已恢复原设置";
           root.dataset.backup = "failed";
           retry.hidden = false;
+          emit("error", { value: confirmed, attempted: value });
         } else {
           confirmed = value;
-          status.textContent = value ? "已启用 · 每日自动备份" : "已关闭 · 现有备份保留";
+          status.textContent = custom ? (value ? "已启用" : "已关闭")
+            : (value ? "已启用 · 每日自动备份" : "已关闭 · 现有备份保留");
           root.dataset.backup = value ? "enabled" : "off";
+          emit("change", { value });
         }
-      }, 820);
+      }
+      if (custom) {
+        Promise.resolve().then(() => {
+          if (!signal.aborted) return props.save?.({ value, signal });
+        }).then(() => finish(true), () => finish(false));
+      } else {
+        timer = setTimeout(() => {
+          finish(!fail);
+          fail = false;
+        }, 820);
+      }
     }
     sw.onchange = () => save(sw.checked);
     retry.onclick = () => {
       sw.focus({ preventScroll: true });
       save(!confirmed);
     };
-    return () => clearTimeout(timer);
+    return () => {
+      controller.abort();
+      clearTimeout(timer);
+    };
   }
 
   function cap(root) {
     const boxes = [...root.querySelectorAll("input")];
     const status = root.querySelector("[role=status]");
+    if (props.label) root.querySelector(".tk-row b").textContent = props.label;
+    if (Array.isArray(props.value)) {
+      const selected = new Set(props.value.filter(x => channels.includes(x)).slice(0, 2));
+      boxes.forEach((box, i) => { box.checked = selected.has(channels[i]); });
+    }
     const draw = () => {
       const count = boxes.filter((x) => x.checked).length;
       boxes.forEach((x) => (x.disabled = !x.checked && count === 2));
@@ -332,11 +385,22 @@ const orbitTactileKit = (() => {
             ? "已选 1 种，可再选 1 种"
             : "未选择提醒渠道";
     };
-    root.onchange = draw;
+    root.onchange = () => {
+      draw();
+      emit("change", { value: channels.filter((_, i) => boxes[i].checked) });
+    };
     draw();
   }
   function linked(root) {
     const [master, ...children] = root.querySelectorAll("input");
+    if (typeof props.value === "boolean") master.checked = props.value;
+    if (props.label) {
+      root.querySelector(".tk-toggle span").textContent = props.label;
+      master.setAttribute("aria-label", props.label);
+    }
+    if (Array.isArray(props.children)) children.forEach((el, i) => {
+      if (typeof props.children[i] === "boolean") el.checked = props.children[i];
+    });
     const draw = () => {
       children.forEach((x) => (x.disabled = !master.checked));
       const count = children.filter((x) => x.checked).length;
@@ -344,12 +408,19 @@ const orbitTactileKit = (() => {
         ? `非工作时间接收 ${count} 类提醒`
         : "提醒已暂停，保留下级设置";
     };
-    root.onchange = draw;
+    root.onchange = () => {
+      draw();
+      emit("change", { value: master.checked, children: children.map(x => x.checked) });
+    };
     draw();
   }
 
   function deps(root) {
     const [files, list] = root.querySelectorAll("input");
+    if (Array.isArray(props.value)) {
+      files.checked = !!props.value[0];
+      list.checked = !!props.value[1];
+    }
     const draw = () => {
       if (!files.checked) list.checked = false;
       list.disabled = !files.checked;
@@ -359,7 +430,10 @@ const orbitTactileKit = (() => {
           : "仅附加 3 个文件"
         : "勾选附件后可生成清单";
     };
-    root.onchange = draw;
+    root.onchange = () => {
+      draw();
+      emit("change", { value: [files.checked, list.checked] });
+    };
     draw();
   }
 
@@ -371,8 +445,9 @@ const orbitTactileKit = (() => {
     let pointer,
       timer,
       ready = false,
-      paused = false,
+      paused = !!props.value,
       reviewing = false;
+    if (props.label) root.querySelector(".tk-row b").textContent = props.label;
     const paint = () => {
       const label = paused ? "恢复" : "暂停";
       const state = root.querySelector(".tk-state");
@@ -419,6 +494,7 @@ const orbitTactileKit = (() => {
       if (ready || reviewing) {
         paused = !paused;
         reset();
+        emit("change", { value: paused });
       } else {
         stop();
         reviewing = true;
@@ -456,12 +532,14 @@ const orbitTactileKit = (() => {
       options.inert = !show;
       if (restore) opener.focus({ preventScroll: true });
     }
-    choose("3");
+    if (props.label) root.querySelector(".tk-row b").textContent = props.label;
+    choose([1, 3, 7].includes(props.value) ? String(props.value) : "3");
     opener.onclick = () => expand(options.inert);
     for (const b of options.children)
       b.onclick = () => {
         choose(b.dataset.days);
         expand(false, true);
+        emit("change", { value: Number(b.dataset.days) });
       };
     root.onkeydown = (e) => {
       if (e.key === "Escape") expand(false, true);
@@ -475,7 +553,14 @@ const orbitTactileKit = (() => {
     const [plus, undo] = root.querySelectorAll("button");
     const total = root.querySelector("output"),
       balance = root.querySelector(".tk-row:last-child small");
-    let votes = 0;
+    const max = Number.isSafeInteger(props.max) && props.max > 0 ? props.max : 5;
+    const base = Number.isSafeInteger(props.base) && props.base >= 0 ? props.base : 28;
+    let votes = Number.isSafeInteger(props.value) ? Math.max(0, Math.min(props.value, max)) : 0;
+    if (props.label) {
+      root.querySelector(".tk-vote-box small").textContent = props.label;
+      plus.setAttribute("aria-label", "给" + props.label + "投票");
+    }
+    root.querySelector(".tk-row small").textContent = `每人 ${max} 票`;
     const reduced = matchMedia("(prefers-reduced-motion: reduce), (forced-colors: active)");
     const clearMarks = () => {
       for (const mark of plus.querySelectorAll("span")) {
@@ -485,15 +570,16 @@ const orbitTactileKit = (() => {
     };
     reduced.addEventListener("change", clearMarks);
     function draw() {
-      total.textContent = 28 + votes + " 票";
-      balance.textContent = `我的投票 ${votes} / 5`;
+      total.textContent = base + votes + " 票";
+      balance.textContent = `我的投票 ${votes} / ${max}`;
       undo.disabled = !votes;
-      plus.setAttribute("aria-disabled", votes === 5);
+      plus.setAttribute("aria-disabled", votes === max);
     }
     plus.onclick = () => {
-      if (votes === 5) return;
+      if (votes === max) return;
       votes++;
       draw();
+      emit("change", { value: votes, total: base + votes });
       if (plus.animate && !reduced.matches) {
         const mark = document.createElement("span");
         mark.textContent = "+1";
@@ -516,6 +602,7 @@ const orbitTactileKit = (() => {
       votes--;
       clearMarks();
       draw();
+      emit("change", { value: votes, total: base + votes });
       if (!votes) plus.focus({ preventScroll: true });
     };
     draw();
@@ -526,7 +613,10 @@ const orbitTactileKit = (() => {
   }
 
   function bind(root) {
-    const disposers = items.map(({ id, setup }) => setup(root.querySelector("#" + id)));
+    const disposers = items.map(({ id, setup }) => {
+      const cell = root.querySelector("#" + id);
+      if (cell) return setup(cell);
+    });
     return () => disposers.forEach((dispose) => dispose?.());
   }
   return { items, bind };

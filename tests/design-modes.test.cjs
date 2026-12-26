@@ -1,9 +1,52 @@
 "use strict";
 const test = require("node:test"), assert = require("node:assert/strict");
-const {compose,describe,lockProject,workflowPresets} = require("../saas-ui-composer/scripts/compose.js");
+const {compose,describe,lockProject,workflowPresets,templates} = require("../saas-ui-composer/scripts/compose.js");
+const {themes} = require("../saas-ui-composer/scripts/themes.js");
 const {resolve,forTemplate} = require("../saas-ui-composer/scripts/design-modes.js");
 const agent={...workflowPresets.agent, projectMode:"new",theme:"ink"};
 const board={...workflowPresets.collaboration,intent:"advance"};
+const active = p => p.design.mode.benchmarks.filter(ref => ref.active).map(ref=>ref.key);
+test("现代精致沿用实际主题，只参考电商的层级与当前明暗材质",()=>{
+  for (const [theme,palette] of Object.entries(themes)){
+    const p=compose({...templates.commerce,theme,projectMode:"new"});
+    const dark=palette.mode==="dark";
+    assert.deepEqual(active(p),["commerce",dark?"glass":"ink"],theme);
+    assert.equal(p.design.mode.benchmarks.length,3);
+    assert.equal(p.design.system.brand,palette.tokens.primary);
+    assert.equal(p.design.system.canvas,palette.tokens.canvas);
+    const rules=describe(p).split("\n").filter(line=>line.startsWith("审美基准"));
+    assert.equal(rules.length,2);
+    assert.match(rules[0],/电商仪表盘.*主图与明细.*双强调/);
+    assert.ok(rules[1].includes(dark?"黑透白":"白透黑"));
+    assert.doesNotMatch(rules.join(""),/#[a-f0-9]{6}|酸黄绿/i);
+    assert.ok(p.design.acceptance.quality.some(item=>item.includes("悬停相邻项")));
+  }
+});
+test("项目锁定与页面限制优先，其他模式不添加现代精致的要求",()=>{
+  const custom={name:"夜间经营",canvas:"#16111A",ink:"#FFF9F3",brand:"#ED9B97",controlHeight:40};
+  const p=compose({...templates.commerce,projectMode:"existing",system:custom});
+  const system=lockProject(p);
+  const locked=compose({...agent,system,theme:"ink"});
+  assert.deepEqual(active(locked),["commerce","glass"]);
+  for(const [key,value] of Object.entries(custom)) assert.equal(locked.design.system[key],value);
+  assert.deepEqual(active(compose({...agent,designMode:"brand",pageType:"detail"})),["commerce","ink"]);
+  for (const b of [{...templates.commerce,intent:"triage"}, {...templates.commerce,intent:"lookup"},
+    ...["classic","brand","explore"].map(designMode=>({...agent,designMode}))]){
+    const trial=compose(b);
+    assert.deepEqual(trial.design.mode.benchmarks,[]);
+    assert.doesNotMatch(describe(trial),/审美基准 · /);
+  }
+});
+test("单个控件、局部修改和缺少比较字段的页面保持原有范围",()=>{
+  const widget=compose({...templates.commerce,component:{name:"开关",kind:"switch"}});
+  assert.match(widget.design.mode.benchmarks[0].rule,/只对齐控件内/);
+  const edit=compose({...templates.commerce,designRequest:"只修按钮错位",revisionLevel:"L1"});
+  assert.match(edit.design.mode.benchmarks[0].rule,/指定部位/);
+  assert.match(edit.design.mode.benchmarks.find(ref=>ref.active&&ref.key!=="commerce").rule,/试排/);
+  const {group,...fields}=templates.commerce.fields;
+  const single=compose({...templates.commerce,fields});
+  assert.match(single.design.mode.benchmarks[0].rule,/微强调/);
+});
 test("不从行业、形状、语言、主题或形容词推断创意需求",()=>{
   for (const base of [agent,board]) for (const b of [{},{expression:"brand",theme:"glass"},
     {goal:"更高级更现代",preferences:{brandMotif:"折角",preferredExpression:"brand"}}]) {

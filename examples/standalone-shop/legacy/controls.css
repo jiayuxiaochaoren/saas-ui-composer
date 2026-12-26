@@ -1,0 +1,169 @@
+/* Controls are surfaces only. The host owns the panel, theme, font and spacing. */
+:is(.ocu-period,.ocu-multi-select,.ocu-stepper,.ocu-range,.ocu-money,.ocu-progress) {
+  display:grid; gap:var(--oc-gap); grid-template-columns:minmax(0,1fr);
+}
+:is(.ocu-period,.ocu-multi-select,.ocu-stepper,.ocu-range,.ocu-money,.ocu-progress) .occ-title,
+.ocu-range .occ-scale {
+  display:flex; align-items:baseline; justify-content:space-between; gap:4px var(--oc-gap);
+  flex-wrap:wrap; overflow-wrap:anywhere;
+}
+:is(.ocu-period,.ocu-multi-select,.ocu-stepper,.ocu-range,.ocu-progress) .occ-title span,
+:is(.ocu-segments,.ocu-multi-select) .occ-empty,
+.ocu-range .occ-scale,.ocu-switch small {
+  color:var(--oc-muted); font-size:.9em;
+}
+:is(.ocu-action,.ocu-period,.ocu-stepper,.ocu-money,.ocu-switch) .occ-error:not(:empty) {
+  display:block; margin-block-start:4px; color:var(--oc-danger); overflow-wrap:anywhere;
+}
+:is(.ocu-action,.ocu-period,.ocu-stepper,.ocu-money,.ocu-switch) .occ-error:empty,
+.ocu-period :is(.occ-editor[hidden],.occ-presets:empty,.occ-days:empty),
+.ocu-action .occ-review[hidden],.ocu-multi-select [hidden],.ocu-search [hidden] { display:none }
+:is(.ocu-period,.ocu-action,.ocu-multi-select,.ocu-stepper,.ocu-segments) button {
+  min-height:var(--oc-height); padding:4px 10px; border:1px solid var(--oc-line); border-radius:var(--oc-radius);
+  background:var(--oc-surface); font-weight:550; overflow-wrap:anywhere; max-width:100%; white-space:normal;
+}
+:is(.ocu-period,.ocu-action,.ocu-multi-select,.ocu-stepper,.ocu-segments) button:disabled { opacity:.55 }
+:is(.ocu-period,.ocu-action,.ocu-multi-select,.ocu-stepper,.ocu-segments) button:enabled:hover {
+  border-color:color-mix(in srgb,var(--oc-accent) 50%,var(--oc-line));
+}
+:is(.ocu-period,.ocu-action,.ocu-multi-select,.ocu-stepper,.ocu-segments) button:enabled:active {
+  box-shadow:inset 0 1px 4px color-mix(in srgb,var(--oc-ink) 16%,transparent);
+}
+:is(.ocu-period,.ocu-action) .occ-primary,.ocu-action .occ-trigger[data-tone=primary] {
+  background:var(--oc-accent); color:var(--oc-on-accent); border-color:transparent;
+}
+:is(.ocu-period,.ocu-action) .occ-foot { display:flex; flex-wrap:wrap; gap:var(--oc-gap); justify-content:end }
+:is(.ocu-period,.ocu-action) .occ-foot button { flex:1 1 4em }
+.ocu-period .occ-date,.ocu-stepper input,.ocu-money input { font-variant-numeric:tabular-nums; text-align:center }
+.ocu-period .occ-date { display:flex; align-items:center; justify-content:space-between; gap:6px; padding:8px 14px; box-shadow:var(--oc-shadow) }
+.ocu-period .occ-date::after { content:""; flex:none; width:7px; height:7px; border:solid currentColor; border-width:0 1.5px 1.5px 0; transform:rotate(45deg); margin-bottom:3px }
+.ocu-period .occ-date[aria-expanded=true]::after { transform:rotate(225deg); margin:3px 0 0 }
+.ocu-period .occ-days { display:flex; gap:clamp(1px,1%,4px); margin:3px 0; height:16px }
+.ocu-period .occ-days i,.ocu-range .occ-bars i { flex:1; background:var(--oc-line); border-radius:3px }
+.ocu-period .occ-days .occ-filled { background:var(--oc-accent) }
+.ocu-period .occ-presets,.ocu-multi-select .occ-choices,.ocu-period .occ-dates {
+  display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,5.8em),1fr)); gap:var(--oc-gap);
+}
+.ocu-period .occ-dates { grid-template-columns:repeat(auto-fit,minmax(min(100%,10.5em),1fr)) }
+.ocu-period .occ-dates label { min-width:0; font-size:.92em }
+.ocu-period .occ-dates input {
+  display:block; width:100%; min-height:var(--oc-height); max-width:100%; margin-top:4px;
+  border:1px solid var(--oc-line); border-radius:var(--oc-radius); padding:4px 6px; background:var(--oc-surface);
+}
+.ocu-period .occ-dates input[aria-invalid=true],.ocu-money .occ-sum:has([aria-invalid=true]) { border-color:var(--oc-danger) }
+.ocu-period .occ-editor,.ocu-action .occ-review {
+  display:grid; gap:var(--oc-gap); padding:var(--oc-gap); background:var(--oc-soft); border-radius:var(--oc-panel-radius);
+}
+.ocu-period button[aria-pressed=true],.ocu-multi-select button[aria-pressed=true] {
+  background:var(--oc-tint); color:var(--oc-accent);
+  border-color:color-mix(in srgb,var(--oc-accent) 60%,var(--oc-line));
+}
+.ocu-period button[aria-pressed=true] { box-shadow:inset 0 -2px var(--oc-accent) }
+.ocu-multi-select .occ-choices {
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,6.2em),1fr));
+  max-height:18em; overflow:auto; padding:4px 0; align-content:start;
+}
+.ocu-multi-select .occ-choices button { border-radius:999px }
+.ocu-multi-select .occ-choices button:focus-visible { outline-offset:-3px }
+.ocu-multi-select button[aria-pressed=true]::before { content:"✓ "; font-weight:bold }
+:is(.ocu-search,.ocu-multi-select) .occ-find,.ocu-money .occ-sum {
+  min-height:var(--oc-height); border:1px solid var(--oc-line); border-radius:var(--oc-radius); background:var(--oc-surface);
+  display:flex; align-items:center; gap:8px; padding-inline:10px; box-shadow:var(--oc-shadow);
+}
+:is(.ocu-search,.ocu-multi-select) .occ-find:focus-within,.ocu-money .occ-sum:focus-within {
+  border-color:var(--oc-accent); box-shadow:0 0 0 3px var(--oc-tint);
+}
+:is(.ocu-search,.ocu-multi-select) .occ-find i {
+  width:13px; height:13px; border:1.5px solid var(--oc-muted); border-radius:50%; position:relative; flex:none; margin-right:3px;
+}
+:is(.ocu-search,.ocu-multi-select) .occ-find i::after {
+  content:""; position:absolute; width:6px; height:1.5px; background:var(--oc-muted); transform:rotate(45deg); bottom:-2px; right:-5px;
+}
+:is(.ocu-search,.ocu-multi-select) .occ-find input,.ocu-money .occ-sum input,.ocu-stepper .occ-step input {
+  flex:1; width:100%; background:transparent; padding:5px 0; border:none; outline:none;
+}
+:is(.ocu-search,.ocu-multi-select) .occ-find button {
+  flex:none; min-height:28px; width:28px; padding:0; border:0; color:var(--oc-muted); border-radius:50%; font-size:18px;
+}
+:is(.ocu-search,.ocu-multi-select) .occ-find button:hover { color:var(--oc-ink); background:var(--oc-soft) }
+.ocu-segments .occ-segments,.ocu-stepper .occ-step {
+  display:flex; align-items:stretch; padding:4px; gap:4px; background:var(--oc-soft); border-radius:calc(var(--oc-radius) + 4px);
+}
+.ocu-segments .occ-segments { flex-wrap:wrap }
+.ocu-segments button { flex:1 1 auto; color:var(--oc-muted); background:transparent; border-color:transparent; min-height:calc(var(--oc-height) - 6px) }
+.ocu-segments button[aria-checked=true] { box-shadow:var(--oc-shadow); background:var(--oc-surface); color:var(--oc-ink); border-color:var(--oc-line); font-weight:650 }
+.ocu-stepper .occ-step { align-items:center }
+.ocu-stepper .occ-step input,.ocu-money .occ-sum input { font-size:1.45em; font-weight:600; letter-spacing:-.025em }
+.ocu-stepper .occ-step input:focus-visible { outline:2px solid var(--oc-accent); border-radius:var(--oc-radius) }
+.ocu-stepper input { appearance:textfield }
+.ocu-stepper input::-webkit-inner-spin-button { appearance:none }
+.ocu-stepper .occ-step button {
+  flex:none; width:min(28%,calc(var(--oc-height) + 4px)); min-height:calc(var(--oc-height) + 4px);
+  font-size:1.35em; line-height:1; padding:0; box-shadow:var(--oc-shadow); touch-action:manipulation; user-select:none;
+}
+.ocu-money .occ-money { display:grid; gap:var(--oc-gap); overflow-wrap:anywhere }
+.ocu-money .occ-sum { min-height:calc(var(--oc-height) + 12px) }
+.ocu-money .occ-sum span { color:var(--oc-muted); font-weight:600; max-width:35% }
+.ocu-money .occ-sum input { text-align:start }
+.ocu-range .occ-plot { margin-inline:12px; touch-action:pan-y; cursor:pointer; user-select:none }
+.ocu-range .occ-bars:not(:empty) { height:58px; display:flex; align-items:end; gap:min(1%,4px,var(--occ-bin-gap)) }
+.ocu-range .occ-bars i { border-radius:3px 3px 0 0 }
+.ocu-range .occ-bars .occ-filled { background:linear-gradient(var(--oc-accent),color-mix(in srgb,var(--oc-accent) 32%,var(--oc-surface))) }
+.ocu-range .occ-rail { position:relative; padding:15px 0 }
+.ocu-range .occ-rail::before,.ocu-range .occ-rail i {
+  display:block; content:""; height:4px; background:var(--oc-line); border-radius:4px;
+}
+.ocu-range .occ-rail i { position:absolute; top:15px; background:var(--oc-accent) }
+.ocu-range .occ-rail button {
+  position:absolute; top:50%; width:20px; height:20px; transform:translate(-50%,-50%); background:var(--oc-surface); border-radius:50%;
+  border:2px solid var(--oc-accent); box-shadow:var(--oc-shadow); cursor:grab;
+}
+.ocu-range .occ-rail button::before { content:""; position:absolute; inset:-6px; border-radius:50% }
+.ocu-range .occ-rail button:focus-visible { z-index:1 }
+.ocu-range .occ-rail button:enabled:is(:hover,:focus) { box-shadow:0 0 0 4px var(--oc-tint) }
+.ocu-range .occ-rail button:disabled { cursor:default }
+.ocu-switch .occ-toggle { display:flex; align-items:center; justify-content:space-between; gap:var(--oc-gap); overflow-wrap:anywhere }
+.ocu-switch .occ-toggle:has(:enabled) { cursor:pointer }
+.ocu-switch small { display:block; margin-top:2px }
+.ocu-switch input {
+  flex:none; appearance:none; cursor:pointer; position:relative; margin:0; padding:0; width:40px; height:24px; border:1px solid var(--oc-muted);
+  border-radius:999px; background:var(--oc-soft); color:var(--oc-muted); transition:background-color .15s;
+}
+.ocu-switch input::before {
+  content:""; position:absolute; left:3px; top:3px; width:16px; height:16px; border-radius:50%;
+  background:currentColor; box-shadow:var(--oc-shadow); transition:transform .15s;
+}
+.ocu-switch input:checked { background:var(--oc-accent); color:var(--oc-on-accent); border-color:var(--oc-accent) }
+.ocu-switch input:checked::before { transform:translateX(16px) }
+.ocu-switch input:disabled { cursor:default; opacity:.7 }
+.ocu-switch input[aria-busy=true]::after,.ocu-action .occ-trigger[aria-busy=true]::before {
+  content:""; display:inline-block; width:12px; height:12px; border-radius:50%; border:2px solid currentColor; border-right-color:transparent;
+  animation:occ-spin .75s linear infinite;
+}
+.ocu-switch input[aria-busy=true]::after { position:absolute; left:5px; top:5px; color:var(--oc-soft) }
+.ocu-switch input[aria-busy=true]:checked::after { left:21px; color:var(--oc-accent) }
+.ocu-action .occ-trigger { position:relative; padding-inline:22px }
+.ocu-action .occ-trigger[aria-busy=true]::before { position:absolute; left:6px; top:calc(50% - 6px) }
+.ocu-action .occ-trigger[data-tone=danger] { color:var(--oc-danger); border-color:currentColor }
+.ocu-action .occ-review { margin-block-start:var(--oc-gap); overflow-wrap:anywhere }
+.ocu-status .occ-badge,.ocu-progress .occ-progress { --occ-status:var(--oc-muted) }
+:is(.ocu-status,.ocu-progress) [data-tone=accent] { --occ-status:var(--oc-accent) }
+:is(.ocu-status,.ocu-progress) [data-tone=success] { --occ-status:var(--oc-success) }
+:is(.ocu-status,.ocu-progress) [data-tone=warning] { --occ-status:var(--oc-warning) }
+:is(.ocu-status,.ocu-progress) [data-tone=danger] { --occ-status:var(--oc-danger) }
+.ocu-status .occ-badge {
+  display:inline-flex; align-items:center; gap:5px; padding:3px 8px; font-size:.9em; font-weight:600; border-radius:var(--oc-radius);
+  color:var(--occ-status); background:color-mix(in srgb,var(--occ-status) 11%,var(--oc-surface)); max-width:100%; overflow-wrap:anywhere;
+}
+.ocu-progress .occ-progress { display:flex; gap:min(.7%,4px); height:8px; border-radius:4px; overflow:hidden }
+.ocu-progress .occ-progress span,.ocu-progress .occ-unknown { flex:1; background:var(--oc-line); border-radius:2px }
+.ocu-progress .occ-progress i { display:block; height:100%; background:var(--occ-status) }
+.ocu-progress .occ-unknown i { width:36%; animation:occ-progress 1.4s ease-in-out infinite alternate; border-radius:inherit }
+@keyframes occ-spin { to { rotate:360deg } }
+@keyframes occ-progress { to { transform:translateX(177%) } }
+@media (forced-colors:active) {
+  .ocu-switch input { appearance:auto }
+  .ocu-switch input::before,.ocu-switch input::after { content:none }
+  :is(.ocu-segments,.ocu-period,.ocu-multi-select) :is([aria-checked=true],[aria-pressed=true]) { outline:2px solid Highlight; outline-offset:-2px }
+  .ocu-progress .occ-progress i,.ocu-range .occ-bars .occ-filled,.ocu-period .occ-days .occ-filled,.ocu-range .occ-rail i { background:Highlight; forced-color-adjust:none }
+}

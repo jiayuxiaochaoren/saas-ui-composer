@@ -1,0 +1,5 @@
+.plan-imports code {font-family:ui-monospace,SFMono-Regular,Menlo,monospace;overflow-wrap:anywhere}
+.plan-imports code {font-size:12px;white-space:pre-wrap;line-height:1.7}
+.plan-imports summary {cursor:pointer;font-size:13px;color:var(--accent)}
+.plan-imports code {background:var(--soft);padding:12px;border-radius:8px;display:block;margin:8px 0}
+.plan-imports {padding:12px 0;border-bottom:1px solid var(--line)}

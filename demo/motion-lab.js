@@ -7,17 +7,28 @@ const orbitMotionLab = (() => {
     ["cash", "资金计划", "Wallet"],
   ];
   const keys = ["新购", "续费", "增购"];
-  function mountRevenue(root) {
+  function mountRevenue(root, props = {}, emit = () => {}) {
+    const data = props.data;
+    const ledger = data ? data.rows : receipts;
+    const asOf = data && Date.parse(data.asOf);
+    const date = data ? n => new Date(asOf + 86400000 * n).toISOString().slice(0,10) : dayKey;
+    if (data && (!Number.isFinite(asOf) || !Array.isArray(ledger) || !ledger.every(r =>
+      r?.id != null && Number.isInteger(r.day) && r.day <= 0 && Number.isFinite(r.amount) &&
+      r.amount >= 0 && keys.includes(r.type) && r.client && r.plan))) {
+      root.textContent = "暂无可分析的回款记录";
+      return;
+    }
+    const events = new AbortController();
     const find = (s) => root.querySelector(s);
-    let span = 30,
-      day = -2,
+    let span = [7,14,30].includes(props.span) ? props.span : 30,
+      day = Number.isInteger(props.day) ? props.day : data ? 0 : -2,
       rows = [],
       previous = [],
       series = [],
       peak = 0,
       total = 0;
     const included = new Set(keys);
-    const stamp = (n) => dayKey(n).slice(5).replace("-", "/");
+    const stamp = (n) => date(n).slice(5).replace("-", "/");
     const signed = (n) => (n < 0 ? "−" : n > 0 ? "+" : "") + currency(Math.abs(n));
     const all = (sel, fn) => root.querySelectorAll(sel).forEach(fn);
     root.innerHTML = `<div class="rev-grid">
@@ -57,12 +68,12 @@ const orbitMotionLab = (() => {
       find(".rev-tip").textContent = `${stamp(d)}  ${currency(value)}`;
       find(".rev-tip").style.setProperty("--edge", x + "%");
     }
-    function pin(d) {
+    function pin(d, notify = true) {
       day = Math.max(1 - span, Math.min(0, d));
       point(day);
       plot.setAttribute("aria-valuemin", 1 - span);
       plot.setAttribute("aria-valuenow", day);
-      plot.setAttribute("aria-valuetext", `${dayKey(day)}，${currency(series[day + span - 1])}`);
+      plot.setAttribute("aria-valuetext", `${date(day)}，${currency(series[day + span - 1])}`);
       const entries = rows.filter((r) => r.day === day);
       find(".rev-rows h3").innerHTML =
         `${stamp(day)} 入账明细 <small>${entries.length} 笔 · ${currency(sumAmounts(entries))}</small>`;
@@ -73,15 +84,20 @@ const orbitMotionLab = (() => {
       find(".rev-records").innerHTML =
         entries
           .map(
-            (r) =>
-              `<button data-receipt="${r.id}">${mark(r.client)}<span><b>${clients[r.client]}</b><small>${r.type} · ${plans[r.plan].name}</small></span><strong>${currency(r.amount)}</strong>${icon("ChevronRight", 14)}</button>`,
+            (r) => {
+              const logo = data
+                ? `<span class="mark" aria-hidden="true" style="--color:var(--primary)">${esc([...String(r.client)][0])}</span>`
+                : mark(r.client);
+              return `<button data-receipt="${esc(r.id)}">${logo}<span><b>${data?esc(r.client):clients[r.client]}</b><small>${r.type} · ${data?esc(r.plan):plans[r.plan].name}</small></span><strong>${currency(r.amount)}</strong>${icon("ChevronRight", 14)}</button>`;
+            },
           )
           .join("") ||
         `<p>当日没有符合条件的回款。<button class="plain" data-rev-reset>查看全部类型</button></p>`;
+      if (notify) emit("select",{date:date(day),day,span,types:[...included],amount:sumAmounts(entries)});
     }
-    function draw() {
-      const current = receipts.filter((r) => r.day > -span),
-        prior = receipts.filter((r) => r.day <= -span && r.day > -2 * span);
+    function draw(notify = true) {
+      const current = ledger.filter((r) => r.day > -span),
+        prior = ledger.filter((r) => r.day <= -span && r.day > -2 * span);
       rows = current.filter((r) => included.has(r.type));
       previous = prior.filter((r) => included.has(r.type));
       total = sumAmounts(rows);
@@ -137,7 +153,7 @@ const orbitMotionLab = (() => {
           ? "取消勾选可单独核对某类回款。"
           : "仅统计" + keys.filter((k) => included.has(k)).join("、") + "，可恢复全部类型。";
       find("[data-rev-all]").disabled = included.size === 3;
-      pin(day);
+      pin(day, notify);
     }
     root.addEventListener("click", (e) => {
       const b = e.target.closest("button");
@@ -159,7 +175,7 @@ const orbitMotionLab = (() => {
       } else return;
       draw();
       if (b.hasAttribute("data-rev-reset")) plot.focus({ preventScroll: true });
-    });
+    },{signal:events.signal});
     const dateAt = (e) => {
       const rect = plot.getBoundingClientRect();
       return (
@@ -196,7 +212,12 @@ const orbitMotionLab = (() => {
         pin(target);
       }
     };
-    draw();
+    draw(false);
+    return () => {
+      events.abort();
+      plot.onpointermove = plot.onpointerleave = plot.onpointerdown = plot.onpointerup = null;
+      plot.onpointercancel = plot.onlostpointercapture = plot.onkeydown = null;
+    };
   }
   function bind() {
     const lab = document.querySelector("#jump-motion");
@@ -229,5 +250,18 @@ const orbitMotionLab = (() => {
   const render =
     () => `<div class="ml-scenes ml-toggle" role="group" aria-label="业务场景">${scenes.map(([key, label, glyph]) => `<button data-ml-scene="${key}" aria-controls="ml-${key}">${icon(glyph, 16)}${label}</button>`).join("")}</div>
  ${scenes.map(([key, name]) => `<section id="ml-${key}" aria-label="${name}" class="ml-screen" hidden></section>`).join("")}`;
-  return { render, bind };
+  function renderItem(id) {
+    const [key,name] = scenes.find(([key]) => id==="motion-"+key);
+    return `<section id="ml-${key}" aria-label="${name}" class="ml-screen"></section>`;
+  }
+  function bindItem(section,id) {
+    const index = scenes.findIndex(([key]) => id==="motion-"+key);
+    const props = typeof originalProps === "undefined" ? {} : originalProps;
+    const emit = typeof originalEmit === "function" ? originalEmit : () => {};
+    return [mountRevenue, orbitSpaceLab.mount, orbitCashLab.mount][index](section.querySelector(".ml-screen"),props,emit);
+  }
+  const items = scenes.map(([key,title,icon])=>({
+    id:"motion-"+key,title,icon,keywords:"场景动效 "+title,
+  }));
+  return { render, bind, items, renderItem, bindItem };
 })();

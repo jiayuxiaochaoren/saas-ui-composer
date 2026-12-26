@@ -1,0 +1,44 @@
+/* Theme variables are resolved where each component sits, never on the page root. */
+:where(.ocu) {
+  --oc-ink:var(--ink,#202329);
+  --oc-muted:var(--muted,#606670);
+  --oc-surface:var(--surface,#fff);
+  --oc-soft:var(--soft,#f2f3f5);
+  --oc-line:var(--line,#dadddf);
+  --oc-accent:var(--accent,var(--primary,#244cb4));
+  --oc-on-accent:var(--on-accent,var(--on-primary,#fff));
+  --oc-tint:var(--tint,color-mix(in srgb,var(--oc-accent) 10%,var(--oc-surface)));
+  --oc-danger:var(--danger-ink,#b13332);
+  --oc-warning:var(--warning-ink,#974611);
+  --oc-success:var(--success-ink,#176548);
+  --oc-chart-2:var(--chart-2-ink,#815496);
+  --oc-chart-3:var(--chart-3-ink,#a45a1c);
+  --oc-radius:var(--control-radius,8px);
+  --oc-panel-radius:var(--panel-radius,14px);
+  --oc-height:var(--control-h,36px);
+  --oc-gap:var(--space,8px);
+  --oc-shadow:var(--control-shadow,0 1px 3px #161d3114);
+  min-width:0;
+  font:inherit;
+  font-size:14px;
+  font-variant-numeric:tabular-nums;
+  line-height:1.5;
+  color:var(--oc-ink);
+  text-align:start;
+}
+:where(.ocu,.ocu *,.ocu *::before,.ocu *::after) {box-sizing:border-box}
+:where(.ocu) :where(button, input, select, textarea) {font:inherit;letter-spacing:inherit;color:inherit;min-width:0;margin:0}
+:where(.ocu) :where(button) {border:0;background:transparent;padding:0;cursor:pointer}
+:where(.ocu) :where(button:disabled) {cursor:default}
+:where(.ocu[aria-disabled="true"]) {opacity:.58;cursor:default}
+.ocu :focus-visible {outline:2px solid var(--oc-accent);outline-offset:2px}
+:where(.ocu[data-oc-style=minimal]) {--oc-radius:6px;--oc-panel-radius:10px;--oc-shadow:none;--oc-height:34px}
+:where(.ocu[data-oc-style=soft]) {--oc-radius:11px;--oc-panel-radius:20px;--oc-height:40px;--oc-gap:10px;--oc-shadow:var(--surface-shadow,0 3px 12px #161d3114)}
+:where(.ocu[data-oc-style=industrial]) {--oc-radius:4px;--oc-panel-radius:6px;--oc-height:32px;--oc-gap:6px;--oc-shadow:none}
+:where(.ocu[data-oc-style=industrial]) :where(strong,b,output,time) {font-family:ui-monospace,monospace}
+:where(.ocu[data-oc-style=immersive]) {--oc-radius:9px;--oc-panel-radius:16px;--oc-line:color-mix(in srgb,var(--oc-ink) 13%,var(--oc-surface))}
+:where(.ocu[data-oc-style=workstation]) {--oc-radius:5px;--oc-panel-radius:8px;--oc-height:32px;--oc-gap:6px;--oc-shadow:none}
+:where(.ocu[data-oc-style=spatial]) {--oc-radius:12px;--oc-panel-radius:24px;--oc-height:44px;--oc-gap:12px}
+@media (prefers-reduced-motion:reduce) {
+  .ocu *, .ocu *::before, .ocu *::after {animation:none!important;transition:none!important}
+}

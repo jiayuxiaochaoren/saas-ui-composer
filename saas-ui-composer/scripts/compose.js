@@ -18,6 +18,8 @@
     ? require("./design-modes.js") : globalThis.OrbitDesignModes;
   const revisionKit = typeof module !== "undefined" && module.exports
     ? require("./revision.js") : globalThis.OrbitRevision;
+  const library = typeof module !== "undefined" && module.exports
+    ? require("./library.js") : globalThis.OrbitLibrary;
   const intents = {
     analyze: "判断变化与来源",
     lookup: "检索与核对",
@@ -1057,6 +1059,7 @@
       "emphasis",
       "frequency",
       "environment",
+      "regions",
       "component",
       "system",
     ];
@@ -1361,7 +1364,8 @@
     const { time, category, measure, series, reference, aggregate, destination } = encoding;
     const kind = time ? "line" : reference || aggregate || destination || encoding.scope ? "distribution" : "bar";
     const treatment = time && sampled ? "sampled" : series || !time ? "grouped" : "standard";
-    const tokens = componentKit.chartTokens(language, treatment);
+    const useStyle = !design.style.inherited && design.expression.source === "recommended";
+    const tokens = componentKit.chartTokens(language, treatment, useStyle ? design.style.key : undefined);
     const curve = tokens["chart-curve"] === "linear" ? "直线连接相邻实测点" : "连续量才用单调曲线，保留峰谷，离散值改用直线";
     const area = tokens["chart-area-opacity"] === "0" ? "省去面积填充" : "仅单一非负系列且零点可见时铺淡色面积";
     const highDensity = b.volume === "large" || b.device === "mobile";
@@ -1963,7 +1967,13 @@
       c.gates.push(result.pageLayout.scope);
       if (!read) c.states.push("复核候选", "提交中", "生效或还原");
     }
+    const groupExample = result.design.component.example;
+    if (groupExample && !groupExample.includes("&") && !brief.component) {
+      const direct = result.design.reuse.items.find(i=>i.example?.startsWith(groupExample + "&item="));
+      if (direct) result.design.component.example=direct.example;
+    }
     arrangePage(result, group, revision);
+    result.design.style.craft = componentKit.styleCraft(result);
     const policy = modes.forPlan(result);
     const graphic = policy.maxFeatureAreas || policy.functionalOnly ? planGraphic(result) : {
       mode:"none",target:result.design.hierarchy?.primary.title || result.title,
@@ -1973,6 +1983,12 @@
     resolved.presentation = modes.presentation(resolved, result.pageLayout.mode, graphic);
     result.design.mode = resolved;
     if (revision) result.design.revision = revisionKit.planRevision(result, revision);
+    resolved.benchmarks = modes.benchmarks(result);
+    if (resolved.benchmarks.length) {
+      result.design.acceptance.quality.push(
+        "关闭颜色和动效，核实主次与选中状态。切换明暗后，复查内嵌、活动件与浮层的边界，悬停相邻项时原选择仍可辨认。"
+      );
+    }
     if (resolved.functionalOnly && graphic.variants.length) {
       graphic.mode = "functional";
       graphic.reason = "只在标准控件内保留定位标记，不增加特色区域。";
@@ -1991,6 +2007,7 @@
       "抽掉关键字段或收紧权限后撤去失效标记和入口。只读不写入，图形不触发提交。",
       "去掉装饰、颜色和动效后仍能读数、辨认状态和继续操作。检查命中区、焦点和提示不会遮住数据。",
     ] : [];
+    result.design.library = library.select(result);
     const sys = result.design.system;
     if (result.palette.provisional) {
       result.palette.usage = "缺少项目色值，以下仅供试排。请先读取宿主样式后再应用。";
@@ -2080,6 +2097,8 @@
       ] : []),
       "设计模式 · " + (plan.design.mode.reduced ? modes.labels[plan.design.mode.requested]+" → " : "") +
         plan.design.mode.name + " · " + (plan.design.mode.reason ? plan.design.mode.reason+"。" : "") + plan.design.mode.guidance + plan.design.mode.presentation,
+      ...plan.design.mode.benchmarks.filter(ref => ref.active).map(ref =>
+        "审美基准 · " + ref.name + " · " + ref.role + " · " + ref.rule),
       "视觉复核 · " + acceptance.quality.join(" "),
       `视觉语言 · ${expression.name} · ${expression.type}${expression.surface}沿用项目色板和控件规格。`,
       "业务图形 · " + brandGraphic.target + " · " + brandGraphic.reason,
@@ -2093,6 +2112,11 @@
         "图表交互 · " + chart.interaction + chart.fallback + chart.dense,
       ]),
       "视觉风格 · " + style.name + " · " + style.reason + style.description,
+      "组件造型 · " + style.craft.components,
+      "卡片设计 · " + style.craft.cards,
+      "图表表现 · " + style.craft.charts,
+      "交互细节 · " + style.craft.interaction,
+      "风格验收 · " + style.craft.verify,
       "明暗策略 · " + color.guidance,
       ...(color.series.length ? ["数据系列 · 按需取用，排序或筛选后保留分类与图例对应。" +
         color.series.map(s => s.color + " " + s.mark + " / " + s.shape).join("，")] : []),
@@ -2108,6 +2132,10 @@
         return `复用 · ${i.name}${detail} assets/orbit.html?tool=${i.example}`;
       }),
       plan.design.reuse.scope + plan.design.reuse.verify,
+      ...(plan.design.library.command ? [
+        "可直接引入 · "+plan.design.library.items.map(i=>i.name).join("、"),
+        plan.design.library.command, plan.design.library.imports,
+      ] : []),
       ...(cards ? [
         "卡片组合 · " + cards.guidance,
         ...cards.items.map((item) =>

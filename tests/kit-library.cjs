@@ -37,15 +37,16 @@ async function run() {
     const extra = await p.evaluate(() =>
       [
         ["cards", orbitCardLibrary],
+        ["featured", orbitFeatured],
         ["loading", orbitLoading],
       ].flatMap(([key, lib]) =>
         lib.items.map(({ id, title }) => [id, title, key]),
       ),
     );
-    assert.equal(extra.length, 18);
+    assert.equal(extra.length, 25);
     items.push(...extra);
-    assert.equal(new Set(items.map((i) => i[0])).size, 82);
-    assert.equal(new Set(items.map((i) => i[1])).size, 82);
+    assert.equal(new Set(items.map((i) => i[0])).size, 89);
+    assert.equal(new Set(items.map((i) => i[1])).size, 89);
     const {
       compose,
       presets,
@@ -88,6 +89,9 @@ async function run() {
           (kind) =>
             compose({
               ...brief,
+              // Brand-only visualizations are deliberately gated in the default mode.
+              ...(["prism-factory","prism-spectrum","prism-ring","weft-flow","weft-ridge","weft-swatches"].includes(id)
+                ? {designMode:"brand"} : {}),
               component: { name: title, kind },
             }).design.component.example ===
             group + "&item=" + id,
@@ -177,7 +181,7 @@ async function run() {
     assert.deepEqual(errors, []);
     console.log(
       engine.name(),
-      "82 distinct searchable examples, focus, width, deep links, dispatch and residential previews and field fallback passed",
+      "89 distinct searchable examples, focus, width, deep links, dispatch and residential previews and field fallback passed",
     );
   } finally {
     await browser.close();

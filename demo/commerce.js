@@ -4,6 +4,7 @@
   const root = document.querySelector("#scene");
   window.bindChartHint({ trigger: "[data-shop=day]", plot: ".points", tip: ".day-tip", marks: "i" });
   const options = new URLSearchParams(location.search);
+  const lab = parent !== window && options.get("labFrame")==="1" ? commerceStylePreview(root) : null;
   const readOnly = options.get("access") === "read";
   const hasProducts = options.get("product") !== "off";
   const hasChannels = options.get("channel") !== "off";
@@ -261,7 +262,7 @@
 
   function controls() {
     return `<div class="toolbar">
-      <div><h1 tabindex="-1">${views[state.view]}</h1><span class="range">${Scene.icon("calendar-blank", 16)}2026 · ${dayLabel()}</span>
+      <div>${lab && state.view ? btn("view",0,Scene.icon("caret-left",16)+"概览",'class="shop-return" aria-label="返回店铺概览"') : ""}<h1 tabindex="-1">${views[state.view]}</h1><span class="range">${Scene.icon("calendar-blank", 16)}2026 · ${dayLabel()}</span>
       ${btn("about", 0, `演示数据 ${Scene.icon("info", 16)}`, 'class="about" aria-label="演示数据与指标说明"')}</div>
       <div class="filters">
         <div class="segment" role="group" aria-label="统计周期">${[7, 14, 30].map((n) => btn("days", n, "近 " + n + " 天", pressed(state.days === n))).join("")}</div>
@@ -300,6 +301,7 @@
     const step = Math.ceil(peak / 4 / factor) * factor;
     const X = (i) => ((i + 0.5) * 1000) / n;
     const Y = (y) => 200 - (y / step) * 50;
+    lab?.plot({now, before, X, Y, metric:m});
     // An empty day has zero sales, but an undefined average. Break the curve at these gaps.
     const path = (list, fill = false) =>
       list
@@ -320,7 +322,7 @@
           ? now
               .map(
                 (a, i) =>
-                  `<rect x="${X(i) - 300 / n}" y="${Y(a)}" width="${600 / n}" height="${200 - Y(a)}" rx="3" fill="#c1e704"/>`,
+                  a === null ? "" : `<rect x="${X(i) - 300 / n}" y="${Y(a)}" width="${600 / n}" height="${200 - Y(a)}" rx="3" fill="#c1e704"/>`,
               )
               .join("")
           : `<path d="${path(now, true)}" fill="url(#glow)"/><path d="${path(now)}" stroke="#c1e704" stroke-width="2.6" vector-effect="non-scaling-stroke"/>`
@@ -432,7 +434,7 @@
               : ""
           }
           ${p.trace}<span class="pvalue"><b>${cash(p.amount)}</b><small>${p.qty} 件</small></span>${full ? Scene.icon("caret-right", 16) : ""}`,
-            'title="查看该商品的订单"',
+            'title="查看该商品的订单"' + (lab && !full ? ` style="--rank-share:${100*p.amount/(ranked[0].amount||1)}%"` : ""),
           ),
         )
         .join("")}</div>
@@ -547,17 +549,18 @@
       <div class="headline"><h2>实付总额</h2>${byChannel && hasProducts ? btn("mode", 1, Scene.icon("squares-four", 15) + "渠道对比") : ""}${btn("view", 2, more("查看订单"))}</div>
       <div class="turnover"><strong>${cash(total)}<span>.00</span></strong>
         <em class="${delta < 0 ? "neg" : ""}">${delta < 0 ? Scene.icon("trend-down", 17, "bold") : Scene.icon("trend-up", 17, "bold")}${Math.abs((100 * delta) / prior).toFixed(1)}%</em>
+        ${lab ? lab.daily(rows,state.days) : ""}
       </div>
       <div class="delta">较上期${delta < 0 ? "减少" : "增加"} <b>${cash(Math.abs(delta))}</b><span>上期 ${cash(prior)}</span></div>
       <div class="mix" aria-hidden="true">${groups.map((g) => `<i style="flex:${g.value};--tone:${g.color}"></i>`).join("")}</div>
-      <div class="mix-key">${groups.map((g) => btn(byChannel ? "channel" : "stage", g.i, `<span><i style="background:${g.color}"></i>${g.label}</span><b>${cash(g.value)}</b>`, name(g.label + " " + ((g.value * 100) / total).toFixed(1) + "% · 查看订单"))).join("")}</div>
+      <div class="mix-key">${groups.map((g) => btn(byChannel ? "channel" : "stage", g.i, `<span><i style="background:${g.color}"></i>${g.label}</span><b>${cash(g.value)}</b>`, name(g.label + " " + ((g.value * 100) / total).toFixed(1) + "% · 查看订单") + (lab ? ` style="--mix-share:${100*g.value/total}%"` : ""))).join("")}</div>
     </section>`;
   }
   function queue(rows) {
     const done = rows.filter((o) => o.stage === 2).length;
     const pct = (100 * done) / rows.length;
     return `<section class="panel queue"><div class="headline"><h2>履约进度</h2>${btn("view", 3, more("按小时查看"))}</div>
-    <div class="completion"><strong>${pct.toFixed(1)}%</strong><span>已完成 ${done} / ${rows.length} 单</span></div>
+    <div class="completion">${lab ? lab.dial(pct) : ""}<strong>${pct.toFixed(1)}%</strong><span>已完成 ${done} / ${rows.length} 单</span></div>
     <div class="meter" style="--share:${pct}%"></div>
       ${stages
         .map((stage, i) => {
@@ -720,6 +723,7 @@
         <section class="panel recent"><div class="headline"><h2>最新订单</h2>${btn("view", 2, more("全部订单"))}</div>${table(list, true)}</section>
         ${showSplit ? channelSplit() : ""}</div>`);
     if (state.view === 2) refreshTable();
+    lab?.mount();
     if (top && window.scrollY !== top) window.scrollTo({ top, behavior: "instant" });
   }
   function switchView(view, filters = {}) {

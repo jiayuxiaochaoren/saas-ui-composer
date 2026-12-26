@@ -1890,6 +1890,25 @@ button.series::before {
 .order-only .delivery-steps {
   margin-top: 14px;
 }
+/* Keep SKU comparisons and order drill-through on the selected lab palette. */
+html[data-template="commerce"][data-lab-frame] #scene {
+  & .sku-trend {
+    color: var(--accent);
+  }
+  & .sku-grid-row button, & [data-shop="back-cross"] {
+    background: var(--soft);
+    border-radius: var(--control-radius);
+  }
+  & .sku-grid-row button:is(:hover, :focus-visible), & [data-shop="back-cross"]:is(:hover, :focus-visible) {
+    background: var(--subtle);
+  }
+  & .sku-grid-row button i {
+    background: linear-gradient(90deg, var(--lab-key, var(--accent)) var(--value), var(--line) var(--value));
+  }
+  & .delivery-steps li + li::before {
+    background: var(--line);
+  }
+}
 @container (max-width: 1060px) {
   #scene .sku-grid-row button {
     flex-direction: column;

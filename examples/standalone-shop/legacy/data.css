@@ -1,0 +1,199 @@
+/* Measurements use the host's surfaces. Keep the value stationary while a chart is inspected. */
+:is(.ocu-trend,.ocu-metric,.ocu-data-table,.ocu-ranking,.ocu-distribution,.ocu-pagination) {
+  container:ocd / inline-size;
+  overflow-wrap:anywhere;
+}
+:is(.ocu-trend,.ocu-data-table,.ocu-ranking,.ocu-distribution) .ocd-empty {
+  padding:var(--oc-gap) 0;
+  color:var(--oc-muted);
+}
+.ocu-metric .ocd-metric {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  width:100%;
+  gap:var(--oc-gap);
+  border-radius:var(--oc-radius);
+  text-align:start;
+}
+.ocu-metric .ocd-measure {display:grid;min-width:0;gap:4px;color:var(--oc-muted);font-size:13px}
+.ocu-metric .ocd-measure strong {
+  color:var(--oc-ink);
+  font-size:clamp(24px,10cqi,34px);
+  font-weight:620;
+  line-height:1.25;
+  letter-spacing:-.035em;
+}
+.ocu-metric .ocd-measure small {font-size:13px;font-weight:500;letter-spacing:normal;margin-inline-start:6px}
+.ocu-metric .ocd-delta {font-size:12px}
+.ocu-metric .ocd-delta b {color:var(--oc-accent);font-weight:600}
+.ocu-metric button:hover:enabled strong {color:var(--oc-accent)}
+.ocu-metric svg {display:block;max-width:40%;height:auto}
+.ocu-trend .ocd-readout,.ocu-trend .ocd-readout > span {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:baseline;
+  justify-content:space-between;
+  gap:4px 14px;
+}
+.ocu-trend .ocd-readout > span {color:var(--oc-muted);font-size:12px;justify-content:start}
+.ocu-trend .ocd-readout b {font-size:13px;color:var(--oc-ink)}
+.ocu-trend :is(.ocd-now,.ocd-previous)::before {
+  content:"";
+  display:inline-block;
+  margin-inline-end:5px;
+  width:15px;
+  border-top:2px solid var(--oc-accent);
+  vertical-align:middle;
+}
+.ocu-trend .ocd-previous::before {border-top:2px dashed var(--oc-chart-2)}
+.ocu-trend .ocd-plot {margin-block-start:var(--oc-gap);border-radius:var(--oc-radius);touch-action:pan-y}
+.ocu-trend .ocd-plot.ocd-target {cursor:pointer}
+.ocu-trend svg {display:block;max-width:100%;pointer-events:none}
+.ocu-trend text {font-size:11px;fill:var(--oc-muted)}
+.ocu-trend .ocd-grid {stroke:var(--oc-line);stroke-dasharray:var(--chart-dash,3 4)}
+.ocu-trend .ocd-zero {stroke:var(--oc-line)}
+.ocu-trend .ocd-bar {fill:var(--oc-accent)}
+:is(.ocu-trend,.ocu-metric) .ocd-series {color:var(--oc-accent)}
+:is(.ocu-trend,.ocu-metric) .ocd-series path {
+  fill:none;
+  stroke:currentColor;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+  stroke-width:var(--chart-stroke,2.3px);
+}
+:is(.ocu-trend,.ocu-metric) .ocd-series circle {stroke:currentColor;stroke-width:1.5px;fill:var(--oc-surface)}
+.ocu-metric .ocd-series circle {stroke-width:0;fill:currentColor;r:1.6px}
+.ocu-trend .ocd-prior {color:var(--oc-chart-2)}
+.ocu-trend .ocd-prior path {stroke-width:1.65px;stroke-dasharray:var(--chart-dash,5 5)}
+.ocu-trend .ocd-marker path {stroke:var(--oc-muted);stroke-width:1;stroke-opacity:.6}
+.ocu-trend .ocd-marker circle {stroke:var(--oc-surface);stroke-width:2;fill:var(--oc-accent)}
+.ocu-trend .ocd-marker .ocd-previous {fill:var(--oc-chart-2)}
+
+:is(.ocu-ranking,.ocu-distribution) .ocd-label {display:block;margin-block-end:var(--oc-gap)}
+:is(.ocu-ranking,.ocu-distribution) ol {display:grid;list-style:none;padding:0;margin:0;gap:3px}
+:is(.ocu-ranking,.ocu-distribution) li {display:block;min-width:0;padding:0;margin:0}
+:is(.ocu-ranking,.ocu-distribution) .ocd-row {
+  display:grid;
+  grid-template-columns:16px minmax(0,1fr) auto;
+  align-items:center;
+  gap:6px var(--oc-gap);
+  border-radius:var(--oc-radius);
+  text-align:start;
+  font-size:13px;
+  width:100%;
+  padding:var(--oc-gap);
+  min-height:var(--oc-height);
+}
+:is(.ocu-ranking,.ocu-distribution) .ocd-row strong {font-weight:600}
+:is(.ocu-ranking,.ocu-distribution) .ocd-row:enabled:hover {background:var(--oc-soft)}
+:is(.ocu-ranking,.ocu-distribution) .ocd-row:is([aria-pressed=true],[aria-current=true]) {
+  background:var(--oc-tint);
+  box-shadow:inset 3px 0 var(--oc-accent);
+}
+.ocu-ranking .ocd-index {font-size:12px;text-align:center;color:var(--oc-muted)}
+.ocu-ranking .ocd-track {
+  position:relative;
+  grid-column:2 / -1;
+  height:6px;
+  background:var(--oc-soft);
+  border-radius:var(--oc-radius);
+}
+.ocu-ranking .ocd-track i {position:absolute;inset-block:0;border-radius:inherit;background:var(--oc-accent)}
+.ocu-ranking .ocd-track b {position:absolute;inset-block:-2px;width:1px;background:var(--oc-muted)}
+.ocu-distribution .ocd-row {grid-template-columns:12px minmax(0,1fr) auto 4.8em}
+.ocu-distribution .ocd-share {text-align:end;color:var(--oc-muted);font-size:12px}
+.ocu-distribution .ocd-band {
+  display:flex;
+  height:14px;
+  overflow:hidden;
+  border-radius:var(--oc-radius);
+  margin:calc(var(--oc-gap)*1.5) 0 var(--oc-gap);
+}
+.ocu-distribution .ocd-key {width:11px;height:11px;border-radius:3px}
+.ocu-distribution .ocd-band span + span {box-shadow:inset 2px 0 var(--oc-surface)}
+.ocu-distribution :is(.ocd-tone-0,.ocd-tone-3) {background-color:var(--oc-accent)}
+.ocu-distribution :is(.ocd-tone-1,.ocd-tone-4) {background-color:var(--oc-chart-2)}
+.ocu-distribution :is(.ocd-tone-2,.ocd-tone-5) {background-color:var(--oc-chart-3)}
+.ocu-distribution :is(.ocd-tone-3,.ocd-tone-4,.ocd-tone-5) {
+  background-image:repeating-linear-gradient(-55deg,transparent 0 3px,color-mix(in srgb,var(--oc-surface) 70%,transparent) 3px 5px);
+}
+
+/* The pager lives alongside the table so the scroll port never clips it. */
+.ocu-data-table .ocd-scroll {overflow:auto;border-radius:var(--oc-radius)}
+.ocu-data-table table {width:100%;border-collapse:collapse;text-align:start;font-size:13px}
+.ocu-data-table :is(th,td) {text-align:start;padding:calc(1.4 * var(--oc-gap));vertical-align:middle;min-width:7em}
+.ocu-data-table th {background:var(--oc-soft);font-size:12px;font-weight:500;color:var(--oc-muted)}
+.ocu-data-table td {border-bottom:1px solid var(--oc-line)}
+.ocu-data-table .ocd-num {font-variant-numeric:tabular-nums;text-align:end}
+.ocu-data-table .ocd-field {display:none}
+.ocu-data-table td button {text-align:inherit;font-weight:550;color:var(--oc-accent);overflow-wrap:anywhere;max-width:100%}
+.ocu-data-table tr:has(button:hover:enabled) {background:var(--oc-soft)}
+.ocu-data-table tr:is(:has([aria-pressed=true]),[aria-current=true]) {background:var(--oc-tint);box-shadow:inset 3px 0 var(--oc-accent)}
+.ocu-data-table td button:hover:enabled {text-decoration:underline;text-underline-offset:3px}
+@container ocd (max-width:460px) {
+  .ocu-data-table thead {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .ocu-data-table :is(table,tbody,tr) {display:block}
+  .ocu-data-table tbody tr {padding:var(--oc-gap);border-bottom:1px solid var(--oc-line)}
+  .ocu-data-table td {
+    display:grid;
+    grid-template-columns:minmax(0,1fr) minmax(0,2fr);
+    gap:var(--oc-gap);
+    padding:4px 0;
+    min-width:0;
+    border:none;
+    text-align:end;
+  }
+  .ocu-data-table .ocd-field {display:block;text-align:start;color:var(--oc-muted)}
+}
+
+.ocu-pagination nav,.ocu-pagination .ocd-pages {display:flex;align-items:center;flex-wrap:wrap}
+.ocu-pagination nav {
+  justify-content:space-between;
+  gap:var(--oc-gap) calc(1.5 * var(--oc-gap));
+  padding-block:var(--oc-gap);
+  color:var(--oc-muted);
+  font-size:12px;
+}
+.ocu-pagination .ocd-range {margin-inline-end:auto}
+.ocu-pagination .ocd-pages {justify-content:center;gap:4px}
+.ocu-pagination .ocd-pages span {text-align:center;min-width:16px}
+.ocu-pagination :is(button,select) {
+  display:inline-flex;
+  justify-content:center;
+  align-items:center;
+  width:auto;
+  max-width:100%;
+  min-width:min(32px,12cqi);
+  min-height:clamp(32px,var(--oc-height),40px);
+  padding:0 6px;
+  border:1px solid var(--oc-line);
+  border-radius:var(--oc-radius);
+  color:var(--oc-ink);
+  background:var(--oc-surface);
+  font-weight:500;
+}
+.ocu-pagination .ocd-number {border-color:transparent;background:transparent}
+.ocu-pagination button:hover:enabled {background:var(--oc-soft);border-color:var(--oc-line)}
+.ocu-pagination .ocd-pages button[aria-current=page] {
+  font-weight:650;
+  color:var(--oc-on-accent);
+  background:var(--oc-accent);
+  border-color:var(--oc-accent);
+}
+.ocu-pagination button:disabled {opacity:.48}
+@container ocd (max-width:560px) {
+  .ocu-pagination .ocd-pages {width:100%;gap:2px}
+}
+@container ocd (max-width:355px) {
+  .ocu-pagination .ocd-pages .ocd-number:not([aria-current],:nth-child(2),:nth-last-child(2)) {display:none}
+  .ocu-pagination .ocd-pages span {display:none}
+  .ocu-pagination .ocd-pages:has(> :nth-child(8)) .ocd-number:not([aria-current]) {display:none}
+}
+@container ocd (max-width:240px) {
+  .ocu-distribution .ocd-row {grid-template-columns:12px minmax(0,1fr) auto}
+  .ocu-distribution .ocd-share {grid-column:3}
+}
+@media (forced-colors:active) {
+  .ocu-pagination button[aria-current],:is(.ocu-data-table,.ocu-distribution,.ocu-ranking) button[aria-pressed=true] {outline:2px solid Highlight;outline-offset:-3px}
+}

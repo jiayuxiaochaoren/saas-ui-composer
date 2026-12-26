@@ -4,7 +4,7 @@ const assert=require("node:assert/strict");
 const path=require("node:path");
 const {pathToFileURL}=require("node:url");
 const engine=process.env.ENGINE||"chromium";
-const url=pathToFileURL(path.resolve(__dirname,"../saas-ui-composer/assets/crm.html")).href;
+const url=pathToFileURL(process.env.CRM_FILE||path.resolve(__dirname,"../saas-ui-composer/assets/crm.html")).href;
 async function exercise(browser,width){
   const phone=width<800,errors=[];
   const page=await browser.newPage({viewport:{width,height:920},hasTouch:phone,isMobile:phone,reducedMotion:"reduce"});
@@ -80,6 +80,15 @@ async function exercise(browser,width){
     await nav("overview");
     assert.match(await one(".cs-main").innerText(),/1,629,000.50/);
     assert.match(await one(".cs-kpi[data-id=payments]").innerText(),/1,327,000.25/);
+    if(await page.locator("#top .xg-editions").count()){
+      const snapshot=await page.evaluate(()=>JSON.stringify(C.db));
+      for(const edition of ["original","library"]){
+        await click('#top [data-edition="'+edition+'"]');
+        assert.equal(await page.evaluate(()=>JSON.stringify(C.db)),snapshot);
+        assert.match(await one(".cs-main").innerText(),/1,629,000.50/);
+        assert.match(await one(".cs-kpi[data-id=payments]").innerText(),/1,327,000.25/);
+      }
+    }
     await one("#crm-scope").selectOption("林悦");
     assert.match(await one(".cs-main").innerText(),/646,000.50/);
     await one("#crm-scope").selectOption("");

@@ -1,9 +1,18 @@
 "use strict";
 // Six views share a small, isolated floor plan. Display numbers alone are not site-wide IDs.
 const orbitResourcesKit = (() => {
+  const props = typeof originalProps === "undefined" ? {} : originalProps;
+  const sourceData = props.data;
+  const emit = (type,detail) => {
+    if (typeof originalEmit === "function") originalEmit(type, detail);
+  };
   const states = ["在住", "可分配", "已预留", "待清洁", "停用"];
-  const floors = [5, 4, 3];
-  const towers = [1, 2];
+  const now = sourceData?.now ?? 630;
+  const allFloors = tower => sourceData ? [...new Set(sourceData.zones.filter(z=>z.tower===tower).map(z=>z.floor))].sort((a,b)=>b-a) : [5,4,3];
+  const towers = Array.isArray(sourceData?.zones) ? [...new Set(sourceData.zones.map(z=>z?.tower))] : [1,2];
+  const floorKey = (tower,floor) => sourceData ? tower+"-"+floor : String(tower*10+floor);
+  const rooms = zone => [...new Set(zone.beds.map(b=>b.room))].map(room=>zone.beds.filter(b=>b.room===room));
+  const roomIndex = b => b.zone.beds.findIndex(x=>x.room===b.room);
   const two = (n) => String(n).padStart(2, "0");
   const at = (minutes) => Math.floor(minutes / 60) + ":" + two(minutes % 60);
   const number = (b) => b.room + "-" + b.no;
@@ -92,6 +101,33 @@ const orbitResourcesKit = (() => {
       done: null,
     };
   }
+  // Maintain the existing numeric DOM keys inside this instance. Host events always
+  // carry the source zone/bed IDs, even when room numbers repeat on different floors.
+  function adapt() {
+    if (!sourceData) return demo();
+    const source = sourceData.zones;
+    const valid = list=>Array.isArray(list) && list.length &&
+      list.every(v=>Number.isFinite(v?.id) || typeof v?.id==="string" && v.id.trim()) &&
+      new Set(list.map(v=>v.id)).size===list.length;
+    if (!valid(source) || !source.every(z=>Number.isInteger(z.floor) && Number.isInteger(z.tower) && valid(z.beds))
+      || !valid(source.flatMap(z=>z.beds)) || !Number.isFinite(now)) return null;
+    const beds=[];
+    const zones=source.map((item,id)=>{
+      const zone={id, key:item.id, name:String(item.name??""), tower:item.tower, floor:item.floor};
+      zone.beds=item.beds.map(b=>{
+        const bed={id:beds.length, key:b.id, zone, room:String(b.room??""), no:String(b.no??""), s:b.s,
+          person:b.person||"", from:Number.isFinite(b.from)?b.from:480,until:Number.isFinite(b.until)&&b.until>now?b.until:0};
+        beds.push(bed);
+        return bed;
+      });
+      return zone;
+    });
+    if (beds.some(b=>!Number.isInteger(b.s)||!states[b.s]||!b.room||!b.no)) return null;
+    const selected=beds.find(b=>b.key===props.selected);
+    const zone=selected?.zone||zones.find(z=>z.key===props.zoneId)||zones[0];
+    return {beds,zones,selected,zone,source:beds.find(b=>b.key===props.sourceId && b.s===0),
+      compact:!!props.compact,expanded:selected?roomIndex(selected):0,review:null,done:null};
+  }
   function meter(list) {
     return `<span class="rk-meter" aria-hidden="true">${states.map((_, s) => `<i data-rk-state="${s}"></i>`.repeat(count(list, s))).join("")}</span>`;
   }
@@ -122,12 +158,12 @@ const orbitResourcesKit = (() => {
       .join("")}</svg>`;
   }
   function capacity({ zones, zone, beds }) {
-    return `<div class="rk-line"><small>模拟住院楼 · 可分配 / 开放</small><b>${count(beds, 1)} / ${beds.length - count(beds, 4)} 床</b></div>
+    return `<div class="rk-line"><small>${sourceData?"住院楼":"模拟住院楼"} · 可分配 / 开放</small><b>${count(beds, 1)} / ${beds.length - count(beds, 4)} 床</b></div>
       <div class="rk-towers">${towers
         .map(
           (t) => `<section>
         <div class="rk-skyline">${skyline(t)}<strong>${t} 号楼</strong></div>
-        ${floors
+        ${allFloors(t)
           .map((f) => {
             const list = zones
               .filter((z) => z.tower === t && z.floor === f)
@@ -137,7 +173,7 @@ const orbitResourcesKit = (() => {
             const active = t === zone.tower && f === zone.floor;
             return button(
               "floor",
-              t * 10 + f,
+              floorKey(t,f),
               `<span><b>${f}F</b><span>${n} / ${open}</span></span>${meter(list)}`,
               `aria-controls="res-location" aria-pressed="${active}" aria-label="${t} 号楼 ${f} 层，可分配 ${n} 张，开放 ${open} 张"`,
             );
@@ -150,7 +186,7 @@ const orbitResourcesKit = (() => {
   function location({ zones, zone }) {
     const selector = (id, name, values, unit) =>
       `<label>${name}<select data-rk-${id} aria-controls="res-map res-cards res-timeline">${values.map((n) => `<option value="${n}" ${n === (id === "storey" ? zone.floor : zone.tower) ? "selected" : ""}>${n} ${unit}</option>`).join("")}</select></label>`;
-    return `<div class="rk-selectors">${selector("tower", "住院楼", towers, "号楼")}${selector("storey", "楼层", floors, "层")}</div>
+    return `<div class="rk-selectors">${selector("tower", "住院楼", towers, "号楼")}${selector("storey", "楼层", allFloors(zone.tower), "层")}</div>
       <div class="rk-zones">${zones
         .filter((z) => z.tower === zone.tower && z.floor === zone.floor)
         .map((z) => {
@@ -158,12 +194,12 @@ const orbitResourcesKit = (() => {
           return button(
             "zone",
             z.id,
-            `<span><b>${z.name}</b><small>${z.beds[0].room}–${z.beds[3].room} 房</small></span><span>余 ${count(z.beds, 1)} 床</span>${icon(active ? "CircleCheck" : "ChevronRight", 17)}`,
+            `<span><b>${esc(z.name)}</b><small>${esc([...new Set([z.beds[0].room,z.beds.at(-1).room])].join("–"))} 房</small></span><span>余 ${count(z.beds, 1)} 床</span>${icon(active ? "CircleCheck" : "ChevronRight", 17)}`,
             `data-action-row aria-controls="res-map res-cards res-timeline" aria-pressed="${active}"`,
           );
         })
         .join("")}</div>
-      <div class="rk-line"><small>${place(zone)}</small>${jump("map", "查看分布")}</div>`;
+      <div class="rk-line"><small>${esc(place(zone))}</small>${jump("map", "查看分布")}</div>`;
   }
   const jump = (id, name) =>
     button(
@@ -177,7 +213,7 @@ const orbitResourcesKit = (() => {
       "bed",
       b.id,
       markup,
-      `data-rk-state="${b.s}" data-rk-slot="${slot}" aria-label="${title(b)}${b.until ? " " + at(b.until) + " 预计离床" : ""}" aria-pressed="${selected === b}"`,
+      `data-rk-state="${b.s}" data-rk-slot="${slot}" aria-label="${esc(title(b))}${b.until ? " " + at(b.until) + " 预计离床" : ""}" aria-pressed="${selected === b}"`,
     );
   }
   function glyph(b, selected) {
@@ -192,19 +228,18 @@ const orbitResourcesKit = (() => {
     </span>`;
   }
   function map({ zone, selected }) {
-    return `<div class="rk-line"><b>${place(zone)}</b><small>位置示意</small></div>
-    <div class="rk-plan"><div class="rk-rooms">${[0, 3]
-      .map((start) => {
-        const list = zone.beds.slice(start, start + 3);
-        return `<div class="rk-room"><div>${list.map((b) => selectBed(b, selected, "map", glyph(b, selected) + b.no)).join("")}</div><b>${list[0].room} 房</b></div>`;
+    return `<div class="rk-line"><b>${esc(place(zone))}</b><small>位置示意</small></div>
+    <div class="rk-plan"><div class="rk-rooms">${rooms(zone)
+      .map((list) => {
+        return `<div class="rk-room"><div>${list.map((b) => selectBed(b, selected, "map", glyph(b, selected) + esc(b.no))).join("")}</div><b>${esc(list[0].room)} 房</b></div>`;
       })
       .join(
         "",
       )}</div><div class="rk-path"><span>${icon("ArrowLeft", 14)} 西</span><b>护士站</b><span>东 ${icon("ArrowRight", 14)}</span></div></div>
-    <div class="rk-line"><span>${selected ? `<b>${number(selected)}</b>　${label(selected)}` : "选择床位查看详情"}</span>${jump("cards", "床位卡片")}</div>`;
+    <div class="rk-line"><span>${selected ? `<b>${esc(number(selected))}</b>　${label(selected)}` : "选择床位查看详情"}</span>${jump("cards", "床位卡片")}</div>`;
   }
   function cards({ zone, selected, compact }) {
-    return `<div class="rk-line"><small>${place(zone)}</small>
+    return `<div class="rk-line"><small>${esc(place(zone))}</small>
       <div class="rk-density" role="group" aria-label="床位卡片密度">${["标准", "紧凑"].map((name, i) => button("density", i, name, `aria-pressed="${Boolean(i) === compact}"`)).join("")}</div></div>
       <div class="rk-cards ${compact ? "rk-compact" : ""}">${zone.beds
         .map((b) =>
@@ -212,38 +247,42 @@ const orbitResourcesKit = (() => {
             b,
             selected,
             "cards",
-            `<span>${tick(b.s)}<b>${number(b)}</b></span>
-        <strong>${b.person || states[b.s]}</strong>${compact ? "" : `<small>${b.until ? at(b.until) + " 预计离床" : b.person ? states[b.s] : b.s === 1 ? "空床" : "不可分配"}</small>`}`,
+            `<span>${tick(b.s)}<b>${esc(number(b))}</b></span>
+        <strong>${esc(b.person || states[b.s])}</strong>${compact ? "" : `<small>${b.until ? at(b.until) + " 预计离床" : b.person ? states[b.s] : b.s === 1 ? "空床" : "不可分配"}</small>`}`,
           ),
         )
         .join("")}</div>
-      <div class="rk-line"><small>${selected ? number(selected) + " · " + states[selected.s] + (selected.person ? " · " + selected.person : "") : "共 6 张床位"}</small>${jump("timeline", "查看周转")}</div>`;
+      <div class="rk-line"><small>${selected ? esc(number(selected)) + " · " + states[selected.s] + (selected.person ? " · " + esc(selected.person) : "") : "共 " + zone.beds.length + " 张床位"}</small>${jump("timeline", "查看周转")}</div>`;
   }
   function timeline({ zone, selected, expanded }) {
-    return `<div class="rk-line"><small>${place(zone)}</small><small>${icon("Clock3", 14)} 10:30</small></div>
+    return `<div class="rk-line"><small>${esc(place(zone))}</small><small>${icon("Clock3", 14)} ${at(now)}</small></div>
     <div class="rk-time">
       <div class="rk-axis"><span>床位</span><span>${[8, 10, 12, 14, 16].map((n) => `<i>${n}</i>`).join("")}</span><span>离床/状态</span></div>
-      ${[0, 3]
-        .map((start) => {
-          const list = zone.beds.slice(start, start + 3),
+      ${rooms(zone)
+        .map((list) => {
+          const start = roomIndex(list[0]),
             on = start === expanded;
           return (
             button(
               "room",
               start,
-              `<b>${list[0].room} 房</b><span>${list.filter((b) => b.until).length} 人预计离床</span>${icon("ChevronDown", 14)}`,
+              `<b>${esc(list[0].room)} 房</b><span>${list.filter((b) => b.until).length} 人预计离床</span>${icon("ChevronDown", 14)}`,
               `aria-expanded="${on}" aria-controls="rk-rows-${start}"`,
             ) +
-            `<div id="rk-rows-${start}" ${on ? "" : "hidden"}>${list.map((b) => selectBed(b, selected, "time", `<b>${b.no} 床</b><span class="rk-track">${b.segments ? b.segments : span(b.s, b.from, 630)}${b.until ? span(b.s, 630, b.until, true) : ""}</span><span>${b.until ? at(b.until) : states[b.s]}</span>`)).join("")}</div>`
+            `<div id="rk-rows-${start}" ${on ? "" : "hidden"}>${list.map((b) => selectBed(b, selected, "time", `<b>${esc(b.no)} 床</b><span class="rk-track">${b.segments ? b.segments : span(b.s, b.from, now)}${b.until ? span(b.s, now, b.until, true) : ""}</span><span>${b.until ? at(b.until) : states[b.s]}</span>`)).join("")}</div>`
           );
         })
         .join("")}
     </div><div class="rk-line"><small>实色为记录，斜纹至预计离床</small>${jump("transfer", "转床核对")}</div>`;
   }
   function span(s, a, b, plan = false) {
+    a=Math.max(480,a);
+    b=Math.min(960,b);
+    if (b<=a) return "";
     return `<i data-rk-state="${s}" class="${plan ? "rk-plan-time" : ""}" style="left:${(a - 480) / 4.8}%;width:${(b - a) / 4.8}%"></i>`;
   }
   function transfer({ beds, selected, source, review, done }) {
+    if (!source) return `<small role="status">请先指定在住原床</small>`;
     if (done)
       return `<div class="rk-summary"><b>${icon("CircleCheck", 18)} ${done.name} 已转床</b>
       <small>10:30 · ${place(done.from.zone)} · ${number(done.from)} 待清洁</small>
@@ -254,30 +293,43 @@ const orbitResourcesKit = (() => {
       .filter((b) => b.s === 1)
       .map(
         (b) =>
-          `<option value="${b.id}" ${b === selected ? "selected" : ""}>${b.zone.tower} 号楼 · ${b.zone.name} · ${number(b)}</option>`,
+          `<option value="${b.id}" ${b === selected ? "selected" : ""}>${b.zone.tower} 号楼 · ${esc(b.zone.name)} · ${esc(number(b))}</option>`,
       )
       .join("");
-    return `<div class="rk-source"><small>原床 · ${source.person}</small>
-     <b>${place(source.zone)} · ${number(source)}</b></div>${
+    return `<div class="rk-source"><small>原床 · ${esc(source.person)}</small>
+     <b>${esc(place(source.zone))} · ${esc(number(source))}</b></div>${
        review
-         ? `<div class="rk-target"><small>目标床 · 可分配</small><b>${place(selected.zone)} · ${number(selected)}</b></div>
+         ? `<div class="rk-target"><small>目标床 · 可分配</small><b>${esc(place(selected.zone))} · ${esc(number(selected))}</b></div>
        <small>确认后原床将转为待清洁。</small>
        <div class="rk-confirm">${button("cancel", 0, "取消")}${button("confirm", 0, "确认转床", 'class="primary"')}</div>`
          : `<label class="rk-target-select">目标床位<select data-rk-target aria-controls="res-map res-location res-cards res-timeline"><option value="" disabled ${ready ? "" : "selected"}>选择可分配的床位</option>${options}</select></label>
-      <div class="rk-line"><small>${selected && selected !== source && !ready ? number(selected) + " " + states[selected.s] + "，不可转入" : "选空床后核对两处位置"}</small>${selected?.s === 0 && selected !== source ? button("source", selected.id, "设为原床") : jump("map", "病房定位")}</div>
-      ${button("review", 0, icon("ArrowRight", 15) + "核对转床", `class="primary" ${ready ? "" : "disabled"}`)}`
+      <div class="rk-line"><small>${selected && selected !== source && !ready ? esc(number(selected)) + " " + states[selected.s] + "，不可转入" : "选空床后核对两处位置"}</small>${selected?.s === 0 && selected !== source ? button("source", selected.id, "设为原床") : jump("map", "病房定位")}</div>
+      ${button("review", 0, icon("ArrowRight", 15) + "核对转床", `class="primary" ${ready && !props.readOnly ? "" : "disabled"}`)}`
      }`;
   }
   function bind(root) {
-    let data = demo();
+    let data = adapt();
+    if (!data) {
+      for (const host of root.querySelectorAll(".kit-body")) host.textContent = "暂无可定位的床位记录";
+      return;
+    }
+    const events = new AbortController();
+    const on = (name, handler) => root.addEventListener(name, handler, {signal:events.signal});
+    const selection = () => ({
+      id: data.selected?.key ?? data.selected?.id,
+      zoneId: data.zone.key ?? data.zone.id,
+      compact: data.compact,
+    });
     const panes = { capacity, location, map, cards, timeline, transfer };
     const $ = (s) => root.querySelector(s);
     const heading = $("h2");
-    heading.classList.add("rk-line");
-    const titleBar = document.createElement("span");
-    titleBar.append(...heading.childNodes);
-    heading.append(titleBar);
-    if (!Scene.online)
+    if (heading) {
+      heading.classList.add("rk-line");
+      const titleBar = document.createElement("span");
+      titleBar.append(...heading.childNodes);
+      heading.append(titleBar);
+    }
+    if (heading && !Scene.online && !sourceData)
       heading.insertAdjacentHTML(
         "beforeend",
         `<a class="rk-open" href="${Scene.url("medical", "beds")}" target="_blank" rel="noopener">打开床位管理 ${icon("ArrowUpRight", 15)}</a>`,
@@ -289,8 +341,9 @@ const orbitResourcesKit = (() => {
     function render(focus, changed) {
       for (const [id, draw] of Object.entries(panes)) {
         const host = $("#res-" + id + " .kit-body");
+        if (!host) continue;
         // Keep the live native select in place while keyboard users step through its options.
-        if (changed && host.contains(changed)) {
+        if (changed && !sourceData && host.contains(changed)) {
           const body = document.createElement("div");
           body.innerHTML = draw(data);
           const next = [...body.children];
@@ -304,10 +357,10 @@ const orbitResourcesKit = (() => {
     function select(b) {
       data.selected = b;
       data.zone = b.zone;
-      data.expanded = b.zone.beds.indexOf(b) < 3 ? 0 : 3;
+      data.expanded = roomIndex(b);
     }
     function locate(z) {
-      if (z !== data.zone) {
+      if (z && z !== data.zone) {
         data.selected = null;
         data.zone = z;
         data.expanded = 0;
@@ -325,7 +378,7 @@ const orbitResourcesKit = (() => {
         source.person !== pair.name
       )
         return false;
-      for (const b of [source, selected]) b.segments = span(b.s, b.from, 630);
+      for (const b of [source, selected]) b.segments = span(b.s, b.from, now);
       Object.assign(selected, {
         person: source.person,
         until: source.until,
@@ -335,14 +388,14 @@ const orbitResourcesKit = (() => {
       data.done = pair;
       return true;
     }
-    root.addEventListener("change", (e) => {
+    on("change", (e) => {
       const el = e.target;
       const { zone, zones, beds } = data;
       const v = Number(el.value);
       data.review = null;
       if (el.matches("[data-rk-target]")) select(beds[v]);
       else if (el.matches("[data-rk-tower]"))
-        locate(zones.find((z) => z.tower === v && z.floor === zone.floor));
+        locate(zones.find((z) => z.tower === v && z.floor === zone.floor) || zones.find(z => z.tower === v));
       else if (el.matches("[data-rk-storey]"))
         locate(zones.find((z) => z.tower === zone.tower && z.floor === v));
       else return;
@@ -356,14 +409,17 @@ const orbitResourcesKit = (() => {
       );
       live.textContent =
         place(data.zone) + (data.selected ? " " + number(data.selected) : "");
-      orbitCue($("#res-map .rk-plan"));
+      const plan = $("#res-map .rk-plan");
+      if (plan) orbitCue(plan);
+      emit("select", selection());
     });
-    root.addEventListener("click", (e) => {
+    on("click", (e) => {
       const b = e.target.closest("button");
       if (!b || b.disabled) return;
       const d = b.dataset;
       if (d.rkJump) {
         const section = $("#res-" + d.rkJump);
+        if (!section) return emit("open", {...selection(), target:"res-" + d.rkJump});
         section.focus({ preventScroll: true });
         section.scrollIntoView({ block: "start" });
         return;
@@ -379,9 +435,8 @@ const orbitResourcesKit = (() => {
       if (!name) return;
       let focus = `[${name}="${b.getAttribute(name)}"]`;
       if (d.rkFloor) {
-        const val = Number(d.rkFloor);
-        if (10 * data.zone.tower + data.zone.floor !== val)
-          locate(data.zones.find((z) => 10 * z.tower + z.floor === val));
+        if (floorKey(data.zone.tower, data.zone.floor) !== d.rkFloor)
+          locate(data.zones.find((z) => floorKey(z.tower, z.floor) === d.rkFloor));
       } else if (d.rkZone) locate(data.zones[Number(d.rkZone)]);
       else if (d.rkBed) {
         select(data.beds[Number(d.rkBed)]);
@@ -397,10 +452,10 @@ const orbitResourcesKit = (() => {
         select(data.beds[Number(d.rkShow)]);
         focus = `[data-rk-bed="${d.rkShow}"][data-rk-slot="map"]`;
       } else if (d.rkReset) {
-        data = demo();
+        data = adapt();
         focus = "[data-rk-target]";
       }
-      if (d.rkReview && data.selected?.s === 1) {
+      if (d.rkReview && data.selected?.s === 1 && data.source && !props.readOnly) {
         data.review = {
           from: data.source,
           to: data.selected,
@@ -408,6 +463,12 @@ const orbitResourcesKit = (() => {
         };
         focus = "[data-rk-cancel]";
       } else if (d.rkConfirm) {
+        if (props.readOnly) return;
+        if (sourceData) {
+          if (data.review?.from === data.source && data.review?.to === data.selected)
+            emit("request", {action:"transfer", from:data.source.key, to:data.selected.key});
+          return;
+        }
         if (!commit(data.review)) {
           live.textContent = "床位状态已变化，请重新选择";
           data.review = null;
@@ -421,16 +482,21 @@ const orbitResourcesKit = (() => {
         if (d.rkCancel) focus = "[data-rk-review]";
       }
       render(focus);
-      if (d.rkShow) $("#res-map").scrollIntoView({ block: "nearest" });
+      if (d.rkShow) $("#res-map")?.scrollIntoView({ block: "nearest" });
       live.textContent = d.rkConfirm
         ? place(data.source.zone) + " " + number(data.source) + " 已转为待清洁"
         : place(data.zone) +
           (data.selected
             ? " " + number(data.selected) + " " + states[data.selected.s]
             : "");
-      orbitCue($(focus), "value");
+      if ($(focus)) orbitCue($(focus), "value");
+      emit("select", selection());
     });
     render();
+    return () => {
+      events.abort();
+      live.remove();
+    };
   }
   return {
     items: [

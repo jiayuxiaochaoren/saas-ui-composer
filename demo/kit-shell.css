@@ -111,3 +111,8 @@
   .page-head .lib-templates {font-size:12px;padding-inline:7px}
   .page-head .lib-templates svg {display:none}
 }
+
+/* The first row and standalone panels can also be reached through catalog search. */
+#catalog .live-deck [id^="live-"], #catalog :is(#ld-spinner,#ld-skeleton,#widgets,#feedback,#chart-panels) {
+  scroll-margin-top: 80px;
+}

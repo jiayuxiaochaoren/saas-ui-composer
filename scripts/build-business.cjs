@@ -1,0 +1,37 @@
+// Source split shared with SONO's original and rearranged editions. Emit native ES
+// modules for consumers, and a synchronous offline entry for the Orbit reference.
+module.exports = ({get,part,head}) => {
+  const list = [
+    ["search","搜索框","业务检索 关键字 search"],
+    ["select","单选下拉框","状态 渠道 select"],
+    ["segment","分段选择器","期间 快捷 范围 排序 tabs"],
+    ["status","状态标签","订单 标签 阶段 badge"],
+    ["filters","筛选工具栏","条件 检索 重置 filter"],
+    ["table","数据表格","订单 列表 行键 明细 table"],
+    ["detail","详情弹窗","查看 确认 dialog"],
+    ["feedback","操作反馈","完成 提示 toast"],
+    ["progress","分段进度条","履约 完成率 计量 占用率"],
+    ["trend","双期趋势图","折线图 柱状图 时间序列 环比 对照 下钻"],
+    ["donut","环形占比图","渠道 构成 分布 环图 donut"],
+    ["ranking","商品排行榜","销售额 排名 贡献 数量 排序 热销商品"]
+  ];
+  const entries = list.map(([key,name,keywords]) => ({
+    id:"ui-"+key,name,keywords,group:"business",icon:"Blocks",
+    exportName:"ui"+key[0].toUpperCase()+key.slice(1),references:["business&item=ui-"+key]
+  }));
+  const shell=get("examples/sono/shell.js");
+  const scene=part(shell,"/* MIT License","// The pager owns");
+  const hint=part(get("examples/sono/chart-hint.js"), "window.placeChartHint","// Delegation")
+    .replace("window.placeChartHint","const placeHint");
+  const base=get("examples/sono/shell.css").split("/* Opt-in native switch")[0];
+  const rules=get("examples/sono/commerce.css").split("#scene :is(h1")[1];
+  const layout=get("examples/sono/layout.css");
+  const css=[base,"#scene :is(h1"+rules,layout,get("demo/business-surface.css")].join("\n");
+  const core=[scene,hint,get("demo/commerce-controls.mjs"),get("demo/commerce-plots.mjs"),get("demo/commerce-kit.mjs")].join("\n");
+  const source="export const styles="+JSON.stringify(css)+";\n"+core;
+  const gallery=[source,get("examples/sono/products.mjs"),get("demo/control-fixtures.mjs"),get("demo/plot-fixtures.mjs"),get("demo/business-gallery.mjs")].join("\n").replace(/^export /gm,"");
+  return {
+    entries, module:head+source,
+    gallery:head+"const orbitBusiness=(()=>{\n"+gallery+"\nreturn gallery;\n})();"
+  };
+};

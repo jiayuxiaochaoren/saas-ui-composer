@@ -1,0 +1,75 @@
+# Orbit 组件参考原件
+
+[组件参考](../assets/orbit.html?tool=library)负责展示。这里的 ES 模块使用同一份组件模板、图形、样式和交互。在另一个网站上运行只需本目录或按需导出的文件，无须加载 Orbit 页面、访问网络或安装前端框架。
+
+## 在项目中使用
+
+在目标项目目录执行。已有页面先查看项目现有封装和 `orbit-ui.json`。可先按需求查找，也可以直接指定原版 ID。
+
+```sh
+LIB="$HOME/.codex/skills/saas-ui-composer/scripts/library.js"
+node "$LIB" list
+node "$LIB" capabilities
+node "$LIB" inspect pk-price
+node "$LIB" plan --brief brief.json
+node "$LIB" add pk-price ck-period list-pagination --out ./src/orbit-ui
+```
+
+`add --brief brief.json --out ./src/orbit-ui` 会导出简报匹配的条目。`add` 按原组件组携带共用代码，只导出所选条目。重复添加会合并已有选择，碰到目标文件被修改会停止。旧版简化实现与本包接口不同，升级时请生成到新目录并迁移调用方。可在浏览器项目中直接使用，服务端渲染项目在客户端挂载，框架组件在离开页面时清理。
+
+```js
+import { pkPrice, mount } from "./orbit-ui/index.mjs"
+
+const range = pkPrice(document.querySelector("#price"), {
+  title: "商品价格区间",
+  min: 0, max: 1200, step: 100, value: [200, 900],
+  bins: [1, 3, 7, 15, 11, 8, 10, 17, 4, 6, 4, 2],
+  theme: "ink",
+  onEvent(type, detail) {
+    if (type === "change") console.log(detail.value)
+  }
+})
+const pager = mount("list-pagination", document.querySelector("#pages"), {
+  total: 127, size: 10, page: 1,
+  onEvent(type, {start, end}) {
+    if (type === "change") console.log(start, end)
+  }
+})
+// 数据源改变后
+pager.update({ total: 27, page: 1 })
+// 页面退出时
+range.destroy()
+pager.destroy()
+```
+
+- `mount(id, host, props)` 与 `exportName(host, props)` 使用同一个实现。`host` 为专用空容器。再次挂载会先销毁旧实例。`update(patch)` 合并参数，重建实例内部视图，需保留的选中键和值由宿主传回。及时调用 `destroy()` 释放计时器和监听。
+- 样式随组件加载，在 Shadow DOM 内隔离。默认沿用宿主色值，缺失时按明暗回退到白透黑或黑透白。显式指定 `theme: "ink"`、`"glass"` 或 `"commerce"` 可对照原主题。`tokens` 的键不带 `--`。传 `surfaceWidth` 可按参考页内容区的宽度复现控件外距。普通网格控件支持 `title`、`showTitle: false`。保留组件原有的留白、边框、阴影和图形，避免给成品卡片再加一层卡片。
+- `onEvent(type, detail)` 和冒泡的 `orbit:<type>` 事件任选一个。`disabled` 锁定整个挂载区域。`readOnly` 对详情弹窗保留打开和关闭，其他组件会锁住交互。只读页面仍需查询或下钻时保留浏览，按服务端权限屏蔽写操作。确认、提交、回滚、路由与远端数据由宿主负责。
+- 不传数据时可看到原始演示。业务使用应明确传真实值或空态，避免把模拟记录当成正式数据。`inspect` 的 `usage: reference` 表示原样保留了固定流程或文案，仅供体验，编排时不会自动接入。这类条目包括报价操作与标签、登录、文件导入、批量处理、任务进度演示、验证码和反馈状态。`actions`、`access` 等是整组体验。模板与布局导航仍在 Orbit。
+
+## 业务控件
+
+从 [SONO 来源模板的控件示例](../assets/orbit.html?tool=library&item=ui-filters) 核对原样式和交互。先看[分区选型](../references/region-reuse.md)，再查[查询、状态、表格、详情和反馈](control-props.md)与[趋势、占比、进度和排行](plot-props.md)。全新项目优先使用上面的 `mount`，它封装样式、焦点与事件。
+
+宿主已具备来源模板样式并需要沿用原表单、表格语义与事件代理时，可以按需导出 `business` 组的原件，用同一渲染函数生成原生元素。此入口仅返回结构，宿主负责样式、事件、状态和生命周期。普通字段自动转义，返回 HTML 的回调只接受受信任模板，业务文案应转义。每个区域标记稳定的键以便验收。不要重复绑定两种接入方式。
+
+```js
+import { renderBusiness } from "./orbit-ui/index.mjs"
+
+const stage = renderBusiness("ui-status", {
+  region: "status", stage: 1, label: "配送中"
+})
+```
+
+## 按原图形和交互选择
+
+| 场景 | 原件和接入说明 |
+| --- | --- |
+| 步进、价格直方图、输入、选择、反馈和加载 | [参数与事件](original-inputs.md) |
+| 金额、趋势、业务卡片、回访时间线和列表 | [卡片与数据](original-cards.md) |
+| 物流、资源、AI 执行、任务依赖与场景动效 | [业务数据、选择和确认](original-domain.md) |
+| 表格和分页 | `list-pagination` 支持 `total, page, size, sizes, compact, label`。页码从 1 开始，`change` 提供 `page, size, start, end`，下标从 0 开始，区间右端不含。服务端分页传 `controlled: true`，请求成功后再更新页码和总数。 |
+| 回款趋势与区间下钻 | `chart-quality` 接受 `rows: [{id, day, amount, plan}]`、截止日 `asOf`、三个名称 `plans`。当天偏移 0，昨天 -1，金额单位为元，分组 0 到 2。`days` 支持 14 或 60。缺报保留断点，回车发出 `select {date, ids, missing}`。 |
+| 图标浏览和导出 | `icons` 使用参考页的 Phosphor 图形，切换四种字重后点击图标，宿主接收 `download {name, type, content}`。 |
+
+完整索引见[原件清单](manifest.json)。同一组件只维护一份原始实现，源码仓库的 `scripts/build-sample.cjs` 同时生成离线体验页与 `original/` 中的组件模块。修改组件时回到对应的参考页源文件，手写的独立挂载适配在 `original/runtime.mjs`。

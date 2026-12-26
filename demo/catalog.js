@@ -1,9 +1,9 @@
 // Reference views compose the same data and actions as the live templates.
+function orbitKitCell(item) {
+  return `<article tabindex="-1" class="kit-cell" id="${item.id}" aria-labelledby="${item.id}-heading"><h3 id="${item.id}-heading">${icon(item.icon,18)}${esc(item.title)}</h3><div class="kit-body">${item.render()}</div></article>`;
+}
 const orbitCatalog = (() => {
-  const link = (key, label) =>
-    `<button class="plain link" data-view="${key}">${label}${icon("ArrowUpRight", 14)}</button>`;
-  const panel = (title, body, action = "") =>
-    `<section class="lib-panel"><div class="lib-between"><h3>${title}</h3>${action}</div>${body}</section>`;
+  const {widgets,payments,charts,feedback,validate,feedbackAction} = orbitCatalogPanels;
   const layoutSeeds = () =>
     new Map(
       [
@@ -14,85 +14,7 @@ const orbitCatalog = (() => {
         ...Object.values(SaaSComposer.presets).filter(b => b.intent !== "analyze"),
       ].map((b) => [compose(b).layout, b]),
     );
-  function lineChart(data) {
-    const max = Math.max(...data),
-      min = Math.min(...data);
-    const scale = Math.max(1, max - min);
-    const points = data
-      .map((y, i) => [(i * 320) / (data.length - 1), 76 - ((y - min) / scale) * 61].join(" "))
-      .join(" L");
-    return `<svg viewBox="0 0 320 100" preserveAspectRatio="none" aria-hidden="true" class="lib-line">
-      <path d="M0 15H320 M0 45H320 M0 75H320" fill="none" stroke="var(--line)" stroke-dasharray="3 5"/>
-      <path d="M${points} V100 H0 Z" fill="url(#lib-fill)"/>
-      <defs><linearGradient id="lib-fill" x1="0" y1="0" x2="0" y2="1"><stop stop-color="var(--accent)" stop-opacity=".22"/><stop offset="1" stop-color="var(--accent)" stop-opacity=".015"/></linearGradient></defs>
-      <path d="M${points}" stroke="var(--accent)" stroke-width="2.3" fill="none" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
-    </svg>`;
-  }
-  function distribution(rows) {
-    const overall = sumAmounts(rows);
-    return plans.map((p, i) => {
-      const amount = sumAmounts(rows.filter((r) => r.plan === i));
-      const fraction = amount / overall;
-      return { ...p, amount, fraction, share: (fraction * 100).toFixed(1) + "%" };
-    });
-  }
-  function bars(parts) {
-    return `<div class="lib-bars">${parts.map((p) => `<div><span>${p.name}</span><div><i style="background:${p.color};width:${p.share}"></i></div><b>${currency(p.amount)}</b></div>`).join("")}</div>`;
-  }
-  function summary() {
-    const values = dailyAmounts.slice(-30);
-    const pts = values.map((v, i) => `${(320 * i) / 29},${105 - (v / 19000) * 90}`).join(" ");
-    return `<button class="live-income" data-lib="income" title="查看当月回款明细">
-     <span>${icon("Wallet", 17)}本月实收 ${icon("ArrowUpRight", 18)}</span>
-     <strong>${currency(values.reduce((s, v) => s + v, 0))}</strong>
-     <span>${icon("TrendingUp", 16)}${percentChange(sumAmounts(receipts.filter((r) => r.day > -30)), sumAmounts(receipts.filter((r) => r.day <= -30)))}较上期</span>
-     <svg viewBox="0 0 320 100" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="income-fill" x2="0" y2="1"><stop stop-color="currentColor" stop-opacity=".25"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs>
-     <polygon points="0,101 ${pts} 320,101" fill="url(#income-fill)"/><polyline points="${pts}" stroke="currentColor" fill="none" stroke-width="2.3" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>
-    </button>`;
-  }
-  let chosenEvent;
-  function eventPanel() {
-    const e = orbitSchedule.sample(chosenEvent);
-    chosenEvent = e.id;
-    return `<div class="lib-between"><span>${icon("CalendarDays", 16)}日程详情</span><button class="icon-btn" data-sc="details" data-id="${e.id}" aria-label="打开日程详情">${icon("Expand", 16)}</button></div>${orbitDetails.scheduleBody(e)}
-   <div class="lib-event-bottom">${link("schedule", "查看日程")}<button data-sc="edit" data-id="${e.id}">${icon("Pencil", 15)}编辑日程</button></div>`;
-  }
-  function opportunity() {
-    const l = leads[3];
-    return `<button data-lead="${l.id}" class="lib-opportunity">
-   <span class="lib-between"><span class="client">${clientName(l.client)}</span>${icon("ArrowUpRight", 16)}</span>
-   <strong>${currency(l.amount)}<small>${esc(l.topic)}</small></strong>
-   <span class="lib-steps">${stages.map((v, i) => `<span class="${i <= l.stage ? "filled" : ""}"><i></i>${v}</span>`).join("")}</span></button>`;
-  }
-  function calendar() {
-    const values = dailyAmounts.slice(-30),
-      max = Math.max(...values);
-    return `<div class="lib-between"><h3>回款热力图</h3><small>2026 年 11 月</small></div>
-  <div class="lib-heat">${Array.from("一二三四五六日", (d) => `<small>${d}</small>`).join("")}
-  ${values
-    .map((n, i) => {
-      const pct = n / max;
-      const depth = pct > 0.91 ? 100 : pct > 0.78 ? 34 : pct > 0.65 ? 22 : pct > 0.5 ? 12 : 5;
-      return `<button data-range="30" data-lib-date="${i - 29}" aria-label="11 月 ${i + 1} 日 · ${currency(n)}" title="${currency(n)}" style="--depth:${depth}%" data-intensity="${depth}">${i + 1}</button>`;
-    })
-    .join("")}</div>
-  <div class="heat-key"><span>低</span>${[5, 12, 22, 34, 100].map((p) => `<i style="--depth:${p}%"></i>`).join("")}<span>高</span></div>`;
-  }
-  function activity() {
-    const list = orbitSchedule.appointments(),
-      pos = list.findIndex((e) => e.id === chosenEvent);
-    const start = Math.max(0, Math.min(pos - 1, list.length - 4));
-    const events = list.slice(start, start + 4);
-    return `<div class="lib-between"><h3>回访时间线</h3><button data-sc="new" class="icon-btn" aria-label="新建日程">${icon("Plus", 17)}</button></div><div class="live-stream">${events
-      .map(
-        (e) => `<button data-lib-jump="${e.id}" aria-pressed="${chosenEvent === e.id}">
-    <span><b>${e.period.slice(0, 5)}</b><small>${dateLabel(e.date)}</small></span>
-    <i class="sc-t${e.kind}">${icon(e.glyph, 15)}</i>
-    <span><b>${clients[e.client]}</b><small>${esc(e.title)}</small></span>${avatarFor(e.ownerName)}
-   </button>`,
-      )
-      .join("")}</div>`;
-  }
+  const { eventPanel, activity, opportunity } = orbitFeatured;
   function updateAppointments() {
     if (!$("#catalog")) return;
     $("#live-event").innerHTML = eventPanel();
@@ -103,21 +25,6 @@ const orbitCatalog = (() => {
     if (!$("#catalog")) return;
     $("#live-deal").innerHTML = opportunity();
     $("#live-lists").innerHTML = widgets();
-  }
-  const entry = (left, label, sub, right, attr) =>
-    `<button class="lib-entry" ${attr}>${left}<span><b>${esc(label)}</b><small>${esc(sub)}</small></span>${right}${icon("ChevronRight", 14)}</button>`;
-  function payments(rows) {
-    return rows
-      .map((r) =>
-        entry(
-          mark(r.client),
-          clients[r.client],
-          r.id + " · " + plans[r.plan].name,
-          `<span class="type ${r.type}">${r.type}</span><b>${currency(r.amount)}</b>`,
-          `data-receipt="${r.id}"`,
-        ),
-      )
-      .join("");
   }
   function fieldsDemo() {
     return `<article class="lib-demo" id="list-pagination" tabindex="-1" aria-labelledby="lib-page-title">
@@ -194,86 +101,6 @@ const orbitCatalog = (() => {
     };
     filter();
   }
-  function widgets() {
-    const first = leads
-      .slice()
-      .sort((a, b) => b.amount - a.amount)
-      .slice(0, 3);
-    const visits = orbitSchedule.upcoming().slice(0, 3);
-    return `<div class="lib-pairs">
-      ${panel("商机排行", first.map((l) => entry(avatarFor(l.owner), clients[l.client], l.owner + " · " + stages[l.stage], `<b>${currency(l.amount)}</b>`, `data-lib-lead="${l.id}"`)).join(""), link("pipeline", "销售管道"))}
-      ${panel(
-        "到期队列",
-        renewals
-          .slice(0, 3)
-          .map((r, i) =>
-            entry(
-              mark(r.client),
-              clients[r.client],
-              r.name + " · " + dateLabel(dayKey(r.days)) + " 到期",
-              `<span class="type ${r.note ? "is-followed" : "is-pending"}">${r.note ? "已跟进" : "待跟进"}</span>`,
-              `data-lib-ticket="${i}"`,
-            ),
-          )
-          .join(""),
-        link("renewal", "续费跟进"),
-      )}
-      ${panel("最近回款", payments(receipts.slice(0, 3)), link("ledger", "回款明细"))}
-      ${panel("近期回访", visits.map((e) => entry(`<span class="lib-date">${dateLabel(dayKey(e.day))}</span>`, e.title, clients[e.client], `<small>${e.time}</small>`, `data-lib-visit="${e.id}"`)).join("") || '<div class="lib-empty">暂无回访安排</div>', link("schedule", "跟进日程"))}
-    </div>`;
-  }
-  function charts(n = 14) {
-    const rows = receipts.filter((r) => r.day > -n);
-    const amounts = dailyAmounts.slice(-n);
-    const parts = distribution(rows);
-    const highest = Math.max(...amounts);
-    const gap =
-      sumAmounts(rows) - sumAmounts(receipts.filter((r) => r.day <= -n && r.day > -2 * n));
-    const angle = parts[0].fraction * 360;
-    const second = angle + parts[1].fraction * 360;
-    return `<div class="lib-range"><button class="plain lib-replay" type="button" data-chart-replay aria-label="重播图表入场动效" title="重播图表入场动效">${icon("RotateCcw",15)}<span>重播动效</span></button><div class="segmented">${[7, 14, 30].map((k) => `<button data-lib-days="${k}" aria-pressed="${k === n}">近 ${k} 天</button>`).join("")}</div></div>
-      <div class="lib-pairs">
-      ${panel(
-        "实收趋势",
-        `<div class="lib-kpi"><b>${currency(sumAmounts(rows))}</b><small>较上期 ${gap >= 0 ? "+" : ""}${currency(gap)}</small></div>${lineChart(amounts)}
-        <div class="lib-between"><small>${dateLabel(dayKey(1 - n))}</small><small>${dateLabel(dayKey(0))}</small></div>`,
-      )}
-      ${panel("套餐回款占比", `<div class="lib-share"><div class="lib-ring" style="--lib-angle:${angle}deg;--lib-stop:${second}deg"><i aria-hidden="true"></i><b>${rows.length} 笔</b></div><div>${parts.map((p, i) => `<button data-lib-plan="${i}" data-range="${n}"><i style="background:${p.color}"></i>${p.name}<b>${p.share}</b>${icon("ChevronRight", 13)}</button>`).join("")}</div></div>`)}
-      ${panel(
-        "每日入账",
-        `<div class="lib-columns">${amounts.map((a, i) => `<button data-lib-date="${1 - n + i}" data-range="${n}" aria-label="${dayKey(1 - n + i)} · ${currency(a)}" title="${dateLabel(dayKey(1 - n + i))} · ${currency(a)}"><i style="height:${(a / highest) * 100}%"></i></button>`).join("")}</div>
-        <div class="lib-between"><small>${dateLabel(dayKey(1 - n))}</small><small>${dateLabel(dayKey(0))}</small></div>`,
-        `<small>最高 ${currency(highest)}</small>`,
-      )}
-      ${panel("套餐贡献", bars(parts), link("overview", "回款概览"))}
-      </div>`;
-  }
-  function feedback() {
-    return `<div class="lib-pairs">
-      ${panel("空结果", `<div id="lib-zero"><div class="lib-empty">${icon("Inbox", 25)}没有匹配的回款记录<button data-lib="clear">清空筛选</button></div></div>`, '<small id="lib-scope">客户 · 星河网络</small>')}
-      ${panel("请求失败与重试", `<div id="lib-fail" role="status"><div class="lib-empty">${icon("CircleAlert", 25)}暂时无法加载最近回款<button data-lib="retry">${icon("RefreshCw", 15)}重新加载</button></div></div>`, "<small>本地模拟</small>")}
-      ${panel(
-        "字段校验",
-        `<label class="lib-verify">回款单号<input id="lib-receipt" maxlength="16" value="RC-" aria-describedby="lib-message" autocomplete="off"></label>
-        <div id="lib-message" role="status"></div>`,
-        `<button class="plain link" data-lib="fill">填入示例</button>`,
-      )}
-      ${panel(
-        "只读权限",
-        `<label class="lib-verify">订阅套餐<select disabled><option>企业版</option></select></label>
-        <small class="lib-info">${icon("UserRound", 14)}当前岗位仅可查看套餐</small>`,
-        `<button class="plain link" data-lib-form>编排权限页 ${icon("ArrowRight", 14)}</button>`,
-      )}
-    </div>`;
-  }
-  function validate() {
-    const input = $("#lib-receipt");
-    const record = receipts.find((r) => r.id === input.value.trim().toUpperCase());
-    input.setAttribute("aria-invalid", String(!record));
-    $("#lib-message").innerHTML = record
-      ? `<button class="plain link" data-receipt="${record.id}">${icon("CircleCheck", 15)}${clients[record.client]} · ${currency(record.amount)}${icon("ArrowRight", 14)}</button>`
-      : `<small class="lib-info lib-red">${icon("CircleAlert", 14)}${/^RC-\d{5}$/i.test(input.value.trim()) ? "未找到对应单号" : "请输入 RC- 和 5 位数字"}</small>`;
-  }
   const kits = {
     tactile: orbitTactileKit,
     precision: orbitPrecisionKit,
@@ -285,7 +112,10 @@ const orbitCatalog = (() => {
     weft: orbitWeftKit,
   };
   const searchable = {
-    ...kits, cards: orbitCardLibrary, loading: orbitLoading,
+    ...Object.fromEntries(orbitCatalogPanels.items.map(item => [
+      item.id === "chart-panels" ? "charts" : item.id, {items:[item]}
+    ])),
+    ...kits, business: orbitBusiness, featured: orbitFeatured, cards: orbitCardLibrary, loading: orbitLoading,
     fields: { items: [{
       id: "list-pagination", title: "列表分页", icon: "Rows3",
       keywords: "分页器 翻页 页码 每页条数 页容量 上一页 下一页 表格 记录 pagination pager",
@@ -295,6 +125,7 @@ const orbitCatalog = (() => {
   const groups = {
     featured: "业务卡片",
     cards: "展示卡片",
+    business: "业务控件",
     actions: "按钮与标签",
     tactile: "开关与滑块",
     precision:"精细输入", choice:"选择与排期", flow:"操作与反馈",
@@ -317,6 +148,7 @@ const orbitCatalog = (() => {
   };
   // Index the actual interactions by their names and common search terms.
   const directory = {
+    business: ["rows", "筛选工具栏、数据表格、详情和分析图表", "电商 组件库 搜索 单选 分段 商品 排名"],
     featured: ["cards", "回款、小型趋势图、日程、商机、回访时间线和热力图", "卡片 日历"],
     cards: ["cards", "分拨中心、回款下钻、客服值班、点阵时长和 AI 摘要", "展示 阴影 卡片 指标 队列"],
     actions: [
@@ -454,7 +286,7 @@ const orbitCatalog = (() => {
   function kitSection(key){
     let items=kits[key].items;
     if (compare && key==="tactile") items=[...items.slice(-4),...items.slice(0,-4)];
-    return `<section class="lib-group" id="jump-${key}"><h2>${groups[key]}<span class="kit-count">${items.length} 项</span></h2><div class="kit-grid">${items.map(item=>`<article tabindex="-1" class="kit-cell" id="${item.id}" aria-labelledby="${item.id}-heading"><h3 id="${item.id}-heading">${icon(item.icon,18)}${esc(item.title)}</h3><div class="kit-body">${item.render()}</div></article>`).join("")}</div></section>`;
+    return `<section class="lib-group" id="jump-${key}"><h2>${groups[key]}<span class="kit-count">${items.length} 项</span></h2><div class="kit-grid">${items.map(orbitKitCell).join("")}</div></section>`;
   }
   const standalone = {
     crm: {
@@ -620,13 +452,9 @@ const orbitCatalog = (() => {
       <div class="lib-index">${names.map(([k, name]) => `<button data-lib-tab="${k}">${name}</button>`).join("")}</div>
       <button data-lib="tokens" class="plain lib-token" title="导出主题 CSS" aria-label="导出主题 CSS">${icon("Download", 16)}<span>导出主题 CSS</span></button>
     </div>
-    <section class="live-deck" id="jump-featured">
-    <div class="live-stack">${summary()}<div id="live-deal">${opportunity()}</div></div>
-    <section id="live-event" class="lib-panel">${eventPanel()}</section>
-    <section id="live-timeline" class="lib-panel">${activity()}</section>
-    <section class="lib-panel live-calendar">${calendar()}</section>
-    </section>
+    ${orbitFeatured.render()}
     ${section("cards", orbitCardLibrary.render())}
+    ${section("business", orbitBusiness.render())}
     ${section("actions", orbitActions.render())}
     ${Object.keys(kits).map(kitSection).join("")}
     ${section("loading", orbitLoading.render())}
@@ -674,6 +502,7 @@ const orbitCatalog = (() => {
     barResize.observe(index);
     disposeLoading = orbitLoading.bind();
     orbitCardLibrary.bind($("#jump-cards"));
+    cleanupKits.push(orbitBusiness.bind($("#jump-business")));
     orbitActions.bind();
     bindKits(Object.keys(kits));
     orbitMotionLab.bind();
@@ -733,7 +562,8 @@ const orbitCatalog = (() => {
       return;
     }
     if (d.libJump) {
-      chosenEvent = Number(d.libJump);
+      const chosenEvent = Number(d.libJump);
+      orbitFeatured.choose(chosenEvent);
       updateAppointments();
       if (window.innerWidth < 980) $("#live-event").scrollIntoView({ block: "center" });
       $(`[data-lib-jump="${chosenEvent}"]`)?.focus({ preventScroll: true });
@@ -764,30 +594,12 @@ const orbitCatalog = (() => {
       drill(d.libPlan ? { plan: d.libPlan } : { day: Number(d.libDate) });
     }
     switch (d.lib) {
+      case "clear": case "retry": case "fill":
+        feedbackAction(d.lib);
+        break;
       case "income":
         state.days = 30;
         drill({});
-        break;
-      case "clear":
-        $("#lib-zero").innerHTML = payments(receipts.slice(0, 2));
-        $("#lib-scope").textContent = "全部客户";
-        break;
-      case "retry": {
-        const mount = $("#lib-fail");
-        mount.setAttribute("aria-busy", "true");
-        mount.innerHTML =
-          '<div class="lib-empty">' + orbitLoading.spinner(23, "spokes") + "正在重新加载…</div>";
-        setTimeout(() => {
-          if (mount.isConnected) {
-            mount.innerHTML = payments(receipts.slice(0, 2));
-            mount.setAttribute("aria-busy", "false");
-          }
-        }, 1200);
-        break;
-      }
-      case "fill":
-        $("#lib-receipt").value = receipts[0].id;
-        validate();
         break;
     }
   }

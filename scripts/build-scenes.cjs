@@ -115,7 +115,7 @@ for (const [key, name] of Object.entries(names)) {
     "demo/admin-activity.js",
     "demo/admin-roles.js",
     "demo/admin.js",
-    ...(key === "commerce" ? ["demo/chart-hint.js"] : []),
+    ...(key === "commerce" ? ["demo/chart-hint.js", "saas-ui-composer/scripts/chart-path.js", "demo/commerce-styles.js"] : []),
     ...(key === "hiring" ? ["demo/portraits.js"] : []),
     ...(key === "studio" ? ["demo/studio-music.js"] : []),
     `demo/${key}.js`,
@@ -123,6 +123,10 @@ for (const [key, name] of Object.entries(names)) {
     .map((x) => "// " + x + "\n" + read(x))
     .join("\n");
   if (/<\/style/i.test(css) || /<\/script/i.test(js)) throw Error("Invalid inline code");
+  const shopStyles = key !== "commerce" ? "" : "\n" + Object.keys(componentKit.styles).map(style => {
+    const marks = componentKit.chartTokens("data", "standard", style);
+    return `html[data-lab-frame][data-style="${style}"] { ${Object.entries(marks).map(([k,v])=>`--${k}:${v};`).join(" ")} }`;
+  }).join("\n") + "\n" + read("demo/commerce-styles.css");
   const html = `<!doctype html>
 <html lang="zh-CN" data-template="${key}">
 <head>
@@ -132,7 +136,7 @@ for (const [key, name] of Object.entries(names)) {
 <!-- ${read("demo/PHOSPHOR-LICENSE.txt")} -->
 <style>${css}
 ${read("demo/lab-frame.css")}
-${read("demo/lab-admin.css")}</style>
+${read("demo/lab-admin.css")}${shopStyles}</style>
 </head>
 <body data-orbit><main id="scene"></main>
 <script>

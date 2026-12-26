@@ -1,0 +1,234 @@
+/* The workflow root owns all scrolling, controls and chart marks. */
+.ocu > .ocu-wf {
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  gap:var(--oc-gap);
+  overflow-wrap:anywhere;
+  container:ocw / inline-size;
+}
+.ocu > .ocu-wf [hidden] {display:none!important}
+.ocu > .ocu-wf :is(b,small,span) {min-width:0;max-width:100%}
+.ocu > .ocu-wf b {font-weight:610}
+.ocu > .ocu-wf small {font-size:12px;color:var(--oc-muted)}
+.ocu > .ocu-wf [role=status] {font-size:13px;color:var(--oc-muted)}
+.ocu > .ocu-wf .ocu-wf-empty {display:block;padding:var(--oc-gap) 0}
+.ocu > .ocu-wf [data-tone=muted] {color:var(--oc-muted)}
+.ocu > .ocu-wf [data-tone=accent] {color:var(--oc-accent)}
+.ocu > .ocu-wf [data-tone=success] {color:var(--oc-success)}
+.ocu > .ocu-wf [data-tone=warning] {color:var(--oc-warning)}
+.ocu > .ocu-wf [data-tone=danger] {color:var(--oc-danger)}
+.ocu > .ocu-wf .ocu-wf-badge {
+  display:inline-block;
+  width:fit-content;
+  padding:2px 7px;
+  border-radius:calc(var(--oc-radius)*.75);
+  background:color-mix(in srgb,currentColor 9%,var(--oc-surface));
+  font-size:12px;
+  font-weight:560;
+}
+.ocu > .ocu-wf .ocu-wf-thread {
+  display:inline-block;
+  width:12px;
+  height:10px;
+  margin:0 2px;
+  flex:none;
+  transform:skew(-18deg);
+  border-inline:5px solid currentColor;
+  border-radius:2px;
+}
+.ocu > .ocu-wf :is(.ocu-wf-pair,.ocu-wf-task) {
+  display:flex;
+  justify-content:space-between;
+  flex-wrap:wrap;
+  gap:4px var(--oc-gap);
+  align-items:center;
+}
+.ocu > .ocu-wf .ocu-wf-task {justify-content:start;flex-wrap:nowrap}
+.ocu > .ocu-wf .ocu-wf-stack {display:grid;gap:2px}
+.ocu > .ocu-wf .ocu-wf-pair:empty {display:none}
+.ocu > .ocu-wf .ocu-wf-block {display:grid;gap:5px;min-width:0}
+.ocu > .ocu-wf .ocu-wf-pick {
+  display:grid;
+  gap:5px;
+  width:100%;
+  min-height:var(--oc-height);
+  align-content:center;
+  padding:var(--oc-gap) calc(var(--oc-gap) + 2px);
+  background:var(--oc-surface);
+  border:1px solid var(--oc-line);
+  border-radius:var(--oc-radius);
+  text-align:start;
+  font-size:13px;
+  overflow-wrap:anywhere;
+}
+.ocu > .ocu-wf button.ocu-wf-pick:enabled:hover {
+  border-color:color-mix(in srgb,var(--oc-accent) 50%,var(--oc-line));
+  background:color-mix(in srgb,var(--oc-accent) 5%,var(--oc-surface));
+}
+.ocu > .ocu-wf button.ocu-wf-pick[aria-pressed=true] {
+  border-color:color-mix(in srgb,var(--oc-accent) 56%,var(--oc-line));
+  background:var(--oc-tint);
+  box-shadow:inset 3px 0 var(--oc-accent);
+}
+.ocu > .ocu-wf .ocu-wf-pick:disabled {color:var(--oc-muted);border-style:dashed;cursor:default}
+.ocu > .ocu-wf .ocu-wf-scroll {
+  min-width:0;
+  display:grid;
+  overflow:auto;
+  padding:4px;
+  gap:var(--oc-gap);
+  max-height:27rem;
+  scroll-padding:5px;
+}
+.ocu > .ocu-wf .ocu-wf-columns {grid-auto-flow:column;grid-auto-columns:minmax(90px,1fr)}
+.ocu > .ocu-wf :is(input,select) {
+  width:100%;
+  min-height:var(--oc-height);
+  color:var(--oc-ink);
+  border:1px solid var(--oc-line);
+  border-radius:var(--oc-radius);
+  padding:5px 9px;
+  background:var(--oc-surface);
+  font-size:13px;
+}
+.ocu > .ocu-wf .ocu-wf-meter {height:5px;background:var(--oc-soft);border-radius:3px;display:block}
+.ocu > .ocu-wf .ocu-wf-meter i {display:block;height:100%;background:var(--oc-accent);border-radius:inherit}
+.ocu-routes .ocu-wf .ocu-wf-meter .ocu-wf-return {margin-left:auto;background:var(--oc-chart-2)}
+.ocu-route-map .ocu-wf-map {
+  width:100%;max-height:225px;
+  border-radius:var(--oc-radius);
+  background:radial-gradient(var(--oc-line) 1px,transparent 1px) center/16px 16px,var(--oc-soft);
+  color:var(--oc-muted);
+  fill:currentColor;
+  stroke:currentColor;
+  stroke-width:1.5;
+}
+.ocu-route-map .ocu-wf-map g[data-wf-pick] {cursor:pointer}
+.ocu-route-map .ocu-wf-map g[data-wf-pick]:hover {color:var(--oc-accent)}
+.ocu-route-map .ocu-wf-map path {fill:none}
+.ocu-route-map .ocu-wf-chosen {color:var(--oc-accent);stroke-width:2.5}
+.ocu-route-map .ocu-wf-map :is(text,circle) {pointer-events:none}
+.ocu-route-map .ocu-wf-map text {text-anchor:middle;stroke:none;fill:var(--oc-on-accent);font-size:11px}
+.ocu-slots .ocu-wf .ocu-wf-pick {text-align:center;grid-template-rows:auto 86px auto auto;align-items:end}
+.ocu-slots .ocu-wf-column {
+  display:flex;
+  justify-content:center;
+  align-items:end;
+  height:100%;
+  background:repeating-linear-gradient(to top,var(--oc-line) 0 1px,transparent 1px 24%);
+}
+.ocu-slots .ocu-wf-column i {
+  width:min(32px,68%);
+  background:linear-gradient(to top,color-mix(in srgb,var(--oc-accent) 68%,var(--oc-surface)),var(--oc-accent));
+  border-radius:4px 4px 1px 1px;
+}
+.ocu-resources .ocu-wf-cards {display:grid;grid-template-columns:repeat(auto-fill,minmax(min(94px,100%),1fr));gap:6px}
+.ocu-resources .ocu-wf-cards[data-compact=true] {grid-template-columns:repeat(auto-fill,minmax(min(76px,100%),1fr))}
+.ocu-resources .ocu-wf-cards .ocu-wf-pick {justify-items:center;text-align:center;padding-inline:6px}
+.ocu-resources .ocu-wf-bed {display:block;height:38px}
+.ocu-resources [data-compact=true] .ocu-wf-bed {height:24px}
+.ocu-location .ocu-wf-fields {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(118px,100%),1fr));gap:var(--oc-gap)}
+.ocu-location .ocu-wf-fields label {font-size:12px;display:grid;gap:4px;color:var(--oc-muted);min-width:0}
+
+:is(.ocu-occupancy,.ocu-gantt) .ocu-wf-band {
+  position:relative;
+  height:16px;
+  border-radius:4px;
+  background:repeating-linear-gradient(90deg,var(--oc-line) 0 1px,var(--oc-soft) 1px var(--wf-tick));
+}
+:is(.ocu-occupancy,.ocu-gantt) .ocu-wf-band i {position:absolute;inset-block:0;background:currentColor;border-radius:4px}
+:is(.ocu-occupancy,.ocu-gantt) .ocu-wf-band i[data-planned=true] {
+  background:repeating-linear-gradient(135deg,transparent 0 3px,currentColor 3px 5px);
+  border:1px solid currentColor;
+}
+:is(.ocu-occupancy,.ocu-gantt) .ocu-wf-band .ocu-wf-now {
+  width:2px;
+  inset-block:-3px;
+  background:var(--oc-ink);
+  box-shadow:0 0 0 1px var(--oc-surface);
+}
+.ocu-steps .ocu-wf .ocu-wf-step {
+  grid-template-columns:auto minmax(0,1fr) auto;
+  align-items:center;
+  gap:5px var(--oc-gap);
+}
+.ocu-steps .ocu-wf-step .ocu-wf-stack:nth-child(3) {justify-items:end}
+.ocu-steps .ocu-wf-step .ocu-wf-meter {grid-column:2/-1;height:3px}
+:is(.ocu-objects,.ocu-steps) .ocu-wf-index {
+  font-weight:600;
+  display:grid;
+  place-items:center;
+  min-width:32px;
+  min-height:32px;
+  padding-inline:4px;
+  border-radius:var(--oc-radius);
+  background:color-mix(in srgb,currentColor 10%,var(--oc-surface));
+}
+.ocu-receipt .ocu-wf-tabs {display:flex;gap:4px}
+.ocu-receipt .ocu-wf-tabs .ocu-wf-pick {min-width:58px;text-align:center}
+.ocu-receipt pre {
+  white-space:pre-wrap;
+  overflow-wrap:anywhere;
+  font-family:inherit;
+  font-size:13px;
+  max-height:14rem;
+  overflow:auto;
+  padding:14px;
+  margin:0;
+  border-radius:var(--oc-radius);
+  background:var(--oc-soft);
+}
+.ocu-board .ocu-wf .ocu-wf-columns {grid-auto-columns:minmax(122px,1fr)}
+.ocu-board .ocu-wf-lane {
+  display:grid;align-content:start;gap:var(--oc-gap);min-width:0;
+  padding:var(--oc-gap);background:var(--oc-soft);border-radius:var(--oc-panel-radius);
+}
+.ocu-board .ocu-wf-lane .ocu-wf-pick {box-shadow:var(--oc-shadow)}
+.ocu-dependencies .ocu-wf-chain {display:grid;gap:var(--oc-gap)}
+.ocu-dependencies .ocu-wf-chain > div {display:grid;gap:6px;align-content:start}
+.ocu-workload .ocu-wf-heat {
+  display:grid;
+  grid-template-columns:minmax(80px,1fr) repeat(var(--wf-days),minmax(60px,1fr));
+  gap:5px;
+  align-items:center;
+}
+.ocu-workload .ocu-wf-heat > small {text-align:center}
+.ocu-workload .ocu-wf-heat .ocu-wf-pick {
+  text-align:center;align-self:stretch;gap:0;
+  background:color-mix(in srgb,var(--oc-accent) var(--wf-intensity),var(--oc-surface));
+}
+.ocu-workload .ocu-wf-heat .ocu-wf-pick[data-over=true] {
+  background:color-mix(in srgb,var(--oc-danger) 8%,var(--oc-surface));
+  color:var(--oc-danger);
+}
+.ocu-workload .ocu-wf-heat [data-over=true] small {color:inherit}
+.ocu-timeline .ocu-wf .ocu-wf-pick {
+  position:relative;
+  margin-inline-start:22px;
+  width:calc(100% - 22px);
+}
+.ocu-timeline .ocu-wf-point {
+  position:absolute;left:-20px;top:14px;
+  border:2px solid currentColor;
+  border-radius:50%;
+  width:10px;height:10px;
+}
+.ocu-timeline .ocu-wf-pick:not(:last-child)::before {
+  content:"";position:absolute;left:-16px;top:27px;
+  height:calc(100% + var(--oc-gap) - 14px);
+  width:1px;background:var(--oc-line);
+}
+.ocu-objects .ocu-wf .ocu-wf-pick {display:flex;align-items:center;justify-content:space-between;gap:var(--oc-gap)}
+.ocu-objects .ocu-wf .ocu-wf-badge {flex:none;max-width:40%}
+@container ocw (min-width:450px) {
+  .ocu-dependencies .ocu-wf-chain {grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@container ocw (max-width:460px) {
+  .ocu-board .ocu-wf-lane {padding:5px}
+  .ocu-board .ocu-wf-lane .ocu-wf-pick {padding-inline:7px}
+}
+@container ocw (max-width:245px) {
+  .ocu-steps .ocu-wf .ocu-wf-step {grid-template-columns:auto minmax(0,1fr)}
+  .ocu-steps .ocu-wf-step .ocu-wf-stack:nth-child(3) {grid-column:2;justify-items:start}
+  .ocu-objects .ocu-wf .ocu-wf-pick {flex-wrap:wrap}
+}

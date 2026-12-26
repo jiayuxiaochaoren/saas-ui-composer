@@ -1,0 +1,17 @@
+{
+  "role": "店铺运营",
+  "entity": "SONO 音频店铺订单",
+  "intent": "analyze",
+  "access": "write",
+  "goal": "比较实付金额和销量变化，按日期、商品或渠道核对订单并处理待发货订单",
+  "designRequest": "重排电商仪表盘，保留原业务数据、操作与色板",
+  "revisionLevel": "L3",
+  "projectMode": "existing",
+  "theme": "commerce",
+  "system": { "name": "SONO 音频", "brand": "#C1E704" },
+  "volume": "large",
+  "fields": {
+    "time": "付款时间", "metric": "实付金额", "group": "销售渠道", "order": "订单号",
+    "product": "商品", "stage": "履约状态", "customer": "买家"
+  }
+}
