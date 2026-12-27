@@ -51,7 +51,9 @@ function chart(p, ui) {
     const summary = typeof m.value === "string" ? m.value : format(m, m.value);
     return button("metric", i, `<span>${esc(m.title)}${change}</span><strong>${esc(summary)}</strong>`, pressed(index === i));
   }).join("");
-  const columns = metrics.length < 3 ? ` style="grid-template-columns:repeat(${metrics.length},minmax(0,1fr))"` : "";
+  // The source app uses three columns. Standalone charts size by their own
+  // container and can reflow a four-indicator series to two balanced rows.
+  const columns = ` style="--measure-count:${metrics.length > 4 ? (metrics.length % 3 === 0 ? 3 : 2) : metrics.length}"`;
   const measures = `<div class="measures"${columns}>${indicators}</div>`;
   if (!now.some(valid)) return start + measures + empty(p, esc) + "</section>";
 
@@ -164,27 +166,37 @@ function ranking(p, ui) {
   const {esc, icon, button} = ui;
   const {items = [], channels = [], colors = [], format = cash, compact, labels = {}} = p;
   const full = !compact && p.full !== false;
-  const title = p.title ?? (full ? "商品排行" : "热销商品");
-  const sort = full && p.sort === 1 ? 1 : 0;
-  const field = sort ? "qty" : "amount";
-  const ranked = items.filter(keyed).sort((a, b) => (b[field] ?? -1) - (a[field] ?? -1));
-  const panel = compact ? "shelf panel" : "panel ranking" + (full ? " catalog" : "");
+  const sort = p.sort === 1 ? 1 : 0;
+  // A single measure owns its order, readout and denominator. The original
+  // switchable commerce view keeps its two readings and labelled revenue mix.
+  const metric = p.metric ?? (sort && (!full || !items.some(x=>valid(x?.amount)))
+    ? {field:"qty",label:labels.qty ?? "销量",unit:labels.qtyUnit ?? "件"} : null);
+  if (metric !== null && (typeof metric.field !== "string" || !metric.field.trim() ||
+      typeof metric.label !== "string" || !metric.label.trim())) throw TypeError("排行指标需要字段和名称");
+  const title = p.title ?? (metric ? metric.label + "排行" : full ? "商品排行" : "热销商品");
+  const field = metric?.field ?? (sort ? "qty" : "amount");
+  const measure = row => Object.hasOwn(row,field) && valid(row[field]) ? row[field] : null;
+  const ranked = items.filter(keyed).sort((a, b) => (measure(b) ?? -1) - (measure(a) ?? -1));
+  const panel = (compact ? "shelf panel" : "panel ranking" + (full ? " catalog" : "")) + (metric ? " measure-rank" : "");
   const start = `<section class="${panel}"><div class="headline"><h2>${esc(title)}`;
   if (!ranked.length) return start + "</h2></div>" + empty(p, esc) + "</section>";
-  const showShare = p.showShare !== false;
-  const total = showShare && p.total === undefined
-    ? ranked.reduce((sum, item) => sum + (valid(item.amount) ? item.amount : 0), 0)
-    : p.total;
-  const guide = full && labels.guide !== "" ? `<small class="rank-guide">${esc(labels.guide ?? "选择商品查看订单")}</small>` : "";
-  const actions = !full ? more(p.moreLabel ?? "全部商品", 1, ui) : p.showSort === false ? "" : ui.render("ui-segment", {
+  const read = metric ? measure : item => item.amount;
+  const sum = ranked.reduce((n, item) => n + (valid(read(item)) ? read(item) : 0), 0);
+  const total = metric ? (metric.total === undefined ? sum : metric.total) : (p.total === undefined ? sum : p.total);
+  // Don't infer a denominator from a partial/unknown series or from a rate.
+  const showShare = p.showShare !== false && (!metric || (metric.additive !== false &&
+    valid(total) && total > 0 && total + Math.abs(total) * 1e-12 >= sum &&
+    (metric.total !== undefined || ranked.every(item=>valid(measure(item))))));
+  const guide = full && labels.guide !== "" && (!metric || labels.guide) ? `<small class="rank-guide">${esc(labels.guide ?? "选择商品查看订单")}</small>` : "";
+  const actions = !full ? more(p.moreLabel ?? (metric ? "" : "全部商品"), 1, ui) : metric || p.showSort === false ? "" : ui.render("ui-segment", {
     action: "sort", label: labels.sort ?? "商品排序", value: sort, region: "sort",
     items: [{value: 0, label: labels.amount ?? "销售额"}, {value: 1, label: labels.qty ?? "销量"}],
   });
   const header = `${start}${guide}</h2>${actions}</div>`;
-  const mix = full && showShare && channels.length > 0 && ranked.every(item =>
+  const mix = !metric && full && showShare && channels.length > 0 && ranked.every(item =>
     item.series?.length === channels.length && item.series.every(valid));
   const channelColors = channels.map((_, i) => tone(colors[i], i));
-  const shareLabel = esc(labels.share ?? "销售额占比");
+  const shareLabel = esc(metric ? metric.label+"占比" : labels.share ?? "销售额占比");
   const byChannel = series => {
     const peak = Math.max(...series);
     const best = peak ? `${esc(channels[series.indexOf(peak)])} ${esc(labels.top ?? "贡献最高")} · ${esc(format(peak))}`
@@ -193,19 +205,22 @@ function ranking(p, ui) {
     return `<span class="channel-share"><span class="strip">${segments}</span><small>${best}</small></span>`;
   };
   const entries = ranked.map((item, i) => {
-    const {id, amount, qty, price, orders} = item;
+    const {id, qty, price, orders} = item;
+    const primary = read(item);
     const sku = esc(item.sku ?? item.label);
     const label = esc(item.sku ? item.label ?? "" : "");
     const art = typeof p.picture === "function" ? p.picture(id) : "";
     const ordinal = String(i + 1).padStart(2, "0");
-    const value = valid(amount) ? esc(format(amount)) : "—";
-    const units = valid(qty) ? `${qty} ${esc(labels.qtyUnit ?? "件")}` : "";
+    const value = !valid(primary) ? "—" : metric
+      ? esc((metric.format ?? number)(primary)) + (metric.unit ? " "+esc(metric.unit) : "")
+      : esc(format(primary));
+    const units = !metric && valid(qty) ? `${qty} ${esc(labels.qtyUnit ?? "件")}` : "";
     const quantity = units ? `<small>${units}</small>` : "";
-    const share = showShare && valid(amount) && valid(total) && total > 0 ? (100 * amount) / total : null;
+    const share = showShare && valid(primary) && valid(total) && total > 0 ? 100 * (primary / total) : null;
     const width = Math.min(100, share ?? 0);
     const ratio = share === null ? "—" : share.toFixed(1) + "%";
     if (compact) {
-      const name = [sku, label, value, units, showShare && `${shareLabel} ${ratio}`, esc(labels.open ?? "查看订单")].filter(Boolean).join(" · ");
+      const name = [sku, label, value, units, showShare && `${shareLabel} ${ratio}`, esc(labels.open ?? (metric ? "查看明细" : "查看订单"))].filter(Boolean).join(" · ");
       const track = showShare ? `<span class="sku-track" aria-hidden="true"><i style="width:${width}%"></i></span>` : "";
       return button("product", id,
         `<span class="sku-top">${art}<span><b>${sku}</b><small>${label}</small></span>
@@ -214,17 +229,17 @@ function ranking(p, ui) {
         `aria-label="${name}" title="${name}"`);
     }
     const color = full && item.color ? `<span> · ${esc(item.color)}</span>` : "";
-    const unit = full && valid(price) ? `<span class="unit">${esc(labels.price ?? "单价")} ${esc(format(price))}</span>` : "";
+    const unit = !metric && full && valid(price) ? `<span class="unit">${esc(labels.price ?? "单价")} ${esc(format(price))}</span>` : "";
     const strip = !full || !showShare ? "" : mix ? byChannel(item.series) :
       `<span class="product-share"><span class="strip"><i style="width:${width}%;background:var(--accent)"></i></span>
          <small>${shareLabel} ${ratio}</small></span>`;
-    const count = full && valid(orders) ? `<span class="units">${orders} ${esc(labels.orderUnit ?? "单")}</span>` : "";
+    const count = !metric && full && valid(orders) ? `<span class="units">${orders} ${esc(labels.orderUnit ?? "单")}</span>` : "";
     return button("product", id,
       `<span class="ordinal">${ordinal}</span>${art}
         <span class="pname"><b>${sku}</b><small>${label}${color}</small></span>
         ${unit}${strip}${count}
         <span class="pvalue"><b>${value}</b>${quantity}</span>${full ? icon("caret-right", 16) : ""}`,
-      `title="${esc(labels.open ?? "查看该商品的订单")}"`);
+      `title="${esc(labels.open ?? (metric ? "查看明细" : "查看该商品的订单"))}"`);
   }).join("");
   const legend = mix ? `<div class="legend">${channels.map((c, i) =>
     `<span><i style="background:${channelColors[i]}"></i>${esc(c)}</span>`).join("")}</div>` : "";

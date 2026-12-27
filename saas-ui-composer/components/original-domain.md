@@ -77,6 +77,31 @@ const data = { runs: [{
 
 任务和步骤 ID 用字母、数字、下划线或短横线。`kind` 使用 `source, search, analyze, compose, send`。状态包括 `waiting, running, done, review, unknown, failed, rejected`。步骤可附 `tool, input, output, attempts, previous`，其中 `previous` 包含上次调用的 `ms, tokens, output`。`runId` 和 `selected` 指定任务和步骤。事件返回 `runId, id`。`request.action` 包括 `download, approve, confirm-reject, retry, verify`，退回附 `reason`。回执未知时只请求查证。
 
+## 通用阶段看板
+
+记录只需独立标识、所属阶段和标题时选 `weft-board` 的阶段模式。按业务顺序传 `data.stages`，每条记录的 `stage` 与列的 `id` 类型一致，可以使用数字零。无需项目、成员、工时或日历。若需排程或依赖分析，再用下方的项目模式。
+
+```js
+const board = mount("weft-board", host, {
+  title: "工序看板",
+  data: {
+    stages: [{id: "qc", label: "待质检"}, {id: "redo", label: "返工中"}],
+    items: [
+      {id: "M01", stage: "qc", title: "成衣检验", subtitle: "5 件",
+       actions: [{id: "return", label: "退回返工", to: "redo"}]},
+      {id: "M02", stage: "redo", title: "返修核对",
+       actions: [{id: "submit", label: "再次送检", to: "qc"}]}
+    ]
+  },
+  onEvent(type, detail) {
+    if (type === "select") openDetail(detail.id)
+    if (type === "request") confirmTransition(detail)
+  }
+})
+```
+
+`select` 返回 `{id, stage}`。每条记录只传当前可见操作，可加 `disabled: true`。操作按钮仅发出 `request {id, stage, action, to?}`，不会按列顺序推断下一步。由宿主核对权限、确认并保存，成功后 `board.update({data, selected: id})`。只浏览和打开详情时省略 `actions`，整个区域不可交互时传 `readOnly: true`。可用 `picture(id)` 返回宿主生成的可信图片 HTML，用 `emptyLabel` 设置空列提示。重复键、未知阶段或无效目标会阻止整板渲染，避免漏行。明确传入 `data: null` 或空数组时不会注入示例任务。
+
 ## 项目协作
 
 `weft-flow` 流向与 `weft-board` 看板用于筛选和推进，`weft-ridge` 工时山脊与 `weft-gantt` 甘特排期用于观察峰值，`weft-swatches` 任务织谱与 `weft-load` 成员负载用于核对分配，`weft-deps` 任务依赖与 `weft-impact` 改期影响用于试算。组件按单项目计算，日期按周一至周五工作日处理。

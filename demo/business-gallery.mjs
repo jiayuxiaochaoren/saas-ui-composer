@@ -27,6 +27,9 @@ const gallery = {
           text=info.action ? "已切换显示方式" : String(item||field.choices?.[info.value]||label(info.value)||"");
         }
         if(type==="open")text="已请求查看明细";
+        if(type==="request"||type==="navigate")text="已请求"+(props.actions?.find(a=>a.action===info.action)?.label||"查看");
+        if(id==="ui-matrix"&&type==="input")text=info.valid?"合计 "+info.total:"请检查数量";
+        if(id==="ui-field"&&type==="input")text=info.valid?"当前输入 "+info.value:"请检查单价";
         if(type==="reset")text="已重置";
         if(type==="clear")text="已移除筛选";
         report.textContent=text;

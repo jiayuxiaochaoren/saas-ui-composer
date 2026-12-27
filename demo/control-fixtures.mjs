@@ -3,6 +3,16 @@ export function controlDemo(id) {
   const stages = ["待发货", "配送中", "已完成"];
   const status = stage => ({ stage, label: stages[stage] });
   switch (id) {
+    case "ui-field":
+      return { name:"unitPrice", type:"money", label:"采购单价（元）", value:59.5, min:0, required:true };
+    case "ui-matrix":
+      return { label:"各仓分配数量", editable:true, minTotal:1, dimensions:[
+        {name:"north",label:"北仓",value:15},{name:"east",label:"东仓",value:0},
+        {name:"south",label:"南仓",value:24}] };
+    case "ui-actions":
+      return { label:"质检操作", actions:[
+        {action:"view",label:"查看原单",readOnly:true},{action:"return",label:"退回返工"},
+        {action:"pass",label:"合格入库",primary:true}] };
     case "ui-search":
       return { id: "query", label: "订单号、商品或买家", value: "" };
     case "ui-select":

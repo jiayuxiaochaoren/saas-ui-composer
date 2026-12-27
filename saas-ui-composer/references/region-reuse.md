@@ -4,6 +4,51 @@
 
 ## 从数据关系查找原件
 
+### 首轮候选与最终选择
+
+整页编排使用 `selectionMode: "business"` 和[业务证据](business-evidence.md)。`node scripts/library.js profiles` 显示每个原件的用途、字段组合、可自动匹配范围及限制。`library.match({capability, bindings, ...}, {permission})` 按真实需求跨类型筛选，`score` 为相对适配度，`reasons` 解释加减分，`partial` 仅能覆盖部分结构。按 `design.library.exclusions` 复核未通过的同任务候选。旧 `recommend` 及 `selectionMode: "legacy"` 用于复核旧方案。指定单件原件沿用精确入口。
+
+首轮改名用 `from`，原位置改选需是同位置的可用候选，文字说明不能绕过条件。成品额外出现的原件优先把漏掉的业务事实加回简报再运行。只在交互后出现的位置也可单列，例如 `{key:"detailState", id:"ui-status", state:"detail", need:{capability:"status",bindings:{stage:"质检状态"}}, decision:"详情展开后显示所选工单质检状态"}`。新增位置不计入首轮命中。项目自有区域仍需实测选择器和适配记录。
+
+1. 先用业务任务、数据和权限运行 `compose(brief)`。保存 `design.library.automatic`。每个位置独立列出 `candidates`，按匹配顺序查看原件 ID、`layout` 和适配条件 `fit`。同一位置有多种表达时比较 2–4 个可用原件。仅有一个合适原件时直接验证，缺少字段或权限时保留原因。原件的操作、统计范围与输入要求仍需按数据实测。
+2. 用 `regions` 登记完整的最终位置。给定业务简报，显式位置和预选均不改变首轮。原能力下可用 `choice` 选择其他候选 ID，受位置字段、权限、布局约束。候选外的选择返回 `adapt`，不会导入。若实际任务不同，按真实能力登记另一个位置。禁止拿最终组件清单反推首轮。
+3. 按位置核对 `design.library.selection.rows`。改名时用最终区域的 `from` 指向首轮键。同一 ID 在其他位置出现，不能抵消本处的遗漏。改选和移除在 `decisions[首轮键]` 说明具体差异，改选也可在显式区域填写 `reason`。同一原件的未选备选无须逐项填理由。核对 `selection.issues`，保留 `automatic`、最终 `regions` 和 `decisions` 交给[逐页验收](delivery-audit.md)。
+
+例如保留其他位置，单独决定渠道贡献区域的读法。沿用原名可省略 `from`。
+
+```js
+const {automatic} = compose(brief).design.library
+const regions = automatic.map(({key, capability, bindings}) => ({
+  key, capability, fields: Object.keys(bindings)
+}))
+const channel = regions.find(r => r.key === "breakdown")
+if (channel) Object.assign(channel, {
+  from: "breakdown", key: "channels", choice: "ui-ranking",
+  reason: "运营需逐项比较接近的渠道金额并回查来源。"
+})
+const {library} = compose({...brief, regions}).design
+console.log(library.selection, library.items)
+```
+
+手工编写交付计划时调用 `library.reviewSelection(automatic, regions, decisions)`。例如 `decisions = {breakdown:{key:"channels", reason:"运营需逐项比较接近的渠道金额并回查来源。"}, summary:"趋势已显示同一总额，收起重复摘要。"}`。单独的 `audit` 核实最终挂载并附带选型结果，交付时分别检查挂载和选型是否通过。
+
+### 嵌套选型
+
+将每个位置的能力和实际数据字段传入 `compose` 的 `regions`。遇到业务专用布局可将父级设为 `unmapped`，每个 `children` 独立匹配，父级缺项不会阻止后续选型。返回的 `design.library.regions` 是按位置展开的清单，子项保留 `parent`。位置键在本页唯一。多个位置可引用同一原件。
+
+```js
+regions: [{
+  key:"supplier", capability:"unmapped", fields:[], reason:"按供方分组核对到货",
+  children:[
+    {key:"query",capability:"search",fields:[]},
+    {key:"state",capability:"select",fields:[]},
+    {key:"rowStatus",capability:"status",fields:["stage"]}
+  ]
+}]
+```
+
+按[交付检查](delivery-audit.md)把布局与每个控件分别落为可验证的位置。未匹配时先查字段和适配能力，不能把整个树标记为保留。组件库复用范围限于真实可挂载能力。保留项目已有的专用动作、权限和数据来源。
+
 在技能目录执行以下命令。最后两个命令的文件路径换成本页简报与实测记录。
 
 ```sh
@@ -30,7 +75,7 @@ node scripts/library.js audit --brief brief.json --actual actual.json
 | 查询后打开单条对象再返回 | `ui-search`、`ui-select`、`ui-filters`、`ui-table`、`ui-status`、`ui-detail` | 同一筛选条可包含搜索和单选，分别登记位置。按行键打开详情，限制写动作并恢复查询焦点。长清单有可信总数再接 `list-pagination`，短摘要不加分页。 |
 | 核对进度和回执 | `ui-progress`、`ui-feedback` | 进度需要同范围分子分母或明确的完成状态和去重规则。操作反馈必须来自实际结果。 |
 
-布局已确定且自动推导无法表达时，可在[简报](brief.md)中提供完整的 `regions`，替换自动区域。每项用唯一 `key` 和索引中的 `capability`，`fields` 填简报角色键，可选 `layout`、`reason`。例如按小时查入库单再查原始记录。
+布局已确定且自动推导无法表达时，可在[简报](brief.md)中提供完整的 `regions`，单独指定最终清单。每项用唯一 `key` 和索引中的 `capability`，`fields` 填简报角色键，可选 `layout`、`reason`。例如按小时查入库单再查原始记录。
 
 ```json
 {

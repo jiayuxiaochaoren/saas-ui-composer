@@ -54,6 +54,27 @@
 
 从常态开始依次触发悬停、Tab 聚焦、按下、选中、禁用、加载与错误。对同一对象量背景到内容的四边距离、控件尺寸与相邻元素坐标。反馈优先用填充、轮廓或阴影。显示新操作时预留稳定槽位。说明展开、校验错误等确需增高时让内容自然排开，保护焦点和滚动位置。宽度和高度分别缩小，复查 flex 挤压、文字换行和触屏命中范围。见[跨状态测量](reference-atlas.md#跨状态测量)。
 
+### 自动检查内容越界与误触
+
+在最终产物上执行 [几何检查](../scripts/geometry-audit.js)。打开弹框时默认检查框内内容。逐页传入 `autoBoundaries: true`，未打开弹框时也扫描页面。原生模态框优先检查顶层，其他独立区域可用 `scope` 指定容器。每次换入口、尺寸、主题、焦点、结果集或滚动位置都重新测量。
+
+```js
+const measure = require("./scripts/geometry-audit.js")
+const hit = require("./scripts/interaction-audit.js")
+// 先通过真实入口打开搜索，在用户看到的状态下测量。
+const { boundaryChecks: seen, boundaryIssues } = await page.evaluate(measure, { autoBoundaries: true })
+if (!seen.fields || !seen.rows || !seen.edgeSamples) throw Error("未完整测到搜索输入与结果行")
+if (boundaryIssues.length) throw Error(boundaryIssues.join(" / "))
+// 对具体控件可再单独测边缘。选择器换成项目实际的目标。
+const result = await page.evaluate(hit, { target: 'dialog[open] input[type=search]', edges: true })
+if (result.issues.length) throw Error(result.issues.join(" / "))
+```
+
+- `boundaryChecks` 分别统计容器、可见行、输入控件和边缘采样次数。上例用于已有结果的搜索框，空结果时另查提示、清除和返回。每种状态先断言应出现的对象，防止未打开弹框也得到空问题列表。
+- `boundaryIssues` 同时计入 `issues`。脚本读取可见行内的文字、图片和背景图，按实际滚动裁切范围检查子项越界、相邻行与输入区交叠、弹框溢出。聚焦输入框时额外核对自定义 `outline` 的外沿，浏览器原生焦点和用阴影绘制的轮廓需看截图。开放的 Shadow DOM 也会检查。装饰图形应与业务缩略图区分，不能给业务内容加隐藏标记消除报告。
+- 输入框中央可点击时，图片仍可能抢走边缘点击。实测四边的指针命中并检查聚焦轮廓。对可疑边缘用真实鼠标和触屏复核，结果首行、中间行、末行都要触发。交互脚本默认检查已聚焦的输入框，可对任意目标传 `edges: true`。边缘采用抽样，圆角、离屏项、滚动遮罩、关闭的 Shadow DOM 和刻意覆盖的浮层仍需看截图并核对行为。该检查不替代 `controlIssues`、`surfaces` 和异常流程测试。
+- 在 45px 的单据行放入 56px 的居中缩略图，首图会向上越界约 5.5px，相邻图片重叠约 11px。按内容与内距确定图文行最小高度，单据行另定密度，输入与结果分区并控制滚动。只增加弹框宽度不能修复纵向越界。
+
 ## 交互遮挡检查
 
 按 `design.acceptance.occlusion` 复核本页。先记下控件、稳定业务键、需要看清的数据点或动作，以及允许出现的浮层。图形与透明按钮可以重叠，展开菜单也可以覆盖无关区域。验收依据是用户仍能识别当前对象、读出所需内容和继续操作。

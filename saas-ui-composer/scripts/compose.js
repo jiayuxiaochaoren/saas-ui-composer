@@ -22,6 +22,8 @@
     ? require("./revision.js") : globalThis.OrbitRevision;
   const library = typeof module !== "undefined" && module.exports
     ? require("./library.js") : globalThis.OrbitLibrary;
+  const scenes = typeof module !== "undefined" && module.exports
+    ? require("./scenes.js") : globalThis.OrbitScenes;
   const intents = {
     analyze: "判断变化与来源",
     lookup: "检索与核对",
@@ -36,7 +38,9 @@
   };
   const hasHistory = f => f.metric && f.time && f.time !== f.metric;
   const fields = {
+    ...library.fieldRoles,
     ...patterns.fields,
+    ...scenes?.fields,
     project: "项目标识",
     version: "项目版本",
     track: "轨道标识",
@@ -1061,7 +1065,11 @@
       "emphasis",
       "frequency",
       "environment",
+      "scene",
+      "evidence",
+      "selectionMode",
       "regions",
+      "decisions",
       "component",
       "system",
     ];
@@ -1095,10 +1103,21 @@
     if ("designMode" in brief && !modes.valid(brief.designMode)) throw Error("未知 designMode");
     if ("pageType" in brief && (!valid(brief.pageType)||!Object.hasOwn(modes.pageTypes, brief.pageType))) throw Error("未知 pageType");
     componentKit.validate(brief);
+    if ("scene" in brief) {
+      if (!scenes) throw Error("使用 scene 需要加载 scripts/scenes.js");
+      scenes.validate(brief.scene, fields);
+    }
     if (!record(brief.fields)) throw Error("fields 需要字段名映射");
     for (const [k, v] of Object.entries(brief.fields))
       if (!Object.hasOwn(fields, k) || !valid(v)) throw Error("字段映射无效 " + k);
     brief.fields = Object.fromEntries(Object.entries(brief.fields).map(([key, value]) => [key, value.trim()]));
+    if (brief.selectionMode !== undefined && !["business","legacy"].includes(brief.selectionMode))
+      throw Error("selectionMode 仅支持 business 或 legacy");
+    if ("evidence" in brief) {
+      if (!record(brief.evidence) || brief.selectionMode==="legacy") throw Error("evidence 需要业务证据对象及新版选型");
+      const clean = library.discover(brief).fields;
+      brief.fields = Object.fromEntries(Object.entries(clean).filter(([key,value])=>Object.hasOwn(fields,key)&&valid(value)));
+    }
     return brief;
   }
 
@@ -1539,6 +1558,12 @@
     offer("objects", "对象管理", primaryKey === "objects" ? relation : "可检索的对象列表与选中详情",
       `核对「${plan.admin.reference ? b.entity : id}」与关联信息`);
     const primary = candidates.get(primaryKey);
+    const scene = design.scene;
+    if (scene?.parts) {
+      primary.focus = scene.title;
+      primary.structure = scene.parts.join(" → ");
+      primary.entry = b.goal;
+    }
     const bindings = { object, axis, amount, due, group };
     const alternatives = (b.compareLayouts ?? revision?.deep) ? [...candidates.values()].filter(c => c !== primary)
       .map(candidate => layoutAlternative(plan, candidate, bindings)) : [];
@@ -1559,6 +1584,11 @@
     role("plain", "无边框信息区", roles.length ? "范围、单位和来源随主区平铺" : "沿用原有列轴与分隔，省去卡片外壳");
     design.cards.roles = roles;
     design.hierarchy = visualHierarchy(plan, primary, bindings);
+    if (scene?.parts) {
+      const main = design.hierarchy.primary;
+      main.fields = [...new Set([...scene.evidence.map(k => f[k]), ...main.fields])];
+      main.fallback = scene.fallback || main.fallback;
+    }
     design.acceptance.distinction = [
       `遮住品牌和标题，能否从「${primary.structure}」识别业务关系？`,
       `去色、静止、不悬停，能否直接完成第一步「${primary.entry}」？`,
@@ -1656,6 +1686,15 @@
     const { entity, intent, fields: f, access, scope, volume, device } = brief;
     const decision = patterns.decide(brief);
     const warnings = decision.warnings;
+    // Keep specialised workflows, permissions and local edits authoritative.
+    // A generic lookup may still be a visual search or a work queue.
+    const eligible = !brief.component && !lock && (!revision || revision.deep) &&
+      !decision.layout && !decision.fallback && !decision.limited &&
+      ["lookup", "advance", "browse", "triage", "analyze"].includes(intent) &&
+      !(f.project || f.run || (f.candidate && f.job) || (f.station && f.sequence) ||
+        (f.order && !f.record && !brief.scene));
+    const scene = eligible && !/^(角色|角色权限|角色与权限|权限矩阵|roles?|role permissions)$/i.test(entity)
+      ? scenes?.decide(brief) : null;
     const tasks = f.dependency || f.checklist || f.workCalendar || (f.project && f.record);
     const unidentified = tasks && ["advance", "schedule"].includes(intent) &&
       (!f.project || !f.record || f.project === f.record ||
@@ -1798,6 +1837,10 @@
           use("form", "一次只核对一个" + entity + "，作用范围与字段约束优先。");
           break;
       }
+    if (scene) {
+      use(scene.family, scene.reason);
+      if (scene.fallback) warnings.push(scene.fallback);
+    }
     const [title, main, mobile] = layouts[layout];
     const support = [];
     if (layout === "production") {
@@ -1845,7 +1888,7 @@
     if (volume === "large" && layout !== "form")
       support.push("先缩小范围，按需加载。跨页合计需独立聚合");
     const read =
-      decision.limited || access === "read" || (!decision.layout && unidentified) ||
+      decision.limited || access === "read" || !!scene?.fallback || (!decision.layout && unidentified) ||
       (layout === "form" && !!(f.zone || f.setting || f.budget || f.allocated || f.committed)) ||
       (layout === "studio" &&
         (!f.lock || !canTime(f) || (intent === "browse" && !(f.rights && f.music)))) ||
@@ -1862,7 +1905,7 @@
           : "仅呈现已授权且有接口的动作，成功后同步列表和详情");
     if (access === "read" && ["edit", "reply", "advance"].includes(intent))
       warnings.push("当前为只读范围，需核实执行权限。");
-    const example = decision.layout ? {template:null,parameters:{}} : exampleFor(layout, brief, read);
+    const example = decision.layout || scene ? {template:null,parameters:{}} : exampleFor(layout, brief, read);
     const effectiveBrief = read ? { ...brief, access: "read" } : brief;
     const admin = decision.admin || adminPlan(layout, effectiveBrief, example);
     const destination =
@@ -1944,8 +1987,47 @@
     }
     extendWorkflow(result);
     result.pageLayout = layoutReview(result, decision.page);
+    if (scene) {
+      const layoutPlan = result.pageLayout;
+      layoutPlan.structure = scene.layout;
+      layoutPlan.relation = scene.title;
+      layoutPlan.scope = scene.scopeLabel + "。" + (scope === "self" ? "仅本人记录。" : "") +
+        (scene.scope === "page" ? "仅对可见页内对象分组，不外推总量。" : "选择单条时保留原筛选。");
+      layoutPlan.alignment = scene.align;
+      layoutPlan.verify = scene.checks.join("") +
+        (volume === "large" ? "检查首尾页，筛选后重置页码，保留选中对象与统计范围。" : "") +
+        "侧栏展开和收起后测 1920、2560、3440 px，业务网格至少占可用宽度的 85%。";
+      result.title = scene.title;
+      result.wide = scene.wide;
+      result.main = scene.parts.join("，");
+      admin.composition = scene.parts;
+      result.components = [...scene.parts, ...(volume === "large" ? ["分页器"] : [])];
+      if (["picking", "grouped", "history"].includes(scene.layout))
+        result.mobile = "按组纵向阅读，标识与组内依据优先，打开来源后可回到原组。";
+    }
     const workflow = workflowControls(result);
     result.design = componentKit.derive(result, group, workflow.operation);
+    if (scenes && (eligible || brief.scene?.metrics || brief.scene?.metricsMode) && !brief.component && !lock && (!revision || revision.deep)) {
+      const metrics = scenes.metrics(brief, library, scene?.scope || "filtered");
+      if (scene || metrics.cards.length || metrics.rejected.length) {
+        const resolvedScene = scene || {
+          action:intent, layout:result.pageLayout.mode, scope:"filtered", evidence:[],
+          candidates:[], checks:[result.pageLayout.verify], reason:result.reason
+        };
+        result.design.scene = { ...resolvedScene, ...metrics, metricsMode:scenes.metricsMode(brief.scene) };
+        if (scene) result.design.component.structure = scene.parts.join("、");
+        result.design.cards.data = metrics.cards;
+        for (const rejected of metrics.rejected) warnings.push(rejected.key + " · " + rejected.reason);
+        if (brief.scene?.metrics || brief.scene?.metricsMode || metrics.cards.length) {
+          // The visual reference (e.g. a vehicle card) is not the data contract
+          // of a different task. Show only the actual reusable card recipes.
+          result.design.cards.items = [];
+          result.design.cards.guidance = metrics.cards.length
+            ? "按各个指标的范围分别挂载原件，保留原件的图形、单位和键盘反馈。避免重复外框或再次展示同一个总数。"
+            : "当前没有经过核对的统计卡，保留原始数据和必要的列轴。";
+        }
+      }
+    }
     result.density = result.design.interaction.density;
     if (brief.emphasis && brief.emphasis !== result.design.emphasis.key)
       result.warnings.push(result.design.emphasis.reason);
@@ -2010,6 +2092,9 @@
       "去掉装饰、颜色和动效后仍能读数、辨认状态和继续操作。检查命中区、焦点和提示不会遮住数据。",
     ] : [];
     result.design.library = library.select(result);
+    result.warnings.push(...(result.design.library.warnings||[]));
+    // Page plans can be shared. Never serialize input sample records into them.
+    if (brief.evidence) delete brief.evidence;
     const sys = result.design.system;
     if (result.palette.provisional) {
       result.palette.usage = "缺少项目色值，以下仅供试排。请先读取宿主样式后再应用。";
@@ -2059,6 +2144,11 @@
       ] : []),
       "岗位与对象 · " + b.role + " / " + b.entity,
       "业务目标 · " + b.goal,
+      ...(plan.design.scene ? [
+        "场景识别 · " + plan.design.scene.action + " → " + plan.design.scene.layout + " · " + plan.design.scene.reason,
+        ...plan.design.scene.cards.map(card =>
+          "统计原件 · " + card.key + " · " + card.id + " · " + card.fields.join(" + ") + " · " + card.reason),
+      ] : []),
       "主要任务 · " +
         intents[b.intent] +
         " / " +
@@ -2134,6 +2224,9 @@
         return `复用 · ${i.name}${detail} assets/orbit.html?tool=${i.example}`;
       }),
       plan.design.reuse.scope + plan.design.reuse.verify,
+      ...plan.design.library.automatic.filter(r=>r.candidates.length>1).map(r=>
+        "原件候选 · "+r.key+" · "+r.candidates.map(c=>c.id+"（"+c.fit+"）").join(" / ")),
+      ...plan.design.library.selection.issues.map(message=>"选型待核 · "+message),
       ...(plan.design.library.command ? [
         "可直接引入 · "+plan.design.library.items.map(i=>i.name).join("、"),
         plan.design.library.command, plan.design.library.imports,

@@ -1,0 +1,73 @@
+/* Same stateless controls in cells, queues, details and native form fields. */
+#scene[data-kind] .stage {align-items:center;max-width:100%;overflow-wrap:anywhere}
+#scene[data-kind] .stage::before {flex:none}
+#scene[data-kind] .stage.s0 {color:var(--warning-ink,var(--warning))}
+#scene[data-kind] .stage.s1 {color:var(--info-ink,var(--info))}
+#scene[data-kind] .stage.s2 {color:var(--success-ink,var(--success))}
+#scene[data-kind] .stage:is(.s0,.s1,.s2) {background:color-mix(in srgb,currentColor 10%,transparent)}
+#scene[data-kind] .orbit-cells > [data-shortage] {
+  line-height:1.45;min-width:0;font-size:13px;background:var(--soft);padding:10px;border-radius:9px;
+}
+#scene[data-kind] [data-shortage] small {color:var(--success-ink,var(--success))}
+#scene[data-kind] [data-shortage=true] small {color:var(--warning-ink,var(--warning));font-weight:600}
+#scene .orbit-workflow {
+  display:grid;grid-template-columns:minmax(0,1fr);overflow-wrap:anywhere;white-space:normal;column-gap:16px;
+}
+#scene .orbit-record {
+  display:grid;grid-template-columns:minmax(0,1fr);align-items:center;
+  gap:10px 16px;padding:14px 12px;min-width:0;position:relative;
+}
+#scene .orbit-record > * {min-width:0;grid-column:1/-1}
+#scene .orbit-record + .orbit-record {border-top:1px solid var(--line)}
+#scene .orbit-record:has(.orbit-open:enabled):is(:hover,:focus-within) {background:var(--soft);border-radius:10px}
+#scene .orbit-identity {display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#scene .orbit-identity > div {min-width:0;flex:1 1 90px}
+#scene .orbit-identity small {display:block;margin-top:3px}
+#scene .orbit-identity .orbit-open {font-weight:600;text-align:start;max-width:100%;overflow-wrap:anywhere}
+#scene .orbit-identity .orbit-open:focus-visible {outline-offset:2px}
+#scene .orbit-picture {display:grid;place-items:center;width:46px;aspect-ratio:1;border-radius:8px;overflow:hidden;background:var(--soft)}
+#scene .orbit-picture :is(img,svg) {width:100%;height:100%;min-height:0;object-fit:contain;display:block}
+#scene .orbit-record dl {display:flex;flex-wrap:wrap;gap:6px 16px;margin:0;padding:0;border:0;font-size:13px}
+#scene .orbit-record dl > div {display:flex;flex-wrap:wrap;gap:6px}
+#scene .orbit-record :is(dt,time) {color:var(--muted);font-size:13px}
+#scene .orbit-record dd {margin:0}
+#scene .orbit-record dt {min-width:0;flex-shrink:1}
+#scene .orbit-record > .orbit-actions {justify-content:flex-start}
+#scene .orbit-workflow[data-view=timeline] .orbit-record {
+  padding-inline-start:24px;
+}
+#scene .orbit-workflow[data-view=timeline] time {align-self:start;position:relative}
+#scene .orbit-workflow[data-view=timeline] .orbit-record::before {
+  content:"";position:absolute;left:5px;top:21px;height:calc(100% + 1px);border-left:1px solid var(--line);
+}
+#scene .orbit-workflow[data-view=timeline] .orbit-record:last-child::before {display:none}
+#scene .orbit-workflow[data-view=timeline] time::before {
+  content:"";position:absolute;left:-22px;top:6px;width:7px;height:7px;border-radius:50%;background:var(--accent);
+}
+@container (width > 520px) {
+  /* The widest permitted action group sets a column shared by all records. */
+  #scene .orbit-workflow[data-layout=auto]:not([data-view=gallery]) {
+    grid-template-columns:minmax(0,1fr) fit-content(40%);
+  }
+  #scene .orbit-workflow[data-layout=auto]:not([data-view=gallery]) .orbit-record {
+    grid-column:1/-1;grid-template-columns:subgrid;
+  }
+  #scene .orbit-workflow[data-layout=auto] .orbit-record > :is(.orbit-identity,dl,time) {grid-column:1}
+  #scene .orbit-workflow[data-layout=auto] .orbit-record > .orbit-actions {grid-area:1/2;justify-content:flex-end}
+  #scene .orbit-workflow[data-view=timeline][data-layout=auto] {
+    grid-template-columns:minmax(115px,20%) minmax(0,1fr) fit-content(34%);
+  }
+  #scene .orbit-workflow[data-view=timeline][data-layout=auto] .orbit-record > :is(.orbit-identity,dl,.orbit-matrix) {grid-column:2}
+  #scene .orbit-workflow[data-view=timeline][data-layout=auto] .orbit-record > .orbit-actions {grid-column:3}
+  #scene .orbit-workflow[data-view=gallery][data-layout=auto] {
+    gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(214px,100%),1fr));
+  }
+  #scene .orbit-workflow[data-view=gallery][data-layout=auto] .orbit-record {
+    display:flex;flex-direction:column;align-items:stretch;
+    padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--surface);
+  }
+  #scene .orbit-workflow[data-view=gallery][data-layout=auto] .orbit-picture {
+    width:100%;height:clamp(160px,22cqi,220px);aspect-ratio:auto;
+  }
+  #scene .orbit-workflow[data-view=gallery][data-layout=auto] .orbit-actions {margin-top:auto}
+}

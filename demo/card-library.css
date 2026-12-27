@@ -71,7 +71,8 @@
 #dc-money .dc-account:is(:hover, :focus-visible) {
   --dc-paper: color-mix(in srgb, var(--ink) 4%, var(--dc-flat));
 }
-.dc-account:first-child .dc-entry,
+.dc-account:first-child:not([aria-pressed]) .dc-entry,
+.dc-account[aria-pressed=true] .dc-entry,
 .dc-account:is(:hover, :focus-visible) .dc-entry {
   background: var(--primary);
   color: var(--on-primary);
@@ -180,7 +181,7 @@
   position: absolute;
   right: 7%;
   bottom: 19%;
-  width: 40%;
+  width: min(40%, max(0px, 93% - var(--dc-pad) - 10ch));
   height: 25%;
   color: var(--dc-spark);
 }

@@ -1223,6 +1223,39 @@
     ]
   },
   {
+    "id": "ui-field",
+    "name": "原生表单字段",
+    "keywords": "文本 日期 金额 数量 单价 校验 input form",
+    "group": "business",
+    "icon": "Blocks",
+    "exportName": "uiField",
+    "references": [
+      "business&item=ui-field"
+    ]
+  },
+  {
+    "id": "ui-matrix",
+    "name": "多维数量组",
+    "keywords": "规格 分配 数量 合计 明细 库位 matrix",
+    "group": "business",
+    "icon": "Blocks",
+    "exportName": "uiMatrix",
+    "references": [
+      "business&item=ui-matrix"
+    ]
+  },
+  {
+    "id": "ui-actions",
+    "name": "业务操作组",
+    "keywords": "多操作 办理 关联记录 申请 回执 actions",
+    "group": "business",
+    "icon": "Blocks",
+    "exportName": "uiActions",
+    "references": [
+      "business&item=ui-actions"
+    ]
+  },
+  {
     "id": "ui-feedback",
     "name": "操作反馈",
     "keywords": "完成 提示 toast",

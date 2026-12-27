@@ -198,7 +198,7 @@ nav [data-template-link] > svg:first-child {
   font-size: 13px;
   padding: 5px;
 }
-@media (max-height: 1340px) {
+@media (max-height: 1410px) {
   #rail nav button {
     min-height: 34px;
     padding-block: 7px;
@@ -208,7 +208,7 @@ nav [data-template-link] > svg:first-child {
   }
 }
 /* Keep the monthly target reachable when the template menu grows. */
-@media (max-height: 1250px) {
+@media (max-height: 1320px) {
   #rail .month {
     padding-block: 9px;
   }
@@ -224,7 +224,7 @@ nav [data-template-link] > svg:first-child {
     margin-top: 10px;
   }
 }
-@media (max-height: 1200px) {
+@media (max-height: 1270px) {
   #rail .month {
     display: flex;
     align-items: center;
@@ -249,18 +249,18 @@ nav [data-template-link] > svg:first-child {
     padding-block: 5px 8px;
   }
 }
-@media (max-height: 1080px) {
+@media (max-height: 1150px) {
   #rail nav button {
     min-height: 32px;
     padding-block: 5px;
   }
 }
-@media (max-height: 1000px) {
+@media (max-height: 1070px) {
   #rail .month {
     display: none;
   }
 }
-@media (max-height: 960px) {
+@media (max-height: 1030px) {
   #rail nav button {
     min-height: 31px;
     padding-block: 4px;
@@ -273,6 +273,10 @@ nav [data-template-link] > svg:first-child {
   #rail nav {
     padding-bottom: 4px;
   }
+}
+/* Keep all 21 destinations visible on 900px-tall desktop displays. */
+@media (min-height: 900px) and (max-height: 960px) {
+  #rail nav button { min-height: 28px; padding-block: 3px; }
 }
 @media (max-width: 760px) {
   #top button.crumb {

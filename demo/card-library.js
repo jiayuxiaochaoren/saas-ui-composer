@@ -39,7 +39,12 @@ const orbitCardLibrary = (() => {
   ].map(([id, title, keywords, icon]) => ({ id, title, keywords, icon }));
 
   // Completed 1-hour intervals. The weighted average is computed from sessions, not samples.
-  const hours = props.hours ?? [
+  // Daily counts are a separate contract. Never infer a time unit from the array length.
+  const daily = props.daily != null;
+  if (daily && (props.hours != null || !Array.isArray(props.daily) ||
+      props.daily.length > 31 || !props.daily.every(validNumber)))
+    throw new TypeError("请单独提供最多 31 天的非负数量");
+  const hours = daily ? props.daily.map(value => [value, 0]) : props.hours ?? [
     [38, 3],
     [61, 5],
     [87, 7],
@@ -63,7 +68,7 @@ const orbitCardLibrary = (() => {
   ];
   if (
     !Array.isArray(hours) ||
-    hours.length > 24 ||
+    hours.length > (daily ? 31 : 24) ||
     !hours.every((h) => Array.isArray(h) && validNumber(h[0]) && Number.isSafeInteger(h[1]) && h[1] >= 0)
   )
     throw new TypeError("分时数据应包含非负数量和整分钟");
@@ -94,7 +99,7 @@ const orbitCardLibrary = (() => {
     const entries = ledger();
     const disabled = !keyed(entries);
     return entries
-      .map(({ id, label, count, value, previous }, i) => {
+      .map(({ id, label, count, value, previous, note }, i) => {
         const diff =
           Number.isFinite(value) && Number.isFinite(previous) && previous > 0
             ? (value / previous - 1) * 100
@@ -103,18 +108,19 @@ const orbitCardLibrary = (() => {
           diff === null
             ? "—"
             : `${ph(diff < 0 ? "arrow-down-right" : "arrow-up-right", 15)}${Math.abs(diff).toFixed(1)}%`;
-        return `<button type="button" data-dc-type="${safe(id)}" data-entry="${i}" title="查看${safe(label)}明细" class="dc-account"${disabled ? " disabled" : ""}>
+        const selected = props.selectedId == null ? "" : ` aria-pressed="${id === props.selectedId}"`;
+        return `<button type="button" data-dc-type="${safe(id)}" data-entry="${i}" title="查看${safe(label)}明细" class="dc-account"${selected}${disabled ? " disabled" : ""}>
         <span class="dc-skin" aria-hidden="true"><i></i></span><span class="dc-entry">${ph("arrow-up-right", 22)}</span>
         <span class="dc-name">${safe(label)}${validNumber(count) ? `<small>${count} 笔</small>` : ""}</span>
         <strong>${Number.isFinite(value) ? currency(value) : "—"}</strong>
-        <span class="dc-change"><b>${delta}</b><span>较上期</span></span>
+        ${diff !== null || !props.items ? `<span class="dc-change"><b>${delta}</b><span>较上期</span></span>` : note ? `<span class="dc-change">${safe(note)}</span>` : ""}
       </button>`;
       })
       .join("");
   }
   function spark() {
     const step = 140 / Math.max(1, hours.length - 1);
-    const scale = Math.min(0.36, 60 / Math.max(1, ...hours.map(([v]) => v)));
+    const scale = Math.min(daily ? Infinity : 0.36, 60 / Math.max(1, ...hours.map(([v]) => v)));
     const points = hours.map(([v], i) => [i * step, 62 - v * scale]);
     const path =
       points.length === 1
@@ -506,18 +512,23 @@ const orbitCardLibrary = (() => {
   }
   function moneyGroup() {
     if (props.items?.length === 0) return "";
-    return `<div id="dc-money"${props.items ? ' style="grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr))"' : ""} tabindex="-1" role="group" aria-label="进入对应回款明细">${money()}</div>`;
+    return `<div id="dc-money"${props.items ? ' style="grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr))"' : ""} tabindex="-1" role="group" aria-label="${safe(props.label ?? "进入对应回款明细")}">${money()}</div>`;
+  }
+  function metricIcon(fallback) {
+    const choices = ["package", "stack", "chart-bar", "factory", "shopping-bag", "truck", "timer"];
+    return ph(choices.includes(props.icon) ? props.icon : fallback, 19);
   }
   function volumeCard() {
-    return `<section class="dc-tile" id="dc-volume" tabindex="-1" aria-label="${safe(props.label ?? "接待会话")}">
-            <div class="dc-line"><i>${ph("chats-circle", 19)}</i><small>今日累计</small></div>
-            <span>${safe(props.label ?? "接待会话")}</span><strong>${total.toLocaleString("en-US")}</strong>
-            <small>峰值 ${Math.max(...hours.map(([v]) => v))} 次 / 小时</small>${spark()}
+    const label = safe(props.label ?? (daily ? "累计数量" : "接待会话"));
+    return `<section class="dc-tile" id="dc-volume" tabindex="-1" aria-label="${label}">
+            <div class="dc-line"><i>${metricIcon(daily ? "chart-bar" : "chats-circle")}</i><small>${daily ? `近 ${hours.length} 天` : "今日累计"}</small></div>
+            <span>${label}</span><strong>${total.toLocaleString("en-US")}</strong>
+            <small>峰值 ${Math.max(...hours.map(([v]) => v))} ${safe(props.unit ?? "次")} / ${daily ? "天" : "小时"}</small>${hours.length > 1 ? spark() : ""}
           </section>`;
   }
   function flagCard() {
-    return `<button type="button" class="dc-tile" id="dc-flag" ${standalone ? "" : 'aria-controls="dc-summary"'}>
-            <span class="dc-line"><i>${ph("timer", 19)}</i><span>定位会话 ${ph("arrow-right", 14)}</span></span>
+    return `<button type="button" class="dc-tile" id="dc-flag" ${props.count===0 ? "data-clear" : ""} ${standalone ? "" : 'aria-controls="dc-summary"'}>
+            <span class="dc-line"><i>${metricIcon("timer")}</i><span>${safe(props.actionLabel ?? "定位会话")} ${ph("arrow-right", 14)}</span></span>
             <span>${safe(props.label ?? "超时待接手")}</span><strong>${padded(props.count ?? cases.length)}</strong><small>${safe(props.note ?? "已等待 15 分钟以上")}</small>
           </button>`;
   }
@@ -537,7 +548,7 @@ const orbitCardLibrary = (() => {
       return `<i style="background:${surface}"></i>`;
     }).join("");
     return `<section class="dc-tile" id="dc-capacity" tabindex="-1" aria-label="${safe(props.label ?? "坐席使用情况")}">
-            <div class="dc-line"><i>${ph("users-three", 19)}</i><small>${used} / ${limit} ${safe(props.unit ?? "人")}</small></div>
+            <div class="dc-line"><i>${metricIcon("users-three")}</i><small>${used} / ${limit} ${safe(props.unit ?? "人")}</small></div>
             <span>${label}</span><strong>${Math.round(ratio * 100)}<em>%</em></strong>
             <div class="dc-gauge" role="meter" aria-label="${label}" aria-valuemin="0" aria-valuemax="${limit}" aria-valuenow="${used}">${segments}</div>
           </section>`;

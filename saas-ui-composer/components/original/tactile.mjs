@@ -96,7 +96,7 @@ const orbitTactileKit = (() => {
       "按住 松开 取消 持续 按压 确认 暂停 队列 hold press",
       "Timer",
       () =>
-        row("<b>工单自动分配</b>", '<span class="tk-state"></span>') +
+        row(`<b>${Scene.escape(props.label ?? (props.labels || props.requestOnly ? "操作确认" : "工单自动分配"))}</b>`, '<span class="tk-state"></span>') +
         `<button type="button" class="tk-hold" aria-describedby="tk-hold-hint"><span></span></button>
       <div class="tk-hold-footer"><small id="tk-hold-hint" role="status"></small><button type="button" hidden>取消</button></div>`,
       holdButton,
@@ -453,15 +453,19 @@ const orbitTactileKit = (() => {
       ready = false,
       paused = !!props.value,
       reviewing = false;
-    if (props.label) root.querySelector(".tk-row b").textContent = props.label;
+    const custom = props.label || props.labels || props.requestOnly;
+    const labels = props.labels ?? {};
     const paint = () => {
-      const label = paused ? "恢复" : "暂停";
+      const label = custom ? paused ? labels.disable ?? "关闭" : labels.enable ?? "开启"
+        : paused ? "恢复" : "暂停";
       const state = root.querySelector(".tk-state");
-      state.textContent = paused ? "已暂停" : "分配中";
+      state.textContent = custom ? paused ? labels.on ?? "已开启" : labels.off ?? "未开启"
+        : paused ? "已暂停" : "分配中";
       state.classList.toggle("tk-paused", paused);
-      button.firstElementChild.innerHTML =
-        glyph(paused ? "play" : "pause", 17, "fill") + (reviewing ? "确认" : "长按") + label;
-      hint.textContent = reviewing ? "将影响新工单" : "按住 1 秒，或点按后确认";
+      const caption = reviewing ? labels.confirm ?? "确认" + label : "长按" + label;
+      button.firstElementChild.innerHTML = glyph(custom ? "check" : paused ? "play" : "pause", 17, "fill") + Scene.escape(caption);
+      hint.textContent = reviewing ? custom ? labels.description ?? "请确认操作" : "将影响新工单"
+        : "按住 1 秒，或点按后确认";
       cancel.hidden = !reviewing;
     };
     function stop() {
@@ -498,9 +502,10 @@ const orbitTactileKit = (() => {
     button.onclick = (e) => {
       if (e.detail && !reviewing && pointer === undefined) return;
       if (ready || reviewing) {
-        paused = !paused;
+        const value = !paused;
+        if (!props.requestOnly) paused = value;
         reset();
-        emit("change", { value: paused });
+        emit(props.requestOnly ? "request" : "change", { value });
       } else {
         stop();
         reviewing = true;

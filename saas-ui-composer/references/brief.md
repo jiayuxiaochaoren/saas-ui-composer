@@ -1,5 +1,7 @@
 # 可复用的页面决策
 
+每个入口先读[场景与统计卡决策](scene-decisions.md)。用 `scene.action` 明确主要业务动作，`scene.scope` 指定统计范围，`scene.metrics` 逐项提供字段键与粒度。没有明确动作时，可由符合条件的查询任务和字段推断。检查 `design.scene.candidates`、`fallback`、`cards` 和 `rejected` 后再确定区域。显式 `regions` 控制最终导入，另保留 `design.library.automatic`，用 `decisions` 说明[选型差异](region-reuse.md#首轮候选与最终选择)。保留局部改动和专用工作流，未返回场景时继续核对原布局。
+
 先从项目提炼角色、任务与字段。脚本离线按规则选择，不扫描仓库。没有 Node 时打开[自定义编排](../assets/orbit.html?tool=planner)或按下表推演。每份简报只描述一个角色的一项任务，只填字段名或业务口径。
 
 先读 `pageLayout` 和[本页设计模式](design-modes.md)。`design.mode.requested` 是初始选择，`effective` 是最终模式，`reason` 解释页面降级，`presentation` 给出组件选择，`maxFeatureAreas` 约束特色主区。回到 `pageLayout`，`mode` 是实际入口模式，`relation` 说明区域关系，`scope` 说明联动范围，`alignment` 区分共用轴和独立布局，`verify` 给出操作检查。再看[逐页视觉选择](#逐页视觉选择)，按[页面验收流程](page-layout.md)补齐断点和应保持不变的量。

@@ -107,6 +107,27 @@
   #jump-weft .wf-lanes button {justify-content:center;padding-inline:0}
 }
 
+/* Host-defined stages wrap by the available lane width, not the demo's four states. */
+.wf-lanes.wf-stages {
+  width:100%;grid-template-columns:repeat(auto-fit,minmax(min(100%,max(168px,calc((100% + 8px) / var(--columns) - 8px))),1fr));
+}
+.wf-stages .wf-lane-name {
+  min-height:32px;flex-direction:row;justify-content:space-between;
+  font-weight:600;color:var(--ink);overflow-wrap:anywhere;
+}
+.wf-stages .wf-lane-name b {font-variant-numeric:tabular-nums;color:var(--muted)}
+.wf-ticket {background:var(--surface);border-radius:7px;box-shadow:var(--control-shadow)}
+#jump-weft .wf-ticket button {
+  white-space:normal;overflow-wrap:anywhere;box-shadow:none;
+  gap:8px;min-height:38px;padding:7px 9px;width:100%;
+}
+#jump-weft .wf-ticket img {width:36px;height:40px;object-fit:contain;border-radius:5px}
+.wf-ticket button>span {display:grid;min-width:0;gap:2px;text-align:left}
+.wf-ticket small {font-size:11px;line-height:1.5;color:var(--muted)}
+.wf-ticket b {font-size:13px;line-height:1.5}
+.wf-actions {display:flex;flex-wrap:wrap;gap:2px;border-top:1px solid var(--line)}
+#jump-weft .wf-actions button {width:auto;min-height:32px;color:var(--accent)}
+
 /* One invisible button per day, with a pinned marker instead of an overlay. */
 .wf-ridge {position:relative;display:flex;height:160px}
 .wf-ridge svg {position:absolute;inset:0;width:100%;height:136px;pointer-events:none}

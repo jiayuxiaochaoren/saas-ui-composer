@@ -4,6 +4,14 @@ import { shared, styles, palettes, materials } from "./shared.mjs";
 // Native DOM methods are always called on their actual receiver.
 const instances=new WeakMap();
 const sheets=new WeakMap();
+// An adopted sheet is shared across instances. Check its actual rules as well
+// as its identity so replaceSync/insertRule cannot silently change every card.
+const originals=new WeakMap();
+const rules=sheet=>Array.from(sheet.cssRules,rule=>rule.cssText).join("\n");
+function watchSheet(sheet) {
+  originals.set(sheet,rules(sheet));
+  return sheet;
+}
 function styleRoot(root,view,css) {
   if ("adoptedStyleSheets" in root && view.CSSStyleSheet.prototype.replaceSync) {
     let cache=sheets.get(view);
@@ -12,7 +20,7 @@ function styleRoot(root,view,css) {
       if (!cache.has(text)) {
         const sheet=new view.CSSStyleSheet();
         sheet.replaceSync(text);
-        cache.set(text,sheet);
+        cache.set(text,watchSheet(sheet));
       }
       return cache.get(text);
     });
@@ -20,7 +28,60 @@ function styleRoot(root,view,css) {
     const style=root.ownerDocument.createElement("style");
     style.textContent=css.join("\n");
     root.prepend(style);
+    if(style.sheet) watchSheet(style.sheet);
   }
+  const current=()=>[...root.styleSheets,...(root.adoptedStyleSheets||[])];
+  const installed=current();
+  return (checked=new WeakMap())=>{
+    const actual=current();
+    return actual.length===installed.length && actual.length>0 && actual.every((sheet,i)=>{
+      if(installed[i]!==sheet || sheet.disabled) return false;
+      if(!checked.has(sheet)) checked.set(sheet,rules(sheet));
+      return checked.get(sheet)===originals.get(sheet);
+    });
+  };
+}
+
+// The light-DOM path keeps browser form ownership, constraint validation and
+// event delegation intact. Never inject the catalog's global reset unscoped.
+const nativeSheets=new WeakMap();
+const nativeScope="orbit-"+Math.random().toString(36).slice(2);
+let nativeSerial=0;
+function styleNative(element,view,css) {
+  const tree=element.getRootNode();
+  const owner=tree.adoptedStyleSheets ? tree : element.ownerDocument;
+  let entry=nativeSheets.get(owner);
+  if(!entry) {
+    if(!owner.adoptedStyleSheets || !view.CSSStyleSheet?.prototype.replaceSync)
+      throw Error("原生嵌入需要可构造样式表。可改用 mount 或 renderBusiness。");
+    const sheet=new view.CSSStyleSheet();
+    // Preserve the specificity of instance-local IDs without duplicating IDs
+    // in the host document. @scope also stops at a nested native instance.
+    const body=css.join("\n").replace(/#(catalog|jump-business|scene|receipt|feedback)(?![\w-])/g,
+      (_,part)=>':is(#orbit-scope-reserved,[data-orbit-part="'+part+'"])');
+    sheet.replaceSync('@scope ([data-orbit-scope="'+nativeScope+'"]) to ([data-orbit-native]) {\n'+body+'\n}');
+    if(!sheet.cssRules[0]?.cssRules?.length)
+      throw Error("原生嵌入需要 CSS @scope。可改用 mount 或 renderBusiness。");
+    owner.adoptedStyleSheets=[...owner.adoptedStyleSheets,sheet];
+    entry={sheet:watchSheet(sheet),count:0};
+    nativeSheets.set(owner,entry);
+  }
+  entry.count++;
+  const {sheet}=entry;
+  return {
+    check(checked=new WeakMap()) {
+      if(element.getRootNode()!==owner || element.dataset.orbitScope!==nativeScope ||
+         !owner.adoptedStyleSheets.includes(sheet) || sheet.disabled) return false;
+      if(!checked.has(sheet)) checked.set(sheet,rules(sheet));
+      return checked.get(sheet)===originals.get(sheet);
+    },
+    remove(){
+      if(--entry.count===0) {
+        owner.adoptedStyleSheets=owner.adoptedStyleSheets.filter(s=>s!==sheet);
+        nativeSheets.delete(owner);
+      }
+    }
+  };
 }
 function environment(root,props,emit,cleanup) {
   const doc=root.ownerDocument, w=doc.defaultView;
@@ -72,7 +133,7 @@ function pager(section,render,props,emit) {
   let state;
   const sizes=props.sizes||[10,20,50];
   function paint(page,size,focus) {
-    state=render({total:props.total??186,sizes,size,page,label:props.label,compact:props.compact});
+    state=render({total:props.total??186,sizes,size,page,label:props.label,compact:props.compact??(props.density==="compact")});
     section.innerHTML=state.html;
     if(focus) (section.querySelector(focus)||section.querySelector('[aria-current="page"]'))?.focus({preventScroll:true});
   }
@@ -117,31 +178,49 @@ function renderItem(section,meta,kit,env) {
   }
   return kit.bindItem ? kit.bindItem(section,id) : kit.bind(section);
 }
-function mountInto(host,meta,packs,initial={}) {
+function mountInto(host,meta,packs,initial={},native=false) {
   if(host?.nodeType!==1) throw TypeError("组件需要一个专用的挂载元素");
   instances.get(host)?.destroy();
   const doc=host.ownerDocument, w=doc.defaultView;
   const element=doc.createElement("div");
-  element.dataset.orbitItem=meta.id;
+  if(native) Object.assign(element.dataset,{orbitNative:meta.id,orbitScope:nativeScope});
+  else element.dataset.orbitItem=meta.id;
   element.style.minWidth="0";
   element.style.height="100%";
-  const root=element.attachShadow({mode:"open"});
+  const root=native?element:element.attachShadow({mode:"open"});
   const pack=packs[meta.group];
   const props={...initial};
-  let disposed=false,release;
+  let disposed=false,release,checkStyles,nativeStyle;
+  const prefix=nativeScope+"-"+(++nativeSerial)+"-";
+  let rendered;
+  function recordNative() {
+    rendered=new WeakMap([...element.querySelectorAll("[data-orbit-item]")].map(el=>[el,el.dataset.orbitItem]));
+  }
+  if(native) Object.defineProperty(element,Symbol.for("orbit.native.integrity"),{
+    value:(checked,node=element.querySelector("[data-orbit-item]"))=>!disposed &&
+      element.dataset.orbitNative===meta.id && !!node && element.contains(node) &&
+      !!rendered?.has(node) && rendered.get(node)===node.dataset.orbitItem && nativeStyle.check(checked)
+  });
+  else Object.defineProperty(element,Symbol.for("orbit.original.integrity"),{
+    value:checked=>!disposed && checkStyles(checked)
+  });
   const instance={element,root,update,destroy};
   function destroy(){
     if (disposed) return;
     disposed=true;
     try {release?.();} finally {
       if(instances.get(host)===instance) instances.delete(host);
+      nativeStyle?.remove();
       element.remove();
     }
   }
   function update(patch={}) {
     if (disposed) return;
+    const placement=patch.placement??props.placement??(meta.id==="list-pagination"?"inline":"standalone");
+    if(!["inline","standalone"].includes(placement)) throw RangeError("placement 仅支持 inline、standalone");
     release?.();
     Object.assign(props,patch);
+    if(native) Object.assign(props,{_orbitPrefix:prefix,_orbitRendered:recordNative});
     const clean=[];
     let active=true;
     release=()=>{
@@ -149,28 +228,36 @@ function mountInto(host,meta,packs,initial={}) {
       for(const fn of clean.splice(0).reverse()) fn();
     };
     const cleanup=fn=>{if(typeof fn==="function") clean.push(fn);};
+    const canNavigate=["ui-detail","ui-actions"].includes(meta.id) ||
+      (meta.id==="ui-table" && ["gallery","queue","picking","timeline"].includes(props.view));
     const emit=(type,detail={})=>{
-      if (!active||props.disabled||(props.readOnly&&!(meta.id==="ui-detail"&&type==="close"))) return;
+      const readEvent=(meta.id==="ui-detail" && type==="close") ||
+        (canNavigate && type==="navigate");
+      if (!active||props.disabled||(props.readOnly&&!readEvent)) return;
       element.dispatchEvent(new w.CustomEvent("orbit:"+type,{detail,bubbles:true,composed:true}));
       props.onEvent?.(type,detail);
     };
-    root.innerHTML=`<div class="original-root"><div class="original-body" data-orbit data-view="catalog"><div class="original-content"><div id="catalog"><section class="lib-group" id="jump-${meta.group}"></section></div></div></div></div>`;
+    const part=native?"data-orbit-part":"id";
+    root.innerHTML=`<div class="original-root"><div class="original-body" data-orbit data-view="catalog"><div class="original-content"><div ${part}="catalog"><section class="lib-group" ${part}="jump-${meta.group}"></section></div></div></div></div>`;
     const frame=root.firstElementChild, section=frame.querySelector("section");
     const theme=Object.hasOwn(palettes,props.theme)?props.theme:null;
     const mode=theme?palettes[theme].mode:props.mode||host.closest("[data-mode]")?.dataset.mode||palettes[host.closest("[data-palette]")?.dataset.palette]?.mode||"light";
-    const palette=theme||host.closest("[data-palette]")?.dataset.palette||(mode==="dark"?"glass":"ink");
-    Object.assign(frame.dataset,{mode,palette,density:props.density||"normal"});
+    const inheritedPalette=host.closest("[data-palette]")?.dataset.palette;
+    const palette=theme||(palettes[inheritedPalette]?.mode===mode && inheritedPalette)||(mode==="dark"?"glass":"ink");
+    Object.assign(frame.dataset,{mode,palette,placement,density:props.density||"normal"});
     const preset=Object.hasOwn(palettes,palette)?palettes[palette]:palettes[mode==="dark"?"glass":"ink"];
     const inherited=w.getComputedStyle(host);
     for(const [k,v] of Object.entries(preset.tokens))
-      if(theme||!inherited.getPropertyValue("--"+k).trim()) frame.style.setProperty("--"+k,v);
+      if(theme||props.mode||!inherited.getPropertyValue("--"+k).trim()) frame.style.setProperty("--"+k,v);
     for(const [k,v] of Object.entries(props.tokens||{})) if(/^[a-z][a-z0-9-]*$/.test(k)) frame.style.setProperty("--"+k,v);
     if(Number.isFinite(props.surfaceWidth)) frame.style.setProperty("--original-unit",props.surfaceWidth*.015+"px");
     // A read-only detail still needs to open and close. Its primary write action
     // is removed inside the renderer.
-    section.inert=!!(props.disabled||(props.readOnly&&meta.id!=="ui-detail"));
+    section.inert=!!(props.disabled||(props.readOnly&&!canNavigate));
     if(props.disabled) section.setAttribute("aria-disabled","true");
-    styleRoot(root,w,[styles,pack.styles,materials,hostStyles]);
+    const css=[styles,pack.styles,materials,hostStyles];
+    if(native) nativeStyle??=styleNative(element,w,css);
+    else checkStyles=styleRoot(root,w,css);
     const env=shared(environment(root,props,emit,cleanup));
     cleanup(env.orbitChartIntro.dispose);
     if(meta.group==="forms"){
@@ -201,6 +288,8 @@ function mountInto(host,meta,packs,initial={}) {
       else emit("open",{label:target.textContent.trim()});
     });
     cleanup(renderItem(section,meta,pack.create(env),env));
+    if(native) recordNative();
+    if(meta.id==="dc-money" && props.items) frame.dataset.ledger=String(props.items.length);
   }
   instances.set(host,instance);
   host.replaceChildren(element);
@@ -218,6 +307,54 @@ const hostStyles=`
 #catalog .original-bare {padding:0;border:0;box-shadow:none;background:none}
 .original-bare > h3.sr-only {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 #catalog>.lib-group[aria-disabled=true] {opacity:.52}
+/* The carrier owns the outer border. Only a table footer has a divider. */
+[data-placement=standalone] #jump-fields .orbit-pager {
+  border-top:0!important;background:var(--surface);border-radius:var(--panel-radius,14px);
+}
+[data-placement=inline] #catalog .kit-grid>article:not(.original-bare) {
+  background:none;border:0;box-shadow:none;padding:0;
+}
+.original-root[data-density=compact] .dc-stage {--dc-pad:15px;--dc-gap:12px;--dc-radius:16px}
+/* Reserve one corner even when no previous-period line is available. */
+[data-ledger] #dc-money .dc-account {
+  grid-template-columns:minmax(0,1fr);min-width:0;white-space:normal;
+  container:ledger / inline-size;
+}
+@container surface (470px <= width < 986px) {
+  [data-ledger="4"] #dc-money {grid-template-columns:repeat(2,minmax(0,1fr))!important}
+}
+[data-ledger] #dc-money .dc-name {flex-wrap:wrap;gap:3px 9px;overflow-wrap:anywhere}
+[data-ledger] #dc-money .dc-name small {display:inline}
+[data-ledger] #dc-money strong {
+  font-size:clamp(20px,10cqi,36px);overflow-wrap:anywhere;max-width:100%;
+}
+[data-ledger] #dc-money .dc-account>:last-child {
+  max-width:calc(100% - var(--cut) + var(--dc-pad) - 2px);overflow-wrap:anywhere;
+}
+[data-ledger] #dc-money .dc-change {white-space:normal;flex-wrap:wrap}
+[data-ledger][data-density=compact] #dc-money .dc-account {--cut:42px;gap:4px}
+[data-ledger][data-density=compact] #dc-money strong {font-size:clamp(19px,9cqi,29px);margin-top:5px}
+[data-ledger] #dc-money .dc-account[aria-pressed=true] {
+  --dc-paper:color-mix(in srgb,var(--primary) 12%,var(--dc-flat));
+}
+/* Outline the union of the two rounded planes and the radial join.
+   A rectangular background on the button fills in the concave corner. */
+[data-ledger] #dc-money .dc-skin, [data-placement=inline] #card-cutout .dc-skin {
+  filter:drop-shadow(0 0 1px color-mix(in srgb,var(--ink) 28%, transparent))
+         drop-shadow(0 3px 5px color-mix(in srgb,var(--ink) 5%,transparent));
+}
+[data-ledger][data-placement=inline] .dc-stage {--dc-flat:color-mix(in srgb,var(--surface) 95%,var(--ink))}
+@layer orbitShape {
+  :is(#dc-money .dc-account,#card-cutout .dsx-face) {
+    position:relative!important;isolation:isolate!important;
+    background:none!important;box-shadow:none!important;border:0!important;
+  }
+  :is(#dc-money,#card-cutout) .dc-entry {
+    position:absolute!important;inset:auto 0 0 auto!important;
+    width:calc(var(--cut) - 8px)!important;height:auto!important;aspect-ratio:1!important;
+    border-radius:50%!important;box-shadow:var(--dc-lift)!important;
+  }
+}
 `;
 export function createLibrary(catalog,packs) {
   const components=Object.create(null);
@@ -230,5 +367,10 @@ export function createLibrary(catalog,packs) {
     if(!components[id]) throw RangeError("未知组件 "+id);
     return components[id](host,props);
   }
-  return {mount,components:Object.freeze(components),catalog:Object.freeze(catalog)};
+  function embedBusiness(id,host,props) {
+    const meta=components[id]?.meta;
+    if(meta?.group!=="business") throw RangeError("请先导出对应的业务原件 "+id);
+    return mountInto(host,meta,packs,props,true);
+  }
+  return {mount,embedBusiness,components:Object.freeze(components),catalog:Object.freeze(catalog)};
 }

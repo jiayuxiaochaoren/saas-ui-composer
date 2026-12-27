@@ -9,6 +9,66 @@ const orbitWeftKit = (() => {
   };
   const statuses = {todo:"待开始", doing:"进行中", review:"待验收", done:"已完成"};
   const stages = Object.keys(statuses);
+  // A stage board has no schedule semantics. Keep transitions and permissions
+  // on the host, including branches and returns to an earlier stage.
+  function stageBoard({stages:columns,items:rows}) {
+    const key = id => Number.isFinite(id) || (typeof id==="string" && id.trim().length>0);
+    const unique = list => Array.isArray(list) && list.every(x=>key(x?.id)) &&
+      new Set(list.map(x=>String(x.id))).size===list.length;
+    const text = v => typeof v==="string" && v.trim().length>0;
+    if (!unique(columns) || !columns.length || !columns.every(c=>text(c.label)) || !unique(rows))
+      return null;
+    const lanes = new Map(columns.map(c=>[c.id,[]]));
+    for (const [index,row] of rows.entries()) {
+      if (!lanes.has(row.stage) || !text(row.title)) return null;
+      const actions = row.actions ?? [];
+      if (!unique(actions) || !actions.every(a=>text(a.label) && (a.to===undefined || lanes.has(a.to))))
+        return null;
+      lanes.get(row.stage).push(index);
+    }
+    function card(i) {
+      const row=rows[i], id=esc(String(row.id)), name=esc(row.title);
+      const picture=typeof props.picture==="function" ? props.picture(row.id) : "";
+      const subtitle=row.subtitle==null ? "" : `<small>${esc(String(row.subtitle))}</small>`;
+      const actions=props.readOnly ? "" : (row.actions ?? []).map((a,j)=>
+        `<button type="button" data-action="${j}" aria-label="${esc(a.label)} · ${id}" ${a.disabled?"disabled":""}>${esc(a.label)}</button>`).join("");
+      return `<div class="wf-ticket" data-ticket="${i}">
+        <button type="button" data-select aria-pressed="${props.selected===row.id}">${picture}
+          <span><small>${id}</small><b>${name}</b>${subtitle}</span></button>
+        ${actions ? `<div class="wf-actions">${actions}</div>` : ""}</div>`;
+    }
+    function render() {
+      const body=columns.map(col=>{
+        const list=lanes.get(col.id);
+        return `<div role="group" aria-label="${esc(col.label)}">
+          <div class="wf-lane-name">${esc(col.label)}<b>${list.length}</b></div>
+          ${list.map(card).join("") || `<small>${esc(props.emptyLabel ?? "暂无记录")}</small>`}</div>`;
+      }).join("");
+      return `<div class="wf-lanes wf-stages" style="--columns:${columns.length}">${body}</div>`;
+    }
+    function bind(root) {
+      function click(event) {
+        const button=event.target.closest(".wf-ticket button");
+        if (!button || button.disabled || props.readOnly) return;
+        const row=rows[Number(button.closest("[data-ticket]").dataset.ticket)];
+        if (!row) return;
+        const {id,stage}=row;
+        if (button.hasAttribute("data-select")) {
+          root.querySelectorAll("[data-select]").forEach(el=>el.setAttribute("aria-pressed",String(el===button)));
+          emit("select",{id,stage});
+        } else {
+          const action=row.actions?.[Number(button.dataset.action)];
+          if (action && !action.disabled)
+            emit("request",{id,stage,action:action.id,...(action.to===undefined ? {} : {to:action.to})});
+        }
+      }
+      root.addEventListener("click",click);
+      return ()=>root.removeEventListener("click",click);
+    }
+    return {render,bind};
+  }
+  const isStages = data && typeof data==="object" && Object.hasOwn(data,"stages");
+  const portable = isStages ? stageBoard(data) : null;
   // The diagram uses four slots per side. Keep the host's task keys on the
   // controls, and reject ambiguous ownership or links before laying out a graph.
   function adapt({project,people,tasks}) {
@@ -26,7 +86,7 @@ const orbitWeftKit = (() => {
       WeftData.workdays(t.start,t.end).length)) return null;
     return {projects:[{...project,members}],people,tasks:rows};
   }
-  const source = data ? adapt(data) : WeftData.seed();
+  const source = isStages ? null : data ? adapt(data) : Object.hasOwn(props,"data") ? null : WeftData.seed();
   const base = source || {projects:[{members:[]}],people:[],tasks:[]}, project = base.projects[0];
   const tasks = db => db.tasks.filter(t => t.project === project.id);
   const find = (id, db = base) => db.tasks.find(t => t.id === id);
@@ -311,7 +371,9 @@ const orbitWeftKit = (() => {
 
   const item = (name,title,icon,keywords,view) => ({
     id:"weft-"+name,title,icon,keywords:"Weft 织序 项目协作 "+keywords,
-    render: (state=initial) => source ? view(state) : '<small role="status">暂无可展示的排期任务</small>',
+    render: (state=initial) => name==="board" && isStages ?
+      portable?.render() ?? '<small role="status">请核对阶段、记录与可执行操作</small>' :
+      source ? view(state) : '<small role="status">暂无可展示的排期任务</small>',
   });
   const items = [
     item("flow","交织流向","Layers3","织带 流向图 分组 状态 筛选 任务 桑基图", flow),
@@ -324,6 +386,7 @@ const orbitWeftKit = (() => {
     item("impact","改期影响预览","CalendarClock","排期调整 延期 顺延 冲突 联动 撤销", impact),
   ];
   function bind(root) {
+    if (portable && root.querySelector("#weft-board")) return portable.bind(root);
     if (!source) return;
     const events = new AbortController();
     const {signal} = events;

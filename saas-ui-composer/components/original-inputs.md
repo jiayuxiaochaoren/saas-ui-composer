@@ -60,7 +60,7 @@ dates.update({ value: ["2028-03-01", "2028-03-15"] })
 | ID | 使用场景与参数 | 提交值 |
 | --- | --- | --- |
 | `tk-sync` | 保存回执。传 `label`、`description`、布尔 `value` 和 `save({value,signal})`。业务保存失败时让 Promise 拒绝，组件回退并提供重试。传业务参数但省略 `save` 时只更新本地 | 成功提交布尔值，失败发出 `error`，包含原值 `value` 及尝试值 `attempted` |
-| `tk-focus`、`tk-hold` | 专注开关、暂停分配。可传 `label` 与布尔 `value` | 已专注或已暂停。长按在松开后提交，也支持点按后二次确认 |
+| `tk-focus`、`tk-hold` | 专注开关、长按确认。可传 `label` 与布尔 `value` | 长按在松开后提交，也支持点按和键盘二次确认。受控参数见下文 |
 | `tk-linked` | 联动开关。`label`、`value` 和两个下级开关状态 `children` | 总开关布尔值，另有 `children` 数组 |
 | `tk-steps`、`tk-deps` | 三态交接、导出依赖 | 分别为三个或两个布尔值的数组 |
 | `tk-cap` | 通知渠道。邮件、短信、站内信最多选两项 | 渠道名称数组 |
@@ -75,11 +75,21 @@ dates.update({ value: ["2028-03-01", "2028-03-15"] })
 | `fk-reorder` | 队列排序。`label`、`items: [{id,label}]`，支持拖动、键盘和按钮 | 排序后的 ID 数组 |
 | `fk-team` | 选择复核人。`label`、`members: [{id,label}]`、已选 `value` | 应用时提交 ID 数组 |
 | `fk-archive` | 可撤销归档。`label`、`description` 和布尔 `value` | 是否已归档 |
-| `fk-guard` | 公开链接。`label` 与布尔 `value` | 是否公开，开启需要确认 |
+| `fk-guard` | 二次确认开关。`label` 与布尔 `value` | 默认开启需要确认，两种方向均需确认时传 `requestOnly: true` |
 | `fk-privacy` | 金额隐私。`label` 和 `data` 金额数组，`value` 表示是否隐藏 | 是否隐藏。该功能只控制显示，应仅传有权查看的数据 |
 | `fk-rename` | 行内重命名。`value` 为名称数组 | 更新后的名称数组，另有 `index` |
-| `fk-inbox` | 分组已读。固定三个示例通知组 | 三个已读布尔值，另有 `unread` 总数 |
+| `fk-inbox` | 分组消息或待办入口。`groups: [{id,label,count,disabled?}]` 传稳定键、名称和非负整数。空列表用 `emptyLabel` | 默认 `change {ids, value, unread}`，`value` 是同序已读布尔值。传 `inboxMode: "queue"` 时仅发出 `select {id,count}`，保留零条入口，关闭已读操作 |
 | `fk-version` | 图表样式撤销与重做 | 柱状、折线、面积对应 0 到 2，另有 `revision` |
+
+`fk-guard` 和 `tk-hold` 可用相同参数接入有明确授权的二值操作。实际提交时设置 `requestOnly: true`，确认后收到 `request {value}`，原值保留，保存成功才调用 `update({value})`。取消和 Esc 不提交。`labels.on`、`off` 表示当前状态，`enable`、`disable` 表示下一步动作。`confirm` 可指定按钮文字，`description` 用于说明确认的影响。只在真实业务支持切换时提供相反方向的操作。不可逆操作成功后应禁用或移除入口。
+
+```js
+const props = {
+  label: "自动分配", value: false, requestOnly: true,
+  labels: {on: "已启用", off: "已停用", enable: "启用", disable: "停用",
+    description: "仅影响后续新建的工单"}
+}
+```
 
 ## 加载指示器与骨架屏
 

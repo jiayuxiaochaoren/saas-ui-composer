@@ -126,20 +126,23 @@ const orbitCatalogPanels = (() => {
   }
   function distribution(rows) {
     const overall = sumAmounts(rows);
-    return plans.map((p, i) => {
+    const names = props.plans ?? plans.map(p=>p.name);
+    return names.map((name, i) => {
       const amount = sumAmounts(rows.filter((r) => r.plan === i));
       const fraction = overall ? amount / overall : 0;
+      const color = props.colors?.[i];
       return {
-        ...p,
-        name: safe(props.plans?.[i] ?? p.name),
+        name: safe(name),
+        color: typeof color === "string" && /^#(?:[\da-f]{3}|[\da-f]{6})$/i.test(color)
+          ? color : plans[i]?.color ?? `var(--chart-${i+1},hsl(${Math.round(i*137.5)%360} 55% 49%))`,
         amount,
         fraction,
-        share: (fraction * 100).toFixed(1) + "%",
+        share: overall ? (fraction * 100).toFixed(1) + "%" : "—",
       };
     });
   }
   function bars(parts) {
-    return `<div class="lib-bars">${parts.map((p) => `<div><span>${p.name}</span><div><i style="background:${p.color};width:${p.share}"></i></div><b>${currency(p.amount)}</b></div>`).join("")}</div>`;
+    return `<div class="lib-bars">${parts.map((p) => `<div><span>${p.name}</span><div><i style="background:${p.color};width:${p.fraction*100}%"></i></div><b>${currency(p.amount)}</b></div>`).join("")}</div>`;
   }
   function widgets() {
     const data = props.data;
@@ -190,46 +193,55 @@ const orbitCatalogPanels = (() => {
     return new Date(start + offset * 86400000).toISOString().slice(0, 10);
   }
   function charts(n = days) {
-    const ledger = props.rows ?? receipts;
+    const custom = ["rows","plans","labels"].some(k=>Object.hasOwn(props,k));
+    const ledger = custom ? props.rows ?? [] : receipts;
+    const labels = props.labels ?? {};
+    if (props.plans !== undefined && (!Array.isArray(props.plans) || !props.plans.length ||
+        !props.plans.every(s=>typeof s==="string" && s.trim()) ||
+        new Set(props.plans).size!==props.plans.length)) throw TypeError("请提供独立且不重复的分组名称");
+    const count = props.plans?.length ?? plans.length;
     if (
-      props.rows &&
+      custom &&
       (!Array.isArray(ledger) ||
         ledger.some(
           (r) =>
-            !Number.isInteger(r.day) ||
+            !Number.isInteger(r?.day) ||
             r.day > 0 ||
             !Number.isFinite(r.amount) ||
             r.amount < 0 ||
-            ![0, 1, 2].includes(r.plan),
+            !Number.isInteger(r.plan) || r.plan<0 || r.plan>=count,
         ))
     )
       throw TypeError("回款记录需包含 day、amount 和 plan");
-    if (props.plans && (!Array.isArray(props.plans) || props.plans.length !== 3))
-      throw TypeError("需要三组套餐名称");
     const rows = ledger.filter((r) => r.day > -n);
-    const amounts = props.rows
+    const amounts = custom
       ? Array.from({ length: n }, (_, i) => sumAmounts(rows.filter((r) => r.day === 1 - n + i)))
       : dailyAmounts.slice(-n);
     const parts = distribution(rows);
     const highest = Math.max(...amounts);
     const gap = sumAmounts(rows) - sumAmounts(ledger.filter((r) => r.day <= -n && r.day > -2 * n));
-    const angle = parts[0].fraction * 360;
-    const second = angle + parts[1].fraction * 360;
+    let cursor = 0;
+    const stops = parts.map(p=>{
+      const start=cursor;
+      cursor+=p.fraction*100;
+      return `${p.color} ${start}% ${cursor}%`;
+    });
+    const fill = !highest ? "var(--line)" : parts.length===1 ? parts[0].color : `conic-gradient(${stops.join(",")})`;
     return `<div class="lib-range" id="chart-panels" tabindex="-1"><button class="plain lib-replay" type="button" data-chart-replay aria-label="重播图表入场动效" title="重播图表入场动效">${icon("RotateCcw", 15)}<span>重播动效</span></button><div class="segmented">${[7, 14, 30].map((k) => `<button data-lib-days="${k}" aria-pressed="${k === n}">近 ${k} 天</button>`).join("")}</div></div>
       <div class="lib-pairs">
       ${panel(
-        "实收趋势",
+        safe(labels.trend ?? "实收趋势"),
         `<div class="lib-kpi"><b>${currency(sumAmounts(rows))}</b><small>较上期 ${gap >= 0 ? "+" : ""}${currency(gap)}</small></div>${lineChart(amounts)}
         <div class="lib-between"><small>${dateLabel(dateAt(1 - n))}</small><small>${dateLabel(dateAt(0))}</small></div>`,
       )}
-      ${panel("套餐回款占比", `<div class="lib-share"><div class="lib-ring" style="--lib-angle:${angle}deg;--lib-stop:${second}deg"><i aria-hidden="true"${highest ? "" : ' style="background:var(--line)"'}></i><b>${rows.length} 笔</b></div><div>${parts.map((p, i) => `<button data-lib-plan="${i}" data-range="${n}"><i style="background:${p.color}"></i>${p.name}<b>${p.share}</b>${icon("ChevronRight", 13)}</button>`).join("")}</div></div>`)}
+      ${panel(safe(labels.share ?? (custom ? "分组金额占比" : "套餐回款占比")), `<div class="lib-share"><div class="lib-ring"><i aria-hidden="true" style="background:${fill}"></i><b>${rows.length} 笔</b></div><div>${parts.map((p, i) => `<button data-lib-plan="${i}" data-range="${n}"><i style="background:${p.color}"></i>${p.name}<b>${p.share}</b>${icon("ChevronRight", 13)}</button>`).join("")}</div></div>`)}
       ${panel(
-        "每日入账",
+        safe(labels.daily ?? "每日入账"),
         `<div class="lib-columns">${amounts.map((a, i) => `<button data-lib-date="${1 - n + i}" data-range="${n}" aria-label="${dateAt(1 - n + i)} · ${currency(a)}" title="${dateLabel(dateAt(1 - n + i))} · ${currency(a)}"><i style="height:${(a / Math.max(1, highest)) * 100}%"></i></button>`).join("")}</div>
         <div class="lib-between"><small>${dateLabel(dateAt(1 - n))}</small><small>${dateLabel(dateAt(0))}</small></div>`,
         `<small>最高 ${currency(highest)}</small>`,
       )}
-      ${panel("套餐贡献", bars(parts), link("overview", "回款概览"))}
+      ${panel(safe(labels.contribution ?? (custom ? "分组贡献" : "套餐贡献")), bars(parts), labels.overview==="" ? "" : link("overview", safe(labels.overview ?? "回款概览")))}
       </div>`;
   }
   function feedback() {

@@ -2,7 +2,7 @@
 // Read-only. The caller drives real input and chooses the marks that must stay visible.
 function auditInteraction({
   target, index = 0, expect, maxAlpha, minContrast, previous, tolerance = 1,
-  overlay, passive = false, marks, protect, avoidTarget = false, cleared = false,
+  overlay, passive = false, marks, protect, avoidTarget = false, cleared = false, edges,
 }) {
   if (!target || !Number.isInteger(index) || index < 0) throw Error("请指定目标和有效序号");
   const issues = [];
@@ -26,6 +26,45 @@ function auditInteraction({
     issues.push(id + " · 命中区位移或变形");
 
   const style = getComputedStyle(el);
+  // A thumbnail in the next row can steal clicks along just one edge while
+  // leaving the centre intact. Sample the straight segments, not round corners.
+  let edgeSamples = 0;
+  if (edges ?? el.matches('input:focus,textarea:focus,select:focus,[role="searchbox"]:focus')) {
+    const radius = Math.max(...["TopLeft", "TopRight", "BottomLeft", "BottomRight"]
+      .map(key => style["border" + key + "Radius"])
+      .map(value => value.includes("%") ? Infinity : parseFloat(value) || 0));
+    const inset = Math.max(4, Math.min(radius, box.width / 2, box.height / 2));
+    const test = (px, py) => {
+      if (px < 0 || py < 0 || px >= innerWidth || py >= innerHeight) return false;
+      edgeSamples++;
+      const touched = document.elementFromPoint(px, py);
+      if (el.contains(touched) ||
+          (touched?.closest("label")?.control === el && !touched.closest("button,a[href],[role=button]")))
+        return false;
+      for (let p = el.parentElement; p; p = p.parentElement) {
+        const s = getComputedStyle(p), b = rect(p);
+        if ((s.overflowX !== "visible" && (px < b.left || px >= b.right)) ||
+            (s.overflowY !== "visible" && (py < b.top || py >= b.bottom))) return false;
+      }
+      return true;
+    };
+    for (const horizontal of [true, false]) {
+      const length = horizontal ? box.width : box.height;
+      if (length < 6) continue;
+      const pad = Math.min(inset, length / 2);
+      const count = Math.min(48, Math.max(1, Math.ceil((length - 2 * pad) / 20)));
+      for (let i = 0; i <= count; i++) {
+        const step = pad + (length - 2 * pad) * i / count;
+        const covered = horizontal
+          ? test(box.left + step, box.top + 2) || test(box.left + step, box.bottom - 2)
+          : test(box.left + 2, box.top + step) || test(box.right - 2, box.top + step);
+        if (covered) {
+          issues.push(id + (horizontal ? " · 上下边缘被遮挡" : " · 左右边缘被遮挡"));
+          break;
+        }
+      }
+    }
+  }
   if (maxAlpha != null || minContrast != null) {
     const ctx = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
     function pixel(color) {
@@ -102,7 +141,7 @@ function auditInteraction({
       }
     }
   }
-  return { box, issues };
+  return { box, issues, edgeSamples };
 }
 
 if (typeof module !== "undefined" && module.exports) module.exports = auditInteraction;

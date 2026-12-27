@@ -11,6 +11,16 @@ const orbitFlowKit = (() => {
   const memberId = i => customMembers ? props.members[i].id : i;
   const queue = Array.isArray(props.items) ? props.items :
     ["渠道归因", "套餐续费", "回款核对"].map((label, id) => ({ label, id }));
+  const customGuard = !!(props.label || props.labels || props.requestOnly);
+  const hints = props.labels ?? {};
+  const groupQueue = props.inboxMode === "queue";
+  const grouped = groupQueue || Object.hasOwn(props, "groups");
+  const notifications = grouped ? props.groups :
+    ["合同审批", "跟进提醒", "对账结果"].map((label,id)=>({id,label,count:[2,1,3][id]}));
+  const readable = Array.isArray(notifications) && notifications.every(g =>
+    (Number.isFinite(g?.id) || typeof g?.id==="string" && g.id.trim()) &&
+    typeof g?.label==="string" && g.label.trim() && Number.isSafeInteger(g.count) && g.count>=0) &&
+    new Set(notifications.map(g=>String(g.id))).size===notifications.length;
   const face = (i) =>
     !customMembers && typeof scenePortrait === "function"
       ? `<img class="fk-face" src="${scenePortrait(i)}" alt="">`
@@ -44,9 +54,9 @@ const orbitFlowKit = (() => {
       "共享 公开 权限 保护 受保护 安全 风险 确认 switch",
       "BadgeCheck",
       () => `
-      <div class="fk-split"><b>分享经营周报</b><button type="button" class="fk-switch" role="switch" aria-label="启用公开链接" aria-checked="false" aria-expanded="false" aria-controls="fk-guard-review"></button></div>
+      <div class="fk-split"><b>${esc(props.label ?? (customGuard ? "操作确认" : "分享经营周报"))}</b><button type="button" class="fk-switch" role="switch" aria-label="${esc(customGuard ? props.label ?? "操作确认" : "启用公开链接")}" aria-checked="false" aria-expanded="false" aria-controls="fk-guard-review"></button></div>
       <div class="fk-zone fk-security" role="status"></div>
-      <div id="fk-guard-review" class="fk-pair" hidden><button type="button">取消</button><button type="button" class="primary">确认公开</button></div>`,
+      <div id="fk-guard-review" class="fk-pair" hidden><button type="button">取消</button><button type="button" class="primary">${esc(customGuard ? hints.confirm ?? "确认" : "确认公开")}</button></div>`,
     ),
     item(
       "team",
@@ -107,9 +117,10 @@ const orbitFlowKit = (() => {
       "分组通知",
       "消息 未读 已读 提醒 清空 收件箱 notification",
       "Inbox",
-      () => `
-      <div class="fk-split"><b role="status"></b><button type="button" class="fk-all">全部已读</button></div>
-      <div class="fk-groups">${["合同审批", "跟进提醒", "对账结果"].map((name, i) => `<button type="button" data-group="${i}">${icon(["BadgeCheck", "Clock3", "ReceiptText"][i], 17)}<span>${name}</span><b></b></button>`).join("")}</div>`,
+      () => !readable || !notifications.length
+        ? `<small role="status">${esc(!readable ? "请核对分组和数量" : props.emptyLabel ?? "暂无记录")}</small>`
+        : `<div class="fk-split"><b role="status"></b>${groupQueue ? "" : '<button type="button" class="fk-all">全部已读</button>'}</div>
+      <div class="fk-groups">${notifications.map(({label}, i) => `<button type="button" data-group="${i}">${icon(grouped ? "Inbox" : ["BadgeCheck", "Clock3", "ReceiptText"][i], 17)}<span>${esc(label)}</span><b></b></button>`).join("")}</div>`,
     ),
     item(
       "archive",
@@ -233,32 +244,41 @@ const orbitFlowKit = (() => {
     const [cancel, apply] = review.querySelectorAll("button");
     const hint = root.querySelector(".fk-security");
     let shared = !!props.value;
-    if (props.label) root.querySelector(".fk-split b").textContent = props.label;
     function draw(ask = false) {
       toggle.setAttribute("aria-checked", shared);
       toggle.setAttribute("aria-expanded", ask);
       review.hidden = !ask;
       hint.classList.toggle("fk-review", ask);
+      if (customGuard) {
+        const label=shared ? hints.on ?? "已开启" : hints.off ?? "未开启";
+        const action=shared ? hints.disable ?? "关闭" : hints.enable ?? "开启";
+        apply.textContent=hints.confirm ?? "确认"+action;
+        hint.innerHTML=ask
+          ? `${icon("CircleAlert",21)}<span>${esc(hints.description ?? "确认"+action+"？")}</span>`
+          : `<span><b>${esc(label)}</b></span>`;
+        return;
+      }
       hint.innerHTML = ask
         ? `${icon("CircleAlert", 21)}<span>持链接者可查看全部业绩。确认公开？</span>`
         : `${ph(shared ? "eye" : "lock-key", 23)}<span><b>${shared ? "链接公开" : "团队私有"}</b><small>${shared ? "持链接者均可查看" : "仅团队成员可查看"}</small></span>`;
     }
     function finish(next) {
       const changed = shared !== next;
-      shared = next;
+      if (!props.requestOnly) shared = next;
       draw();
       toggle.focus({ preventScroll: true });
-      if (changed) emit("change", { value: shared });
+      if (changed) emit(props.requestOnly ? "request" : "change", { value: next });
     }
     toggle.onclick = () => {
-      if (shared || !review.hidden) return finish(false);
+      if (!review.hidden) return finish(shared);
+      if (shared && !props.requestOnly) return finish(false);
       draw(true);
       cancel.focus({ preventScroll: true });
     };
-    cancel.onclick = () => finish(false);
-    apply.onclick = () => finish(true);
+    cancel.onclick = () => finish(shared);
+    apply.onclick = () => finish(!shared);
     root.addEventListener("keydown", (e) => {
-      if (e.key === "Escape" && !review.hidden) finish(false);
+      if (e.key === "Escape" && !review.hidden) finish(shared);
     });
     root.addEventListener("focusout", (e) => {
       if (!root.contains(e.relatedTarget) && e.relatedTarget) draw();
@@ -467,15 +487,27 @@ const orbitFlowKit = (() => {
   }
 
   function inbox(root) {
-    const unread = [2, 1, 3],
+    if (!readable || !notifications.length) return;
+    const unread = notifications.map(g=>g.count),
       groups = root.querySelectorAll("[data-group]");
+    if (groupQueue) {
+      root.querySelector("[role=status]").textContent=props.label ?? "待办事项";
+      groups.forEach((btn,i)=>{
+        const {id,count,disabled}=notifications[i];
+        btn.querySelector("b").textContent=count;
+        btn.disabled=!!disabled;
+        btn.onclick=()=>emit("select",{id,count});
+      });
+      return;
+    }
     const all = root.querySelector(".fk-all");
-    const seen = unread.map((_, i) => !!props.value?.[i]);
+    const seen = unread.map((n, i) => !n || !!props.value?.[i]);
     function draw(notify = true) {
       const n = unread.reduce((sum, value, i) => sum + (seen[i] ? 0 : value), 0);
       root.querySelector("[role=status]").textContent = `${n} 条未读`;
       all.disabled = !n;
       groups.forEach((btn, i) => {
+        btn.disabled = !unread[i];
         btn.setAttribute(
           "aria-label",
           btn.querySelector("span").textContent +
@@ -484,7 +516,7 @@ const orbitFlowKit = (() => {
         btn.querySelector("b").textContent = seen[i] ? "已读" : unread[i];
         btn.classList.toggle("fk-read", seen[i]);
       });
-      if (notify) emit("change", { value: seen.slice(), unread: n });
+      if (notify) emit("change", { value: seen.slice(), unread: n, ...(grouped ? {ids:notifications.map(g=>g.id)} : {}) });
     }
     groups.forEach(
       (btn, i) =>
@@ -496,7 +528,7 @@ const orbitFlowKit = (() => {
     all.onclick = () => {
       seen.fill(true);
       draw();
-      groups[0].focus({ preventScroll: true });
+      [...groups].find(btn=>!btn.disabled)?.focus({ preventScroll: true });
     };
     draw(false);
   }

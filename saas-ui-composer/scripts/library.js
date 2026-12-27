@@ -4,6 +4,9 @@
   const node = typeof module !== "undefined" && module.exports;
   if (node && require.main === module && require("./version-entry.cjs")(__filename)) return;
   const catalog = node ? require("../components/manifest.json") : globalThis.OrbitUI.catalog;
+  const discovery = node ? require("./discovery.js") : globalThis.OrbitDiscovery;
+  const matching = node ? require("./matching.js") : globalThis.OrbitMatching;
+  const discover = (...args)=>discovery.discover(...args);
   const byId=new Map(catalog.map(c=>[c.id,c]));
   const adapt={
     "ld-spinner":"已有内容刷新时嵌入操作位，按实际请求挂载和销毁，传入 label。",
@@ -14,13 +17,20 @@
     "ck-period":"仅在可选任意起止日时使用，应用后按同一业务时区查询。预设期间用 ui-segment。",
     "chart-quality":"仅用于 14 或 60 天、三组逐日金额。双期按日对照用 ui-trend。",
     "ui-trend":"days 用稳定时间键，metrics 按同一序列对齐非负观测。缺测保留断点，缺少同期数据时省去对照。",
-    "ui-ranking":"按稳定键排序和下钻。跨业务传入 format 和 labels，非加总指标设置 showShare:false，仅单一指标设置 showSort:false。",
+    "ui-ranking":"metric.field、unit 和 label 统一排序、读数、占比和紧凑模式。非加总指标用 additive:false，按稳定键下钻。",
     "ui-progress":"used、total 须同一范围、单位和时点，不能用当前页条数代替总数。",
-    "ui-table":"rows 只含获准列，rowKey 取稳定标识。短摘要设置 brief，完整列表跟随同一分页状态。",
-    "ui-detail":"打开和关闭都保留所选对象与返回焦点。只读时隐藏主动作，提交前核对权限。",
+    "ui-field":"保留 name、原生约束和提交单位，使用 bindBusinessForm 核验联动与草稿。",
+    "ui-matrix":"dimensions 取真实稳定维度与数量，编辑时用 bindBusinessForm 验证合计与原生提交。",
+    "ui-actions":"只传已授权的动作。使用 bindBusinessActions 对接实际业务回执和失败恢复。",
+    "ui-table":"优先用 mount 或 embedBusiness 接入原件，按数据选择表格、图册、队列、拣配或时间线。rows 只含获准列，rowKey 取稳定标识。短摘要设置 brief，完整列表跟随同一分页状态。",
+    "ui-detail":"支持关联记录、维度与多动作，可仅渲染原生对话框内容。打开和关闭都保留所选对象与返回焦点。只读时隐藏主动作，提交前核对权限。",
     "list-pagination":"total 取筛选后的总数，服务端分页使用 controlled，未知总量沿用游标。",
-    "dc-money":"按分组键传入同币种金额，可附笔数和上期值，select 联动同一批明细。",
-    "dc-volume":"用业务时段汇总值和响应分钟数，不能沿用客服示例数据。",
+    "dc-money":"按分组键传入同币种金额，可附笔数、上期值和 items[].note。用 selectedId 指明当前分组，select 联动同一批明细。",
+    "dc-volume":"按日传入 daily 及单位，最多 31 天，缺测不可补成零。会话模式另传每小时业务量与等待分钟数。",
+    "dc-flag":"只统计符合明确条件的去重记录，把 actionLabel 指向相同口径的队列。状态本身不能作为逾期依据。",
+    "dc-capacity":"已用量与上限同单位、同范围，上限大于零。超额时保留真实值并改用异常说明。",
+    "card-gradient":"revenue 仅接收本周逐日与本月每五天的元金额，任意近七天不能当作自然周。",
+    "live-income":"按业务日传入非负元金额，最多 31 天。点击查看同一对象与期间，比较期未知时省略 previous。",
     "dc-wait":"必须同时具备每小时会话数和平均等待分钟数。纯小时计数用 card-integrated。",
     "ops-map":"统一坐标系和站点键，真实底图另接地图服务。",
     "ops-routes":"按方向汇总，空缺方向不可视为零。",
@@ -42,6 +52,9 @@
   // independently of example titles, brands, route names or display language.
   // Columns: capability, layout, relationship, data fields, interaction.
   const contracts = {
+    "ui-field": ["field","form","原生表单中的单项值、约束与提交名","name label type value min max step required","输入、原生校验与随表单提交"],
+    "ui-matrix": ["matrix","form","同单位动态维度及各维度数值","label dimensions editable min step minTotal","按维度展示，获准编辑时校验分项和合计"],
+    "ui-actions": ["actions","action","同一对象的已授权动作与状态","actions readOnly busy","按动作和对象键请求处理，宿主核权并确认结果"],
     "ui-search": ["search","toolbar","授权范围中的文本匹配","label value placeholder","输入查询，保留当前文本"],
     "ui-select": ["select","toolbar","互斥选项及唯一值","label choices value","按值单选，排除禁用项"],
     "ui-segment": ["segment","toolbar","少量互斥的期间、口径或视图","items value action","切换当前项并保留选中标志"],
@@ -53,13 +66,13 @@
     "ui-trend": ["trend","chart","各时点同口径的非负观测与可选对照","metrics days index bars compare","切换指标、图形和对照，选择日期查看明细"],
     "ui-donut": ["donut","chart","同一非负总量的互斥分组","items","按分组定位，分母为零时省去占比"],
     "ui-progress": ["progress","summary","同范围已完成量和可信总量","used total unit precision","核对分子、分母和完成度"],
-    "ui-ranking": ["ranking","list","同一量程的各组或对象贡献","items channels colors sort compact","切换排序并按稳定键查看来源"],
+    "ui-ranking": ["ranking","list","同一量程的各组或对象贡献","items channels colors sort compact metric","指定指标排序并按稳定键查看来源"],
     "list-pagination": ["pagination","list","已筛选的总数、页码和页容量","total page size","换页或切换容量，筛选回首页"],
     "receipt-filter": ["receipt-filter","toolbar","样例回款与筛选范围","receipts","演示筛选翻页"],
     "field-signals": ["signals","inline","样例状态与显示开关","exceptionsOnly","切换异常范围"],
     "widgets": ["crm-lists","list","商机、续费、回款、回访四组列表","deals renewals payments visits","按类型和对象键打开记录"],
     "feedback": ["feedback-demo","inline","样例查询和提交结果","receipts","演示空结果、失败与校验"],
-    "chart-panels": ["receipt-panels","chart","按日及三类套餐汇总的回款","rows asOf plans days","切换期间，选择日期或套餐"],
+    "chart-panels": ["receipt-panels","chart","按日和互斥分组汇总的金额","rows asOf plans days labels colors","切换期间，选择日期或分组"],
     "chart-quality": ["receipt-comparison","chart","三组逐日金额，仅 14 或 60 天","rows asOf plans days","移动游标、锁定读数并下钻"],
     "icons": ["icons","inline","业务动作与图标造型","name weight","比较字重与造型"],
     "live-income": ["daily-amount","summary","同一对象的非负日金额，至多 31 天","values previous label","打开当前对象的明细"],
@@ -73,7 +86,7 @@
     "tk-focus": ["mode-switch","form","两种互斥情景","value","切换情景"],
     "tk-steps": ["partial-check","form","父项与子项的全选关系","value","全选、部分选择或清空"],
     "tk-wave": ["wave-position","timeline","音频位置与波形","value","拖动定位"],
-    "tk-hold": ["hold","action","操作意图与确认状态","value","长按或重复确认"],
+    "tk-hold": ["hold","action","操作意图与确认状态","value labels requestOnly","长按或重复确认"],
     "tk-sync": ["ack-switch","form","布尔目标与服务器回执","value save","提交后等待，失败回退"],
     "tk-cap": ["bounded-check","form","有数量上限的多选","value","切换并限制总数"],
     "tk-tier": ["discrete-scale","form","有限离散档位","value","拖动吸附到档位"],
@@ -99,12 +112,12 @@
     "ck-book": ["booking","calendar","可用时段与冲突","asOf busy value","选择未占用时段"],
     "ck-price": ["plans","form","套餐档位和计费周期","value annual","切换周期与档位"],
     "fk-reorder": ["reorder","list","稳定记录键与顺序","items value","调整队列顺序"],
-    "fk-guard": ["confirm","action","敏感开关与确认","value","二次确认"],
+    "fk-guard": ["confirm","action","敏感开关与确认","value labels requestOnly","二次确认"],
     "fk-team": ["reviewers","form","成员候选集和复核人","members value","选择成员"],
     "fk-privacy": ["mask","inline","授权金额和显示状态","data value","遮盖或显示金额"],
     "fk-version": ["history","action","有序版本和当前指针","value","撤销或重做"],
     "fk-rename": ["rename","inline","名称与行索引","value","行内编辑并校验"],
-    "fk-inbox": ["inbox","list","通知分组和已读状态","value","分组标记已读"],
+    "fk-inbox": ["inbox","list","通知状态或业务队列分组","value groups inboxMode label","标记已读或按组查看队列"],
     "fk-archive": ["archive","action","对象与归档状态","value","归档后可撤销"],
     "ops-routes": ["routes","comparison","起讫站点及双向货量","station peers inbound","按方向选中线路"],
     "ops-map": ["route-map","map","同一坐标系下的站点和线路","station peers lng lat","选择节点，联动方向"],
@@ -127,7 +140,7 @@
     "prism-review": ["run-review","detail","外发对象及确认内容","runs target reply","复核后确认或退回"],
     "prism-recover": ["run-recovery","detail","调用失败与未知回执","runs steps attempts","查证原请求，失败后按权限重试"],
     "weft-flow": ["task-flow","process","分组到任务阶段的流向","tasks group status","选择分组或状态"],
-    "weft-board": ["board","board","项目任务与互斥阶段","tasks status","查看或请求推进任务"],
+    "weft-board": ["board","board","对象与互斥阶段","data stages items selected readOnly picture","查看或请求办理对象"],
     "weft-ridge": ["workload","chart","工作日历中的计划工时","tasks start end hours","选择工作日"],
     "weft-gantt": ["gantt","timeline","任务区间与依赖","tasks start end deps","选择任务并定位时间区间"],
     "weft-swatches": ["task-progress","gallery","负责人和任务检查项","tasks owner checks","查看检查进度"],
@@ -140,9 +153,9 @@
     "card-gradient": ["period-amount","summary","本周每日与本月每五天金额","revenue previous period","切换周期"],
     "card-texture": ["amount-summary","summary","同口径的金额和可选对照","amount note reference","遮盖或显示已授权金额"],
     "card-integrated": ["hourly","chart","连续 1 至 24 个小时的非负量","values startHour unit","预览、选择小时并定位对应明细"],
-    "dc-money": ["group-amounts","summary","按稳定分组键汇总的金额","items id label value count previous","选择分组进入同范围明细"],
-    "dc-volume": ["service-volume","summary","每小时会话数和平均等待分钟数","hours","查看会话量和峰值"],
-    "dc-flag": ["overdue","summary","超时会话数量及口径","count note","跳到超时队列"],
+    "dc-money": ["group-amounts","summary","按稳定分组键汇总的金额","items id label value count previous note selectedId","选择分组进入同范围明细"],
+    "dc-volume": ["service-volume","summary","逐日同单位业务量，或每小时会话数和平均等待分钟数","daily label unit icon hours","查看总量和峰值"],
+    "dc-flag": ["overdue","summary","符合指定状态或异常规则的记录数及口径","count note actionLabel","跳到相应队列"],
     "dc-capacity": ["capacity","summary","同单位已用量和总容量","used capacity unit","核对占用量和分段刻度"],
     "dc-wait": ["wait-minutes","chart","每小时会话数和非负平均等待分钟数","hours startHour","选择时段，核对加权等待分钟数"],
     "dc-summary": ["claim","queue","会话队列和接手资格","cases","切换并请求接手"],
@@ -165,12 +178,15 @@
   const identities = ["record","order","candidate","project","run","resource","station","customer","account"];
   const dimensions = ["group","product","stage","owner","resource","customer","site"];
   const requires = {
-    trend:["time metric"], ranking:dimensions.map(k=>k+" metric"), donut:dimensions.map(k=>k+" metric"),
-    "amount-summary":["metric"], "daily-amount":["time metric"], "group-amounts":dimensions.map(k=>k+" metric"),
-    progress:["completed total","order stage","record stage"], hourly:["time record","time order","time metric","time load"],
-    table:identities, detail:identities, pagination:identities, status:["stage","alert"],
+    field:["value"], matrix:["variant quantity","variant value"], actions:["action"],
+    trend:["time metric","time quantity"], ranking:dimensions.map(k=>k+" metric"), donut:dimensions.map(k=>k+" metric"),
+    "amount-summary":["metric"], "daily-amount":["time metric"], "group-amounts":[...dimensions,"record","order"].map(k=>k+" metric"),
+    "period-amount":["weekMetric monthMetric"], capacity:["used capacity","load capacity"],
+    overdue:["record alert","record stage","order alert","order stage"],
+    progress:["completed total","order stage","record stage","used capacity","load capacity"], hourly:["time record","time order","time metric","time load"],
+    table:[...identities,"product"], detail:[...identities,"product"], pagination:[...identities,"product"], status:["stage","alert"],
     "receipt-comparison":["time metric group"], "room-control":["zone"], "route-map":["origin destination geo"],
-    "wait-minutes":["time record elapsed"], "service-volume":["time record elapsed"],
+    "wait-minutes":["time record elapsed"], "service-volume":["time record elapsed","time quantity"],
     "hour-load":["site record deadline load"], "vehicle-capacity":["resource available capacity load"],
     deadlines:["record stage deadline now"], exceptions:["record alert"],
     routes:["origin destination"], dependencies:["project record dependency"], gantt:["project record start end"],
@@ -193,7 +209,47 @@
   });
   const byCapability=new Map(capabilities.map(row=>[row.capability,row]));
   const byComponent=new Map(capabilities.map(row=>[row.id,row]));
-  const writeOnly=new Set(["weft-impact","prism-review","prism-recover","res-transfer","card-solid"]);
+  let inventory;
+  const components=()=>inventory ||= capabilities.filter(c=>c.usage==="component").map(c=>inspect(c.id));
+  const profiles=()=>matching.profiles(components());
+  const match=(request,context={})=>matching.match(components(),request,context);
+  // Measure the decision *before* rendering. The actual-use denominator is
+  // supplied separately by visual-review, never inferred from selected IDs.
+  function funnel(automatic) {
+    const auto=profiles().filter(p=>p.auto);
+    const checked=new Set(), offered=new Set(), first=new Set(), complete=new Set(), tasks=new Set();
+    const slots={total:0,none:0,single:0,multiple:0,partialOnly:0,singleAtEntry:0};
+    const plans={total:0,none:0,single:0,multiple:0,partialOnly:0};
+    for (const row of automatic) {
+      if (!row.request) throw Error("漏斗需要保存的业务请求，旧计划请单独报告。");
+      const {capability,shape,operation}=row.request;
+      const relation=capability==="relation"?shape+"/"+operation:null;
+      tasks.add(relation||capability);
+      const eligible=row.checked || auto.filter(p=>relation?p.relations.includes(relation):p.tasks.includes(capability)).map(p=>p.id);
+      for (const id of eligible) checked.add(id);
+      const options=row.candidates;
+      if (row.id) first.add(row.id);
+      slots.total++;
+      slots[options.length>1?"multiple":options.length?"single":"none"]++;
+      if (options.length===1 && eligible.length===1) slots.singleAtEntry++;
+      if (options.length && options.every(c=>c.partial)) slots.partialOnly++;
+      if(Array.isArray(row.plans)){
+        plans.total++;
+        const full=new Set(row.plans.filter(p=>p.fit==="full").map(p=>p.id));
+        plans[full.size>1?"multiple":full.size?"single":"none"]++;
+        if(row.plans.length && !full.size) plans.partialOnly++;
+      }
+      for (const c of options) {
+        offered.add(c.id);
+        if (!c.partial) complete.add(c.id);
+      }
+    }
+    const ids=auto.map(p=>p.id);
+    return {slots,...(plans.total?{plans}:{}),taskCount:tasks.size,eligible:ids.length,checked:checked.size,
+      candidates:offered.size,nonPartial:complete.size,top:first.size,
+      untriggered:ids.filter(id=>!checked.has(id)),rejectedOnly:ids.filter(id=>checked.has(id)&&!offered.has(id))};
+  }
+  const writeOnly=new Set(["ui-field","weft-impact","prism-review","prism-recover","res-transfer","card-solid"]);
   function requireItem(id) {
     if (!byId.has(id)) throw Error("未注册的原件 "+id+"，请用 list 查找组件参考中的 ID。");
     return byId.get(id);
@@ -201,22 +257,198 @@
   function inspect(id) {
     const c=requireItem(id), contract=byComponent.get(id);
     const document=c.group==="business"
-      ? (["trend","donut","progress","ranking"].includes(contract.capability)?"plot-props.md":"control-props.md")
+      ? (["trend","donut","progress","ranking"].includes(contract.capability)?"plot-props.md":
+          ["ui-table","ui-field","ui-matrix","ui-actions","ui-select","ui-detail"].includes(id)?"portable-business.md":"control-props.md")
       : guide(c.group);
     return {...c,...contract,guide:"components/"+document,adapt:adapt[id]||contract.relation+"。"+contract.interaction+"。"};
   }
+  // The canonical capability still identifies one export. Substitutes below
+  // are alternative presentations for a task, not interchangeable prop bags.
+  // Only inspect visible roles bound to THIS slot, never all fields on the page.
+  const amountField=value=>/金额|实付|收入|收款|回款|销售额|营收|支出|费用|余额|货款|amount|revenue|income|cost|price|gmv/i.test(value);
+  const nonAmount=value=>/[率比%％]|数量|件数|笔数|单数|rate|ratio|count/i.test(value);
+  const satisfies=(c,bindings)=>!c.requires.length ||
+    c.requires.some(set=>set.every(k=>Object.hasOwn(bindings,k)));
+  function recommend(capability, bindings={}, {layout,permission}={}) {
+    const source=byCapability.get(capability);
+    if (!source || source.usage!=="component" || !satisfies(source,bindings) ||
+        permission==="read"&&writeOnly.has(source.id)) return [];
+    const values=Object.values(bindings);
+    if (values.some(x=>!x) || new Set(values).size!==values.length) return [];
+    const metric=bindings.metric||"";
+    const money=!!metric && !nonAmount(metric) && (bindings.currency || amountField(metric));
+    const rate=/[率比%％]|rate|ratio|均价|均值|平均|中位|单价|average|price/i.test(metric);
+    const daily=/逐日|每日|按日|日期|日$|\b(?:day|date|daily)\b/i.test(bindings.time||"");
+    const result=[];
+    function offer(id,fit) {
+      const c=byComponent.get(id);
+      if (!c || c.usage!=="component" || layout && c.layout!==layout || !satisfies(c,bindings) ||
+          permission==="read"&&writeOnly.has(c.id) || result.some(x=>x.id===id)) return;
+      result.push({id,name:c.name,capability:c.capability,layout:c.layout,fit});
+    }
+    if (["group-amounts","amount-summary","daily-amount"].includes(capability) && nonAmount(metric) ||
+        capability==="donut" && rate) return [];
+    offer(source.id,adapt[source.id] || source.relation+"。"+source.interaction+"。");
+    switch (capability) {
+      case "select": offer("ui-segment","少量固定短选项可平铺，长列表或动态选项用下拉。"); break;
+      case "segment": offer("ui-select","窄栏或标签较长时单选，保留当前值和禁用项。"); break;
+      case "amount-summary":
+        offer("fk-privacy","行内要遮盖金额时使用，宿主先按权限脱敏。");
+        if (daily) offer("live-income","同一对象有连续完整的 1–31 天日金额，需从汇总进入明细。");
+        break;
+      case "daily-amount":
+        offer("ui-trend","需要按日定位、对比上期或切换图形。逐日值须与日期键对齐。");
+        break;
+      case "trend":
+        if (daily && money) offer("live-income","只读 1–31 天非负日金额概况，整卡进入明细。逐日定位用趋势图。");
+        break;
+      case "donut":
+      case "ranking":
+      case "group-amounts":
+        offer("ui-ranking","逐项核对次序并查看来源。非加总指标关闭占比，单指标关闭切换。");
+        if (!rate && (money || capability==="group-amounts" || /数量|笔数|件数|单数|count|quantity/i.test(metric)))
+          offer("ui-donut","组间互斥且非负可加总时看整体贡献，零总量收起占比。");
+        if (money && !rate) offer("dc-money","少量同币种分类需要分别展示金额、笔数并筛选明细。");
+        offer("ui-table","跨列并排核对，按稳定行键查看来源，宿主先按目标指标排序。");
+        break;
+      case "capacity":
+        offer("ui-progress","狭窄区域核对已用量和上限，映射为 used 与 total，超额保留真实值。");
+        break;
+      case "service-volume":
+        offer("ui-trend","按日选择并查看数量明细，数量按日期键映射为逐日观测。");
+        offer("dc-wait","只有逐小时会话数与平均等待分钟数同时可得时排查响应延迟。");
+        break;
+      case "wait-minutes":
+        offer("dc-volume","同一批会话按小时汇总，先看总量与峰值，保留等待分钟数。");
+        break;
+      case "run-path":
+      case "run-progress":
+        offer("prism-steps","按执行顺序逐项核对步骤状态，并用同一批次和步骤键定位。");
+        break;
+      case "dependencies":
+        offer("weft-gantt","有任务起止日与依赖键时，在同一时间轴查看前置任务。");
+        break;
+      case "gantt":
+        offer("weft-deps","需沿关系追溯阻塞来源时查看前置与后续任务。");
+        break;
+      case "resource-map":
+      case "availability":
+        offer("res-cards","仅按资源状态选择对象时用卡片，保留分区和资源键。");
+        break;
+      case "resource-list":
+        offer("res-map","需要按真实房间与坐标定位时用分布图。");
+        offer("res-timeline","按时段比较占用，需要业务时钟和预计周转时刻。");
+        break;
+      case "board":
+        offer("ui-table","按稳定任务键与阶段逐行核对，推进操作需单独验证。");
+        break;
+    }
+    return result;
+  }
+
+  // A plan can rename a slot or replace an original. Neither a matching ID in
+  // some other slot nor an auto-generated contract description explains a change.
+  function reviewSelection(automatic,regions,decisions={}) {
+    const issues=[], rows=[];
+    const text=x=>typeof x==="string" && !!x.trim();
+    const record=x=>x && typeof x==="object" && !Array.isArray(x);
+    const fail=message=>({ok:false,issues:[message],rows:[],unselected:[]});
+    if (!Array.isArray(automatic) || !automatic.length || !Array.isArray(regions) || !record(decisions))
+      return fail("请保留首轮 automatic 区域、最终 regions 和按首轮键记录的 decisions。");
+    function index(list,label) {
+      const map=new Map();
+      for (const r of list) {
+        if (!text(r?.key) || map.has(r.key) || r.id!=null && byComponent.get(r.id)?.usage!=="component") {
+          issues.push(label+"存在无效的原件或重复区域 "+(r?.key||""));
+          continue;
+        }
+        map.set(r.key,r);
+      }
+      return map;
+    }
+    const first=index(automatic,"首轮"), final=index(regions,"最终"), mapped=new Map(), occupied=new Map();
+    for (const r of final.values()) {
+      if (r.from===undefined) continue;
+      if (!first.has(r.from) || mapped.has(r.from)) issues.push(r.key+" 的 from 无效或重复。");
+      else mapped.set(r.from,r.key);
+    }
+    for (const key of Object.keys(decisions)) if (!first.has(key)) issues.push("decisions 含未知首轮区域 "+key);
+    const business=automatic.some(r=>r?.request);
+    const added=[];
+    for (const [key,start] of first) {
+      // An ID list loses the data relationship, and a preselected alternative
+      // cannot stand in for a fresh recommendation from the original bindings.
+      const candidates=Array.isArray(start.candidates)?start.candidates:null;
+      const ready=text(start.capability) && record(start.bindings) && !!candidates;
+      const replay=ready && start.request && matching ?
+        matching.match(components(),start.request,start.context,!start.plans) : null;
+      const expected=replay ? replay.candidates :
+        ready && start.id ? recommend(start.capability,start.bindings) : [];
+      if (replay && start.plans && ["plans","responsive","variants","checked","unavailable"].some(k=>
+          JSON.stringify(replay[k])!==JSON.stringify(start[k])))
+        issues.push(key+" · 首轮方案、尺寸分支或排除依据与业务证据不符。");
+      if (business && (!start.request || start.request.key!==key || start.request.capability!==start.capability ||
+          JSON.stringify(start.request.bindings)!==JSON.stringify(start.bindings) ||
+          start.index!==rows.length || start.count!==automatic.length))
+        issues.push(key+" · 首轮缺少位置、顺序或字段发生变化。");
+      if (!ready || (start.id ?
+          start.status!=="planned" || start.id!==expected[0]?.id || candidates.length!==expected.length ||
+            expected.some((c,i)=>candidates[i]?.id!==c.id || start.request && candidates[i].score!==c.score) :
+          !["adapt","missing"].includes(start.status) || candidates.length || expected.length || !text(start.reason)))
+        issues.push(key+" · 请直接保留首轮 design.library.automatic 的能力、字段和候选顺序。");
+      const rule=Object.hasOwn(decisions,key)?decisions[key]:undefined;
+      if (rule!==undefined && !text(rule) && !(record(rule) && text(rule.key)))
+        issues.push(key+" 的决策需填写原因或指定最终区域键。");
+      const target=record(rule)?rule.key:mapped.get(key);
+      if (target && (!final.has(target) || mapped.has(key) && mapped.get(key)!==target ||
+          final.get(target)?.from && final.get(target).from!==key))
+        issues.push(key+" 的最终区域不存在或与 from 冲突。");
+      const end=final.get(target||key);
+      const slot=end && (!end.from || end.from===key) ? end : undefined;
+      const explanation=record(rule)?rule.reason:rule;
+      const note=slot?.decision ?? (slot?.status==="project"?slot.reason:"");
+      const reason=text(explanation)?explanation.trim():text(note)?note.trim():"";
+      const status=!start.id?"unsupported":!slot?"omitted":slot.status==="project"?"project":
+        slot.id===start.id?"retained":"changed";
+      if (slot && occupied.has(slot.key) && !reason) issues.push(key+" 与 "+occupied.get(slot.key)+" 合并，需说明原因。");
+      if (slot) occupied.set(slot.key,key);
+      if (business && slot?.id && !expected.some(c=>c.id===slot.id))
+        issues.push(key+" · "+slot.id+" 无法满足原位置的字段、权限或任务。请补充业务证据并重新匹配。");
+      if (!["retained","unsupported"].includes(status) && (reason.length<6 || reason===start.reason))
+        issues.push(key+" · "+start.id+" 未沿用，请按字段、权限、布局或操作差异说明原因。");
+      rows.push({key,id:start.id||null,finalKey:slot?.key||null,finalId:slot?.id||null,status,reason});
+    }
+    for (const [key,r] of final) {
+      if (occupied.has(key)) continue;
+      const reason=r.decision||r.reason||"";
+      added.push({key,id:r.id||null,reason,status:r.status==="project"?"project":"added"});
+      if (business && r.status!=="project" && (!r.id || !text(reason) || reason.trim().length<6 ||
+          !text(r.need?.capability) || !record(r.need.bindings) ||
+          !match(r.need,automatic[0]?.context).candidates.some(c=>c.id===r.id)))
+        issues.push(key+" · 首轮未发现。请补充真实任务、字段重新编排，或登记新增位置的 need、decision。");
+    }
+    return {ok:!issues.length,issues,rows,added,unselected:[...new Set(rows.filter(r=>r.id&&r.status!=="retained").map(r=>r.id))]};
+  }
+
   function validateRegions(regions) {
     const seen=new Set();
+    const slots=[];
     const text=x=>typeof x==="string"&&x.trim().length>0;
     if (!Array.isArray(regions)||!regions.length) throw Error("regions 需要非空区域数组");
-    for (const r of regions) {
+    function visit(r,parent) {
       if (!r || !text(r.key) || seen.has(r.key) || !text(r.capability) ||
           !Array.isArray(r.fields) || !r.fields.every(text) ||
-          r.layout!==undefined&&!text(r.layout) || r.reason!==undefined&&!text(r.reason))
-        throw Error("regions 需要唯一 key、capability 和 fields 数组，layout、reason 可选");
+          ["layout","reason","choice","from"].some(k=>r[k]!==undefined&&!text(r[k])))
+        throw Error("regions 需要唯一 key、capability 和 fields 数组，layout、reason、choice、from 可选");
       seen.add(r.key);
+      slots.push(parent ? {...r,parent} : r);
+      if (r.children!==undefined) {
+        if (!Array.isArray(r.children) || !r.children.length) throw Error(r.key+" 请逐件列出 children");
+        for (const child of r.children) visit(child,r.key);
+      }
     }
-    return regions;
+    for (const r of regions) visit(r);
+    return slots;
   }
 
   // Use resolved layout + evidence. A compact sample linking to a ledger is not
@@ -267,14 +499,15 @@
     const sample=order && (entry==="overview" || entry==="fulfillment");
     const products=ranked && order && entry==="products";
     const fulfillment=sample && entry==="fulfillment";
-    const identity=identities.find(k=>brief.fields[k]);
+    const scene=design.scene;
+    const identity=identities.find(k=>fields[k]) || (scene?.parts && fields.product ? "product" : null);
     const record=identity && valid(identity,...present("time","metric","stage")) ? identity : null;
-    const amount=fields.metric && !/[率比%％]|数量|笔数|单数|rate|ratio|count/i.test(fields.metric) &&
-      (fields.currency || /金额|实付|收入|收款|回款|销售额|营收|支出|费用|余额|货款|amount|revenue|income|cost|price|gmv/i.test(fields.metric));
+    const amount=fields.metric && !nonAmount(fields.metric) && (fields.currency || amountField(fields.metric));
     const group=dimensions.find(k=>valid(k,"metric",...present("time",record)));
     const columns=present(record,"time","group","stage","metric","product","customer","owner");
-    const located=record&&["table","queue","gallery","jobs","profiles"].includes(mode);
-    const source=record && (sample || ledger || !products&&(report || ranked));
+    const multi=scene && ["grouped","picking","history","board","gallery","queue"].includes(scene.layout);
+    const located=record&&(multi || ["table","queue","gallery","jobs","profiles"].includes(mode));
+    const source=record && !multi && (sample || ledger || !products&&(report || ranked));
     if ((order && valid("order","time")) || (report && valid("time","metric")))
       add("period","segment",["time"],"预设期间统一控制本页，变更后同步汇总与来源。");
     if (order && valid("group","order"))
@@ -285,8 +518,8 @@
       add("chart-mode","segment",["time","metric"],"在同一量程内切换折线和柱状呈现。");
       if (amount && valid("group","metric","time"))
         add("breakdown","donut",["group","metric"],"仅对互斥、非负且可加总的贡献展示构成。");
-      if (order && valid("product","metric","order"))
-        add("ranking","ranking",present("product","metric","order","preview"),"按商品归属核对金额，禁止重复分摊。");
+      if (valid("product","metric",...present(record)))
+        add("ranking","ranking",present("product","metric",record,"preview","quantity"),"按商品归属核对同口径指标，排序字段与主图读数一致。");
       else if (!order && group)
         add("ranking","ranking",[group,"metric"],"按同一尺度比较分组，比例指标按组重算。");
     }
@@ -310,13 +543,13 @@
       add("search","search",present(record,"customer","product"),"只检索可见字段，变更后返回首批结果。");
       if (fields.stage) add("stage","select",["stage"],"按阶段筛选，保留全部状态。");
       else if (fields.group && !order) add("group","select",["group"],"按分组键筛选。");
-      if (ledger && (fields.time || fields.group || fields.stage || fields.product))
+      if (!multi && ledger && (fields.time || fields.group || fields.stage || fields.product))
         add("filters","filters",present("time","group","stage","product"),"显示已应用的条件，允许逐项移除和重置。");
     }
     if (source) add("table","table",columns,"按稳定行键打开同一对象，隐藏无授权列。");
     if ((source || located || mode==="monitor") && fields.stage)
       add("status","status",["stage"],"状态保留文字，未知值单列。");
-    if (record && (source||queue) && !sample && (brief.volume==="large"||refs.some(r=>r.example==="fields&item=list-pagination")))
+    if (record && (source||queue||multi) && !sample && (brief.volume==="large"||refs.some(r=>r.example==="fields&item=list-pagination")))
       add("pagination","pagination",[record],"仅在已知筛选后总量的长列表分页，游标请求沿用宿主。");
     if (source || located) add("detail","detail",columns,"锁定当前对象，关闭后恢复筛选、选中行和焦点。");
     if (source || located || products) add("feedback","feedback",present(record),"按查询、导出或操作的真实结果提示。");
@@ -326,29 +559,126 @@
     const {brief,design,permission}=plan;
     const fields=Object.fromEntries(Object.entries(brief.fields).filter(([,v])=>v && !(brief.scope==="self" && v===brief.fields.owner)));
     if (brief.component && brief.regions) throw Error("请单独指定 component 或 regions");
-    const requests=brief.regions===undefined ? infer(plan,fields) : validateRegions(brief.regions);
+    let requests=infer(plan,fields);
+    if (design.scene) {
+      const cards=design.scene.cards;
+      const implicit=new Set(["amount-summary","daily-amount","group-amounts","progress","hourly"]);
+      // Explicitly described statistics replace the implicit guesses. Several
+      // business slots may bind the same original with different scopes.
+      requests=requests.filter(r=>!(["off","replace"].includes(design.scene.metricsMode) && implicit.has(r.capability)) &&
+        !cards.some(c=>c.capability===r.capability));
+      for (const card of cards) {
+        if (requests.some(r=>r.key===card.key)) throw Error("scene.metrics 的 key 与已有区域冲突 "+card.key);
+      }
+      requests.unshift(...cards);
+    }
+    const business=matching && discovery && !brief.component && brief.selectionMode!=="legacy" &&
+      (brief.evidence || design.scene || brief.selectionMode==="business");
+    const warnings=[], exclusions={};
+    const context={permission,density:brief.device==="mobile"||brief.volume==="large"||brief.frequency==="high"?"compact":"normal",
+      device:brief.device,preferredLayout:design.scene?.layout||plan.pageLayout.mode};
+    let metadata={};
+    if (business) {
+      const facts=discover(brief,design.scene,{permission});
+      metadata=facts.metadata||{};
+      warnings.push(...facts.warnings);
+      const mode=design.scene?.metricsMode||"auto";
+      const byKey=new Map(requests.map(r=>[r.key,r]));
+      for(const key of facts.suppress||[]) if (!byKey.get(key)?.kind) byKey.delete(key);
+      for(const r of facts.requests) {
+        if (r.statistic && (mode==="off" || mode==="replace")) {
+          if(mode==="off") warnings.push(r.key+" · 发现统计依据，但已关闭统计推荐。");
+          continue;
+        }
+        // A declared measure is authoritative for this scope and dimension.
+        if (byKey.get(r.key)?.kind || r.statistic && design.scene?.cards.some(c=>
+          c.capability===r.capability && c.scope===(r.scope||design.scene.scope) &&
+          c.fields.every(f=>Object.hasOwn(r.bindings,f)))) continue;
+        byKey.set(r.key,r);
+      }
+      requests=[...byKey.values()];
+      // A master and its inspector must agree on an actual object key and
+      // on the scope. The partner is optional, never a new demand position.
+      const table=requests.find(r=>r.key==="table" && r.capability==="table");
+      const detail=requests.find(r=>r.key==="detail" && r.capability==="detail");
+      if(table && detail) {
+        const scope=r=>r.scope||design.scene?.scope||"filtered";
+        const bound=r=>r.bindings||Object.fromEntries(r.fields.map(k=>[k,fields[k]]));
+        const a=bound(table), b=bound(detail);
+        const owner=x=>["record","order","product","customer","resource","candidate","account","project","run","station"].find(k=>x[k]);
+        const key=owner(a);
+        if(key && key===owner(b) && a[key]===b[key] && scope(table)===scope(detail) &&
+            Object.values(a).filter(Boolean).length>=2 && Object.values(b).filter(Boolean).length>=2) {
+          table.partner={key:detail.key,role:key};
+          detail.partner={key:table.key,role:key};
+        }
+      }
+    }
     if (!requests.length) requests.push({key:brief.component?"component":"content",capability:"unmapped",fields:[],
       reason:"没有足够依据自动匹配。请按实际区域列出所需能力与可见字段，或记录项目实现。"});
-    const selected=new Map();
-    const regions=requests.map(r=>{
+    function resolve(r,manual) {
       const {key,capability}=r;
       const bindings=Object.fromEntries(r.fields.filter(k=>Object.hasOwn(fields,k)).map(k=>[k,fields[k]]));
       const c=byCapability.get(capability);
-      const base={key,capability,id:null,bindings};
+      const base={key,capability,id:null,bindings,candidates:[],...(r.parent ? {parent:r.parent} : {}),...(r.scope ? {scope:r.scope} : {}),
+        ...(r.from ? {from:r.from} : {}),...(manual && r.reason ? {decision:r.reason} : {})};
       if (capability==="unmapped") return {...base,status:"adapt",reason:r.reason||"请按实际区域确认字段和交互。"};
       if (!c || c.usage==="reference") return {...base,status:"missing",
         reason:c ? c.name+"仅有交互参考，须接入项目实现。" : r.reason||"组件库缺少此数据关系，先检查项目已有实现。"};
       const needs=c.requires;
       const values=Object.values(bindings);
       const blocked=permission==="read"&&writeOnly.has(c.id);
-      const mismatch=r.layout && r.layout!==c.layout;
-      if (blocked || mismatch || values.length!==r.fields.length || new Set(values).size!==values.length ||
-          needs.length && !needs.some(set=>set.every(k=>Object.hasOwn(bindings,k)))) {
+      if (blocked || values.length!==r.fields.length || new Set(values).size!==values.length || !satisfies(c,bindings)) {
         return {...base,status:"adapt",candidate:c.id,reason:blocked?"当前权限不能执行该操作。":
-          mismatch?"原件适合 "+c.layout+"，需验证 "+r.layout+" 中的承载方式。":
           "缺少独立、可见的字段。"+(needs.length ? "所需组合为 "+needs.map(set=>set.join(" + ")).join(" 或 ")+"。" : "请核对区域的映射。")};
       }
-      const reason=r.reason || c.interaction;
+      const candidates=recommend(capability,bindings,{layout:r.layout,permission});
+      const picked=r.choice ? candidates.find(x=>x.id===r.choice) : candidates[0];
+      if (!picked) return {...base,candidates,status:"adapt",candidate:r.choice||c.id,
+        reason:r.choice?"指定原件不在当前任务可用的候选中。":r.layout && r.layout!==c.layout?
+          "原件适合 "+c.layout+"，需验证 "+r.layout+" 中的承载方式。":"统计口径与原件不相符。"};
+      return {...base,id:picked.id,name:picked.name,layout:picked.layout,status:"planned",candidates,
+        reason:r.reason || picked.fit};
+    }
+    function businessSlot(r,index) {
+      const {key,capability}=r;
+      const bindings=r.bindings||Object.fromEntries(r.fields.filter(k=>Object.hasOwn(fields,k)).map(k=>[k,fields[k]]));
+      const {candidates:unused,id:source,name,fields:roles,...rest}=r;
+      const role=r.measure|| (bindings.metric?"metric":bindings.quantity?"quantity":null);
+      const hints={};
+      if (role && metadata[role]) {
+        for(const k of ["metricType","unit","currency","additive","nonNegative","sameUnit","complete"])
+          if (metadata[role][k]!=null) hints[k]=metadata[role][k];
+        if (metadata.currency?.mixed && role==="metric") hints.mixedCurrency=true;
+      }
+      if(bindings.time && metadata.time?.grain) hints.grain=metadata.time.grain;
+      if(bindings.group && metadata.group?.exclusive!=null) hints.exclusive=metadata.group.exclusive;
+      const request={...hints,...rest,bindings};
+      const {candidates,rejected,...choices}=match(request,context);
+      if(rejected?.length) exclusions[key]=rejected;
+      const best=candidates[0];
+      const base={key,capability,bindings,request,context,index,count:requests.length,candidates,...choices,
+        ...(r.scope?{scope:r.scope}:{}),...(r.parent?{parent:r.parent}:{})};
+      return best?{...base,id:best.id,name:best.name,layout:best.layout,status:"planned",reason:r.reason||best.fit}:
+        {...base,id:null,status:"adapt",reason:rejected?.[0]?.reason||r.reason||"没有可验证的原件，保留业务布局。"};
+    }
+    const automatic=requests.map((r,i)=>business?businessSlot(r,i):resolve(r,false));
+    const copy=r=>JSON.parse(JSON.stringify(r));
+    const regions=brief.regions===undefined ? (business?automatic.map(copy):requests.map(r=>resolve(r,false))) :
+      validateRegions(brief.regions).map(r=>{
+        const current=business && automatic.find(x=>x.key===(r.from||r.key));
+        if(!current||current.capability!==r.capability || r.fields.length!==Object.keys(current.bindings).length ||
+           !r.fields.every(k=>Object.hasOwn(current.bindings,k))) return resolve(r,true);
+        const base={...copy(current),key:r.key,from:r.from,decision:r.reason,parent:r.parent||current.parent};
+        const pick=base.candidates.find(c=>(!r.choice||c.id===r.choice)&&(!r.layout||c.layout===r.layout));
+        return pick ? {...base,id:pick.id,name:pick.name,layout:pick.layout,reason:r.reason||pick.fit} :
+          {...base,id:null,status:"adapt",reason:"所选原件不符合任务或布局。"};
+      });
+    const selection=reviewSelection(automatic,regions,brief.decisions);
+    const selected=new Map();
+    for (const {key,id,bindings,reason} of regions) {
+      if (!id) continue;
+      const c=byComponent.get(id);
       if (!selected.has(c.id)) {
         const item=inspect(c.id);
         const readOnly=permission==="read" && (["flow","precision","tactile","choice"].includes(item.group) ||
@@ -356,13 +686,13 @@
         selected.set(c.id,{...item,bindings,reason,regions:[],reference:item.references[0],readOnly,props:item.adapt});
       }
       selected.get(c.id).regions.push(key);
-      return {...base,id:c.id,name:c.name,layout:c.layout,status:"planned",reason};
-    });
+    }
     const items=[...selected.values()];
     const unmatched=design.reuse.items.map(r=>r.example).filter(ref=>!items.some(c=>c.references.includes(ref)));
     const command=items.length?'node "$HOME/.codex/skills/saas-ui-composer/scripts/library.js" add '+items.map(i=>i.id).join(" ")+" --out ./src/orbit-ui":null;
     const imports=items.length?'import { '+items.map(i=>i.exportName).join(", ")+' } from "./orbit-ui/index.mjs";':null;
-    return {items,regions,unmatched:[...new Set(unmatched)],permission,style:design.style.key,command,imports};
+    return {items,regions,automatic,selection,unmatched:[...new Set(unmatched)],permission,style:design.style.key,command,imports,
+      ...(business?{warnings,exclusions,funnel:funnel(automatic),selectionMode:"business"}:{})};
   }
 
   // Self-contained for page.evaluate(observe). Follow open shadow roots and the
@@ -436,9 +766,52 @@
       if (status!=="reused" && status!=="project") issues.push(result);
       return result;
     });
-    return {ok:!issues.length,regions,counts,issues,unexpected};
+    return {ok:!issues.length,regions,counts,issues,unexpected,...(library.selection?{selection:library.selection}:{})};
   }
-  const api={select,catalog,capabilities,inspect,observe,audit};
+  // Compare the displayed treatment, not repeated rows of the same operation.
+  // Only propose alternatives that passed eligibility for this exact position.
+  function reviewPortfolio(pages) {
+    const families={
+      "ui-trend":"趋势图","live-income":"趋势图","dc-volume":"趋势图",
+      "ui-ranking":"排序条","ui-progress":"进度条","ui-donut":"环形构成",
+      "dc-money":"分组金额卡","dc-capacity":"刻度卡","card-texture":"纹理金额卡",
+      "dc-flag":"预警卡","card-gradient":"周期卡","card-integrated":"时段卡",
+      "weft-board":"阶段看板","ops-map":"分布图","res-map":"分布图"
+    };
+    const byStyle=new Map(),warnings=[],findings=[];
+    for(const page of pages) {
+      const index=new Map((page.automatic||[]).map(s=>[s.key,s]));
+      const decisions=page.decisions||{};
+      for (const region of page.regions||[]) {
+        const id=region.status==="project"?null:region.id;
+        const family=families[id];
+        if (!family) continue;
+        const key=region.from||Object.keys(decisions).find(k=>decisions[k]?.key===region.key)||region.key;
+        const source=index.get(key), need=source?.request||region.need||source;
+        const b=need?.bindings||region.bindings||{};
+        const task=[need?.capability,b.group,b.product,b.metric,b.quantity,b.stage,b.alert,b.completed]
+          .filter(Boolean).join(" · ");
+        if (!task) continue;
+        const entry={page:page.id,key:region.key,id,task,
+          alternatives:(source?.candidates||[]).filter(c=>c.id!==id && families[c.id]!==family).map(c=>c.id)};
+        if(!byStyle.has(family)) byStyle.set(family,[]);
+        byStyle.get(family).push(entry);
+      }
+    }
+    for(const [family,entries] of byStyle) {
+      const routes=new Set(entries.map(v=>v.page));
+      const tasks=new Set(entries.map(v=>v.task));
+      if(tasks.size<2) continue;
+      const within=[...routes].filter(p=>new Set(entries.filter(v=>v.page===p).map(v=>v.task)).size>1);
+      if(!within.length && routes.size<2) continue;
+      const message=family+"用于不同任务 · "+entries.map(v=>v.page+"/"+v.key).join("、")+
+        "。可比对象宜保持一致，其他用途核对独立候选。";
+      warnings.push(message);
+      findings.push({family,within,across:routes.size>1,entries});
+    }
+    return {warnings,findings};
+  }
+  const api={fieldRoles:discovery?.fieldRoles,funnel,select,catalog,capabilities,inspect,observe,audit,recommend,reviewSelection,discover,match,profiles,reviewPortfolio};
   if (!node) { globalThis.OrbitLibrary=api; return; }
   const fs=require("node:fs"), path=require("node:path");
   const source=path.join(__dirname,"../components");
@@ -452,8 +825,8 @@
     const groups=groupsFor(items);
     return ['import {createLibrary} from "./original/runtime.mjs";',
       ...groups.map(group=>'import * as pack_'+group+' from "./original/'+group+'.mjs";'),
-      ...(groups.includes("business") ? ['export { renderBusiness } from "./original/business.mjs";'] : []),
-      'export const {mount, components, catalog} = createLibrary('+JSON.stringify(items)+',{'+groups.map(g=>g+":pack_"+g).join(",")+'});',
+      ...(groups.includes("business") ? ['export { renderBusiness, renderWorkflow, bindBusinessForm, bindBusinessActions } from "./original/business.mjs";'] : []),
+      'export const {mount, components, catalog'+(groups.includes("business")?', embedBusiness':'')+'} = createLibrary('+JSON.stringify(items)+',{'+groups.map(g=>g+":pack_"+g).join(",")+'});',
       ...items.map(c=>'export const '+c.exportName+' = components["'+c.id+'"];'),""
     ].join("\n");
   }
@@ -503,6 +876,7 @@
     const cmd=args.shift();
     if (cmd==="list") return catalog.map(c=>[c.id,c.name,c.group,c.keywords].join("\t")).join("\n");
     if (cmd==="inspect") return inspect(args[0]);
+    if (cmd==="profiles") return profiles();
     if (cmd==="capabilities") return args.length ? capabilities.filter(c=>c.capability===args[0]) : capabilities;
     function option(name) {
       const i=args.indexOf(name);

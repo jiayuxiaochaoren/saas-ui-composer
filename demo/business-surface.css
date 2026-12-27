@@ -1,12 +1,42 @@
-/* Only inside the standalone shadow root. The SONO host already has the source rules. */
+/* Shared source for isolated and scoped native business components. */
 #scene[data-kind] {
   font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
   color:var(--ink); --paper:var(--surface); --field-bg:var(--control);
   --compare:var(--chart-2); --lilac:var(--compare); --orange:var(--chart-3);
-  --pad:clamp(15px,1.6vw,32px); --gap:clamp(14px,1.3vw,26px);
+  --pad:clamp(15px,4cqi,22px); --gap:var(--business-gap,clamp(12px,3cqi,18px));
   font-variant-numeric:tabular-nums; text-align:left; width:100%;
 }
 #scene .ui-frame {min-width:0}
+/* Only stretch a pair of charts when its owner supplies the grid row height.
+   Let the chart and the legend absorb that space instead of painting the host. */
+#scene:is([data-kind=ui-trend],[data-kind=ui-donut]),
+#scene:is([data-kind=ui-trend],[data-kind=ui-donut]) > .ui-frame,
+#scene:is([data-kind=ui-trend],[data-kind=ui-donut]) > .ui-frame > .panel {
+  height:var(--business-fill-height,auto);
+}
+/* The host grid owns exterior spacing. The demo .split/.headline rules are for
+   nested sections and must never move a mounted card or lower its title. */
+#scene[data-kind] .ui-frame > .panel {
+  margin:0;grid-area:auto;justify-content:flex-start;
+  padding:var(--business-pad-block,20px) var(--business-pad-inline,var(--pad));
+}
+#scene[data-kind] .ui-frame > .panel > .headline {
+  margin-top:0;min-height:var(--business-head-height,32px);color:var(--ink);
+}
+#scene[data-kind] .ui-frame > .panel > .headline h2 {margin:0;overflow-wrap:anywhere;font-size:16px;line-height:24px}
+#scene[data-kind=ui-donut] .split {gap:var(--gap)}
+#scene[data-kind=ui-donut] .breakdown {padding:0;min-width:0}
+#scene[data-kind=ui-donut] .by-channel {min-width:0}
+#scene[data-kind=ui-donut] .by-channel button {height:auto;overflow-wrap:anywhere;white-space:normal}
+#scene[data-kind=ui-donut] .by-channel button :is(b,span,svg,i) {white-space:nowrap;flex-shrink:0}
+@container surface (min-width:560px) {
+  #scene[data-kind=ui-donut] .breakdown {
+    display:var(--business-donut-layout,grid);grid-template-columns:minmax(140px,32%) minmax(0,1fr);
+    flex-direction:column;gap:var(--gap);align-items:center;
+  }
+  #scene[data-kind=ui-donut] .breakdown .donut {width:min(100%,var(--business-donut-size,190px))}
+  #scene[data-kind=ui-donut] .breakdown .by-channel {width:100%}
+}
 #scene[data-kind] .ui-frame:has(> #feedback) {min-height:16px}
 #scene[data-kind] select {color:var(--ink); background-color:var(--field-bg)}
 #scene[data-kind] :is(input,select,.panel,td,th,.segment,.ranked button,#receipt) {border-color:var(--line)}
@@ -29,6 +59,45 @@
 #scene[data-kind] .measures button[aria-pressed=true] strong {color:var(--accent)}
 #scene[data-kind] .measures button > span {flex-wrap:wrap}
 #scene[data-kind] .measures strong {font-size:clamp(16px,3.3cqw,34px);overflow-wrap:anywhere}
+/* A fourth measure must not fall alone below the sample's three-column grid.
+   Align the label and value independently when a comparison wraps. */
+#scene[data-kind=ui-trend] .measures {
+  grid-template-columns:repeat(var(--measure-count,3),minmax(0,1fr));
+  gap:8px;
+}
+#scene[data-kind=ui-trend] .measures button {
+  padding:9px 8px;border:0;border-radius:9px;box-shadow:none;
+  justify-content:space-between;gap:6px;
+}
+#scene[data-kind=ui-trend] .measures button>span {font-size:12px;gap:5px;align-items:baseline;line-height:18px}
+#scene[data-kind=ui-trend] .measures button em {position:static;font-size:11px;white-space:nowrap}
+#scene[data-kind=ui-trend] .measures button[aria-pressed=true] {background:color-mix(in srgb,var(--accent) 9%,var(--paper))}
+#scene[data-kind=ui-trend] .measures button:hover:not([aria-pressed=true]) {background:color-mix(in srgb,var(--accent) 6%,var(--paper))}
+#scene[data-kind] :is(.ranked,.measures,.by-channel) button:focus-visible {outline:2px solid var(--accent);outline-offset:1px}
+@container (max-width:699px) {
+ #scene[data-kind=ui-trend] .measures:has(> :nth-child(4)) {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@container (max-width:520px) {
+ #scene[data-kind=ui-trend] .measures,
+ #scene[data-kind=ui-trend] .measures:has(> :nth-child(4)) {
+   grid-template-columns:1fr;gap:3px;
+   /* Keep text on the panel axis. A custom flush panel cannot donate space. */
+   margin-inline:clamp(-8px,4px - var(--business-pad-inline,var(--pad)),0px);
+ }
+ #scene[data-kind=ui-trend] .measures button {
+   padding:10px 8px;min-height:48px;flex-direction:row;align-items:center;flex-wrap:wrap
+ }
+ #scene[data-kind=ui-trend] .measures button > span {padding:0;flex-direction:column;align-items:flex-start;gap:2px}
+}
+/* Standalone charts share a sheet with compact progress ticks. Keep axes clear. */
+#scene[data-kind] .trend .plot {overflow:visible}
+@container surface (min-width:600px) {
+  #scene[data-kind=ui-trend] .trend .plot {min-height:var(--business-plot-min,clamp(192px,15vw,335px))}
+}
+#scene[data-kind] .trend .plot .ticks {background:none;mask:none;overflow:visible}
+#scene[data-kind] .trend .plot .ticks span {white-space:nowrap;width:max-content}
+#scene[data-kind] .trend .plot .datelines span {width:max-content;white-space:nowrap}
+#scene[data-kind] .trend .segment {background:var(--soft)}
 #scene[data-kind] .ticks div {border-color:var(--line)}
 #scene[data-kind] :is(.ticks,.datelines,.by-channel button span,.units,.ordinal,.measures button>span,.ranked small,.ranked .unit) {color:var(--muted)}
 #scene[data-kind] .completion {display:flex;flex-wrap:wrap;align-items:center}
@@ -40,6 +109,32 @@
 #scene[data-kind] .ranked button:is(:hover,:focus-visible),#scene[data-kind] .by-channel button:is(:hover,:focus-visible){background:var(--soft)}
 #scene[data-kind] .by-channel button {gap:10px}
 #scene[data-kind] .ranked button:not(:has(.product-image)) {grid-template-columns:24px minmax(0,1fr) auto auto}
+#scene[data-kind] .ranked > button {box-shadow:none;border-radius:0;padding-inline:8px}
+#scene[data-kind] .ranked > button + button {border-top:1px solid var(--line)}
+/* Measured rankings may contain one field, nine records or no image. */
+#scene[data-kind] .measure-rank .ranked button {
+  display:flex;gap:clamp(6px,1.5cqi,20px);min-width:0;white-space:normal;
+  padding:10px 8px;align-items:center;
+}
+#scene[data-kind] .measure-rank img {width:clamp(34px,6cqi,54px);height:auto;object-fit:contain;flex:none}
+#scene[data-kind] .measure-rank .pname {width:auto;flex:1;min-width:0}
+#scene[data-kind] .measure-rank :is(.pname,.pvalue) b {font-size:clamp(13px,1.5cqi,16px)}
+#scene[data-kind] .measure-rank .pvalue {max-width:40%;white-space:normal}
+#scene[data-kind] .measure-rank .shelf-row {
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:12px;
+}
+#scene[data-kind] .measure-rank .shelf-row button {
+  display:flex;flex-direction:column;align-items:stretch;justify-content:space-between;
+  margin:0;min-width:0;white-space:normal;text-align:left;border:1px solid var(--line);
+}
+#scene[data-kind] .measure-rank .shelf-row button::before {display:none}
+#scene[data-kind] .measure-rank .sku-top {display:flex;min-width:0}
+#scene[data-kind] .measure-rank .sku-top span {min-width:0;overflow-wrap:anywhere}
+#scene[data-kind] .measure-rank .sku-top .rank {display:block;flex:none}
+#scene[data-kind] .measure-rank .sku-stat {align-items:flex-start;overflow-wrap:anywhere}
+@container (max-width:540px) {
+  #scene[data-kind] .measure-rank .ranked button :is(.product-share,.ph) {display:none}
+}
 @container(max-width:750px) {
  #scene[data-kind] .ranked button:not(:has(.product-image)) :is(.product-share,.channel-share,.units) {display:none}
 }
@@ -62,16 +157,38 @@
 #scene[data-kind=ui-table] :is(th,td)::before {content:none}
 #scene[data-kind=ui-feedback] #feedback.preview {position:static;transform:none;max-width:100%;width:fit-content;white-space:normal}
 @container(max-width:520px) {
- #scene[data-kind] .measures {grid-template-columns:1fr}
- #scene[data-kind] .measures button {padding:5px 0;border:0;flex-direction:row;justify-content:space-between;align-items:center}
- #scene[data-kind] .measures button > span {padding:0}
- #scene[data-kind] .measures em {position:static}
  #scene[data-kind] .legend {flex-wrap:wrap}
  #scene[data-kind] .plot-head {flex-wrap:wrap;gap:8px}
  #scene[data-kind] .plot {margin-left:40px;font-size:10px}
  #scene[data-kind] .headline {flex-wrap:wrap;gap:8px}
- #scene[data-kind] .breakdown {display:grid;grid-template-columns:1fr}
+ #scene[data-kind] .breakdown {display:grid;grid-template-columns:minmax(0,1fr);min-width:0;width:100%;padding-inline:0}
+ #scene[data-kind] .by-channel {min-width:0;width:100%;margin-inline:0}
+ #scene[data-kind] .by-channel button {font-size:13px;white-space:normal;overflow-wrap:anywhere;gap:6px;padding-inline:8px;line-height:1.45;height:auto}
+ #scene[data-kind] .by-channel button :is(b,span,svg,i){flex-shrink:0;white-space:nowrap}
  #scene[data-kind] .ranked button:not(:has(.product-image)) {grid-template-columns:20px 1fr auto}
  #scene[data-kind] .ranked button:not(:has(.product-image)) :is(.unit,.ph) {display:none}
  #scene[data-kind] .ranked button:not(:has(.product-image)) > span {grid-column:auto;grid-row:auto}
+}
+
+/* Native fields and composable read/write groups. The host owns external gaps. */
+#scene[data-kind] .orbit-field {display:grid;gap:6px;min-width:0;color:var(--ink);font-size:14px}
+#scene[data-kind] .orbit-field input {display:block;min-width:0;width:100%;min-height:38px;padding:8px 10px;background:var(--field-bg);color:inherit;border:1px solid var(--line);border-radius:8px;font:inherit;font-variant-numeric:tabular-nums}
+#scene[data-kind] .orbit-field input:user-invalid {border-color:var(--danger)}
+#scene[data-kind] .orbit-matrix {margin:0;border:0;padding:0;min-width:0;display:grid;gap:8px}
+#scene[data-kind] .orbit-matrix :is(legend,output) {color:var(--muted);font-size:13px;padding:0}
+#scene[data-kind] .orbit-matrix legend {margin-bottom:8px}
+#scene[data-kind] .orbit-cells {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(88px,100%),1fr));gap:10px}
+#scene[data-kind] .orbit-cells > div {display:grid;gap:4px;overflow-wrap:anywhere}
+#scene[data-kind] .orbit-actions {display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:var(--business-action-align,normal)}
+#scene[data-kind] .orbit-actions button:not(.lime) {color:var(--ink);background:var(--control);border:1px solid var(--line)}
+#scene[data-kind] .orbit-actions button {border-radius:8px;min-height:36px;padding:7px 12px;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+#scene[data-kind] .orbit-entity {display:inline-flex;align-items:center;gap:10px}
+#scene[data-kind] .orbit-entity small {display:block;color:var(--muted)}
+#scene[data-kind] .orbit-detail {display:grid;gap:16px;min-width:0}
+
+/* A table and a ranked list can share a dashboard row. Fill only by opt-in. */
+#scene[data-kind=ui-ranking],#scene[data-kind=ui-ranking] > .ui-frame,
+#scene[data-kind=ui-ranking] .ranking,#scene[data-kind=ui-table],
+#scene[data-kind=ui-table] > .ui-frame,#scene[data-kind=ui-table] .ui-frame > table {
+  height:var(--business-fill-height,auto)
 }

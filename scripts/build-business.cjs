@@ -9,6 +9,9 @@ module.exports = ({get,part,head}) => {
     ["filters","筛选工具栏","条件 检索 重置 filter"],
     ["table","数据表格","订单 列表 行键 明细 table"],
     ["detail","详情弹窗","查看 确认 dialog"],
+    ["field","原生表单字段","文本 日期 金额 数量 单价 校验 input form"],
+    ["matrix","多维数量组","规格 分配 数量 合计 明细 库位 matrix"],
+    ["actions","业务操作组","多操作 办理 关联记录 申请 回执 actions"],
     ["feedback","操作反馈","完成 提示 toast"],
     ["progress","分段进度条","履约 完成率 计量 占用率"],
     ["trend","双期趋势图","折线图 柱状图 时间序列 环比 对照 下钻"],
@@ -26,7 +29,7 @@ module.exports = ({get,part,head}) => {
   const base=get("examples/sono/shell.css").split("/* Opt-in native switch")[0];
   const rules=get("examples/sono/commerce.css").split("#scene :is(h1")[1];
   const layout=get("examples/sono/layout.css");
-  const css=[base,"#scene :is(h1"+rules,layout,get("demo/business-surface.css")].join("\n");
+  const css=[base,"#scene :is(h1"+rules,layout,get("demo/business-surface.css"),get("demo/commerce-workflow.css")].join("\n");
   const core=[scene,hint,get("demo/commerce-controls.mjs"),get("demo/commerce-plots.mjs"),get("demo/commerce-kit.mjs")].join("\n");
   const source="export const styles="+JSON.stringify(css)+";\n"+core;
   const gallery=[source,get("examples/sono/products.mjs"),get("demo/control-fixtures.mjs"),get("demo/plot-fixtures.mjs"),get("demo/business-gallery.mjs")].join("\n").replace(/^export /gm,"");

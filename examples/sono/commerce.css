@@ -945,7 +945,7 @@ button.series::before {
     position: absolute;
     bottom: 0;
   }
-  .measures button:has(em) {
+  :where(#scene:not([data-kind])) .measures button:has(em) {
     padding-bottom: 23px !important;
   }
   .measures strong {

@@ -88,4 +88,25 @@ console.table(whitespace);
 if (!whitespace || issues.length) throw new Error(issues.join("\n") || "未测得工作区");
 ```
 
-每个选择器应唯一命中一个可见区域。可选边为 `top`、`bottom`、`left`、`right` 和 `centerY`。只检查实际需要的边，文字基线另看渲染。关联检查在页面内比较非空稳定键，报告不输出业务标识。报告中的 `bands` 给出各边最大偏差，`relations` 给出匹配结果，`layoutIssues` 也并入总 `issues`。对象键相同仍须复核用户能看到的标题和实际写入目标。
+每个选择器应唯一命中一个可见区域。可选边为 `top`、`bottom`、`left`、`right`、`centerY` 和 `baseline`。只检查实际需要的边。关联检查在页面内比较非空稳定键，报告不输出业务标识。报告中的 `bands` 给出各边最大偏差，`relations` 给出匹配结果，`layoutIssues` 也并入总 `issues`。对象键相同仍须复核用户能看到的标题和实际写入目标。
+
+### 将对齐组纳入交付
+
+新计划开启 `plan.layoutReview = true`。在 `page.review.bands` 中按设计声明对齐组。自然收尾且没有可比同行的页面，用 `page.review.naturalReason` 说明依据。仅查容器不重叠无法发现内部卡面下沉。以下示例把图表卡面、标题、主值和操作分别测量，各自按真实换行点设置。排行榜可独立增长。
+
+```js
+const charts = {container: ".analysis", minWidth: 1200}
+page.review.bands = {
+  surfaces: {...charts, selectors: [".trend", "#channels >>> .panel"], surface: true},
+  headings: {...charts, selectors: [".trend h2", "#channels >>> h2"], edges: ["baseline"]},
+  readings: {container: ".metrics", minWidth: 680,
+    selectors: ["#sales >>> strong", "#volume >>> strong"], edges: ["baseline"]},
+  buttons: {container: ".toolbar", minWidth: 480,
+    selectors: [".period", ".download"], edges: ["centerY"]}
+}
+```
+
+- 用 `>>>` 在宿主内查找本体，包括嵌套的开放 Shadow DOM。面板带 `surface: true` 时，透明容器不能代替着色面。用公开的 CSS 变量 `--business-pad-block`、`--business-pad-inline`、`--business-head-height`、`--business-gap` 适配独立图表的内距、标题高度和内部间隔。外部间距统一由宿主网格给出。
+- 标题或主值直接选中包含文字的元素。基线检查临时插入零尺寸行内标记，测量后立即恢复。文字位置受标记影响、选中空元素或目标不唯一时记未测，不能通过。输入框、图标按钮等按实际外沿或中心测量。字体加载及动效稳定后再采样。
+- `minWidth` 和 `maxWidth` 包含端点。指定 `container` 时量容器净宽，未指定时量页面宽度。断点外的组记为 `skipped`，每个声明组至少要在一档通过。断点前、断点上和断点后分别测量，复测侧栏两态。窄屏若需比较新的列轴，另行声明组。
+- `capture` 在结构检查状态记录 `row.layout.bandChecks`，`audit` 用实际坐标重新核对容差。可将 `tolerance` 调到 0 至 1 CSS px。每次更新复放内卡下沉、标题或读数错位、白底凹角与箭头偏位、独立分页额外横线，明确哪些检查确实命中了异常。

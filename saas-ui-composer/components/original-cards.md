@@ -65,10 +65,10 @@ const timeline = mount("live-timeline", document.querySelector("#agenda"), {
 | 比较周、月收入 | `card-gradient` | `revenue` 为本周逐日和本月每五天的两组金额数组，单位为元。可传 `previous` 两个同期总额，`period` 默认 0 表示本周，1 表示本月 | 切换周期，发出 `change {period}` |
 | 查看结算摘要 | `card-texture` | `amount` 为带币种的展示文本，`note` 为账单说明，`reference` 为可展示的编号 | 遮盖或显示金额、编号，发出 `change {hidden}`。遮盖只改变显示，敏感信息仍由服务端脱敏 |
 | 查询逐时货量 | `card-integrated` | `values` 为 1 到 24 个逐时非负数，`startHour` 为首小时，`unit` 为单位 | 悬停预览，点击或左右键选定，发出 `select {index, time, value}` |
-| 查看回款明细 | `dc-money` | `items` 为 `[{id, label, count, value, previous}]`。笔数、上期金额可选，金额单位为元。单张卡传一条 | 点击入口，发出 `select {id}` |
-| 看接待量与峰值 | `dc-volume` | `hours` 为最多 24 组 `[会话量, 平均等待分钟数]` | 显示总量、每小时峰值和微趋势 |
-| 定位超时队列 | `dc-flag` | `count` 为超时会话数，`note` 表示超时口径 | 点击发出 `select {count}`，由页面定位队列 |
-| 看资源占用 | `dc-capacity` | 同时传入 `used` 和 `capacity`，容量大于零，已用量介于零和容量之间。可配 `unit` | 直接显示比例和分段刻度 |
+| 查看分类金额 | `dc-money` | `items` 为 `[{id, label, count, value, previous, note}]`。金额为元，笔数、上期金额可选。没有上期时可显示 `note`。用 `selectedId` 绑定选中组 | 点击发出 `select {id}`，据此筛选同范围明细 |
+| 看业务量与峰值 | `dc-volume` | `daily` 为最多 31 天的非负数量，指定 `label`、`unit`、`icon`。会话场景改传 `hours`，最多 24 组 `[会话量, 平均等待分钟数]`。两者互斥 | 显示总量、对应粒度的峰值和微趋势 |
+| 定位待办或异常队列 | `dc-flag` | `count` 为符合条件的记录数，`note` 说明口径，可传 `label`、`icon` 和 `actionLabel` | 点击发出 `select {count}`，由页面定位队列 |
+| 看资源占用 | `dc-capacity` | 同时传入 `used` 和 `capacity`，容量大于零，已用量介于零和容量之间。可配 `label`、`icon`、`unit` | 直接显示比例和分段刻度 |
 | 排查响应延迟 | `dc-wait` | `hours` 同上，分钟为非负整数，`startHour` 为首小时 | 按会话量加权计算平均值。切换时段发出 `select {index, time, count, minutes}` |
 | 查看摘要并接手会话 | `dc-summary` | `cases` 为 `[{id, customer, label, age, note}]`，`age` 为等待时长文本。可传副标题 `subtitle` | 切换发出 `select {id}`，接手发出 `request {id, action: "claim"}` |
 
@@ -101,7 +101,7 @@ const lists = mount("widgets", document.querySelector("#lists"), {
 
 ### [回款图表组](../assets/orbit.html?tool=charts&item=chart-panels)
 
-`chart-panels` 接受 `rows: [{day, amount, plan}]`、截止日 `asOf`（YYYY-MM-DD）、三组名称 `plans` 和默认周期 `days`（7、14 或 30）。`day` 是相对截止日的整数偏移，当天为 0，昨天为 -1。金额单位为元且非负，套餐编号为 0、1、2。为准确比较最近 30 天与之前 30 天的实收差额，请传入最近 60 天完整明细。按相邻等长周期计算差额，未入账日期按零计。
+`chart-panels` 接受 `rows: [{day, amount, plan}]`、截止日 `asOf`（YYYY-MM-DD）、分组名称数组 `plans` 和默认周期 `days`（7、14 或 30）。可用渠道、部门、套餐等互斥分组。传非空且不重复的名称，`plan` 用 0 到 `plans.length-1` 的稳定下标。`colors` 可按相同顺序传十六进制颜色，`labels` 可覆盖 `trend, share, daily, contribution, overview`，传 `overview: ""` 隐藏概览入口。`day` 是相对截止日的整数偏移，当天为 0，昨天为 -1。金额单位为元且非负。为准确比较最近 30 天与之前 30 天的金额差额，请传入最近 60 天完整明细。按相邻等长周期计算差额，未入账日期按零计，总额为零时不推断占比。
 
 切换周期发出 `change {days}`，选择套餐或日期分别发出 `select {days, plan}` 和 `select {days, day, date}`。点击回款概览发出 `open {view: "overview"}`。
 
