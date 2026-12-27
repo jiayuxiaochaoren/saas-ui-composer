@@ -18,7 +18,7 @@ async function run() {
         return route.fulfill({ contentType: "text/html", body: "<!DOCTYPE html><main></main>" });
       const contentType = "text/javascript";
       if (url.pathname === "/index.mjs") return route.fulfill({ contentType, body: entry(cards) });
-      if (!/^\/original\/(shared|runtime|cards)\.mjs$/.test(url.pathname)) return route.abort();
+      if (!/^\/(content|original\/(shared|runtime|cards))\.mjs$/.test(url.pathname)) return route.abort();
       return route.fulfill({
         contentType,
         path: path.join(__dirname, "../saas-ui-composer/components", url.pathname),

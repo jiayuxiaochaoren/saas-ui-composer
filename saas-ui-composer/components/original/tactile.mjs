@@ -60,7 +60,7 @@ const orbitTactileKit = (() => {
   const items = [
     item(
       "focus",
-      "专注开关",
+      props.label ? "状态开关" : "专注开关",
       "日夜 免打扰 模式 情景 通知 打断 switch focus",
       "Moon",
       () => sky() + toggle("专注模式", true) + '<small role="status"></small>',
@@ -207,7 +207,7 @@ const orbitTactileKit = (() => {
       sw.setAttribute("aria-label", props.label);
     }
     const draw = () => {
-      status.textContent = sw.checked ? "已静音 · 仅接收紧急提醒" : "已恢复全部通知";
+      status.textContent = sw.checked ? (props.onLabel ?? (props.label ? "已启用" : "已静音 · 仅接收紧急提醒")) : (props.offLabel ?? (props.label ? "已停用" : "已恢复全部通知"));
     };
     sw.onchange = () => {
       draw();
@@ -565,13 +565,19 @@ const orbitTactileKit = (() => {
     const total = root.querySelector("output"),
       balance = root.querySelector(".tk-row:last-child small");
     const max = Number.isSafeInteger(props.max) && props.max > 0 ? props.max : 5;
-    const base = Number.isSafeInteger(props.base) && props.base >= 0 ? props.base : 28;
+    const base = Number.isSafeInteger(props.base) && props.base >= 0 ? props.base : (props.label || props.unit ? 0 : 28);
+    const unit = props.unit || "票";
     let votes = Number.isSafeInteger(props.value) ? Math.max(0, Math.min(props.value, max)) : 0;
     if (props.label) {
       root.querySelector(".tk-vote-box small").textContent = props.label;
       plus.setAttribute("aria-label", "给" + props.label + "投票");
     }
-    root.querySelector(".tk-row small").textContent = `每人 ${max} 票`;
+    if (props.unit || props.title) {
+      root.querySelector(".tk-row b").textContent = props.title || "累计数量";
+      undo.textContent = props.undoLabel || "撤回一次";
+      plus.setAttribute("aria-label", props.addLabel || "增加一" + unit);
+    }
+    root.querySelector(".tk-row small").textContent = `每人 ${max} ${unit}`;
     const reduced = matchMedia("(prefers-reduced-motion: reduce), (forced-colors: active)");
     const clearMarks = () => {
       for (const mark of plus.querySelectorAll("span")) {
@@ -581,8 +587,8 @@ const orbitTactileKit = (() => {
     };
     reduced.addEventListener("change", clearMarks);
     function draw() {
-      total.textContent = base + votes + " 票";
-      balance.textContent = `我的投票 ${votes} / ${max}`;
+      total.textContent = base + votes + " " + unit;
+      balance.textContent = `${props.unit ? "已用" : "我的投票"} ${votes} / ${max}`;
       undo.disabled = !votes;
       plus.setAttribute("aria-disabled", votes === max);
     }

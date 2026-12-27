@@ -3,6 +3,32 @@
 const orbitCatalogPanels = (() => {
   const props = typeof originalProps === "undefined" ? {} : originalProps;
   const standalone = typeof originalEmit === "function";
+  if (Object.hasOwn(props, "content"))
+    return portableView(props, renderGroups);
+  function renderGroups(id, c, { text, records, command }) {
+    if (id !== "widgets") throw TypeError("此面板未定义 content 接口");
+    const empty = (message) => `<small>${text(message ?? "暂无记录")}</small>`;
+    const groups = records(c.groups);
+    if (!groups.length) return empty(c.empty);
+    return `<div class="lib-pairs lib-content" id="widgets">${groups.map(group => {
+      const rows = records(group.rows).map(row => {
+        const a = command(row, group);
+        const start = a?.navigation ? `<button ${a.attrs}` : "<div";
+        const end = a?.navigation ? "</button>" : "</div>";
+        const detail = row.description == null ? "" : `<small>${text(row.description)}</small>`;
+        const value = row.value == null ? "" : `<strong>${text(row.value)}</strong>`;
+        const status = row.status == null ? "" : `<small>${text(row.status)}</small>`;
+        const action = !a ? "" : a.navigation
+          ? `<span class="sr-only">${a.label}</span>${Scene.icon("caret-right",14)}`
+          : `<button ${a.attrs}>${a.label}</button>`;
+        return `${start} class="lib-entry">${Scene.icon("stack",17)}
+          <span><b>${text(row.label)}</b>${detail}</span>
+          ${value || status ? `<span class="lib-readout">${value}${status}</span>` : ""}${action}${end}`;
+      }).join("");
+      return `<section class="lib-panel"><div class="lib-between"><h3>${text(group.label)}</h3></div>
+        ${rows || empty(group.empty ?? c.empty)}</section>`;
+    }).join("")}</div>`;
+  }
   const items = [
     { id: "widgets", title: "业务列表", keywords: "商机排行 到期队列 最近回款 近期回访", icon: "Rows3" },
     {
@@ -94,8 +120,11 @@ const orbitCatalogPanels = (() => {
       };
     });
   }
+  const measured = Object.hasOwn(props, "unit");
+  const measure = measured ? value=>value.toLocaleString("zh-CN",{maximumFractionDigits:10})+
+    (props.unit?" "+safe(props.unit):"") : value=>currency(value);
   function bars(parts) {
-    return `<div class="lib-bars">${parts.map((p) => `<div><span>${p.name}</span><div><i style="background:${p.color};width:${p.fraction*100}%"></i></div><b>${currency(p.amount)}</b></div>`).join("")}</div>`;
+    return `<div class="lib-bars">${parts.map((p) => `<div><span>${p.name}</span><div><i style="background:${p.color};width:${p.fraction*100}%"></i></div><b>${measure(p.amount)}</b></div>`).join("")}</div>`;
   }
   function widgets() {
     const data = props.data;
@@ -148,7 +177,15 @@ const orbitCatalogPanels = (() => {
   function charts(n = days) {
     const custom = ["rows","plans","labels"].some(k=>Object.hasOwn(props,k));
     const ledger = custom ? props.rows ?? [] : receipts;
-    const labels = props.labels ?? {};
+    if(measured && (!Array.isArray(props.rows) || !Array.isArray(props.plans) ||
+        typeof props.unit!=="string" || !props.unit.trim() || ![7,14,30].includes(props.days) ||
+        !/^\d{4}-\d{2}-\d{2}$/.test(props.asOf) || dateAt(0)!==props.asOf ||
+        props.complete===false || props.additive===false || props.mixedCurrency || props.exclusive===false ||
+        props.rows.some(r=>r?.authorized===false || r?.visible===false)))
+      throw TypeError("分组图表需要同一单位、两期完整可累计明细及有效截止日");
+    const labels = measured ? {trend:props.title??"合计趋势",share:"分组占比",daily:"每日合计",
+      contribution:"分组贡献", ...props.labels,overview:""} : props.labels ?? {};
+    const spans=[7,14,30].filter(d=>!measured || d<=props.days);
     if (props.plans !== undefined && (!Array.isArray(props.plans) || !props.plans.length ||
         !props.plans.every(s=>typeof s==="string" && s.trim()) ||
         new Set(props.plans).size!==props.plans.length)) throw TypeError("请提供独立且不重复的分组名称");
@@ -180,19 +217,19 @@ const orbitCatalogPanels = (() => {
       return `${p.color} ${start}% ${cursor}%`;
     });
     const fill = !highest ? "var(--line)" : parts.length===1 ? parts[0].color : `conic-gradient(${stops.join(",")})`;
-    return `<div class="lib-range" id="chart-panels" tabindex="-1"><button class="plain lib-replay" type="button" data-chart-replay aria-label="重播图表入场动效" title="重播图表入场动效">${icon("RotateCcw", 15)}<span>重播动效</span></button><div class="segmented">${[7, 14, 30].map((k) => `<button data-lib-days="${k}" aria-pressed="${k === n}">近 ${k} 天</button>`).join("")}</div></div>
+    return `<div class="lib-range" id="chart-panels" tabindex="-1"${measured?' style="margin-top:0"':""}><button class="plain lib-replay" type="button" data-chart-replay aria-label="重播图表入场动效" title="重播图表入场动效">${icon("RotateCcw", 15)}<span>重播动效</span></button><div class="segmented">${spans.map((k) => `<button data-lib-days="${k}" aria-pressed="${k === n}">近 ${k} 天</button>`).join("")}</div></div>
       <div class="lib-pairs">
       ${panel(
         safe(labels.trend ?? "实收趋势"),
-        `<div class="lib-kpi"><b>${currency(sumAmounts(rows))}</b><small>较上期 ${gap >= 0 ? "+" : ""}${currency(gap)}</small></div>${lineChart(amounts)}
+        `<div class="lib-kpi"><b>${measure(sumAmounts(rows))}</b><small>较上期 ${gap >= 0 ? "+" : ""}${measure(gap)}</small></div>${lineChart(amounts)}
         <div class="lib-between"><small>${dateLabel(dateAt(1 - n))}</small><small>${dateLabel(dateAt(0))}</small></div>`,
       )}
-      ${panel(safe(labels.share ?? (custom ? "分组金额占比" : "套餐回款占比")), `<div class="lib-share"><div class="lib-ring"><i aria-hidden="true" style="background:${fill}"></i><b>${rows.length} 笔</b></div><div>${parts.map((p, i) => `<button data-lib-plan="${i}" data-range="${n}"><i style="background:${p.color}"></i>${p.name}<b>${p.share}</b>${icon("ChevronRight", 13)}</button>`).join("")}</div></div>`)}
+      ${panel(safe(labels.share ?? (custom ? "分组金额占比" : "套餐回款占比")), `<div class="lib-share"><div class="lib-ring"><i aria-hidden="true" style="background:${fill}"></i><b>${rows.length} ${measured?"条":"笔"}</b></div><div>${parts.map((p, i) => `<button data-lib-plan="${i}" data-range="${n}"><i style="background:${p.color}"></i>${p.name}<b>${p.share}</b>${icon("ChevronRight", 13)}</button>`).join("")}</div></div>`)}
       ${panel(
         safe(labels.daily ?? "每日入账"),
-        `<div class="lib-columns">${amounts.map((a, i) => `<button data-lib-date="${1 - n + i}" data-range="${n}" aria-label="${dateAt(1 - n + i)} · ${currency(a)}" title="${dateLabel(dateAt(1 - n + i))} · ${currency(a)}"><i style="height:${(a / Math.max(1, highest)) * 100}%"></i></button>`).join("")}</div>
+        `<div class="lib-columns">${amounts.map((a, i) => `<button data-lib-date="${1 - n + i}" data-range="${n}" aria-label="${dateAt(1 - n + i)} · ${measure(a)}" title="${dateLabel(dateAt(1 - n + i))} · ${measure(a)}"><i style="height:${(a / Math.max(1, highest)) * 100}%"></i></button>`).join("")}</div>
         <div class="lib-between"><small>${dateLabel(dateAt(1 - n))}</small><small>${dateLabel(dateAt(0))}</small></div>`,
-        `<small>最高 ${currency(highest)}</small>`,
+        `<small>最高 ${measure(highest)}</small>`,
       )}
       ${panel(safe(labels.contribution ?? (custom ? "分组贡献" : "套餐贡献")), bars(parts), labels.overview==="" ? "" : link("overview", safe(labels.overview ?? "回款概览")))}
       </div>`;
@@ -273,7 +310,7 @@ const orbitCatalogPanels = (() => {
     }
     const click = (event) => {
       const b = event.target.closest("button");
-      if (!b || props.disabled || props.readOnly) return;
+      if (!b || props.disabled || (props.readOnly && !(measured && id==="chart-panels"))) return;
       const d = b.dataset;
       if (d.view) return originalEmit("open", { view: d.view });
       if ("libForm" in d) return originalEmit("open", { view: "permissions" });

@@ -1,8 +1,193 @@
 // Generated from the original Orbit catalog. Run node scripts/build-sample.cjs to refresh.
-export const styles="/* The four yarns keep the same group order in every view, in any Orbit palette. */\n#jump-weft {\n  --wf-0: var(--accent);\n  --wf-1: var(--chart-2);\n  --wf-2: var(--chart-3);\n  --wf-3: color-mix(in srgb,var(--chart-4) 72%,var(--ink));\n}\n#jump-weft .kit-grid {grid-template-columns:repeat(2,minmax(0,1fr))}\n@container surface (max-width:780px) {\n  #jump-weft .kit-grid {grid-template-columns:minmax(0,1fr)}\n  .wf-heading button svg {transform:rotate(90deg)}\n}\n#jump-weft .kit-body {justify-content:space-between;font-size:13px;gap:14px}\n#jump-weft button {\n  min-height:0;padding:0;gap:5px;border-radius:6px;\n  border:0;background:none;box-shadow:none;font-size:12px;\n}\n#jump-weft button:enabled:hover:not(:where(.wf-patches button,.wf-load button)) {background-color:var(--hover)}\n#jump-weft button[aria-pressed=true] {background-color:var(--selected);box-shadow:inset 0 0 0 1px var(--accent)}\n#jump-weft img {display:block;border-radius:50%;flex:none}\n.wf-heading,.wf-heading h3,.wf-line,.wf-person,.wf-legend,.wf-legend span,.wf-lane-name {\n  display:flex;align-items:center;gap:7px;\n}\n.wf-line,.wf-heading {justify-content:space-between;flex-wrap:wrap}\n.wf-heading {margin-block:-6px}\n.wf-heading h3 {letter-spacing:-.015em;gap:9px}\n.wf-heading h3 svg {color:var(--muted)}\n.wf-line {min-height:32px;gap:6px 10px}\n#jump-weft .wf-heading button,#jump-weft .wf-link {\n  min-height:33px;padding-inline:5px;color:var(--accent);\n}\n#jump-weft .wf-primary {\n  min-height:34px;padding-inline:13px;background:var(--primary);\n  color:var(--on-primary);box-shadow:var(--control-shadow);\n}\n#jump-weft .wf-primary:hover:enabled {background:color-mix(in srgb,var(--primary) 88%,var(--on-primary))}\n.wf-readout {font-size:12px;line-height:1.7;color:var(--muted)}\n.wf-readout b {color:var(--ink);font-size:13px}\n.wf-warning {color:var(--warning-ink)}\n.wf-thread,.wf-state {display:inline-block;width:12px;height:12px;flex:none}\n.wf-thread {\n  background:linear-gradient(90deg,var(--yarn) 35%,transparent 35% 49%,var(--yarn) 49%);\n  transform:skew(-18deg);border-radius:2px;margin-inline:2px;\n}\n.wf-state {border-radius:50%;border:1.5px solid currentColor;display:grid;place-items:center}\n.wf-state.wf-todo {border-style:dashed}\n.wf-state.wf-doing {background:conic-gradient(currentColor 50%,transparent 0)}\n.wf-state.wf-review {border-radius:2px;transform:rotate(45deg) scale(.7)}\n.wf-state.wf-done {border:none}\n.wf-legend {flex-wrap:wrap;gap:6px 16px;font-size:12px;color:var(--orbit-secondary);min-height:32px}\n.wf-legend span {gap:4px}\n\n/* Paired port labels and strands share the same four-row grid. */\n.wf-flow {\n  display:grid;grid-template-columns:102px minmax(0,1fr) 88px;\n  gap:5px;align-items:center;\n}\n.wf-flow>svg {width:100%;height:184px}\n.wf-ports {display:grid;grid-template-rows:repeat(4,46px);align-items:center}\n#jump-weft .wf-ports button {height:37px;justify-content:flex-start;padding-inline:5px}\n.wf-ports b,.wf-lane-name b,.wf-person small {margin-left:auto}\n.wf-flow g {cursor:pointer}\n.wf-flow g.wf-dim {opacity:.17}\n.wf-flow g:is(:hover,:focus-visible) {opacity:1}\n.wf-trace {opacity:0}\n.wf-flow g:is(:hover,:focus-visible,[aria-pressed=true]) .wf-trace {opacity:1}\n.wf-lanes {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}\n.wf-lanes>div {\n  border-radius:9px;background:var(--recessed);padding:5px 6px 7px;\n  display:flex;min-width:0;flex-direction:column;gap:4px;\n}\n.wf-lanes small {align-self:center}\n.wf-lane-name {color:var(--orbit-secondary);font-size:12px;min-height:23px;padding-inline:4px}\n#jump-weft .wf-lanes button {\n  min-height:29px;padding:4px 8px;justify-content:flex-start;\n  background:var(--surface);box-shadow:var(--control-shadow);\n}\n#jump-weft .wf-lanes button:hover {background:var(--hover)}\n#jump-weft .wf-lanes button[aria-pressed=true] {background:var(--tint);box-shadow:inset 0 0 0 1px var(--accent)}\n.wf-card-title {font-size:11px;white-space:normal;text-align:left;text-wrap:balance}\n.wf-card-id {display:none}\n.wf-lanes .wf-thread {width:9px;height:11px}\n@container kit-body (min-width:470px) and (max-width:700px) {\n  #jump-weft .wf-lanes button {min-height:41px}\n}\n@container kit-body (min-width:900px) {\n  .wf-card-id {display:inline;color:var(--muted);font-size:11px}\n  .wf-card-title {font-size:12px}\n}\n@container kit-body (max-width:469px) {\n  .wf-lanes .wf-card-title {display:none}\n  .wf-card-id {display:inline}\n  .wf-lanes .wf-thread {margin-left:2px}\n  .wf-lanes>div {padding:4px}\n  .wf-lane-name {gap:4px;padding-inline:2px}\n}\n@container kit-body (max-width:405px) {\n  .wf-flow {grid-template-columns:75px minmax(0,1fr) 60px;gap:3px}\n  #jump-weft .wf-ports button {padding-inline:3px;gap:1px}\n  .wf-ports :is(.wf-thread,.wf-state),.wf-lanes .wf-state {display:none}\n  .wf-lanes {gap:4px}\n}\n@container kit-body (max-width:298px) {\n  .wf-lanes .wf-thread {display:none}\n  .wf-lane-name {flex-direction:column;gap:0;font-size:11px}\n  .wf-lane-name b {margin-left:0}\n  #jump-weft .wf-lanes button {justify-content:center;padding-inline:0}\n}\n\n/* Host-defined stages wrap by the available lane width, not the demo's four states. */\n.wf-lanes.wf-stages {\n  width:100%;grid-template-columns:repeat(auto-fit,minmax(min(100%,max(168px,calc((100% + 8px) / var(--columns) - 8px))),1fr));\n}\n.wf-stages .wf-lane-name {\n  min-height:32px;flex-direction:row;justify-content:space-between;\n  font-weight:600;color:var(--ink);overflow-wrap:anywhere;\n}\n.wf-stages .wf-lane-name b {font-variant-numeric:tabular-nums;color:var(--muted)}\n.wf-ticket {background:var(--surface);border-radius:7px;box-shadow:var(--control-shadow)}\n#jump-weft .wf-ticket button {\n  white-space:normal;overflow-wrap:anywhere;box-shadow:none;\n  gap:8px;min-height:38px;padding:7px 9px;width:100%;\n}\n#jump-weft .wf-ticket img {width:36px;height:40px;object-fit:contain;border-radius:5px}\n.wf-ticket button>span {display:grid;min-width:0;gap:2px;text-align:left}\n.wf-ticket small {font-size:11px;line-height:1.5;color:var(--muted)}\n.wf-ticket b {font-size:13px;line-height:1.5}\n.wf-actions {display:flex;flex-wrap:wrap;gap:2px;border-top:1px solid var(--line)}\n#jump-weft .wf-actions button {width:auto;min-height:32px;color:var(--accent)}\n\n/* One invisible button per day, with a pinned marker instead of an overlay. */\n.wf-ridge {position:relative;display:flex;height:160px}\n.wf-ridge svg {position:absolute;inset:0;width:100%;height:136px;pointer-events:none}\n#jump-weft .wf-ridge button {position:relative;flex:1;align-items:flex-end;box-shadow:none;border-radius:3px}\n#jump-weft .wf-ridge button:is(:hover,:focus-visible,[aria-pressed=true],.wf-range) {\n  background:color-mix(in srgb,var(--ink) 7%,transparent);\n}\n.wf-ridge button:is(:hover,:focus-visible,[aria-pressed=true])::before {\n  content:\"\";position:absolute;top:8px;bottom:25px;border-left:1px dashed var(--ink);\n}\n.wf-ridge button:is(:hover,:focus-visible,[aria-pressed=true]) i {\n  position:absolute;top:calc(var(--y) - 6px);width:11px;height:11px;transform:rotate(45deg);\n  background:var(--ink);border:2px solid var(--surface);box-shadow:0 0 0 1px var(--ink);\n}\n.wf-ridge .wf-scale {position:absolute;inset:auto 0 0;pointer-events:none}\n.wf-scale {\n  display:flex;justify-content:space-between;\n  padding-inline:max(0px,calc(50% / var(--days,19) - 15px));\n}\n.wf-scale small {font-size:11px;white-space:nowrap;width:30px;text-align:center}\n.wf-job-id {display:none}\n.wf-gantt>div,#jump-weft .wf-gantt button {\n  display:grid;grid-template-columns:clamp(60px,32%,168px) minmax(0,1fr);column-gap:12px;\n  width:100%;text-align:left;align-items:center;min-height:30px;padding-inline:5px;\n}\n.wf-track {\n  display:grid;grid-template-columns:repeat(var(--days),minmax(0,1fr));align-items:center;\n  position:relative;height:100%;\n  background:repeating-linear-gradient(90deg,var(--line) 0 1px,transparent 1px calc(100% / var(--days)));\n}\n.wf-track::before {\n  content:\"\";position:absolute;height:100%;left:calc((var(--day) + .5) / var(--days) * 100%);\n  border-left:1px dashed var(--muted);\n}\n.wf-track i {\n  position:relative;display:block;height:13px;border-radius:4px;transform:skewX(-10deg);\n  background:repeating-linear-gradient(134deg,transparent 0 5px,color-mix(in srgb,var(--surface) 23%,transparent) 5px 6px),var(--yarn);\n}\n.wf-gantt p {padding:24px 0;color:var(--muted);text-align:center}\n@container kit-body (max-width:444px) {\n  .wf-job-title {display:none}\n  .wf-job-id {display:inline}\n  .wf-gantt>div,#jump-weft .wf-gantt button {grid-template-columns:55px minmax(0,1fr);column-gap:4px}\n}\n@container kit-body (max-width:304px) {\n  .wf-ridge .wf-scale small:nth-of-type(2n) {display:none}\n  .wf-ridge button:is(:hover,:focus-visible,[aria-pressed=true]) i {width:7px;height:7px;top:calc(var(--y) - 4px)}\n  .wf-legend {display:grid;grid-template-columns:1fr 1fr}\n}\n\n/* Textile swatches and a separate capacity scale. */\n.wf-members {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px 22px}\n.wf-person {font-size:12px}\n.wf-patches {display:flex;gap:5px;padding:0 3px;margin-top:6px}\n#jump-weft .wf-patches button {\n  --patch:color-mix(in srgb,var(--yarn) 59%,var(--ink));\n  flex:1;min-height:32px;position:relative;transform:skewX(-9deg);\n  background:repeating-linear-gradient(132deg,transparent 0 4px,color-mix(in srgb,var(--surface) 10%,transparent) 4px 5px),var(--patch);\n  color:var(--surface);font-size:11px;font-weight:620;border-radius:5px;\n  box-shadow:inset 0 -2px 0 var(--kit-shade),var(--shadow);\n}\n#jump-weft .wf-patches button:is(:hover,[aria-pressed=true]) {outline:2px solid var(--ink);outline-offset:1px}\n.wf-patches button>span:first-child {display:flex;align-items:center;gap:4px;transform:skewX(9deg);margin-bottom:3px}\n.wf-stitches {position:absolute;bottom:3px;left:4px;right:4px;display:flex;gap:2px}\n.wf-stitches i {flex:1;height:2px;border-radius:2px;background:var(--ink);opacity:.4}\n.wf-stitches .wf-sewn {background:var(--surface);opacity:1}\n.wf-load {\n  display:grid;grid-template-columns:76px repeat(5,minmax(0,1fr));\n  gap:5px;align-items:center;text-align:center;\n}\n.wf-load>span {display:flex;align-items:center;gap:7px;font-size:12px}\n.wf-load small:first-child {text-align:left}\n#jump-weft .wf-load button {\n  --weight:color-mix(in srgb,var(--accent) 22%,var(--surface));\n  height:30px;font-weight:580;background:linear-gradient(to top,var(--weight) var(--pct),transparent 0),var(--soft);\n}\n#jump-weft .wf-load .wf-over {\n  --weight:color-mix(in srgb,var(--danger) 14%,var(--surface));\n  color:var(--danger-ink);\n}\n#jump-weft .wf-load button:hover {box-shadow:inset 0 0 0 1px var(--muted)}\n@container kit-body (min-width:740px) {\n  .wf-members {grid-template-columns:repeat(3,minmax(0,1fr));row-gap:22px}\n  #jump-weft .wf-patches button {min-height:42px}\n}\n@container kit-body (max-width:449px) {\n  .wf-patches .wf-state {display:none}\n}\n@container kit-body (max-width:355px) {\n  .wf-members {grid-template-columns:minmax(0,1fr)}\n  .wf-patches .wf-state {display:grid}\n  .wf-load {grid-template-columns:30px repeat(5,minmax(0,1fr));gap:4px 3px}\n  .wf-load img {display:none!important}\n  .wf-load small {font-size:11px}\n  #jump-weft .wf-load button {font-size:11px}\n}\n\n/* Two predecessors merge into a common path. Only the selected proposal is mutable. */\n.wf-graph {\n  position:relative;display:grid;\n  grid-template-columns:repeat(3,minmax(0,1fr) clamp(13px,5%,52px)) minmax(0,1fr);\n  grid-template-rows:repeat(2,90px);align-items:center;row-gap:12px;padding:7px 0;\n  background:radial-gradient(circle,var(--orbit-wire-muted) .75px,transparent 1px) 0 0/10px 10px;\n}\n#jump-weft .wf-graph button {\n  display:flex;flex-direction:column;justify-content:center;gap:5px;\n  background:var(--surface);border:1px solid var(--line);min-height:84px;\n  box-shadow:var(--shadow);padding:7px 4px;white-space:normal;\n}\n#jump-weft .wf-graph button:is([aria-pressed=true],:hover:enabled) {background:var(--tint);border-color:var(--accent)}\n#jump-weft .wf-graph button:disabled {opacity:1}\n.wf-graph button span {display:flex;align-items:center;gap:5px;font-size:11px;color:var(--orbit-secondary)}\n.wf-graph button small {font-size:11px}\n.wf-graph button b {text-wrap:balance}\n.wf-graph button:first-of-type {grid-area:1/1}\n.wf-graph button:nth-of-type(2) {grid-area:2/1}\n.wf-graph button:nth-of-type(3) {grid-area:1/3/3}\n.wf-graph button:nth-of-type(4) {grid-area:1/5/3}\n.wf-graph button:nth-of-type(5) {grid-area:1/7/3}\n.wf-edge {width:100%;height:102px;color:var(--muted);grid-area:1/2/3;overflow:visible}\n.wf-edge-2 {grid-column:4}\n.wf-edge-3 {grid-column:6}\n.wf-edge.wf-active {color:var(--accent)}\n.wf-options {display:inline-flex;align-items:center;gap:3px;padding:3px;background:var(--recessed);border-radius:8px}\n#jump-weft .wf-options button {min-height:30px;padding:4px 8px}\n#jump-weft .wf-options button[aria-pressed=true] {background:var(--control);box-shadow:var(--control-shadow);color:var(--accent);font-weight:650;opacity:1}\n.wf-changes>div {\n  display:grid;grid-template-columns:1fr 1fr 1fr;\n  align-items:center;gap:6px;padding:8px 0;text-align:right;\n  border-bottom:1px solid var(--line);font-size:12px;\n}\n.wf-changes>div>:first-child {display:flex;align-items:center;gap:5px;text-align:left}\n.wf-changes b {color:var(--accent)}\n@container kit-body (max-width:478px) {\n  .wf-graph button b,.wf-graph button small,.wf-graph .wf-thread {display:none}\n  .wf-graph {grid-template-rows:repeat(2,56px)}\n  #jump-weft .wf-graph button {min-height:51px}\n  .wf-edge {height:68px}\n}\n@container kit-body (max-width:314px) {\n  .wf-changes .wf-thread,.wf-graph .wf-state {display:none}\n  .wf-changes>div {font-size:11px;grid-template-columns:.8fr 1fr 1fr;gap:4px}\n}\n@media (forced-colors:active) {\n  #jump-weft [aria-pressed=true] {outline:2px solid Highlight}\n  #jump-weft button {border:1px solid ButtonText}\n  .wf-track i {background:ButtonText}\n}";
+export const styles="/* The four yarns keep the same group order in every view, in any Orbit palette. */\n#jump-weft {\n  --wf-0: var(--accent);\n  --wf-1: var(--chart-2);\n  --wf-2: var(--chart-3);\n  --wf-3: color-mix(in srgb,var(--chart-4) 72%,var(--ink));\n}\n#jump-weft .kit-grid {grid-template-columns:repeat(2,minmax(0,1fr))}\n@container surface (max-width:780px) {\n  #jump-weft .kit-grid {grid-template-columns:minmax(0,1fr)}\n  .wf-heading button svg {transform:rotate(90deg)}\n}\n#jump-weft .kit-body {justify-content:space-between;font-size:13px;gap:14px}\n#jump-weft button {\n  min-height:0;padding:0;gap:5px;border-radius:6px;\n  border:0;background:none;box-shadow:none;font-size:12px;\n}\n#jump-weft button:enabled:hover:not(:where(.wf-patches button,.wf-load button)) {background-color:var(--hover)}\n#jump-weft button[aria-pressed=true] {background-color:var(--selected);box-shadow:inset 0 0 0 1px var(--accent)}\n#jump-weft img {display:block;border-radius:50%;flex:none}\n.wf-heading,.wf-heading h3,.wf-line,.wf-person,.wf-legend,.wf-legend span,.wf-lane-name {\n  display:flex;align-items:center;gap:7px;\n}\n.wf-line,.wf-heading {justify-content:space-between;flex-wrap:wrap}\n.wf-heading {margin-block:-6px}\n.wf-heading h3 {letter-spacing:-.015em;gap:9px}\n.wf-heading h3 svg {color:var(--muted)}\n.wf-line {min-height:32px;gap:6px 10px}\n#jump-weft .wf-heading button,#jump-weft .wf-link {\n  min-height:33px;padding-inline:5px;color:var(--accent);\n}\n#jump-weft .wf-primary {\n  min-height:34px;padding-inline:13px;background:var(--primary);\n  color:var(--on-primary);box-shadow:var(--control-shadow);\n}\n#jump-weft .wf-primary:hover:enabled {background:color-mix(in srgb,var(--primary) 88%,var(--on-primary))}\n.wf-readout {font-size:12px;line-height:1.7;color:var(--muted)}\n.wf-readout b {color:var(--ink);font-size:13px}\n.wf-warning {color:var(--warning-ink)}\n.wf-thread,.wf-state {display:inline-block;width:12px;height:12px;flex:none}\n.wf-thread {\n  background:linear-gradient(90deg,var(--yarn) 35%,transparent 35% 49%,var(--yarn) 49%);\n  transform:skew(-18deg);border-radius:2px;margin-inline:2px;\n}\n.wf-state {border-radius:50%;border:1.5px solid currentColor;display:grid;place-items:center}\n.wf-state.wf-todo {border-style:dashed}\n.wf-state.wf-doing {background:conic-gradient(currentColor 50%,transparent 0)}\n.wf-state.wf-review {border-radius:2px;transform:rotate(45deg) scale(.7)}\n.wf-state.wf-done {border:none}\n.wf-legend {flex-wrap:wrap;gap:6px 16px;font-size:12px;color:var(--orbit-secondary);min-height:32px}\n.wf-legend span {gap:4px}\n\n/* Paired port labels and strands share the same four-row grid. */\n.wf-flow {\n  display:grid;grid-template-columns:102px minmax(0,1fr) 88px;\n  gap:5px;align-items:center;\n}\n.wf-flow>svg {width:100%;height:184px}\n.wf-ports {display:grid;grid-template-rows:repeat(4,46px);align-items:center}\n#jump-weft .wf-ports button {height:37px;justify-content:flex-start;padding-inline:5px}\n.wf-ports b,.wf-lane-name b,.wf-person small {margin-left:auto}\n.wf-flow g {cursor:pointer}\n.wf-flow g.wf-dim {opacity:.17}\n.wf-flow g:is(:hover,:focus-visible) {opacity:1}\n.wf-trace {opacity:0}\n.wf-flow g:is(:hover,:focus-visible,[aria-pressed=true]) .wf-trace {opacity:1}\n.wf-lanes {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}\n.wf-lanes>div {\n  border-radius:9px;background:var(--recessed);padding:5px 6px 7px;\n  display:flex;min-width:0;flex-direction:column;gap:4px;\n}\n.wf-lanes small {align-self:center}\n.wf-lane-name {color:var(--orbit-secondary);font-size:12px;min-height:23px;padding-inline:4px}\n#jump-weft .wf-lanes button {\n  min-height:29px;padding:4px 8px;justify-content:flex-start;\n  background:var(--surface);box-shadow:var(--control-shadow);\n}\n#jump-weft .wf-lanes button:hover {background:var(--hover)}\n#jump-weft .wf-lanes button[aria-pressed=true] {background:var(--tint);box-shadow:inset 0 0 0 1px var(--accent)}\n.wf-card-title {font-size:11px;white-space:normal;text-align:left;text-wrap:balance}\n.wf-card-id {display:none}\n.wf-lanes .wf-thread {width:9px;height:11px}\n@container kit-body (min-width:470px) and (max-width:700px) {\n  #jump-weft .wf-lanes button {min-height:41px}\n}\n@container kit-body (min-width:900px) {\n  .wf-card-id {display:inline;color:var(--muted);font-size:11px}\n  .wf-card-title {font-size:12px}\n}\n@container kit-body (max-width:469px) {\n  .wf-lanes .wf-card-title {display:none}\n  .wf-card-id {display:inline}\n  .wf-lanes .wf-thread {margin-left:2px}\n  .wf-lanes>div {padding:4px}\n  .wf-lane-name {gap:4px;padding-inline:2px}\n}\n@container kit-body (max-width:405px) {\n  .wf-flow {grid-template-columns:75px minmax(0,1fr) 60px;gap:3px}\n  #jump-weft .wf-ports button {padding-inline:3px;gap:1px}\n  .wf-ports :is(.wf-thread,.wf-state),.wf-lanes .wf-state {display:none}\n  .wf-lanes {gap:4px}\n}\n@container kit-body (max-width:298px) {\n  .wf-lanes .wf-thread {display:none}\n  .wf-lane-name {flex-direction:column;gap:0;font-size:11px}\n  .wf-lane-name b {margin-left:0}\n  #jump-weft .wf-lanes button {justify-content:center;padding-inline:0}\n}\n\n/* Host-defined stages wrap by the available lane width, not the demo's four states. */\n.wf-lanes.wf-stages {\n  width:100%;grid-template-columns:repeat(auto-fit,minmax(min(100%,max(168px,calc((100% + 8px) / var(--columns) - 8px))),1fr));\n}\n.wf-stages .wf-lane-name {\n  min-height:32px;flex-direction:row;justify-content:space-between;\n  font-weight:600;color:var(--ink);overflow-wrap:anywhere;\n}\n.wf-stages .wf-lane-name b {font-variant-numeric:tabular-nums;color:var(--muted)}\n.wf-ticket {background:var(--surface);border-radius:7px;box-shadow:var(--control-shadow)}\n#jump-weft .wf-ticket button {\n  white-space:normal;overflow-wrap:anywhere;box-shadow:none;\n  gap:8px;min-height:38px;padding:7px 9px;width:100%;\n}\n#jump-weft .wf-ticket img {width:36px;height:40px;object-fit:contain;border-radius:5px}\n.wf-ticket button>span {display:grid;min-width:0;gap:2px;text-align:left}\n.wf-ticket small {font-size:11px;line-height:1.5;color:var(--muted)}\n.wf-ticket b {font-size:13px;line-height:1.5}\n.wf-actions {display:flex;flex-wrap:wrap;gap:2px;border-top:1px solid var(--line)}\n#jump-weft .wf-actions button {width:auto;min-height:32px;color:var(--accent)}\n\n/* One invisible button per day, with a pinned marker instead of an overlay. */\n.wf-ridge {position:relative;display:flex;height:160px}\n.wf-ridge svg {position:absolute;inset:0;width:100%;height:136px;pointer-events:none}\n#jump-weft .wf-ridge button {position:relative;flex:1;align-items:flex-end;box-shadow:none;border-radius:3px}\n#jump-weft .wf-ridge button:is(:hover,:focus-visible,[aria-pressed=true],.wf-range) {\n  background:color-mix(in srgb,var(--ink) 7%,transparent);\n}\n.wf-ridge button:is(:hover,:focus-visible,[aria-pressed=true])::before {\n  content:\"\";position:absolute;top:8px;bottom:25px;border-left:1px dashed var(--ink);\n}\n.wf-ridge button:is(:hover,:focus-visible,[aria-pressed=true]) i {\n  position:absolute;top:calc(var(--y) - 6px);width:11px;height:11px;transform:rotate(45deg);\n  background:var(--ink);border:2px solid var(--surface);box-shadow:0 0 0 1px var(--ink);\n}\n.wf-ridge .wf-scale {position:absolute;inset:auto 0 0;pointer-events:none}\n.wf-scale {\n  display:flex;justify-content:space-between;\n  padding-inline:max(0px,calc(50% / var(--days,19) - 15px));\n}\n.wf-scale small {font-size:11px;white-space:nowrap;width:30px;text-align:center}\n.wf-job-id {display:none}\n.wf-gantt>div,#jump-weft .wf-gantt button {\n  display:grid;grid-template-columns:clamp(60px,32%,168px) minmax(0,1fr);column-gap:12px;\n  width:100%;text-align:left;align-items:center;min-height:30px;padding-inline:5px;\n}\n.wf-track {\n  display:grid;grid-template-columns:repeat(var(--days),minmax(0,1fr));align-items:center;\n  position:relative;height:100%;\n  background:repeating-linear-gradient(90deg,var(--line) 0 1px,transparent 1px calc(100% / var(--days)));\n}\n.wf-track::before {\n  content:\"\";position:absolute;height:100%;left:calc((var(--day) + .5) / var(--days) * 100%);\n  border-left:1px dashed var(--muted);\n}\n.wf-track i {\n  position:relative;display:block;height:13px;border-radius:4px;transform:skewX(-10deg);\n  background:repeating-linear-gradient(134deg,transparent 0 5px,color-mix(in srgb,var(--surface) 23%,transparent) 5px 6px),var(--yarn);\n}\n.wf-gantt p {padding:24px 0;color:var(--muted);text-align:center}\n@container kit-body (max-width:444px) {\n  .wf-job-title {display:none}\n  .wf-job-id {display:inline}\n  .wf-gantt>div,#jump-weft .wf-gantt button {grid-template-columns:55px minmax(0,1fr);column-gap:4px}\n}\n@container kit-body (max-width:304px) {\n  .wf-ridge .wf-scale small:nth-of-type(2n) {display:none}\n  .wf-ridge button:is(:hover,:focus-visible,[aria-pressed=true]) i {width:7px;height:7px;top:calc(var(--y) - 4px)}\n  .wf-legend {display:grid;grid-template-columns:1fr 1fr}\n}\n\n/* Textile swatches and a separate capacity scale. */\n.wf-members {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px 22px}\n.wf-person {font-size:12px}\n.wf-patches {display:flex;gap:5px;padding:0 3px;margin-top:6px}\n#jump-weft .wf-patches button {\n  --patch:color-mix(in srgb,var(--yarn) 59%,var(--ink));\n  flex:1;min-height:32px;position:relative;transform:skewX(-9deg);\n  background:repeating-linear-gradient(132deg,transparent 0 4px,color-mix(in srgb,var(--surface) 10%,transparent) 4px 5px),var(--patch);\n  color:var(--surface);font-size:11px;font-weight:620;border-radius:5px;\n  box-shadow:inset 0 -2px 0 var(--kit-shade),var(--shadow);\n}\n#jump-weft .wf-patches button:is(:hover,[aria-pressed=true]) {outline:2px solid var(--ink);outline-offset:1px}\n.wf-patches button>span:first-child {display:flex;align-items:center;gap:4px;transform:skewX(9deg);margin-bottom:3px}\n.wf-stitches {position:absolute;bottom:3px;left:4px;right:4px;display:flex;gap:2px}\n.wf-stitches i {flex:1;height:2px;border-radius:2px;background:var(--ink);opacity:.4}\n.wf-stitches .wf-sewn {background:var(--surface);opacity:1}\n.wf-load {\n  display:grid;grid-template-columns:76px repeat(5,minmax(0,1fr));\n  gap:5px;align-items:center;text-align:center;\n}\n.wf-load>span {display:flex;align-items:center;gap:7px;font-size:12px}\n.wf-load small:first-child {text-align:left}\n#jump-weft .wf-load button {\n  --weight:color-mix(in srgb,var(--accent) 22%,var(--surface));\n  height:30px;font-weight:580;background:linear-gradient(to top,var(--weight) var(--pct),transparent 0),var(--soft);\n}\n#jump-weft .wf-load .wf-over {\n  --weight:color-mix(in srgb,var(--danger) 14%,var(--surface));\n  color:var(--danger-ink);\n}\n#jump-weft .wf-load button:hover {box-shadow:inset 0 0 0 1px var(--muted)}\n@container kit-body (min-width:740px) {\n  .wf-members {grid-template-columns:repeat(3,minmax(0,1fr));row-gap:22px}\n  #jump-weft .wf-patches button {min-height:42px}\n}\n@container kit-body (max-width:449px) {\n  .wf-patches .wf-state {display:none}\n}\n@container kit-body (max-width:355px) {\n  .wf-members {grid-template-columns:minmax(0,1fr)}\n  .wf-patches .wf-state {display:grid}\n  .wf-load {grid-template-columns:30px repeat(5,minmax(0,1fr));gap:4px 3px}\n  .wf-load img {display:none!important}\n  .wf-load small {font-size:11px}\n  #jump-weft .wf-load button {font-size:11px}\n}\n\n/* Two predecessors merge into a common path. Only the selected proposal is mutable. */\n.wf-graph {\n  position:relative;display:grid;\n  grid-template-columns:repeat(3,minmax(0,1fr) clamp(13px,5%,52px)) minmax(0,1fr);\n  grid-template-rows:repeat(2,90px);align-items:center;row-gap:12px;padding:7px 0;\n  background:radial-gradient(circle,var(--orbit-wire-muted) .75px,transparent 1px) 0 0/10px 10px;\n}\n#jump-weft .wf-graph button {\n  display:flex;flex-direction:column;justify-content:center;gap:5px;\n  background:var(--surface);border:1px solid var(--line);min-height:84px;\n  box-shadow:var(--shadow);padding:7px 4px;white-space:normal;\n}\n#jump-weft .wf-graph button:is([aria-pressed=true],:hover:enabled) {background:var(--tint);border-color:var(--accent)}\n#jump-weft .wf-graph button:disabled {opacity:1}\n.wf-graph button span {display:flex;align-items:center;gap:5px;font-size:11px;color:var(--orbit-secondary)}\n.wf-graph button small {font-size:11px}\n.wf-graph button b {text-wrap:balance}\n.wf-graph button:first-of-type {grid-area:1/1}\n.wf-graph button:nth-of-type(2) {grid-area:2/1}\n.wf-graph button:nth-of-type(3) {grid-area:1/3/3}\n.wf-graph button:nth-of-type(4) {grid-area:1/5/3}\n.wf-graph button:nth-of-type(5) {grid-area:1/7/3}\n.wf-edge {width:100%;height:102px;color:var(--muted);grid-area:1/2/3;overflow:visible}\n.wf-edge-2 {grid-column:4}\n.wf-edge-3 {grid-column:6}\n.wf-edge.wf-active {color:var(--accent)}\n.wf-options {display:inline-flex;align-items:center;gap:3px;padding:3px;background:var(--recessed);border-radius:8px}\n#jump-weft .wf-options button {min-height:30px;padding:4px 8px}\n#jump-weft .wf-options button[aria-pressed=true] {background:var(--control);box-shadow:var(--control-shadow);color:var(--accent);font-weight:650;opacity:1}\n.wf-changes>div {\n  display:grid;grid-template-columns:1fr 1fr 1fr;\n  align-items:center;gap:6px;padding:8px 0;text-align:right;\n  border-bottom:1px solid var(--line);font-size:12px;\n}\n.wf-changes>div>:first-child {display:flex;align-items:center;gap:5px;text-align:left}\n.wf-changes b {color:var(--accent)}\n@container kit-body (max-width:478px) {\n  .wf-graph button b,.wf-graph button small,.wf-graph .wf-thread {display:none}\n  .wf-graph {grid-template-rows:repeat(2,56px)}\n  #jump-weft .wf-graph button {min-height:51px}\n  .wf-edge {height:68px}\n}\n@container kit-body (max-width:314px) {\n  .wf-changes .wf-thread,.wf-graph .wf-state {display:none}\n  .wf-changes>div {font-size:11px;grid-template-columns:.8fr 1fr 1fr;gap:4px}\n}\n@media (forced-colors:active) {\n  #jump-weft [aria-pressed=true] {outline:2px solid Highlight}\n  #jump-weft button {border:1px solid ButtonText}\n  .wf-track i {background:ButtonText}\n}\n\n#jump-weft [data-portable-panel] button {white-space:normal;overflow-wrap:anywhere;min-height:38px}\n#jump-weft [data-portable-panel] .wf-patches button {padding:8px;font-size:13px}\n#jump-weft [data-portable-panel] .wf-load {grid-template-columns:repeat(auto-fit,minmax(min(120px,100%),1fr));gap:8px}\n#jump-weft [data-portable-panel] .wf-load button {height:auto;min-height:72px;flex-direction:column}\n#jump-weft [data-portable-panel] .wf-gantt button {grid-template-columns:minmax(0,1fr) minmax(0,1.75fr);min-height:54px}\n#jump-weft [data-portable-panel] .wf-gantt button>span:first-child {display:grid;gap:3px;padding-block:5px}\n#jump-weft [data-portable-panel] .wf-track {display:flex;align-self:stretch;height:auto}\n#jump-weft [data-portable-panel] .wf-track::before {display:none}\n#jump-weft [data-portable-panel] .wf-track i {position:absolute;top:calc(50% - 6px)}\n#jump-weft [data-portable-panel] .wf-flow {align-items:start}\n#jump-weft [data-portable-panel] .wf-flow svg {height:calc(var(--lanes)*46px)}\n#jump-weft [data-portable-panel] .wf-ports {grid-template-rows:none;grid-auto-rows:46px}\n#jump-weft [data-portable-panel] .wf-ports span {\n  display:flex;gap:5px;justify-content:space-between;padding-inline:4px;font-size:12px;overflow-wrap:anywhere;\n  line-height:1.35;max-height:40px;overflow:hidden;\n}\n#jump-weft [data-portable-panel] .wf-index {display:flex;gap:4px;flex-wrap:wrap}\n#jump-weft [data-portable-panel] .wf-index button {padding:5px 8px;flex-wrap:wrap}\n#jump-weft [data-portable-panel] .wf-graph {display:grid;gap:10px;grid-template-columns:1fr;grid-template-rows:none}\n#jump-weft [data-portable-panel] .wf-graph button {\n  grid-area:auto;grid-template-columns:minmax(0,1fr) 14px minmax(0,1fr);display:grid;min-height:44px;padding:10px;\n}\n#jump-weft [data-portable-panel] .wf-graph span {justify-content:center}\n#jump-weft [data-portable-panel] .wf-viewport {overflow:auto}\n#jump-weft [data-portable-panel] .wf-ridge {min-width:calc(var(--count)*62px);height:auto;align-items:stretch}\n#jump-weft [data-portable-panel] .wf-ridge button {min-width:0;padding-top:138px;align-items:start}\n#jump-weft [data-portable-panel] .wf-ridge span {display:grid}\n#jump-weft [data-portable-panel] button[data-static] {opacity:1;cursor:default}";
 export function create(env) {
   const {document,window,matchMedia,ResizeObserver,IntersectionObserver,setTimeout,clearTimeout,setInterval,clearInterval,requestAnimationFrame,cancelAnimationFrame,originalProps,originalEmit,Scene,icon,esc,orbitCue,orbitChartIntro,scenePortrait,placeOrbitPopover,bindColumnMenu,options,clients,plans,owners,asOf,dayKey,dailyAmounts,receipts,sumAmounts,currency,mark,avatarFor,matches,dateLabel,paymentTypes,state,$,location,download,downloadReceipts,drill,receipt,dialog,sheet}=env;
+  // Inlined into the standalone packs. The catalog never supplies content.
+// Keep business commands out of the visual surface. Only the host may execute one.
+function portableView(props, render, afterMount) {
+  const content = props.content;
+  const commands = [];
+  const text = (value) => esc(String(value ?? ""));
+  const key = (v) => Number.isFinite(v) || (typeof v === "string" && v.trim().length > 0);
+  const visible = (item) => item?.visible !== false && item?.authorized !== false && item?.readable !== false && !item?.private && !item?.masked && !item?.hidden && !item?.sensitive;
+  if (!content || typeof content !== "object" || Array.isArray(content))
+    throw TypeError("content 需要对象，不能回退到演示数据");
+  function records(rows) {
+    if (!Array.isArray(rows)) throw TypeError("请提供数组");
+    const keys = new Set();
+    return rows.filter(visible).map((r) => {
+      if (!key(r?.id) || keys.has(String(r.id)) || !key(r.label))
+        throw TypeError("每项都需要唯一 id 和非空 label");
+      keys.add(String(r.id));
+      return r;
+    });
+  }
+  function command(row, group) {
+    const a = row.action;
+    if (!a || !visible(a)) return null;
+    const scopes = [props, content, group, row, a];
+    const navigation = a.readOnly === true;
+    if (!navigation && (a.authorized !== true || scopes.some(s => s?.readOnly))) return null;
+    if (!key(a.id) || !key(a.label)) throw TypeError("操作需要 id 和 label");
+    const detail = { id:a.id };
+    if (row.id != null) detail.value = row.id;
+    if (group) detail.group = group.id;
+    const enabled = () => scopes.every(s => visible(s) && !s?.disabled && !s?.busy)
+      && (navigation ? a.readOnly === true : a.authorized === true && !scopes.some(s => s?.readOnly));
+    const index = commands.push(() => {
+      if (enabled() && typeof originalEmit === "function")
+        originalEmit(navigation ? "navigate" : "request", { ...detail });
+    }) - 1;
+    return {
+      label: text(a.label), navigation,
+      attrs: `type="button" data-view-command="${index}"${enabled() ? "" : " disabled"}`,
+    };
+  }
+  return {
+    renderItem(id) {
+      commands.length = 0;
+      if (!visible(props) || !visible(content)) return "";
+      return render(id, content, { text, key, records, command, visible });
+    },
+    bindItem(root) {
+      const buttons = root.querySelectorAll("[data-view-command]");
+      root.dataset.viewCommands = String(commands.length);
+      buttons.forEach(b => b.onclick = commands[Number(b.dataset.viewCommand)]);
+      const dispose = afterMount?.(root);
+      return () => {
+        buttons.forEach(b => b.onclick = null);
+        dispose?.();
+      };
+    },
+  };
+}
 
+// Reuse the catalog frame, including its container breakpoints. A context
+// switch may change the row labels, never grant the source demo's actions.
+function portablePanel(props, render, afterMount) {
+  let rows;
+  return portableView(props, (id, c, tools) => {
+    const { text, key, records, command } = tools;
+    rows = records(c.rows);
+    function requireField(ok, message) {
+      if (!ok) throw TypeError(id+" · "+message);
+    }
+    const controls = new Map();
+    for (const row of rows) {
+      const a = row.action;
+      requireField(!a || (a.id==="open" && a.readOnly===true), "仅支持按对象键打开");
+      const handle = command(row);
+      const pressed = row.id===props.selected;
+      controls.set(row, (handle?.attrs ?? 'type="button" disabled data-static')+
+        ' data-id="'+text(row.id)+'" aria-pressed="'+pressed+'"');
+    }
+    const label = props.title ?? c.label;
+    const title = key(label) && props.showTitle!==false ? '<h3>'+text(label)+'</h3>' : "";
+    const body = rows.length ? render(id, c, rows, {
+      ...tools, requireField, attrs:r=>controls.get(r),
+      amount:n=>Number.isFinite(n) && n>=0,
+      note:r=>key(r.note) ? text(r.note) : ""
+    }) : '<small role="status">'+text(c.empty ?? "暂无记录")+'</small>';
+    return '<div class="kit-grid" style="grid-template-columns:minmax(0,1fr)">'+
+      '<article class="kit-cell'+(title?"":" original-bare")+'" id="'+id+'" data-portable-panel>'+
+      title+'<div class="kit-body">'+body+'</div></article></div>';
+  }, root => afterMount?.(root,rows));
+}
+
+// Shared by both calendar views. Positions use civil days in UTC and an
+// inclusive end. Neither office hours nor weekdays are presumed.
+function portableDays(rows) {
+  function day(value) {
+    const stamp=Date.parse(value);
+    if(typeof value!=="string" || !/^\d{4}-\d{2}-\d{2}$/.test(value) ||
+      !Number.isFinite(stamp) || new Date(stamp).toISOString().slice(0,10)!==value)
+      throw TypeError("区间需提供有效的 YYYY-MM-DD 日期");
+    return stamp/86400000;
+  }
+  const bars=rows.map(r=>{
+    const begin=day(r.start), end=day(r.end);
+    if(end<begin)throw TypeError("结束日期不能早于开始日期");
+    return {r,begin,end};
+  });
+  const min=bars.reduce((n,b)=>Math.min(n,b.begin),Infinity);
+  const max=bars.reduce((n,b)=>Math.max(n,b.end),-Infinity);
+  const size=max-min+1;
+  return {start:new Date(min*86400000).toISOString().slice(0,10),end:new Date(max*86400000).toISOString().slice(0,10),
+    size,bars:bars.map(({r,begin,end})=>({r,left:(begin-min)/size*100,width:(end-begin+1)/size*100}))};
+}
+
+// A review is a request to the host, never a local change of business state.
+// The source system re-checks version, permissions and conflicts on submission.
+function portableReview(props,id){
+  let rows, origin, c, request;
+  const allowed=o=>o && o.authorized!==false && o.visible!==false && o.readable!==false &&
+    !o.hidden && !o.private && !o.masked && !o.sensitive && !o.busy && !o.disabled;
+  const transfer=id==="res-transfer";
+  return portableView(props, (component,data,{records,key,text})=>{
+    c=data;
+    const label=key(c.label)?text(c.label):"";
+    if(component!==id || !label || !Array.isArray(c.rows) || !key(c.version))throw TypeError("请提供标题、版本和待复核数据");
+    rows=records(c.rows.filter(allowed));
+    let body;
+    if(transfer){
+      origin=c.source;
+      if(!allowed(origin)||!key(origin.id)||!key(origin.label)||!key(c.record))
+        throw TypeError("请提供可见的当前归属和对象");
+      rows=rows.filter(r=>r.available===true && r.authorized===true && String(r.id)!==String(origin.id));
+      body='<div class="rk-source"><small>当前归属</small><b>'+text(origin.label)+'</b></div>'+
+        '<label class="rk-target-select">目标<select data-target><option disabled selected value="">请选择</option>'+
+        rows.map((r,i)=>'<option value="'+i+'">'+text(r.label)+'</option>').join("")+'</select></label>';
+    }else {
+      if(rows.length!==c.rows.length || rows.some(r=>!key(r.before)||!key(r.after)))throw TypeError("必须能够核对全部变更");
+      body='<div class="wf-changes"><div><small>对象</small><small>当前</small><small>拟变更</small></div>'+
+        rows.map(r=>'<div><span>'+text(r.label)+'</span><span>'+text(r.before)+'</span><b>'+text(r.after)+'</b></div>').join("")+'</div>';
+    }
+    const empty=transfer?"暂无可选目标":"暂无变更";
+    const title=props.showTitle===false?"":'<h3>'+label+'</h3>';
+    request=transfer?"转移":"变更";
+    return '<div class="kit-grid" style="grid-template-columns:minmax(0,1fr)"><article class="kit-cell" id="'+id+'">'+title+
+      '<div class="kit-body">'+body+'<small role="status">'+text(rows.length?c.note||"":empty)+'</small>'+
+      '<div class="'+(transfer?"rk-confirm":"wf-line")+'"><button type="button" data-cancel hidden>取消</button>'+
+      '<button class="'+(transfer?"primary":"wf-primary")+'" type="button" data-confirm disabled>核对'+request+'</button></div></div></article></div>';
+  },root=>{
+    const select=root.querySelector("[data-target]"),accept=root.querySelector("[data-confirm]"),cancel=root.querySelector("[data-cancel]");
+    if(!accept)return;
+    const sourceKey=origin?.id,recordKey=c.record;
+    const snapshot=rows.map(({id,before,after})=>({id,before,after}));
+    const stillCurrent=(r,i)=>c.rows?.includes(r) && r.id===snapshot[i].id &&
+      r.before===snapshot[i].before && r.after===snapshot[i].after;
+    const status=root.querySelector("[role=status]");
+    const writable=o=>allowed(o) && !o.readOnly;
+    const version=c.version, target=()=>select?.value?rows[Number(select.value)]:null;
+    const permitted=()=>writable(props)&&writable(c)&&c.authorized===true && c.version===version && rows.length>0 &&
+      (transfer ? writable(origin)&&c.source===origin&&origin.id===sourceKey&&c.record===recordKey&&
+        writable(target())&&target().available===true&&target().authorized===true&&stillCurrent(target(),Number(select.value)) :
+        rows.every(writable)&&c.rows.length===rows.length&&rows.every(stillCurrent));
+    const reset=()=>{
+      cancel.hidden=true; accept.textContent="核对"+request;accept.disabled=!permitted();
+      if(select)select.disabled=!writable(c)||!writable(props)||c.authorized!==true||!rows.length;
+      if(rows.length)status.textContent=c.note||"";
+    };
+    reset();
+    if(select)select.onchange=reset;
+    cancel.onclick=reset;
+    accept.onclick=()=>{
+      if(!permitted())return reset();
+      if(cancel.hidden){
+        if(select)select.disabled=true;
+        status.textContent=transfer?origin.label+" → "+target().label:"待确认 "+rows.length+" 项";
+        cancel.hidden=false;accept.textContent="确认"+request;
+        return;
+      }
+      const payload=transfer?{action:"transfer",version,id:c.record,from:origin.id,to:target().id}:
+        {action:"apply",version,changes:rows.map(({id,before,after})=>({id,before,after}))};
+      accept.disabled=true;cancel.hidden=true;
+      status.textContent="等待业务系统确认";
+      originalEmit("request",payload);
+    };
+    return ()=>{accept.onclick=cancel.onclick=null;if(select)select.onchange=null;};
+  });
+}
   // Fictional project data. Calendar arithmetic uses UTC dates, never local midnights.
 const WeftData = (() => {
   "use strict";
@@ -292,6 +477,110 @@ const WeftYarn = (() => {
 // but never read or write the live workspace or any other catalog example.
 const orbitWeftKit = (() => {
   const props = typeof originalProps === "undefined" ? {} : originalProps;
+  if (Object.hasOwn(props,"content")) {
+    let active;
+    return {
+      renderItem(id) {
+        active=id==="weft-impact" ? portableReview(props,id) : portablePanel(props,planning,bindStrands);
+        return active.renderItem(id);
+      },
+      bindItem(root){return active.bindItem(root);}
+    };
+  }
+
+  // The group colour follows the order of its first visible record. The host
+  // may bind a date range, a measured row or an edge without other project data.
+  function planning(id,c,rows,{text,key,amount,attrs,requireField}) {
+    const dye=i=>"var(--wf-"+i%4+")";
+    const unit=c.unit==null?"":" "+text(c.unit);
+    if(id==="weft-swatches")return '<div class="wf-members">'+rows.map((r,i)=>{
+      requireField(Number.isSafeInteger(r.completed)&&Number.isSafeInteger(r.total)&&r.total>0&&
+        r.completed>=0&&r.completed<=r.total,"需提供有效的已完成项数与总项数");
+      // Keep the exact ratio. Draw separate stitches for small counts only.
+      const line=r.total<=24 ? '<i class="wf-sewn"></i>'.repeat(r.completed)+'<i></i>'.repeat(r.total-r.completed) :
+        '<i style="opacity:1;background:linear-gradient(to right,var(--surface) '+r.completed/r.total*100+'%,var(--ink) 0)"></i>';
+      return '<div><div class="wf-patches"><button '+attrs(r)+' style="--yarn:'+dye(i)+
+        '"><span>'+text(r.label)+' · '+r.completed+' / '+r.total+'</span><span class="wf-stitches">'+line+
+        '</span></button></div></div>';
+    }).join("")+'</div>';
+    if(id==="weft-load")return '<div class="wf-load">'+rows.map(r=>{
+      requireField(amount(r.used)&&amount(r.capacity)&&r.capacity>0&&r.used<=r.capacity,"需要有效的用量和容量");
+      return '<button '+attrs(r)+' style="--pct:'+r.used/r.capacity*100+'%"><b>'+text(r.label)+
+        '</b><small>'+r.used+' / '+r.capacity+unit+'</small></button>';
+    }).join("")+'</div>';
+    if(id==="weft-gantt"){
+      const {start,end,size,bars}=portableDays(rows);
+      return '<div class="wf-line"><small>'+start+'</small><small>'+end+'</small></div>'+
+        '<div class="wf-gantt" style="--days:'+(size>31 ? 1 : size)+'">'+bars.map(({r,left,width},i)=>
+          '<button '+attrs(r)+'><span><b>'+text(r.label)+'</b><small>'+r.start+' – '+r.end+
+          '</small></span><span class="wf-track"><i style="--yarn:'+dye(i)+';left:'+left+'%;width:'+width+
+          '%"></i></span></button>').join("")+'</div>';
+    }
+    if(id==="weft-ridge"){
+      requireField(rows.length>1&&rows.every(r=>amount(r.value)),"需提供至少两个非负读数");
+      const peak=rows.reduce((n,r)=>Math.max(n,r.value),0)||1;
+      const y=r=>129-115*r.value/peak;
+      const points=rows.map((r,i)=>(i+.5)*1000/rows.length+","+y(r)).join(" ");
+      const current=rows.find(r=>r.id===props.selected) || rows.at(-1);
+      return '<div class="wf-line"><b>'+text(current.label)+'</b><strong>'+current.value+unit+'</strong></div>'+
+        '<div class="wf-viewport"><div class="wf-ridge" style="--count:'+rows.length+'">'+
+        '<svg viewBox="0 0 1000 136" preserveAspectRatio="none" aria-hidden="true"><defs>'+
+        '<pattern id="wf-twill" width="7" height="7" patternUnits="userSpaceOnUse">'+
+        '<path d="M0 7L7 0" stroke="var(--surface)" stroke-opacity=".3"/></pattern></defs>'+
+        [31,64,96,129].map(n=>'<path d="M0 '+n+'H1000" stroke="var(--line)" stroke-dasharray="4 6"/>').join("")+
+        [dye(0),"url(#wf-twill)"].map(fill=>'<polygon points="0,129 '+points+' 1000,129" fill="'+fill+'"/>').join("")+
+        '</svg>'+rows.map(r=>'<button '+attrs(r)+' style="--y:'+y(r)+'px" title="'+text(r.label)+' · '+r.value+unit+
+          '"><i></i><span>'+text(r.label)+'<small>'+r.value+'</small></span></button>').join("")+'</div></div>';
+    }
+    if(id==="weft-flow"){
+      requireField(rows.every(r=>key(r.from)&&key(r.to)),"需提供起点和终点");
+      const left=[...new Set(rows.map(r=>r.from))], right=[...new Set(rows.map(r=>r.to))];
+      const n=Math.max(left.length,right.length);
+      const counts=(list,k)=>list.map(name=>rows.filter(r=>r[k]===name));
+      const a=counts(left,"from"),b=counts(right,"to");
+      const pitch=Math.min(9,33/Math.max(...a.map(l=>l.length),...b.map(l=>l.length)));
+      function end(bucket,i,r) {
+        const list=bucket[i];
+        return i*40+20+(list.indexOf(r)-(list.length-1)/2)*pitch;
+      }
+      const ports=(list,k)=>'<div class="wf-ports">'+list.map((v,i)=>
+        '<span title="'+text(v)+'">'+text(v)+'<b>'+rows.filter(r=>r[k]===v).length+'</b></span>').join("")+'</div>';
+      const strands=rows.map((r,i)=>{
+        const x=left.indexOf(r.from),y=end(a,x,r),z=end(b,right.indexOf(r.to),r);
+        const d="M0 "+y+"H50 C370 "+y+" 430 "+z+" 750 "+z+"H800";
+        return '<g data-strand="'+i+'"><path d="'+d+'" stroke="var(--surface)" stroke-width="'+pitch+
+          '"/><path d="'+d+'" stroke="'+dye(x)+'" stroke-width="'+pitch*.83+'"/>'+
+          '<path d="'+d+'" stroke="var(--ink)" class="wf-trace" stroke-width="2"/></g>';
+      });
+      return '<div class="wf-flow" style="--lanes:'+n+'">'+ports(left,"from")+
+        '<svg viewBox="0 0 800 '+n*40+'" preserveAspectRatio="none" fill="none" aria-hidden="true">'+
+        strands.join("")+'</svg>'+ports(right,"to")+'</div><div class="wf-index">'+rows.map((r,i)=>
+          '<button '+attrs(r)+' data-flow="'+i+'"><i class="wf-thread" style="--yarn:'+dye(left.indexOf(r.from))+
+          '"></i>'+text(r.label)+'<small>'+text(r.from)+' → '+text(r.to)+'</small></button>').join("")+'</div>';
+    }
+    if(id==="weft-deps") {
+      const tasks=new Map(rows.map(r=>[r.id,r]));
+      const visited=new Set(),pending=new Set();
+      function visit(r) {
+        if(visited.has(r))return;
+        requireField(!pending.has(r)&&Array.isArray(r.deps)&&new Set(r.deps).size===r.deps.length &&
+          r.deps.every(d=>tasks.has(d)),"依赖必须可见且唯一，不能包含循环");
+        pending.add(r);
+        r.deps.forEach(d=>visit(tasks.get(d)));
+        pending.delete(r);visited.add(r);
+      }
+      rows.forEach(visit);
+      return '<div class="wf-graph">'+rows.map(r=>
+        '<button '+attrs(r)+'><span>'+r.deps.map(k=>text(tasks.get(k).label)).join("、")+
+        '</span>'+icon("ArrowRight",15)+'<b>'+text(r.label)+'</b></button>').join("")+'</div>';
+    }
+    throw TypeError("此组件需要阶段记录或项目日历");
+  }
+  function bindStrands(root){
+    const nodes=root.querySelectorAll("[data-strand]");
+    for(const n of nodes) n.onclick=()=>root.querySelector('[data-flow="'+n.dataset.strand+'"]')?.click();
+    return ()=>nodes.forEach(n=>n.onclick=null);
+  }
   const data = props.data;
   const emit = (type,detail) => {
     if (typeof originalEmit === "function") originalEmit(type,detail);

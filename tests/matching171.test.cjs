@@ -12,13 +12,21 @@ const ids = (...args) => resolve(...args).candidates.map(c=>c.id);
 test("全库登记用途和真实接入边界，不把仅供参考或固定样例导入业务", () => {
   const profiles = matcher.profiles(capabilities);
   assert.deepEqual(profiles.map(p=>p.id),capabilities.filter(c=>c.usage==="component").map(c=>c.id));
-  assert.equal(profiles.length,104);
+  assert.equal(profiles.length,109);
   assert.equal(new Set(profiles.map(p=>p.id)).size,profiles.length);
   for (const p of profiles) {
     assert.ok(p.tasks.includes(p.capability) && p.requires.length && p.limits,p.id);
     const b = Object.fromEntries(p.requires[0].map(k=>[k,k==="metric"?"成交额":k==="time"?"日期":k]));
     const h = {groupCount:3,count:p.id==="motion-space"?3:14};
     if (["card-integrated","dc-wait"].includes(p.id)) h.grain="hour";
+    if (["ops-deadlines","ops-exceptions"].includes(p.id)) {
+      Object.assign(h,{deadlineGrain:"minute",nowGrain:"minute",sameDay:true});
+      if(p.id==="ops-exceptions") Object.assign(h,{permission:"write",
+        rowActions:["claim","release"].map(operation=>({operation,key:operation,readOnly:false,receipt:true}))});
+    }
+    if (p.id==="ui-master-detail") b.stage="状态";
+    if (p.id==="ui-document") h.columns=[{name:"qty",label:"数量"}];
+    if (p.id==="ui-allocation") h.sameUnit=true;
     const out = resolve(p.capability,b,h);
     if (p.auto) assert.ok(out.candidates.some(c=>c.id===p.id),p.id);
     else assert.ok(out.rejected.some(c=>c.id===p.id && c.reason.includes(p.limits)),p.id);

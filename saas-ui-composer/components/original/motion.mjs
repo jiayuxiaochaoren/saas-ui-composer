@@ -1,14 +1,237 @@
 // Generated from the original Orbit catalog. Run node scripts/build-sample.cjs to refresh.
-export const styles=".sl-console {\n  container: space / inline-size;\n  --sl-gap: clamp(12px, 1.5vw, 20px);\n  --sl-pad: clamp(16px, 2vw, 26px);\n  color: var(--ink);\n}\n.sl-grid {\n  display: grid;\n  grid-template-columns: minmax(0, 1fr) clamp(342px, 33%, 460px);\n  gap: var(--sl-gap);\n}\n.sl-board,\n.sl-inspector {\n  border-radius: 16px;\n  overflow: hidden;\n  border: 1px solid var(--line);\n  background: var(--surface);\n  box-shadow: var(--shadow);\n}\n.sl-board {\n  container: floor / inline-size;\n  display: grid;\n  grid-template-columns: minmax(0, 1fr);\n  grid-template-rows: auto 1fr auto;\n  --room-border: color-mix(in srgb, var(--accent) 62%, var(--surface));\n}\n.sl-row,\n.sl-row h3,\n.sl-summary,\n.sl-track,\n.sl-climate {\n  display: flex;\n  align-items: center;\n  gap: 10px;\n}\n.sl-row {\n  justify-content: space-between;\n  flex-wrap: wrap;\n}\n.sl-row h3 {\n  font-size: 16px;\n}\n.sl-floor-head {\n  padding: 21px var(--sl-pad) 18px;\n}\n.sl-floor-head h3 {\n  margin: 0;\n}\n.sl-floor-head h3 span {\n  font-size: 13px;\n  font-weight: 550;\n  color: var(--muted);\n  border-left: 1px solid var(--line);\n  padding-inline-start: 10px;\n}\n.sl-summary,\n.sl-summary span {\n  display: flex;\n  align-items: center;\n  flex-wrap: wrap;\n  font-size: 12px;\n  color: var(--muted);\n  gap: 6px;\n}\n.sl-summary {\n  column-gap: 18px;\n}\n.sl-summary b {\n  font-weight: 500;\n  color: var(--ink);\n}\n.sl-online:before {\n  content: \"\";\n  display: block;\n  width: 7px;\n  height: 7px;\n  border-radius: 50%;\n  background: var(--success-ink);\n  box-shadow: 0 0 0 3px color-mix(in srgb, var(--success-ink) 12%, transparent);\n}\n.sl-stage {\n  display: grid;\n  grid-template-columns: minmax(0, 1fr);\n  place-items: center;\n  /* Match the floor photograph's edges and unlit areas independently of UI chrome. */\n  --sl-floor: #0e0e10;\n  --sl-night: #0a2144;\n  --sl-depth: color-mix(in srgb, var(--sl-floor) 54%, transparent);\n  --sl-halo: color-mix(in srgb, var(--primary) 31%, transparent);\n  --sl-guide: var(--ink);\n  background: var(--sl-floor);\n  padding: 0 clamp(8px, 2.5cqi, 24px);\n}\n[data-mode=\"light\"] .sl-stage {\n  --sl-guide: var(--surface);\n}\n.sl-plan {\n  position: relative;\n  width: min(100%, 1170px);\n  aspect-ratio: 1672 / 941;\n  isolation: isolate;\n}\n.sl-plan img {\n  display: block;\n  position: absolute;\n  inset: 0;\n  width: 100%;\n  height: 100%;\n  pointer-events: none;\n  user-select: none;\n  -webkit-user-drag: none;\n}\n.sl-plan > img {\n  mask-image:\n    linear-gradient(to right, transparent, currentColor 1%, currentColor 99%, transparent),\n    linear-gradient(to bottom, transparent, currentColor 9%, currentColor 94%, transparent);\n  mask-composite: intersect;\n}\n.sl-beam {\n  position: absolute;\n  inset: 0;\n  cursor: pointer;\n  --level: 0;\n}\n.sl-beam img {\n  filter: brightness(calc(0.48 + 0.67 * var(--level))) saturate(calc(0.34 + 0.78 * var(--level)));\n  transition: filter 0.32s ease-out;\n}\n.sl-beam::after {\n  content: \"\";\n  position: absolute;\n  inset: 0;\n  background: var(--sl-night);\n  mix-blend-mode: color;\n  opacity: calc(0.34 - 0.34 * var(--level));\n  pointer-events: none;\n  transition: opacity 0.32s ease-out;\n}\n.sl-console:has(.sl-level:active) .sl-beam img,\n.sl-console:has(.sl-level:active) .sl-beam::after {\n  transition: none;\n}\n.sl-plan button.sl-marker {\n  position: absolute;\n  transform: translate(-50%, -50%);\n  z-index: 1;\n  box-sizing: border-box;\n  display: grid;\n  place-items: center;\n  width: 44px;\n  height: 44px;\n  min-height: 0;\n  border-radius: 50%;\n  padding: 0;\n  color: var(--sl-guide);\n  border: none;\n  background: transparent;\n  box-shadow: none;\n}\n.sl-plan .sl-marker:focus-visible {\n  outline: 2px solid var(--sl-guide);\n  box-shadow: 0 0 0 5px var(--sl-depth);\n  outline-offset: 1px;\n}\n.sl-marker > span {\n  display: grid;\n  place-items: center;\n  width: 32px;\n  height: 32px;\n  border: 1px solid color-mix(in srgb, var(--ink) 65%, transparent);\n  border-radius: 50%;\n  color: var(--ink);\n  background: color-mix(in srgb, var(--surface) 95%, transparent);\n  backdrop-filter: blur(10px);\n  font-size: 13px;\n  font-weight: 650;\n  font-variant-numeric: tabular-nums;\n  box-shadow: 0 2px 10px var(--sl-depth);\n  transition:\n    transform 0.2s ease-out,\n    box-shadow 0.2s;\n}\n.sl-marker[aria-pressed=\"true\"] > span {\n  background: var(--primary);\n  color: var(--on-primary);\n  border-color: var(--surface);\n  box-shadow:\n    0 0 0 5px var(--sl-halo),\n    0 0 22px var(--sl-halo),\n    0 3px 8px var(--sl-depth);\n}\n.sl-plan .sl-marker::after {\n  position: absolute;\n  top: calc(50% + 16px);\n  content: \"\";\n  height: clamp(12px, 5cqi, 42px);\n  width: 7px;\n  background:\n    radial-gradient(circle 3px at 50% calc(100% - 4px), currentColor 85%, transparent),\n    linear-gradient(transparent, currentColor 80%) center top / 1px calc(100% - 6px) no-repeat;\n  filter: drop-shadow(0 1px 3px var(--sl-depth));\n  pointer-events: none;\n}\n.sl-plan .sl-marker[aria-pressed=\"true\"]::after {\n  color: color-mix(in srgb, var(--primary) 55%, var(--sl-guide));\n}\n@media (hover: hover) {\n  .sl-marker:hover span,\n  .sl-board:has([data-sl-room=\"0\"]:hover, [data-sl-area=\"0\"]:hover) [data-sl-pin=\"0\"] span,\n  .sl-board:has([data-sl-room=\"1\"]:hover, [data-sl-area=\"1\"]:hover) [data-sl-pin=\"1\"] span,\n  .sl-board:has([data-sl-room=\"2\"]:hover, [data-sl-area=\"2\"]:hover) [data-sl-pin=\"2\"] span {\n    transform: scale(1.09);\n    box-shadow:\n      0 0 0 5px color-mix(in srgb, var(--sl-guide) 24%, transparent),\n      0 2px 12px var(--sl-depth);\n  }\n}\n.sl-rooms {\n  display: grid;\n  grid-template-columns: repeat(3, minmax(0, 1fr));\n  gap: clamp(6px, 1.5cqi, 14px);\n  padding: clamp(14px, 2.7cqi, 22px) var(--sl-pad);\n}\n.sl-rooms button.sl-room {\n  position: relative;\n  display: grid;\n  grid-template-columns: auto 1fr;\n  gap: 6px 10px;\n  justify-items: start;\n  align-items: center;\n  padding: 16px clamp(12px, 1.75cqi, 20px);\n  color: var(--ink);\n  background: var(--soft);\n  border: 1px solid transparent;\n  box-shadow: none;\n  border-radius: 13px;\n  text-align: left;\n  transition:\n    background-color 0.18s,\n    border-color 0.18s;\n}\n.sl-room-id {\n  font-size: 12px;\n  font-weight: 550;\n  color: var(--muted);\n  font-variant-numeric: tabular-nums;\n}\n.sl-rooms .sl-room b {\n  font-size: 14px;\n  font-weight: 600;\n}\n.sl-room-stats {\n  display: flex;\n  align-items: center;\n  grid-column: 2;\n  color: var(--muted);\n  gap: 12px;\n  font-size: 12px;\n  font-variant-numeric: tabular-nums;\n}\n.sl-lux {\n  display: flex;\n  align-items: center;\n  gap: 3px;\n}\n.sl-lux.lit svg {\n  color: var(--accent);\n}\n.sl-rooms .sl-room:hover:enabled {\n  border-color: var(--muted);\n}\n.sl-rooms button.sl-room[aria-pressed=\"true\"] {\n  background: var(--tint);\n  border-color: var(--room-border);\n}\n.sl-rooms .sl-room[aria-pressed=\"true\"] .sl-room-id,\n.sl-selected {\n  color: var(--accent);\n}\n.sl-selected {\n  display: none;\n  position: absolute;\n  top: 17px;\n  right: 14px;\n}\n.sl-room[aria-pressed=\"true\"] .sl-selected {\n  display: flex;\n}\n.sl-condition {\n  display: none;\n}\n@container space (min-width: 1710px) {\n  .sl-grid {\n    grid-template-columns: minmax(0, 1fr) clamp(440px, 24cqi, 600px);\n  }\n  .sl-board {\n    grid-template-columns: minmax(0, 1fr) clamp(268px, 17cqi, 394px);\n    grid-template-rows: auto 1fr;\n  }\n  .sl-floor-head {\n    grid-column: 1/-1;\n    border-bottom: 1px solid var(--line);\n  }\n  .sl-rooms {\n    grid-template-columns: minmax(0, 1fr);\n    align-content: center;\n    gap: 18px;\n    padding: 24px;\n  }\n  .sl-rooms button.sl-room {\n    padding: 20px;\n    gap: 12px 14px;\n  }\n  .sl-rooms .sl-room b {\n    font-size: 16px;\n  }\n  .sl-room-stats,\n  .sl-room-id {\n    font-size: 14px;\n  }\n  .sl-rooms .sl-selected {\n    top: 24px;\n    right: 20px;\n  }\n  .sl-condition {\n    display: block;\n    color: var(--muted);\n    font-size: 13px;\n    grid-column: 2;\n  }\n  .sl-plan {\n    width: min(100%, 1420px);\n  }\n  .sl-stage {\n    padding-inline: 24px;\n  }\n}\n@container space (min-width:2450px) {\n  .sl-plan {\n    width: min(100%, 1650px);\n  }\n}\n@container floor (max-width:625px) {\n  .sl-rooms {\n    padding-inline: 14px;\n  }\n  .sl-rooms button.sl-room {\n    column-gap: 7px;\n    padding: 14px 12px;\n  }\n  .sl-room-stats {\n    grid-column: 1/-1;\n    gap: 9px;\n  }\n  .sl-rooms .sl-selected {\n    top: 15px;\n    right: 9px;\n  }\n  .sl-rooms .sl-selected svg {\n    width: 14px;\n    height: 14px;\n  }\n  .sl-summary {\n    column-gap: 13px;\n  }\n  .sl-floor-head {\n    padding: 16px;\n  }\n}\n@container floor (max-width:505px) {\n  .sl-rooms .sl-selected {\n    top: 11px;\n    right: 8px;\n  }\n  .sl-floor-head {\n    gap: 10px;\n    padding: 14px;\n  }\n  .sl-floor-head h3 {\n    font-size: 15px;\n  }\n  .sl-floor-head h3 span {\n    font-size: 12px;\n  }\n  .sl-summary {\n    gap: 8px 13px;\n  }\n  .sl-stage {\n    padding-inline: 4px;\n  }\n  .sl-plan .sl-marker span {\n    height: 26px;\n    width: 26px;\n    font-size: 11px;\n  }\n  .sl-plan .sl-marker::after {\n    top: calc(50% + 13px);\n    height: 12px;\n  }\n  .sl-rooms {\n    padding: 10px;\n    gap: 6px;\n  }\n  .sl-rooms button.sl-room {\n    grid-template-columns: 1fr;\n    justify-items: center;\n    gap: 5px;\n    padding: 10px 5px;\n  }\n  .sl-rooms .sl-room b {\n    font-size: 13px;\n  }\n  .sl-room-stats {\n    font-size: 12px;\n    gap: 3px;\n    flex-direction: column;\n  }\n  .sl-room-id {\n    font-size: 11px;\n  }\n  .sl-lux svg {\n    width: 13px;\n    height: 13px;\n  }\n}\n@container floor (max-width:335px) {\n  .sl-rooms {\n    padding: 8px;\n    gap: 4px;\n  }\n  .sl-rooms .sl-room b {\n    font-size: 12px;\n  }\n  .sl-summary {\n    font-size: 11px;\n  }\n  .sl-summary span {\n    font-size: 11px;\n  }\n  .sl-rooms button.sl-room {\n    padding-inline: 4px;\n  }\n  .sl-marker[aria-pressed=\"true\"] > span {\n    box-shadow: 0 0 0 3px var(--sl-halo);\n  }\n}\n.sl-inspector {\n  display: flex;\n  flex-direction: column;\n  padding: var(--sl-pad);\n  gap: 16px;\n}\n.sl-inspector .sl-name {\n  font-size: 18px;\n}\n.sl-modes {\n  display: grid;\n  grid-template-columns: repeat(3, 1fr);\n  padding: 4px;\n  gap: 3px;\n  border-radius: 12px;\n  background: var(--soft);\n}\n.sl-modes button {\n  min-height: 38px;\n  padding: 6px;\n  border: none;\n  box-shadow: none;\n  background: none;\n  color: var(--muted);\n  gap: 6px;\n}\n.sl-modes button:hover:enabled:not([aria-pressed=\"true\"]) {\n  color: var(--ink);\n  background: var(--surface);\n}\n.sl-modes button[aria-pressed=\"true\"] {\n  background: var(--accent);\n  color: var(--on-accent);\n}\n.sl-air,\n.sl-lighting,\n.sl-feedback {\n  padding-top: 12px;\n  border-top: 1px solid var(--line);\n}\n.sl-air {\n  flex: 1;\n  display: flex;\n  flex-direction: column;\n}\n.sl-inspector label.sl-row {\n  min-height: 44px;\n  cursor: pointer;\n  font-weight: 550;\n}\n.sl-climate {\n  flex: 1;\n  justify-content: space-between;\n  padding: 0 4px;\n  gap: 4px;\n}\n.sl-climate button {\n  border-radius: 100%;\n  width: 40px;\n  height: 40px;\n  font-size: 20px;\n  padding: 0;\n  flex: none;\n}\n.sl-dial {\n  position: relative;\n  width: 100%;\n  max-width: 220px;\n  aspect-ratio: 204 / 158;\n  border-radius: 16px;\n  touch-action: none;\n  user-select: none;\n  cursor: grab;\n  container-type: inline-size;\n}\n.sl-dial:active {\n  cursor: grabbing;\n}\n.sl-dial[aria-disabled=\"true\"] {\n  cursor: default;\n  touch-action: auto;\n}\n.sl-dial[aria-disabled=\"true\"] :is(.sl-knob, .sl-progress) {\n  visibility: hidden;\n}\n.sl-dial svg {\n  display: block;\n  width: 100%;\n  color: var(--accent);\n}\n.sl-dial .sl-knob {\n  transform-origin: 102px 105px;\n  transition: transform 0.24s ease;\n}\n.sl-dial .sl-progress {\n  transition: stroke-dasharray 0.24s ease;\n}\n.sl-dial:active :is(.sl-knob, .sl-progress) {\n  transition: none;\n}\n.sl-dial > div {\n  position: absolute;\n  inset: 35% 0 0;\n  display: grid;\n  justify-items: center;\n  align-content: center;\n  gap: 3px;\n  pointer-events: none;\n}\n.sl-dial strong {\n  font-size: clamp(27px, 22cqi, 46px);\n  line-height: 1.1;\n  font-weight: 520;\n  letter-spacing: -1px;\n}\n.sl-direction {\n  font-size: 12px;\n  color: var(--muted);\n}\n.sl-track {\n  color: var(--muted);\n  padding-inline: 2px;\n}\n.sl-track input.sl-level {\n  width: 100%;\n  height: 40px;\n  margin: 0;\n  padding: 0;\n  box-shadow: none;\n  cursor: pointer;\n  border: 0;\n  background: linear-gradient(90deg, var(--accent) var(--sl-fill), var(--line) var(--sl-fill))\n    center/100% 6px no-repeat;\n  appearance: none;\n}\n.sl-level::-webkit-slider-thumb {\n  appearance: none;\n  width: 20px;\n  height: 20px;\n  border-radius: 50%;\n  border: 2px solid var(--surface);\n  background: var(--accent);\n  box-shadow: 0 0 0 1px var(--line);\n}\n.sl-level::-moz-range-thumb {\n  width: 16px;\n  height: 16px;\n  border-radius: 50%;\n  border: 2px solid var(--surface);\n  background: var(--accent);\n  box-shadow: 0 0 0 1px var(--line);\n}\n.sl-percent {\n  margin-inline-start: 6px;\n}\n.sl-feedback {\n  font-size: 13px;\n  color: var(--muted);\n}\n.sl-feedback button {\n  color: var(--ink);\n}\n@container space (max-width:855px) {\n  .sl-grid {\n    grid-template-columns: minmax(0, 1fr);\n  }\n  .sl-inspector {\n    gap: 12px;\n  }\n  .sl-climate {\n    justify-content: center;\n    gap: clamp(4px, 6cqi, 40px);\n  }\n  .sl-air,\n  .sl-lighting,\n  .sl-feedback {\n    padding-top: 8px;\n  }\n}\n@container space (max-width:480px) {\n  .sl-grid {\n    --sl-pad: 14px;\n  }\n  .sl-climate {\n    gap: 5px;\n  }\n  .sl-modes button {\n    font-size: 12px;\n    min-height: 42px;\n  }\n}\n@media (prefers-reduced-motion: reduce) {\n  .sl-console *,\n  .sl-console *::before,\n  .sl-console *::after {\n    transition: none !important;\n  }\n}\n.cl-wrap {\n  container: cash / inline-size;\n  --cl-0: var(--primary);\n  --cl-1: var(--chart-2-ink);\n  --cl-2: var(--chart-3-ink);\n  --cl-3: color-mix(in srgb, var(--chart-neutral-ink) 48%, var(--ink));\n  color: var(--ink);\n  font-variant-numeric: tabular-nums;\n}\n.cl-grid {\n  --cl-pad: clamp(18px, 2.25cqw, 34px);\n  display: grid;\n  grid-template-columns: minmax(314px, 0.83fr) minmax(0, 1.35fr);\n  gap: 16px;\n  align-items: start;\n}\n.cl-wrap :is(button, input) {\n  scroll-margin-block: 84px 12px;\n}\n.cl-wrap :is(button, input):focus-visible {\n  outline: 2px solid var(--accent);\n  outline-offset: 2px;\n}\n.cl-wallet,\n.cl-edit,\n.cl-invoices {\n  background: var(--surface);\n  border: 1px solid var(--line);\n  border-radius: var(--radius, 19px);\n  padding: var(--cl-pad);\n  box-shadow: var(--shadow);\n}\n.cl-wallet {\n  align-self: stretch;\n  background:\n    radial-gradient(\n      ellipse at 50% 23%,\n      color-mix(in srgb, var(--cl-0) 7%, transparent),\n      transparent 53%\n    ),\n    var(--surface);\n}\n.cl-line,\n.cl-line h3 {\n  display: flex;\n  align-items: center;\n  gap: 9px;\n  flex-wrap: wrap;\n}\n.cl-line {\n  justify-content: space-between;\n}\n.cl-line h3 {\n  font-size: 16px;\n  line-height: 1.5;\n  letter-spacing: -0.2px;\n}\n.cl-line small,\n.cl-arc small,\n.cl-result,\n.cl-arc span,\n.cl-subject small,\n.cl-list small {\n  color: var(--muted);\n  font-size: 13px;\n  font-weight: 400;\n}\n.cl-wallet h3 svg {\n  color: var(--cl-0);\n}\n.cl-arc {\n  position: relative;\n  width: min(100%, 345px);\n  margin: 26px auto 14px;\n  container-type: inline-size;\n}\n.cl-arc svg {\n  display: block;\n  width: 100%;\n  height: auto;\n}\n.cl-arc > div {\n  position: absolute;\n  inset: 0 0 9%;\n  display: flex;\n  flex-direction: column;\n  align-items: center;\n  justify-content: end;\n}\n.cl-arc .cl-reserve,\n.cl-value strong {\n  line-height: 1.22;\n  font-size: clamp(32px, 3cqw, 44px);\n  letter-spacing: -0.045em;\n  font-weight: 550;\n}\n.cl-arc .cl-reserve {\n  font-size: 12.4cqw;\n  margin: 1cqw auto;\n}\n.cl-piece {\n  transition:\n    stroke-width 0.22s ease,\n    stroke-dasharray 0.14s ease-out,\n    stroke-dashoffset 0.14s ease-out;\n}\n/* Selection stays visible even when the palette is monochrome. */\n.cl-piece:not([data-selected]) {\n  stroke-width: 22;\n}\n.cl-needle {\n  transform-origin: 160px 160px;\n  transition: transform 0.14s ease-out;\n}\n.cl-breakdown {\n  border-top: 1px solid var(--hair);\n  padding: 19px 0 11px;\n}\n.cl-choices {\n  display: grid;\n  gap: 5px;\n  margin-inline: -12px;\n}\n.cl-choices button[data-cl-group] {\n  display: grid;\n  width: 100%;\n  grid-template-columns: 34px minmax(0, 1fr) auto 16px;\n  min-height: 67px;\n  gap: 11px;\n  white-space: normal;\n  text-align: left;\n  padding: 10px 12px;\n  border-radius: 11px;\n  border-color: transparent;\n  background: transparent;\n  box-shadow: none;\n  font-size: 14px;\n}\n.cl-choices [data-cl-group] > svg {\n  color: var(--muted);\n}\n.cl-choices button[data-cl-group]:is(:hover, :focus-visible) {\n  background: var(--soft);\n}\n.cl-choices button[data-cl-group][aria-pressed=\"true\"] {\n  background: color-mix(in srgb, var(--cl-color) 7%, var(--surface));\n  border-color: color-mix(in srgb, var(--cl-color) 30%, var(--surface));\n}\n.cl-token {\n  display: grid;\n  place-items: center;\n  aspect-ratio: 1;\n  border-radius: 10px;\n  color: color-mix(in srgb, var(--cl-color) 65%, var(--ink));\n  background: color-mix(in srgb, var(--cl-color) 15%, var(--surface));\n}\n.cl-subject small {\n  display: block;\n  font-size: 12px;\n  margin-top: 3px;\n}\n.cl-choices [aria-pressed=\"true\"] .cl-subject small {\n  color: color-mix(in srgb, var(--muted) 85%, var(--ink));\n}\n.cl-active {\n  display: grid;\n  gap: 16px;\n  min-width: 0;\n}\n.cl-edit {\n  background:\n    radial-gradient(\n      ellipse at 95% 0,\n      color-mix(in srgb, var(--cl-color) 7%, transparent),\n      transparent 56%\n    ),\n    var(--surface);\n}\n.cl-value {\n  margin: 20px 0 5px;\n  align-items: baseline;\n}\n.cl-note {\n  color: color-mix(in srgb, var(--cl-color) 62%, var(--ink));\n  font-size: 13px;\n}\n.cl-edit input.cl-range {\n  display: block;\n  appearance: none;\n  width: 100%;\n  height: 38px;\n  padding: 0;\n  margin: 0;\n  border: 0;\n  cursor: pointer;\n  box-shadow: none;\n  background: linear-gradient(90deg, var(--cl-color) var(--cl-pos), var(--line) var(--cl-pos))\n    center / 100% 7px no-repeat;\n  --cl-knob-shadow: var(--shadow), 0 0 0 3px color-mix(in srgb, var(--cl-color) 18%, transparent);\n}\n.cl-edit .cl-range::-webkit-slider-thumb {\n  appearance: none;\n  height: 21px;\n  width: 21px;\n  border: 5px solid var(--cl-color);\n  background: var(--surface);\n  border-radius: 50%;\n  box-shadow: var(--cl-knob-shadow);\n  transition: transform 0.14s ease;\n}\n.cl-edit .cl-range::-moz-range-thumb {\n  width: 11px;\n  height: 11px;\n  border: 5px solid var(--cl-color);\n  background: var(--surface);\n  border-radius: 50%;\n  box-shadow: var(--cl-knob-shadow);\n}\n.cl-edit .cl-range:active::-webkit-slider-thumb {\n  transform: scale(1.13);\n}\n.cl-edit:has(.cl-range:active) .cl-range {\n  cursor: grabbing;\n}\n.cl-wrap:has(.cl-range:active) :is(.cl-piece, .cl-needle) {\n  transition: none;\n}\n.cl-controls {\n  margin-top: 22px;\n  padding-top: 15px;\n  border-top: 1px solid var(--hair);\n  justify-content: flex-end;\n}\n.cl-result {\n  margin-right: auto;\n}\n.cl-controls button {\n  min-height: 38px;\n}\n.cl-filter {\n  display: flex;\n  gap: 2px;\n  padding: 3px;\n  background: var(--soft);\n  border-radius: 9px;\n}\n.cl-filter button[data-cl-filter] {\n  padding: 5px 12px;\n  min-height: 30px;\n  font-size: 13px;\n  background: transparent;\n  border: 0;\n  box-shadow: none;\n  color: var(--muted);\n  border-radius: 7px;\n}\n.cl-filter button[data-cl-filter]:hover {\n  background: var(--surface);\n  color: var(--ink);\n}\n.cl-filter button[data-cl-filter][aria-pressed=\"true\"] {\n  background: var(--tint);\n  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 38%, transparent);\n  color: var(--accent);\n}\n.cl-list {\n  list-style: none;\n  padding: 0;\n  margin: 15px 0 1px;\n}\n.cl-list li {\n  display: grid;\n  align-items: center;\n  gap: 12px;\n  grid-template-columns: 58px 1fr auto minmax(78px, auto);\n  min-height: 54px;\n  padding: 9px 0;\n  border-bottom: 1px solid var(--hair);\n  animation: cl-appear 0.22s ease-out calc(var(--cl-i) * 26ms) backwards;\n}\n.cl-state {\n  font-size: 12px;\n  color: var(--muted);\n  display: flex;\n  align-items: center;\n  gap: 6px;\n}\n.cl-state::before {\n  content: \"\";\n  width: 6px;\n  height: 6px;\n  background: var(--muted);\n  border-radius: 50%;\n}\n.cl-state.cl-due {\n  color: var(--warning-ink);\n}\n.cl-state.cl-due::before {\n  background: var(--warning);\n}\n.cl-list li b {\n  text-align: right;\n  font-weight: 540;\n}\n.cl-foot {\n  padding-top: 16px;\n  font-size: 17px;\n}\n@keyframes cl-appear {\n  from {\n    opacity: 0;\n    transform: translateY(5px);\n  }\n  to {\n    opacity: 1;\n    transform: translateY(0);\n  }\n}\n@container cash (max-width:800px) {\n  .cl-grid {\n    grid-template-columns: minmax(0, 1fr);\n  }\n  .cl-wallet {\n    display: grid;\n    grid-template-columns: minmax(160px, 0.8fr) minmax(244px, 1fr);\n    gap: 10px 25px;\n  }\n  .cl-wallet > .cl-line:first-child {\n    grid-column: 1/-1;\n  }\n  .cl-arc {\n    grid-row: 2/4;\n    align-self: center;\n  }\n  .cl-breakdown {\n    border: none;\n    padding: 0;\n  }\n  .cl-choices button[data-cl-group] {\n    min-height: 58px;\n    gap: 7px;\n    padding: 7px 10px;\n  }\n  .cl-filter button[data-cl-filter] {\n    min-height: 36px;\n  }\n}\n@container cash (max-width:540px) {\n  .cl-grid {\n    --cl-pad: 16px;\n  }\n  .cl-wallet {\n    display: block;\n  }\n  .cl-arc {\n    width: min(92%, 264px);\n    margin-block: 20px 8px;\n  }\n  .cl-breakdown {\n    border-top: 1px solid var(--hair);\n    padding: 12px 0 8px;\n  }\n  .cl-choices {\n    margin-inline: -5px;\n  }\n  .cl-choices button[data-cl-group] {\n    grid-template-columns: 26px 1fr auto 14px;\n    gap: 6px;\n    font-size: 13px;\n  }\n  .cl-token {\n    border-radius: 7px;\n  }\n  .cl-subject small {\n    font-size: 11px;\n  }\n  .cl-line h3 {\n    font-size: 15px;\n  }\n  .cl-value {\n    gap: 4px 12px;\n  }\n  .cl-list li {\n    grid-template-columns: 40px 1fr auto 64px;\n    gap: 5px;\n    font-size: 13px;\n  }\n  .cl-line small,\n  .cl-list small {\n    font-size: 12px;\n  }\n  .cl-state {\n    gap: 4px;\n  }\n  .cl-result {\n    width: 100%;\n  }\n  .cl-controls button {\n    flex: 1;\n    padding-inline: 6px;\n    min-height: 42px;\n  }\n  .cl-filter {\n    width: 100%;\n  }\n  .cl-filter button[data-cl-filter] {\n    flex: 1;\n  }\n  .cl-note {\n    color: var(--muted);\n  }\n}\n@media (prefers-reduced-motion: reduce) {\n  .cl-wrap :is(button, .cl-list li, .cl-needle, .cl-piece) {\n    transition: none;\n    animation: none;\n  }\n  .cl-edit .cl-range:active::-webkit-slider-thumb {\n    transition: none;\n    transform: none;\n  }\n}\n\n@media (forced-colors: active) {\n  .cl-edit input.cl-range {\n    appearance: auto;\n  }\n  .cl-choices [aria-pressed=\"true\"],\n  .cl-filter [aria-pressed=\"true\"] {\n    outline: 2px solid Highlight;\n    outline-offset: -2px;\n  }\n}\n#jump-motion {\n  container: motion / inline-size;\n  display: grid;\n  grid-template-columns: 1fr auto;\n  align-items: center;\n  gap: 16px;\n}\n#jump-motion h2 {\n  margin: 0;\n}\n.ml-screen {\n  grid-column: 1/-1;\n  min-width: 0;\n}\n.ml-screen[hidden] {\n  display: none;\n}\n.ml-toggle {\n  --ml-index: 0;\n  --unit: calc((100% - 8px) / 3);\n  display: grid;\n  grid-template-columns: repeat(3, 1fr);\n  padding: 4px;\n  border-radius: 12px;\n  position: relative;\n  isolation: isolate;\n  background: var(--soft);\n  box-shadow: inset 0 0 0 1px var(--line);\n}\n.ml-toggle::before {\n  content: \"\";\n  position: absolute;\n  inset: 4px auto 4px 4px;\n  width: var(--unit);\n  border-radius: 9px;\n  transform: translateX(calc(var(--ml-index) * 100%));\n  background: color-mix(in srgb, var(--primary) 14%, transparent);\n  transition: transform 0.25s cubic-bezier(0.2, 0.82, 0.2, 1);\n  z-index: -1;\n}\n#jump-motion .ml-toggle button {\n  padding: 7px 15px;\n  border: 0;\n  box-shadow: none;\n  background: transparent;\n  color: var(--muted);\n  border-radius: 9px;\n  gap: 6px;\n}\n#jump-motion .ml-toggle button:hover {\n  color: var(--ink);\n}\n#jump-motion .ml-toggle button[aria-pressed=\"true\"] {\n  background: var(--primary);\n  color: var(--on-primary);\n  font-weight: 600;\n}\n.rev-grid {\n  display: grid;\n  grid-template-columns: minmax(0, 1.78fr) minmax(330px, 1fr);\n  gap: 16px;\n}\n.rev-grid section {\n  min-width: 0;\n  padding: clamp(18px, 2cqi, 30px);\n  border: 1px solid var(--line);\n  border-radius: 19px;\n  background: var(--surface);\n  box-shadow: var(--shadow);\n}\n.rev-grid .rev-chart {\n  background:\n    radial-gradient(\n      ellipse 74% 88% at 8% 98%,\n      color-mix(in srgb, var(--primary) 8%, transparent),\n      transparent\n    ),\n    var(--surface);\n}\n.rev-grid :is(h3, small) {\n  margin: 0;\n}\n.rev-grid h3 {\n  font-size: 16px;\n}\n.rev-head,\n.rev-meta,\n.rev-kpi,\n.rev-delta,\n.rev-controls {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 10px;\n  flex-wrap: wrap;\n}\n#jump-motion .rev-head .ml-toggle button {\n  min-height: 30px;\n  padding: 4px 13px;\n  font-size: 12px;\n}\n.rev-kpi,\n.rev-delta {\n  justify-content: flex-start;\n  align-items: baseline;\n  margin: 10px 0 5px;\n}\n.rev-kpi strong {\n  font-size: clamp(34px, 3.9cqi, 56px);\n  line-height: 1.22;\n  letter-spacing: -0.045em;\n  font-weight: 530;\n}\n.rev-kpi .delta {\n  font-size: 13px;\n}\n.rev-meta {\n  color: var(--muted);\n  font-size: 12px;\n  justify-content: flex-start;\n  gap: 10px 20px;\n}\n.rev-meta span {\n  display: flex;\n  align-items: center;\n  gap: 7px;\n}\n.rev-meta span:before {\n  content: \"\";\n  width: 15px;\n  border-top: 2px dashed currentColor;\n}\n.rev-meta span:first-child:before {\n  border-top: 2px solid var(--primary);\n}\n.rev-meta b {\n  font-weight: 500;\n}\n.rev-line {\n  height: clamp(185px, 16cqi, 280px);\n  display: grid;\n  grid-template-columns: 27px 1fr;\n  gap: 9px;\n  margin: 45px 8px 30px 0;\n}\n.rev-y,\n.rev-dates {\n  display: flex;\n  justify-content: space-between;\n  color: var(--muted);\n  font-size: 11px;\n}\n.rev-y {\n  flex-direction: column;\n  text-align: right;\n  margin-block: -8px;\n}\n.rev-plot {\n  position: relative;\n  cursor: crosshair;\n  touch-action: pan-y;\n  color: var(--primary);\n  background: linear-gradient(to bottom, var(--line) 1px, transparent 1px) 0 0/100% 25%;\n  border-bottom: 1px solid var(--line);\n}\n.rev-plot:focus-visible {\n  outline: 2px solid var(--accent);\n  outline-offset: 6px;\n  border-radius: 6px;\n}\n.rev-plot svg {\n  position: absolute;\n  inset: 0;\n  height: 100%;\n  width: 100%;\n  overflow: visible;\n}\n.rev-dates {\n  position: absolute;\n  left: 0;\n  right: 0;\n  top: calc(100% + 10px);\n}\n.rev-cursor {\n  position: absolute;\n  inset: 0 auto 0 var(--rx);\n  border-left: 1px dashed currentColor;\n  pointer-events: none;\n}\n.rev-cursor i {\n  position: absolute;\n  top: var(--ry);\n  left: -1px;\n  transform: translate(-50%, -50%);\n  height: 13px;\n  width: 13px;\n  background: var(--primary);\n  border: 3px solid var(--surface);\n  box-shadow: 0 0 0 4px color-mix(in srgb, currentColor 22%, transparent);\n  border-radius: 50%;\n}\n.rev-tip {\n  position: absolute;\n  bottom: calc(100% - var(--ry) + 13px);\n  left: var(--rx);\n  transform: translateX(calc(-1 * var(--edge)));\n  border-radius: 7px;\n  line-height: 1.4;\n  padding: 6px 10px;\n  background: var(--soft);\n  color: var(--ink);\n  border: 1px solid var(--line);\n  font-size: 12px;\n  font-weight: 600;\n  white-space: pre;\n  pointer-events: none;\n  box-shadow: var(--shadow), 0 3px 12px color-mix(in srgb, var(--ink) 8%, transparent);\n}\n.rev-mix {\n  display: flex;\n  flex-direction: column;\n}\n.rev-mix .rev-head button {\n  font-size: 12px;\n}\n.rev-delta strong {\n  font-size: clamp(25px, 2.5cqi, 38px);\n  font-weight: 530;\n  letter-spacing: -0.03em;\n}\n.rev-ratio {\n  display: flex;\n  height: 12px;\n  overflow: hidden;\n  border-radius: 5px;\n  margin: 17px 0 24px;\n}\n.rev-ratio i {\n  transition: width 0.32s cubic-bezier(0.22, 0.7, 0.24, 1);\n  background: var(--kind);\n  box-shadow: inset -2px 0 var(--surface);\n}\n.rev-ratio i:nth-child(1),\n.rev-type:nth-of-type(1) {\n  --kind: var(--primary);\n  --on-kind: var(--on-primary);\n}\n.rev-ratio i:nth-child(2),\n.rev-type:nth-of-type(2) {\n  --kind: var(--chart-2-ink);\n}\n.rev-ratio i:nth-child(3),\n.rev-type:nth-of-type(3) {\n  --kind: var(--chart-3-ink);\n}\n.rev-grid .rev-type,\n.rev-key {\n  display: grid;\n  align-items: center;\n  grid-template-columns: minmax(66px, 1fr) 1fr 1fr;\n  text-align: right;\n  gap: 5px;\n}\n.rev-key {\n  padding: 0 14px 9px;\n  font-size: 12px;\n  color: var(--muted);\n}\n.rev-key span:first-child {\n  text-align: left;\n}\n.rev-grid button.rev-type {\n  background: none;\n  box-shadow: none;\n  border: 0;\n  border-radius: 10px;\n  flex: 1;\n  min-height: 53px;\n  padding: 10px 14px;\n  white-space: normal;\n}\n.rev-grid button.rev-type:hover {\n  background: var(--soft);\n}\n.rev-type span:first-child {\n  display: flex;\n  align-items: center;\n  gap: 9px;\n}\n.rev-type i {\n  display: grid;\n  place-items: center;\n  width: 18px;\n  height: 18px;\n  background: var(--kind);\n  border-radius: 6px;\n  color: var(--on-kind, var(--surface));\n}\n.rev-type[aria-pressed=\"false\"] {\n  color: var(--muted);\n}\n.rev-type[aria-pressed=\"false\"] i {\n  background: none;\n  box-shadow: inset 0 0 0 1px var(--muted);\n}\n.rev-type[aria-pressed=\"false\"] svg {\n  display: none;\n}\n.rev-type[aria-pressed=\"true\"] [data-sign=\"1\"] {\n  color: var(--success-ink);\n}\n.rev-type[aria-pressed=\"true\"] [data-sign=\"-1\"] {\n  color: var(--danger-ink);\n}\n.rev-caption {\n  padding-top: 14px;\n  border-top: 1px solid var(--line);\n  margin-top: 10px !important;\n}\n.rev-rows {\n  grid-column: 1/-1;\n}\n.rev-rows h3 small {\n  margin-left: 8px;\n}\n.rev-controls {\n  gap: 6px;\n}\n.rev-records {\n  display: grid;\n  gap: 10px;\n  grid-template-columns: repeat(3, minmax(0, 1fr));\n  margin-top: 17px;\n}\n.rev-records > button {\n  justify-content: start;\n  display: grid;\n  grid-template-columns: auto 1fr auto auto;\n  min-width: 0;\n  text-align: left;\n  padding: 14px;\n  gap: 10px;\n  background: var(--soft);\n  box-shadow: none;\n  border: 1px solid var(--hair);\n  border-radius: 12px;\n  white-space: normal;\n}\n.rev-records button span {\n  display: grid;\n  gap: 4px;\n}\n.rev-records button strong {\n  white-space: nowrap;\n}\n.rev-records > button:hover {\n  background: var(--tint);\n  border-color: var(--line);\n}\n.rev-records p {\n  color: var(--muted);\n  grid-column: 1/-1;\n}\n@media (prefers-reduced-motion: no-preference) {\n  @keyframes ml-appear {\n    from {\n      opacity: 0.45;\n      transform: translateY(5px);\n    }\n  }\n  @keyframes ml-check {\n    from {\n      transform: scale(0.64);\n      opacity: 0.4;\n    }\n  }\n  .ml-screen:not([hidden]) {\n    animation: ml-appear 0.22s ease-out;\n  }\n  .rev-type[aria-pressed=\"true\"] svg {\n    animation: ml-check 0.17s ease-out;\n  }\n  .rev-current,\n  .rev-area,\n  .rev-history {\n    transition: d 0.26s ease-out;\n  }\n  .rev-plot:not(:active) :is(.rev-tip, .rev-cursor, .rev-cursor i) {\n    transition:\n      top 0.09s,\n      bottom 0.09s,\n      left 0.09s,\n      transform 0.09s;\n  }\n}\n@media (prefers-reduced-motion: reduce) {\n  #jump-motion *,\n  #jump-motion *::before,\n  #jump-motion *::after {\n    animation: none !important;\n    transition: none !important;\n    scroll-behavior: auto !important;\n  }\n}\n@container motion (max-width:940px) {\n  .rev-records {\n    grid-template-columns: 1fr;\n  }\n  .rev-records > button {\n    padding: 10px 12px;\n  }\n}\n@container motion (max-width:805px) {\n  .rev-grid {\n    grid-template-columns: 1fr;\n  }\n  .rev-mix {\n    grid-row: 3;\n  }\n}\n@container motion (max-width:530px) {\n  #jump-motion .ml-scenes {\n    grid-column: 1/-1;\n  }\n  #jump-motion .ml-scenes button {\n    font-size: 13px;\n    min-height: 40px;\n    padding: 7px 4px;\n  }\n  #jump-motion .rev-head .ml-toggle button {\n    min-height: 36px;\n    padding: 5px 10px;\n  }\n  .rev-grid section {\n    padding: 16px;\n  }\n  .rev-line {\n    margin-top: 46px;\n  }\n  .rev-kpi strong {\n    font-size: 32px;\n  }\n  .rev-grid .rev-rows h3 small {\n    display: block;\n    margin: 2px 0 0;\n  }\n}\n@container motion (max-width:365px) {\n  #jump-motion .ml-scenes button svg {\n    display: none;\n  }\n  .rev-grid .rev-records > button {\n    gap: 6px;\n    padding: 10px 12px;\n  }\n  .rev-records > button > svg:last-child {\n    display: none;\n  }\n  .rev-records > button {\n    grid-template-columns: auto 1fr auto;\n  }\n  .rev-line {\n    margin-left: -6px;\n  }\n  .rev-type span:first-child {\n    gap: 5px;\n  }\n  .rev-grid button.rev-type,\n  .rev-key {\n    font-size: 12px;\n    padding-inline: 12px;\n    margin-inline: -8px;\n    grid-template-columns: minmax(55px, 1fr) 1fr 1fr;\n  }\n}";
+export const styles=".sl-console {\n  container: space / inline-size;\n  --sl-gap: clamp(12px, 1.5vw, 20px);\n  --sl-pad: clamp(16px, 2vw, 26px);\n  color: var(--ink);\n}\n.sl-grid {\n  display: grid;\n  grid-template-columns: minmax(0, 1fr) clamp(342px, 33%, 460px);\n  gap: var(--sl-gap);\n}\n.sl-board,\n.sl-inspector {\n  border-radius: 16px;\n  overflow: hidden;\n  border: 1px solid var(--line);\n  background: var(--surface);\n  box-shadow: var(--shadow);\n}\n.sl-board {\n  container: floor / inline-size;\n  display: grid;\n  grid-template-columns: minmax(0, 1fr);\n  grid-template-rows: auto 1fr auto;\n  --room-border: color-mix(in srgb, var(--accent) 62%, var(--surface));\n}\n.sl-row,\n.sl-row h3,\n.sl-summary,\n.sl-track,\n.sl-climate {\n  display: flex;\n  align-items: center;\n  gap: 10px;\n}\n.sl-row {\n  justify-content: space-between;\n  flex-wrap: wrap;\n}\n.sl-row h3 {\n  font-size: 16px;\n}\n.sl-floor-head {\n  padding: 21px var(--sl-pad) 18px;\n}\n.sl-floor-head h3 {\n  margin: 0;\n}\n.sl-floor-head h3 span {\n  font-size: 13px;\n  font-weight: 550;\n  color: var(--muted);\n  border-left: 1px solid var(--line);\n  padding-inline-start: 10px;\n}\n.sl-summary,\n.sl-summary span {\n  display: flex;\n  align-items: center;\n  flex-wrap: wrap;\n  font-size: 12px;\n  color: var(--muted);\n  gap: 6px;\n}\n.sl-summary {\n  column-gap: 18px;\n}\n.sl-summary b {\n  font-weight: 500;\n  color: var(--ink);\n}\n.sl-online:before {\n  content: \"\";\n  display: block;\n  width: 7px;\n  height: 7px;\n  border-radius: 50%;\n  background: var(--success-ink);\n  box-shadow: 0 0 0 3px color-mix(in srgb, var(--success-ink) 12%, transparent);\n}\n.sl-stage {\n  display: grid;\n  grid-template-columns: minmax(0, 1fr);\n  place-items: center;\n  /* Match the floor photograph's edges and unlit areas independently of UI chrome. */\n  --sl-floor: #0e0e10;\n  --sl-night: #0a2144;\n  --sl-depth: color-mix(in srgb, var(--sl-floor) 54%, transparent);\n  --sl-halo: color-mix(in srgb, var(--primary) 31%, transparent);\n  --sl-guide: var(--ink);\n  background: var(--sl-floor);\n  padding: 0 clamp(8px, 2.5cqi, 24px);\n}\n[data-mode=\"light\"] .sl-stage {\n  --sl-guide: var(--surface);\n}\n.sl-plan {\n  position: relative;\n  width: min(100%, 1170px);\n  aspect-ratio: 1672 / 941;\n  isolation: isolate;\n}\n.sl-plan img {\n  display: block;\n  position: absolute;\n  inset: 0;\n  width: 100%;\n  height: 100%;\n  pointer-events: none;\n  user-select: none;\n  -webkit-user-drag: none;\n}\n.sl-plan > img {\n  mask-image:\n    linear-gradient(to right, transparent, currentColor 1%, currentColor 99%, transparent),\n    linear-gradient(to bottom, transparent, currentColor 9%, currentColor 94%, transparent);\n  mask-composite: intersect;\n}\n.sl-beam {\n  position: absolute;\n  inset: 0;\n  cursor: pointer;\n  --level: 0;\n}\n.sl-beam img {\n  filter: brightness(calc(0.48 + 0.67 * var(--level))) saturate(calc(0.34 + 0.78 * var(--level)));\n  transition: filter 0.32s ease-out;\n}\n.sl-beam::after {\n  content: \"\";\n  position: absolute;\n  inset: 0;\n  background: var(--sl-night);\n  mix-blend-mode: color;\n  opacity: calc(0.34 - 0.34 * var(--level));\n  pointer-events: none;\n  transition: opacity 0.32s ease-out;\n}\n.sl-console:has(.sl-level:active) .sl-beam img,\n.sl-console:has(.sl-level:active) .sl-beam::after {\n  transition: none;\n}\n.sl-plan button.sl-marker {\n  position: absolute;\n  transform: translate(-50%, -50%);\n  z-index: 1;\n  box-sizing: border-box;\n  display: grid;\n  place-items: center;\n  width: 44px;\n  height: 44px;\n  min-height: 0;\n  border-radius: 50%;\n  padding: 0;\n  color: var(--sl-guide);\n  border: none;\n  background: transparent;\n  box-shadow: none;\n}\n.sl-plan .sl-marker:focus-visible {\n  outline: 2px solid var(--sl-guide);\n  box-shadow: 0 0 0 5px var(--sl-depth);\n  outline-offset: 1px;\n}\n.sl-marker > span {\n  display: grid;\n  place-items: center;\n  width: 32px;\n  height: 32px;\n  border: 1px solid color-mix(in srgb, var(--ink) 65%, transparent);\n  border-radius: 50%;\n  color: var(--ink);\n  background: color-mix(in srgb, var(--surface) 95%, transparent);\n  backdrop-filter: blur(10px);\n  font-size: 13px;\n  font-weight: 650;\n  font-variant-numeric: tabular-nums;\n  box-shadow: 0 2px 10px var(--sl-depth);\n  transition:\n    transform 0.2s ease-out,\n    box-shadow 0.2s;\n}\n.sl-marker[aria-pressed=\"true\"] > span {\n  background: var(--primary);\n  color: var(--on-primary);\n  border-color: var(--surface);\n  box-shadow:\n    0 0 0 5px var(--sl-halo),\n    0 0 22px var(--sl-halo),\n    0 3px 8px var(--sl-depth);\n}\n.sl-plan .sl-marker::after {\n  position: absolute;\n  top: calc(50% + 16px);\n  content: \"\";\n  height: clamp(12px, 5cqi, 42px);\n  width: 7px;\n  background:\n    radial-gradient(circle 3px at 50% calc(100% - 4px), currentColor 85%, transparent),\n    linear-gradient(transparent, currentColor 80%) center top / 1px calc(100% - 6px) no-repeat;\n  filter: drop-shadow(0 1px 3px var(--sl-depth));\n  pointer-events: none;\n}\n.sl-plan .sl-marker[aria-pressed=\"true\"]::after {\n  color: color-mix(in srgb, var(--primary) 55%, var(--sl-guide));\n}\n@media (hover: hover) {\n  .sl-marker:hover span,\n  .sl-board:has([data-sl-room=\"0\"]:hover, [data-sl-area=\"0\"]:hover) [data-sl-pin=\"0\"] span,\n  .sl-board:has([data-sl-room=\"1\"]:hover, [data-sl-area=\"1\"]:hover) [data-sl-pin=\"1\"] span,\n  .sl-board:has([data-sl-room=\"2\"]:hover, [data-sl-area=\"2\"]:hover) [data-sl-pin=\"2\"] span {\n    transform: scale(1.09);\n    box-shadow:\n      0 0 0 5px color-mix(in srgb, var(--sl-guide) 24%, transparent),\n      0 2px 12px var(--sl-depth);\n  }\n}\n.sl-rooms {\n  display: grid;\n  grid-template-columns: repeat(3, minmax(0, 1fr));\n  gap: clamp(6px, 1.5cqi, 14px);\n  padding: clamp(14px, 2.7cqi, 22px) var(--sl-pad);\n}\n.sl-rooms button.sl-room {\n  position: relative;\n  display: grid;\n  grid-template-columns: auto 1fr;\n  gap: 6px 10px;\n  justify-items: start;\n  align-items: center;\n  padding: 16px clamp(12px, 1.75cqi, 20px);\n  color: var(--ink);\n  background: var(--soft);\n  border: 1px solid transparent;\n  box-shadow: none;\n  border-radius: 13px;\n  text-align: left;\n  transition:\n    background-color 0.18s,\n    border-color 0.18s;\n}\n.sl-room-id {\n  font-size: 12px;\n  font-weight: 550;\n  color: var(--muted);\n  font-variant-numeric: tabular-nums;\n}\n.sl-rooms .sl-room b {\n  font-size: 14px;\n  font-weight: 600;\n}\n.sl-room-stats {\n  display: flex;\n  align-items: center;\n  grid-column: 2;\n  color: var(--muted);\n  gap: 12px;\n  font-size: 12px;\n  font-variant-numeric: tabular-nums;\n}\n.sl-lux {\n  display: flex;\n  align-items: center;\n  gap: 3px;\n}\n.sl-lux.lit svg {\n  color: var(--accent);\n}\n.sl-rooms .sl-room:hover:enabled {\n  border-color: var(--muted);\n}\n.sl-rooms button.sl-room[aria-pressed=\"true\"] {\n  background: var(--tint);\n  border-color: var(--room-border);\n}\n.sl-rooms .sl-room[aria-pressed=\"true\"] .sl-room-id,\n.sl-selected {\n  color: var(--accent);\n}\n.sl-selected {\n  display: none;\n  position: absolute;\n  top: 17px;\n  right: 14px;\n}\n.sl-room[aria-pressed=\"true\"] .sl-selected {\n  display: flex;\n}\n.sl-condition {\n  display: none;\n}\n@container space (min-width: 1710px) {\n  .sl-grid {\n    grid-template-columns: minmax(0, 1fr) clamp(440px, 24cqi, 600px);\n  }\n  .sl-board {\n    grid-template-columns: minmax(0, 1fr) clamp(268px, 17cqi, 394px);\n    grid-template-rows: auto 1fr;\n  }\n  .sl-floor-head {\n    grid-column: 1/-1;\n    border-bottom: 1px solid var(--line);\n  }\n  .sl-rooms {\n    grid-template-columns: minmax(0, 1fr);\n    align-content: center;\n    gap: 18px;\n    padding: 24px;\n  }\n  .sl-rooms button.sl-room {\n    padding: 20px;\n    gap: 12px 14px;\n  }\n  .sl-rooms .sl-room b {\n    font-size: 16px;\n  }\n  .sl-room-stats,\n  .sl-room-id {\n    font-size: 14px;\n  }\n  .sl-rooms .sl-selected {\n    top: 24px;\n    right: 20px;\n  }\n  .sl-condition {\n    display: block;\n    color: var(--muted);\n    font-size: 13px;\n    grid-column: 2;\n  }\n  .sl-plan {\n    width: min(100%, 1420px);\n  }\n  .sl-stage {\n    padding-inline: 24px;\n  }\n}\n@container space (min-width:2450px) {\n  .sl-plan {\n    width: min(100%, 1650px);\n  }\n}\n@container floor (max-width:625px) {\n  .sl-rooms {\n    padding-inline: 14px;\n  }\n  .sl-rooms button.sl-room {\n    column-gap: 7px;\n    padding: 14px 12px;\n  }\n  .sl-room-stats {\n    grid-column: 1/-1;\n    gap: 9px;\n  }\n  .sl-rooms .sl-selected {\n    top: 15px;\n    right: 9px;\n  }\n  .sl-rooms .sl-selected svg {\n    width: 14px;\n    height: 14px;\n  }\n  .sl-summary {\n    column-gap: 13px;\n  }\n  .sl-floor-head {\n    padding: 16px;\n  }\n}\n@container floor (max-width:505px) {\n  .sl-rooms .sl-selected {\n    top: 11px;\n    right: 8px;\n  }\n  .sl-floor-head {\n    gap: 10px;\n    padding: 14px;\n  }\n  .sl-floor-head h3 {\n    font-size: 15px;\n  }\n  .sl-floor-head h3 span {\n    font-size: 12px;\n  }\n  .sl-summary {\n    gap: 8px 13px;\n  }\n  .sl-stage {\n    padding-inline: 4px;\n  }\n  .sl-plan .sl-marker span {\n    height: 26px;\n    width: 26px;\n    font-size: 11px;\n  }\n  .sl-plan .sl-marker::after {\n    top: calc(50% + 13px);\n    height: 12px;\n  }\n  .sl-rooms {\n    padding: 10px;\n    gap: 6px;\n  }\n  .sl-rooms button.sl-room {\n    grid-template-columns: 1fr;\n    justify-items: center;\n    gap: 5px;\n    padding: 10px 5px;\n  }\n  .sl-rooms .sl-room b {\n    font-size: 13px;\n  }\n  .sl-room-stats {\n    font-size: 12px;\n    gap: 3px;\n    flex-direction: column;\n  }\n  .sl-room-id {\n    font-size: 11px;\n  }\n  .sl-lux svg {\n    width: 13px;\n    height: 13px;\n  }\n}\n@container floor (max-width:335px) {\n  .sl-rooms {\n    padding: 8px;\n    gap: 4px;\n  }\n  .sl-rooms .sl-room b {\n    font-size: 12px;\n  }\n  .sl-summary {\n    font-size: 11px;\n  }\n  .sl-summary span {\n    font-size: 11px;\n  }\n  .sl-rooms button.sl-room {\n    padding-inline: 4px;\n  }\n  .sl-marker[aria-pressed=\"true\"] > span {\n    box-shadow: 0 0 0 3px var(--sl-halo);\n  }\n}\n.sl-inspector {\n  display: flex;\n  flex-direction: column;\n  padding: var(--sl-pad);\n  gap: 16px;\n}\n.sl-inspector .sl-name {\n  font-size: 18px;\n}\n.sl-modes {\n  display: grid;\n  grid-template-columns: repeat(3, 1fr);\n  padding: 4px;\n  gap: 3px;\n  border-radius: 12px;\n  background: var(--soft);\n}\n.sl-modes button {\n  min-height: 38px;\n  padding: 6px;\n  border: none;\n  box-shadow: none;\n  background: none;\n  color: var(--muted);\n  gap: 6px;\n}\n.sl-modes button:hover:enabled:not([aria-pressed=\"true\"]) {\n  color: var(--ink);\n  background: var(--surface);\n}\n.sl-modes button[aria-pressed=\"true\"] {\n  background: var(--accent);\n  color: var(--on-accent);\n}\n.sl-air,\n.sl-lighting,\n.sl-feedback {\n  padding-top: 12px;\n  border-top: 1px solid var(--line);\n}\n.sl-air {\n  flex: 1;\n  display: flex;\n  flex-direction: column;\n}\n.sl-inspector label.sl-row {\n  min-height: 44px;\n  cursor: pointer;\n  font-weight: 550;\n}\n.sl-climate {\n  flex: 1;\n  justify-content: space-between;\n  padding: 0 4px;\n  gap: 4px;\n}\n.sl-climate button {\n  border-radius: 100%;\n  width: 40px;\n  height: 40px;\n  font-size: 20px;\n  padding: 0;\n  flex: none;\n}\n.sl-dial {\n  position: relative;\n  width: 100%;\n  max-width: 220px;\n  aspect-ratio: 204 / 158;\n  border-radius: 16px;\n  touch-action: none;\n  user-select: none;\n  cursor: grab;\n  container-type: inline-size;\n}\n.sl-dial:active {\n  cursor: grabbing;\n}\n.sl-dial[aria-disabled=\"true\"] {\n  cursor: default;\n  touch-action: auto;\n}\n.sl-dial[aria-disabled=\"true\"] :is(.sl-knob, .sl-progress) {\n  visibility: hidden;\n}\n.sl-dial svg {\n  display: block;\n  width: 100%;\n  color: var(--accent);\n}\n.sl-dial .sl-knob {\n  transform-origin: 102px 105px;\n  transition: transform 0.24s ease;\n}\n.sl-dial .sl-progress {\n  transition: stroke-dasharray 0.24s ease;\n}\n.sl-dial:active :is(.sl-knob, .sl-progress) {\n  transition: none;\n}\n.sl-dial > div {\n  position: absolute;\n  inset: 35% 0 0;\n  display: grid;\n  justify-items: center;\n  align-content: center;\n  gap: 3px;\n  pointer-events: none;\n}\n.sl-dial strong {\n  font-size: clamp(27px, 22cqi, 46px);\n  line-height: 1.1;\n  font-weight: 520;\n  letter-spacing: -1px;\n}\n.sl-direction {\n  font-size: 12px;\n  color: var(--muted);\n}\n.sl-track {\n  color: var(--muted);\n  padding-inline: 2px;\n}\n.sl-track input.sl-level {\n  width: 100%;\n  height: 40px;\n  margin: 0;\n  padding: 0;\n  box-shadow: none;\n  cursor: pointer;\n  border: 0;\n  background: linear-gradient(90deg, var(--accent) var(--sl-fill), var(--line) var(--sl-fill))\n    center/100% 6px no-repeat;\n  appearance: none;\n}\n.sl-level::-webkit-slider-thumb {\n  appearance: none;\n  width: 20px;\n  height: 20px;\n  border-radius: 50%;\n  border: 2px solid var(--surface);\n  background: var(--accent);\n  box-shadow: 0 0 0 1px var(--line);\n}\n.sl-level::-moz-range-thumb {\n  width: 16px;\n  height: 16px;\n  border-radius: 50%;\n  border: 2px solid var(--surface);\n  background: var(--accent);\n  box-shadow: 0 0 0 1px var(--line);\n}\n.sl-percent {\n  margin-inline-start: 6px;\n}\n.sl-feedback {\n  font-size: 13px;\n  color: var(--muted);\n}\n.sl-feedback button {\n  color: var(--ink);\n}\n@container space (max-width:855px) {\n  .sl-grid {\n    grid-template-columns: minmax(0, 1fr);\n  }\n  .sl-inspector {\n    gap: 12px;\n  }\n  .sl-climate {\n    justify-content: center;\n    gap: clamp(4px, 6cqi, 40px);\n  }\n  .sl-air,\n  .sl-lighting,\n  .sl-feedback {\n    padding-top: 8px;\n  }\n}\n@container space (max-width:480px) {\n  .sl-grid {\n    --sl-pad: 14px;\n  }\n  .sl-climate {\n    gap: 5px;\n  }\n  .sl-modes button {\n    font-size: 12px;\n    min-height: 42px;\n  }\n}\n@media (prefers-reduced-motion: reduce) {\n  .sl-console *,\n  .sl-console *::before,\n  .sl-console *::after {\n    transition: none !important;\n  }\n}\n\n/* Host images use their own aspect ratio. A list remains available even if\n   the plan is absent, the image cannot load or several pins are close. */\n.sl-zones .sl-grid {\n  align-items: stretch;\n  overflow-wrap: anywhere;\n}\n.sl-zones .sl-board {\n  grid-template-columns: minmax(0, 1fr);\n  grid-template-rows: auto;\n}\n.sl-zones .sl-board:has(.sl-stage) {\n  grid-template-rows: auto 1fr;\n  background: var(--soft);\n}\n.sl-zones .sl-floor-head { background: var(--surface); }\n.sl-zones .sl-inspector .sl-rooms {\n  --room-border: color-mix(in srgb, var(--accent) 62%, var(--surface));\n  grid-template-columns: minmax(0, 1fr);\n  padding: 0 0 16px;\n  margin-bottom: auto;\n  gap: 8px;\n  max-height: clamp(206px, 24cqi, 400px);\n  overflow-y: auto;\n  border-bottom: 1px solid var(--line);\n}\n.sl-zones .sl-board:not(:has(.sl-stage)) {\n  grid-template-rows: auto 1fr;\n}\n.sl-zones .sl-board:not(:has(.sl-stage)) .sl-rooms {\n  align-content: stretch;\n}\n.sl-zones .sl-stage {\n  padding: 24px;\n  background: var(--soft);\n  --sl-guide: var(--accent);\n}\n.sl-zones .sl-plan { aspect-ratio: auto; }\n.sl-zones .sl-plan > img {\n  position: static;\n  height: auto;\n  mask-image: none;\n}\n.sl-zones .sl-plan .sl-marker::after { display: none; }\n.sl-zones .sl-rooms {\n  grid-template-columns: repeat(auto-fit, minmax(min(100%, 168px), 1fr));\n  align-content: start;\n}\n.sl-zones .sl-rooms button.sl-room {\n  grid-template-columns: auto minmax(0, 1fr);\n  justify-items: start;\n  text-align: left;\n  gap: 8px;\n  padding: 16px 36px 16px 14px;\n  white-space: normal;\n}\n.sl-zones .sl-room-stats { grid-column: 2; }\n.sl-zones .sl-rooms .sl-selected { top: 16px; right: 14px; }\n.sl-zones .sl-inspector h3 { margin: 0; }\n.sl-zones .sl-inspector small { color: var(--muted); }\n.sl-zones .sl-inspector :is(small:empty,.sl-feedback:has(span:empty)) { display: none; }\n.cl-wrap {\n  container: cash / inline-size;\n  --cl-0: var(--primary);\n  --cl-1: var(--chart-2-ink);\n  --cl-2: var(--chart-3-ink);\n  --cl-3: color-mix(in srgb, var(--chart-neutral-ink) 48%, var(--ink));\n  color: var(--ink);\n  font-variant-numeric: tabular-nums;\n}\n.cl-grid {\n  --cl-pad: clamp(18px, 2.25cqw, 34px);\n  display: grid;\n  grid-template-columns: minmax(314px, 0.83fr) minmax(0, 1.35fr);\n  gap: 16px;\n  align-items: start;\n}\n.cl-wrap :is(button, input) {\n  scroll-margin-block: 84px 12px;\n}\n.cl-wrap :is(button, input):focus-visible {\n  outline: 2px solid var(--accent);\n  outline-offset: 2px;\n}\n.cl-wallet,\n.cl-edit,\n.cl-invoices {\n  background: var(--surface);\n  border: 1px solid var(--line);\n  border-radius: var(--radius, 19px);\n  padding: var(--cl-pad);\n  box-shadow: var(--shadow);\n}\n.cl-wallet {\n  align-self: stretch;\n  background:\n    radial-gradient(\n      ellipse at 50% 23%,\n      color-mix(in srgb, var(--cl-0) 7%, transparent),\n      transparent 53%\n    ),\n    var(--surface);\n}\n.cl-line,\n.cl-line h3 {\n  display: flex;\n  align-items: center;\n  gap: 9px;\n  flex-wrap: wrap;\n}\n.cl-line {\n  justify-content: space-between;\n}\n.cl-line h3 {\n  font-size: 16px;\n  line-height: 1.5;\n  letter-spacing: -0.2px;\n}\n.cl-line small,\n.cl-arc small,\n.cl-result,\n.cl-arc span,\n.cl-subject small,\n.cl-list small {\n  color: var(--muted);\n  font-size: 13px;\n  font-weight: 400;\n}\n.cl-wallet h3 svg {\n  color: var(--cl-0);\n}\n.cl-arc {\n  position: relative;\n  width: min(100%, 345px);\n  margin: 26px auto 14px;\n  container-type: inline-size;\n}\n.cl-arc svg {\n  display: block;\n  width: 100%;\n  height: auto;\n}\n.cl-arc > div {\n  position: absolute;\n  inset: 0 0 9%;\n  display: flex;\n  flex-direction: column;\n  align-items: center;\n  justify-content: end;\n}\n.cl-arc .cl-reserve,\n.cl-value strong {\n  line-height: 1.22;\n  font-size: clamp(32px, 3cqw, 44px);\n  letter-spacing: -0.045em;\n  font-weight: 550;\n}\n.cl-arc .cl-reserve {\n  font-size: 12.4cqw;\n  margin: 1cqw auto;\n}\n.cl-piece {\n  transition:\n    stroke-width 0.22s ease,\n    stroke-dasharray 0.14s ease-out,\n    stroke-dashoffset 0.14s ease-out;\n}\n/* Selection stays visible even when the palette is monochrome. */\n.cl-piece:not([data-selected]) {\n  stroke-width: 22;\n}\n.cl-needle {\n  transform-origin: 160px 160px;\n  transition: transform 0.14s ease-out;\n}\n.cl-breakdown {\n  border-top: 1px solid var(--hair);\n  padding: 19px 0 11px;\n}\n.cl-choices {\n  display: grid;\n  gap: 5px;\n  margin-inline: -12px;\n}\n.cl-choices button[data-cl-group] {\n  display: grid;\n  width: 100%;\n  grid-template-columns: 34px minmax(0, 1fr) auto 16px;\n  min-height: 67px;\n  gap: 11px;\n  white-space: normal;\n  text-align: left;\n  padding: 10px 12px;\n  border-radius: 11px;\n  border-color: transparent;\n  background: transparent;\n  box-shadow: none;\n  font-size: 14px;\n}\n.cl-choices [data-cl-group] > svg {\n  color: var(--muted);\n}\n.cl-choices button[data-cl-group]:is(:hover, :focus-visible) {\n  background: var(--soft);\n}\n.cl-choices button[data-cl-group][aria-pressed=\"true\"] {\n  background: color-mix(in srgb, var(--cl-color) 7%, var(--surface));\n  border-color: color-mix(in srgb, var(--cl-color) 30%, var(--surface));\n}\n.cl-token {\n  display: grid;\n  place-items: center;\n  aspect-ratio: 1;\n  border-radius: 10px;\n  color: color-mix(in srgb, var(--cl-color) 65%, var(--ink));\n  background: color-mix(in srgb, var(--cl-color) 15%, var(--surface));\n}\n.cl-subject small {\n  display: block;\n  font-size: 12px;\n  margin-top: 3px;\n}\n.cl-choices [aria-pressed=\"true\"] .cl-subject small {\n  color: color-mix(in srgb, var(--muted) 85%, var(--ink));\n}\n.cl-active {\n  display: grid;\n  gap: 16px;\n  min-width: 0;\n}\n.cl-edit {\n  background:\n    radial-gradient(\n      ellipse at 95% 0,\n      color-mix(in srgb, var(--cl-color) 7%, transparent),\n      transparent 56%\n    ),\n    var(--surface);\n}\n.cl-value {\n  margin: 20px 0 5px;\n  align-items: baseline;\n}\n.cl-note {\n  color: color-mix(in srgb, var(--cl-color) 62%, var(--ink));\n  font-size: 13px;\n}\n.cl-edit input.cl-range {\n  display: block;\n  appearance: none;\n  width: 100%;\n  height: 38px;\n  padding: 0;\n  margin: 0;\n  border: 0;\n  cursor: pointer;\n  box-shadow: none;\n  background: linear-gradient(90deg, var(--cl-color) var(--cl-pos), var(--line) var(--cl-pos))\n    center / 100% 7px no-repeat;\n  --cl-knob-shadow: var(--shadow), 0 0 0 3px color-mix(in srgb, var(--cl-color) 18%, transparent);\n}\n.cl-edit .cl-range::-webkit-slider-thumb {\n  appearance: none;\n  height: 21px;\n  width: 21px;\n  border: 5px solid var(--cl-color);\n  background: var(--surface);\n  border-radius: 50%;\n  box-shadow: var(--cl-knob-shadow);\n  transition: transform 0.14s ease;\n}\n.cl-edit .cl-range::-moz-range-thumb {\n  width: 11px;\n  height: 11px;\n  border: 5px solid var(--cl-color);\n  background: var(--surface);\n  border-radius: 50%;\n  box-shadow: var(--cl-knob-shadow);\n}\n.cl-edit .cl-range:active::-webkit-slider-thumb {\n  transform: scale(1.13);\n}\n.cl-edit:has(.cl-range:active) .cl-range {\n  cursor: grabbing;\n}\n.cl-wrap:has(.cl-range:active) :is(.cl-piece, .cl-needle) {\n  transition: none;\n}\n.cl-controls {\n  margin-top: 22px;\n  padding-top: 15px;\n  border-top: 1px solid var(--hair);\n  justify-content: flex-end;\n}\n.cl-result {\n  margin-right: auto;\n}\n.cl-controls button {\n  min-height: 38px;\n}\n.cl-filter {\n  display: flex;\n  gap: 2px;\n  padding: 3px;\n  background: var(--soft);\n  border-radius: 9px;\n}\n.cl-filter button[data-cl-filter] {\n  padding: 5px 12px;\n  min-height: 30px;\n  font-size: 13px;\n  background: transparent;\n  border: 0;\n  box-shadow: none;\n  color: var(--muted);\n  border-radius: 7px;\n}\n.cl-filter button[data-cl-filter]:hover {\n  background: var(--surface);\n  color: var(--ink);\n}\n.cl-filter button[data-cl-filter][aria-pressed=\"true\"] {\n  background: var(--tint);\n  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 38%, transparent);\n  color: var(--accent);\n}\n.cl-list {\n  list-style: none;\n  padding: 0;\n  margin: 15px 0 1px;\n}\n.cl-list li {\n  display: grid;\n  align-items: center;\n  gap: 12px;\n  grid-template-columns: 58px 1fr auto minmax(78px, auto);\n  min-height: 54px;\n  padding: 9px 0;\n  border-bottom: 1px solid var(--hair);\n  animation: cl-appear 0.22s ease-out calc(var(--cl-i) * 26ms) backwards;\n}\n.cl-state {\n  font-size: 12px;\n  color: var(--muted);\n  display: flex;\n  align-items: center;\n  gap: 6px;\n}\n.cl-state::before {\n  content: \"\";\n  width: 6px;\n  height: 6px;\n  background: var(--muted);\n  border-radius: 50%;\n}\n.cl-state.cl-due {\n  color: var(--warning-ink);\n}\n.cl-state.cl-due::before {\n  background: var(--warning);\n}\n.cl-list li b {\n  text-align: right;\n  font-weight: 540;\n}\n.cl-foot {\n  padding-top: 16px;\n  font-size: 17px;\n}\n@keyframes cl-appear {\n  from {\n    opacity: 0;\n    transform: translateY(5px);\n  }\n  to {\n    opacity: 1;\n    transform: translateY(0);\n  }\n}\n@container cash (max-width:800px) {\n  .cl-grid {\n    grid-template-columns: minmax(0, 1fr);\n  }\n  .cl-wallet {\n    display: grid;\n    grid-template-columns: minmax(160px, 0.8fr) minmax(244px, 1fr);\n    gap: 10px 25px;\n  }\n  .cl-wallet > .cl-line:first-child {\n    grid-column: 1/-1;\n  }\n  .cl-arc {\n    grid-row: 2/4;\n    align-self: center;\n  }\n  .cl-breakdown {\n    border: none;\n    padding: 0;\n  }\n  .cl-choices button[data-cl-group] {\n    min-height: 58px;\n    gap: 7px;\n    padding: 7px 10px;\n  }\n  .cl-filter button[data-cl-filter] {\n    min-height: 36px;\n  }\n}\n@container cash (max-width:540px) {\n  .cl-grid {\n    --cl-pad: 16px;\n  }\n  .cl-wallet {\n    display: block;\n  }\n  .cl-arc {\n    width: min(92%, 264px);\n    margin-block: 20px 8px;\n  }\n  .cl-breakdown {\n    border-top: 1px solid var(--hair);\n    padding: 12px 0 8px;\n  }\n  .cl-choices {\n    margin-inline: -5px;\n  }\n  .cl-choices button[data-cl-group] {\n    grid-template-columns: 26px 1fr auto 14px;\n    gap: 6px;\n    font-size: 13px;\n  }\n  .cl-token {\n    border-radius: 7px;\n  }\n  .cl-subject small {\n    font-size: 11px;\n  }\n  .cl-line h3 {\n    font-size: 15px;\n  }\n  .cl-value {\n    gap: 4px 12px;\n  }\n  .cl-list li {\n    grid-template-columns: 40px 1fr auto 64px;\n    gap: 5px;\n    font-size: 13px;\n  }\n  .cl-line small,\n  .cl-list small {\n    font-size: 12px;\n  }\n  .cl-state {\n    gap: 4px;\n  }\n  .cl-result {\n    width: 100%;\n  }\n  .cl-controls button {\n    flex: 1;\n    padding-inline: 6px;\n    min-height: 42px;\n  }\n  .cl-filter {\n    width: 100%;\n  }\n  .cl-filter button[data-cl-filter] {\n    flex: 1;\n  }\n  .cl-note {\n    color: var(--muted);\n  }\n}\n@media (prefers-reduced-motion: reduce) {\n  .cl-wrap :is(button, .cl-list li, .cl-needle, .cl-piece) {\n    transition: none;\n    animation: none;\n  }\n  .cl-edit .cl-range:active::-webkit-slider-thumb {\n    transition: none;\n    transform: none;\n  }\n}\n\n@media (forced-colors: active) {\n  .cl-edit input.cl-range {\n    appearance: auto;\n  }\n  .cl-choices [aria-pressed=\"true\"],\n  .cl-filter [aria-pressed=\"true\"] {\n    outline: 2px solid Highlight;\n    outline-offset: -2px;\n  }\n}\n/* Preserve full unit names and readable values in compact allocations. */\n.cl-allocation .cl-grid { overflow-wrap: anywhere; }\n.cl-allocation .cl-arc .cl-reserve { font-size: clamp(16px, 8.5cqw, 29px); }\n.cl-allocation .cl-list li {\n  grid-template-columns: minmax(0,1fr) minmax(0,auto);\n  gap: 10px;\n}\n.cl-allocation .cl-list li small { display: block; }\n.cl-allocation .cl-choices button[data-cl-group] {\n  grid-template-columns: 32px minmax(0,1fr) minmax(0,auto) 14px;\n}\n.cl-allocation .cl-controls [hidden] { display: none; }\n#jump-motion {\n  container: motion / inline-size;\n  display: grid;\n  grid-template-columns: 1fr auto;\n  align-items: center;\n  gap: 16px;\n}\n#jump-motion h2 {\n  margin: 0;\n}\n.ml-screen {\n  grid-column: 1/-1;\n  min-width: 0;\n}\n.ml-screen[hidden] {\n  display: none;\n}\n.ml-toggle {\n  --ml-index: 0;\n  --unit: calc((100% - 8px) / 3);\n  display: grid;\n  grid-template-columns: repeat(3, 1fr);\n  padding: 4px;\n  border-radius: 12px;\n  position: relative;\n  isolation: isolate;\n  background: var(--soft);\n  box-shadow: inset 0 0 0 1px var(--line);\n}\n.ml-toggle::before {\n  content: \"\";\n  position: absolute;\n  inset: 4px auto 4px 4px;\n  width: var(--unit);\n  border-radius: 9px;\n  transform: translateX(calc(var(--ml-index) * 100%));\n  background: color-mix(in srgb, var(--primary) 14%, transparent);\n  transition: transform 0.25s cubic-bezier(0.2, 0.82, 0.2, 1);\n  z-index: -1;\n}\n#jump-motion .ml-toggle button {\n  padding: 7px 15px;\n  border: 0;\n  box-shadow: none;\n  background: transparent;\n  color: var(--muted);\n  border-radius: 9px;\n  gap: 6px;\n}\n#jump-motion .ml-toggle button:hover {\n  color: var(--ink);\n}\n#jump-motion .ml-toggle button[aria-pressed=\"true\"] {\n  background: var(--primary);\n  color: var(--on-primary);\n  font-weight: 600;\n}\n.rev-grid {\n  display: grid;\n  grid-template-columns: minmax(0, 1.78fr) minmax(330px, 1fr);\n  gap: 16px;\n}\n.rev-grid section {\n  min-width: 0;\n  padding: clamp(18px, 2cqi, 30px);\n  border: 1px solid var(--line);\n  border-radius: 19px;\n  background: var(--surface);\n  box-shadow: var(--shadow);\n}\n.rev-grid .rev-chart {\n  background:\n    radial-gradient(\n      ellipse 74% 88% at 8% 98%,\n      color-mix(in srgb, var(--primary) 8%, transparent),\n      transparent\n    ),\n    var(--surface);\n}\n.rev-grid :is(h3, small) {\n  margin: 0;\n}\n.rev-grid h3 {\n  font-size: 16px;\n}\n.rev-head,\n.rev-meta,\n.rev-kpi,\n.rev-delta,\n.rev-controls {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 10px;\n  flex-wrap: wrap;\n}\n#jump-motion .rev-head .ml-toggle button {\n  min-height: 30px;\n  padding: 4px 13px;\n  font-size: 12px;\n}\n.rev-kpi,\n.rev-delta {\n  justify-content: flex-start;\n  align-items: baseline;\n  margin: 10px 0 5px;\n}\n.rev-kpi strong {\n  font-size: clamp(34px, 3.9cqi, 56px);\n  line-height: 1.22;\n  letter-spacing: -0.045em;\n  font-weight: 530;\n}\n.rev-kpi .delta {\n  font-size: 13px;\n}\n.rev-meta {\n  color: var(--muted);\n  font-size: 12px;\n  justify-content: flex-start;\n  gap: 10px 20px;\n}\n.rev-meta span {\n  display: flex;\n  align-items: center;\n  gap: 7px;\n}\n.rev-meta span:before {\n  content: \"\";\n  width: 15px;\n  border-top: 2px dashed currentColor;\n}\n.rev-meta span:first-child:before {\n  border-top: 2px solid var(--primary);\n}\n.rev-meta b {\n  font-weight: 500;\n}\n.rev-line {\n  height: clamp(185px, 16cqi, 280px);\n  display: grid;\n  grid-template-columns: 27px 1fr;\n  gap: 9px;\n  margin: 45px 8px 30px 0;\n}\n.rev-y,\n.rev-dates {\n  display: flex;\n  justify-content: space-between;\n  color: var(--muted);\n  font-size: 11px;\n}\n.rev-y {\n  flex-direction: column;\n  text-align: right;\n  margin-block: -8px;\n}\n.rev-plot {\n  position: relative;\n  cursor: crosshair;\n  touch-action: pan-y;\n  color: var(--primary);\n  background: linear-gradient(to bottom, var(--line) 1px, transparent 1px) 0 0/100% 25%;\n  border-bottom: 1px solid var(--line);\n}\n.rev-plot:focus-visible {\n  outline: 2px solid var(--accent);\n  outline-offset: 6px;\n  border-radius: 6px;\n}\n.rev-plot svg {\n  position: absolute;\n  inset: 0;\n  height: 100%;\n  width: 100%;\n  overflow: visible;\n}\n.rev-dates {\n  position: absolute;\n  left: 0;\n  right: 0;\n  top: calc(100% + 10px);\n}\n.rev-cursor {\n  position: absolute;\n  inset: 0 auto 0 var(--rx);\n  border-left: 1px dashed currentColor;\n  pointer-events: none;\n}\n.rev-cursor i {\n  position: absolute;\n  top: var(--ry);\n  left: -1px;\n  transform: translate(-50%, -50%);\n  height: 13px;\n  width: 13px;\n  background: var(--primary);\n  border: 3px solid var(--surface);\n  box-shadow: 0 0 0 4px color-mix(in srgb, currentColor 22%, transparent);\n  border-radius: 50%;\n}\n.rev-tip {\n  position: absolute;\n  bottom: calc(100% - var(--ry) + 13px);\n  left: var(--rx);\n  transform: translateX(calc(-1 * var(--edge)));\n  border-radius: 7px;\n  line-height: 1.4;\n  padding: 6px 10px;\n  background: var(--soft);\n  color: var(--ink);\n  border: 1px solid var(--line);\n  font-size: 12px;\n  font-weight: 600;\n  white-space: pre;\n  pointer-events: none;\n  box-shadow: var(--shadow), 0 3px 12px color-mix(in srgb, var(--ink) 8%, transparent);\n}\n.rev-mix {\n  display: flex;\n  flex-direction: column;\n}\n.rev-mix .rev-head button {\n  font-size: 12px;\n}\n.rev-delta strong {\n  font-size: clamp(25px, 2.5cqi, 38px);\n  font-weight: 530;\n  letter-spacing: -0.03em;\n}\n.rev-ratio {\n  display: flex;\n  height: 12px;\n  overflow: hidden;\n  border-radius: 5px;\n  margin: 17px 0 24px;\n}\n.rev-ratio i {\n  transition: width 0.32s cubic-bezier(0.22, 0.7, 0.24, 1);\n  background: var(--kind);\n  box-shadow: inset -2px 0 var(--surface);\n}\n.rev-ratio i:nth-child(1),\n.rev-type:nth-of-type(1) {\n  --kind: var(--primary);\n  --on-kind: var(--on-primary);\n}\n.rev-ratio i:nth-child(2),\n.rev-type:nth-of-type(2) {\n  --kind: var(--chart-2-ink);\n}\n.rev-ratio i:nth-child(3),\n.rev-type:nth-of-type(3) {\n  --kind: var(--chart-3-ink);\n}\n.rev-grid .rev-type,\n.rev-key {\n  display: grid;\n  align-items: center;\n  grid-template-columns: minmax(66px, 1fr) 1fr 1fr;\n  text-align: right;\n  gap: 5px;\n}\n.rev-key {\n  padding: 0 14px 9px;\n  font-size: 12px;\n  color: var(--muted);\n}\n.rev-key span:first-child {\n  text-align: left;\n}\n.rev-grid button.rev-type {\n  background: none;\n  box-shadow: none;\n  border: 0;\n  border-radius: 10px;\n  flex: 1;\n  min-height: 53px;\n  padding: 10px 14px;\n  white-space: normal;\n}\n.rev-grid button.rev-type:hover {\n  background: var(--soft);\n}\n.rev-type span:first-child {\n  display: flex;\n  align-items: center;\n  gap: 9px;\n}\n.rev-type i {\n  display: grid;\n  place-items: center;\n  width: 18px;\n  height: 18px;\n  background: var(--kind);\n  border-radius: 6px;\n  color: var(--on-kind, var(--surface));\n}\n.rev-type[aria-pressed=\"false\"] {\n  color: var(--muted);\n}\n.rev-type[aria-pressed=\"false\"] i {\n  background: none;\n  box-shadow: inset 0 0 0 1px var(--muted);\n}\n.rev-type[aria-pressed=\"false\"] svg {\n  display: none;\n}\n.rev-type[aria-pressed=\"true\"] [data-sign=\"1\"] {\n  color: var(--success-ink);\n}\n.rev-type[aria-pressed=\"true\"] [data-sign=\"-1\"] {\n  color: var(--danger-ink);\n}\n.rev-caption {\n  padding-top: 14px;\n  border-top: 1px solid var(--line);\n  margin-top: 10px !important;\n}\n.rev-rows {\n  grid-column: 1/-1;\n}\n.rev-rows h3 small {\n  margin-left: 8px;\n}\n.rev-controls {\n  gap: 6px;\n}\n.rev-records {\n  display: grid;\n  gap: 10px;\n  grid-template-columns: repeat(3, minmax(0, 1fr));\n  margin-top: 17px;\n}\n.rev-records > button {\n  justify-content: start;\n  display: grid;\n  grid-template-columns: auto 1fr auto auto;\n  min-width: 0;\n  text-align: left;\n  padding: 14px;\n  gap: 10px;\n  background: var(--soft);\n  box-shadow: none;\n  border: 1px solid var(--hair);\n  border-radius: 12px;\n  white-space: normal;\n}\n.rev-records button span {\n  display: grid;\n  gap: 4px;\n}\n.rev-records button strong {\n  white-space: nowrap;\n}\n.rev-records > button:hover {\n  background: var(--tint);\n  border-color: var(--line);\n}\n.rev-records p {\n  color: var(--muted);\n  grid-column: 1/-1;\n}\n@media (prefers-reduced-motion: no-preference) {\n  @keyframes ml-appear {\n    from {\n      opacity: 0.45;\n      transform: translateY(5px);\n    }\n  }\n  @keyframes ml-check {\n    from {\n      transform: scale(0.64);\n      opacity: 0.4;\n    }\n  }\n  .ml-screen:not([hidden]) {\n    animation: ml-appear 0.22s ease-out;\n  }\n  .rev-type[aria-pressed=\"true\"] svg {\n    animation: ml-check 0.17s ease-out;\n  }\n  .rev-current,\n  .rev-area,\n  .rev-history {\n    transition: d 0.26s ease-out;\n  }\n  .rev-plot:not(:active) :is(.rev-tip, .rev-cursor, .rev-cursor i) {\n    transition:\n      top 0.09s,\n      bottom 0.09s,\n      left 0.09s,\n      transform 0.09s;\n  }\n}\n@media (prefers-reduced-motion: reduce) {\n  #jump-motion *,\n  #jump-motion *::before,\n  #jump-motion *::after {\n    animation: none !important;\n    transition: none !important;\n    scroll-behavior: auto !important;\n  }\n}\n@container motion (max-width:940px) {\n  .rev-records {\n    grid-template-columns: 1fr;\n  }\n  .rev-records > button {\n    padding: 10px 12px;\n  }\n}\n@container motion (max-width:805px) {\n  .rev-grid {\n    grid-template-columns: 1fr;\n  }\n  .rev-mix {\n    grid-row: 3;\n  }\n}\n@container motion (max-width:530px) {\n  #jump-motion .ml-scenes {\n    grid-column: 1/-1;\n  }\n  #jump-motion .ml-scenes button {\n    font-size: 13px;\n    min-height: 40px;\n    padding: 7px 4px;\n  }\n  #jump-motion .rev-head .ml-toggle button {\n    min-height: 36px;\n    padding: 5px 10px;\n  }\n  .rev-grid section {\n    padding: 16px;\n  }\n  .rev-line {\n    margin-top: 46px;\n  }\n  .rev-kpi strong {\n    font-size: 32px;\n  }\n  .rev-grid .rev-rows h3 small {\n    display: block;\n    margin: 2px 0 0;\n  }\n}\n@container motion (max-width:365px) {\n  #jump-motion .ml-scenes button svg {\n    display: none;\n  }\n  .rev-grid .rev-records > button {\n    gap: 6px;\n    padding: 10px 12px;\n  }\n  .rev-records > button > svg:last-child {\n    display: none;\n  }\n  .rev-records > button {\n    grid-template-columns: auto 1fr auto;\n  }\n  .rev-line {\n    margin-left: -6px;\n  }\n  .rev-type span:first-child {\n    gap: 5px;\n  }\n  .rev-grid button.rev-type,\n  .rev-key {\n    font-size: 12px;\n    padding-inline: 12px;\n    margin-inline: -8px;\n    grid-template-columns: minmax(55px, 1fr) 1fr 1fr;\n  }\n}\n.rev-ratio i:nth-child(4),.rev-type:nth-of-type(4) { --kind: var(--chart-4-ink,var(--accent)); }\n.rev-ratio i:nth-child(5),.rev-type:nth-of-type(5) { --kind: var(--chart-5-ink,var(--muted)); }\n.rev-ratio i:nth-child(6),.rev-type:nth-of-type(6) { --kind: var(--chart-6-ink,var(--ink)); }\n[data-host-chart] .rev-type span:first-child { overflow-wrap:anywhere; white-space:normal; }\n[data-host-chart] .rev-type :is(b,span) { min-width:0; overflow-wrap:anywhere; }\n[data-host-chart] .rev-y { font-variant-numeric:tabular-nums; }";
 export function create(env) {
   const {document,window,matchMedia,ResizeObserver,IntersectionObserver,setTimeout,clearTimeout,setInterval,clearInterval,requestAnimationFrame,cancelAnimationFrame,originalProps,originalEmit,Scene,icon,esc,orbitCue,orbitChartIntro,scenePortrait,placeOrbitPopover,bindColumnMenu,options,clients,plans,owners,asOf,dayKey,dailyAmounts,receipts,sumAmounts,currency,mark,avatarFor,matches,dateLabel,paymentTypes,state,$,location,download,downloadReceipts,drill,receipt,dialog,sheet}=env;
+  // Inlined into the standalone packs. The catalog never supplies content.
+// Keep business commands out of the visual surface. Only the host may execute one.
+function portableView(props, render, afterMount) {
+  const content = props.content;
+  const commands = [];
+  const text = (value) => esc(String(value ?? ""));
+  const key = (v) => Number.isFinite(v) || (typeof v === "string" && v.trim().length > 0);
+  const visible = (item) => item?.visible !== false && item?.authorized !== false && item?.readable !== false && !item?.private && !item?.masked && !item?.hidden && !item?.sensitive;
+  if (!content || typeof content !== "object" || Array.isArray(content))
+    throw TypeError("content 需要对象，不能回退到演示数据");
+  function records(rows) {
+    if (!Array.isArray(rows)) throw TypeError("请提供数组");
+    const keys = new Set();
+    return rows.filter(visible).map((r) => {
+      if (!key(r?.id) || keys.has(String(r.id)) || !key(r.label))
+        throw TypeError("每项都需要唯一 id 和非空 label");
+      keys.add(String(r.id));
+      return r;
+    });
+  }
+  function command(row, group) {
+    const a = row.action;
+    if (!a || !visible(a)) return null;
+    const scopes = [props, content, group, row, a];
+    const navigation = a.readOnly === true;
+    if (!navigation && (a.authorized !== true || scopes.some(s => s?.readOnly))) return null;
+    if (!key(a.id) || !key(a.label)) throw TypeError("操作需要 id 和 label");
+    const detail = { id:a.id };
+    if (row.id != null) detail.value = row.id;
+    if (group) detail.group = group.id;
+    const enabled = () => scopes.every(s => visible(s) && !s?.disabled && !s?.busy)
+      && (navigation ? a.readOnly === true : a.authorized === true && !scopes.some(s => s?.readOnly));
+    const index = commands.push(() => {
+      if (enabled() && typeof originalEmit === "function")
+        originalEmit(navigation ? "navigate" : "request", { ...detail });
+    }) - 1;
+    return {
+      label: text(a.label), navigation,
+      attrs: `type="button" data-view-command="${index}"${enabled() ? "" : " disabled"}`,
+    };
+  }
+  return {
+    renderItem(id) {
+      commands.length = 0;
+      if (!visible(props) || !visible(content)) return "";
+      return render(id, content, { text, key, records, command, visible });
+    },
+    bindItem(root) {
+      const buttons = root.querySelectorAll("[data-view-command]");
+      root.dataset.viewCommands = String(commands.length);
+      buttons.forEach(b => b.onclick = commands[Number(b.dataset.viewCommand)]);
+      const dispose = afterMount?.(root);
+      return () => {
+        buttons.forEach(b => b.onclick = null);
+        dispose?.();
+      };
+    },
+  };
+}
 
+// Reuse the catalog frame, including its container breakpoints. A context
+// switch may change the row labels, never grant the source demo's actions.
+function portablePanel(props, render, afterMount) {
+  let rows;
+  return portableView(props, (id, c, tools) => {
+    const { text, key, records, command } = tools;
+    rows = records(c.rows);
+    function requireField(ok, message) {
+      if (!ok) throw TypeError(id+" · "+message);
+    }
+    const controls = new Map();
+    for (const row of rows) {
+      const a = row.action;
+      requireField(!a || (a.id==="open" && a.readOnly===true), "仅支持按对象键打开");
+      const handle = command(row);
+      const pressed = row.id===props.selected;
+      controls.set(row, (handle?.attrs ?? 'type="button" disabled data-static')+
+        ' data-id="'+text(row.id)+'" aria-pressed="'+pressed+'"');
+    }
+    const label = props.title ?? c.label;
+    const title = key(label) && props.showTitle!==false ? '<h3>'+text(label)+'</h3>' : "";
+    const body = rows.length ? render(id, c, rows, {
+      ...tools, requireField, attrs:r=>controls.get(r),
+      amount:n=>Number.isFinite(n) && n>=0,
+      note:r=>key(r.note) ? text(r.note) : ""
+    }) : '<small role="status">'+text(c.empty ?? "暂无记录")+'</small>';
+    return '<div class="kit-grid" style="grid-template-columns:minmax(0,1fr)">'+
+      '<article class="kit-cell'+(title?"":" original-bare")+'" id="'+id+'" data-portable-panel>'+
+      title+'<div class="kit-body">'+body+'</div></article></div>';
+  }, root => afterMount?.(root,rows));
+}
+
+// Shared by both calendar views. Positions use civil days in UTC and an
+// inclusive end. Neither office hours nor weekdays are presumed.
+function portableDays(rows) {
+  function day(value) {
+    const stamp=Date.parse(value);
+    if(typeof value!=="string" || !/^\d{4}-\d{2}-\d{2}$/.test(value) ||
+      !Number.isFinite(stamp) || new Date(stamp).toISOString().slice(0,10)!==value)
+      throw TypeError("区间需提供有效的 YYYY-MM-DD 日期");
+    return stamp/86400000;
+  }
+  const bars=rows.map(r=>{
+    const begin=day(r.start), end=day(r.end);
+    if(end<begin)throw TypeError("结束日期不能早于开始日期");
+    return {r,begin,end};
+  });
+  const min=bars.reduce((n,b)=>Math.min(n,b.begin),Infinity);
+  const max=bars.reduce((n,b)=>Math.max(n,b.end),-Infinity);
+  const size=max-min+1;
+  return {start:new Date(min*86400000).toISOString().slice(0,10),end:new Date(max*86400000).toISOString().slice(0,10),
+    size,bars:bars.map(({r,begin,end})=>({r,left:(begin-min)/size*100,width:(end-begin+1)/size*100}))};
+}
+
+// A review is a request to the host, never a local change of business state.
+// The source system re-checks version, permissions and conflicts on submission.
+function portableReview(props,id){
+  let rows, origin, c, request;
+  const allowed=o=>o && o.authorized!==false && o.visible!==false && o.readable!==false &&
+    !o.hidden && !o.private && !o.masked && !o.sensitive && !o.busy && !o.disabled;
+  const transfer=id==="res-transfer";
+  return portableView(props, (component,data,{records,key,text})=>{
+    c=data;
+    const label=key(c.label)?text(c.label):"";
+    if(component!==id || !label || !Array.isArray(c.rows) || !key(c.version))throw TypeError("请提供标题、版本和待复核数据");
+    rows=records(c.rows.filter(allowed));
+    let body;
+    if(transfer){
+      origin=c.source;
+      if(!allowed(origin)||!key(origin.id)||!key(origin.label)||!key(c.record))
+        throw TypeError("请提供可见的当前归属和对象");
+      rows=rows.filter(r=>r.available===true && r.authorized===true && String(r.id)!==String(origin.id));
+      body='<div class="rk-source"><small>当前归属</small><b>'+text(origin.label)+'</b></div>'+
+        '<label class="rk-target-select">目标<select data-target><option disabled selected value="">请选择</option>'+
+        rows.map((r,i)=>'<option value="'+i+'">'+text(r.label)+'</option>').join("")+'</select></label>';
+    }else {
+      if(rows.length!==c.rows.length || rows.some(r=>!key(r.before)||!key(r.after)))throw TypeError("必须能够核对全部变更");
+      body='<div class="wf-changes"><div><small>对象</small><small>当前</small><small>拟变更</small></div>'+
+        rows.map(r=>'<div><span>'+text(r.label)+'</span><span>'+text(r.before)+'</span><b>'+text(r.after)+'</b></div>').join("")+'</div>';
+    }
+    const empty=transfer?"暂无可选目标":"暂无变更";
+    const title=props.showTitle===false?"":'<h3>'+label+'</h3>';
+    request=transfer?"转移":"变更";
+    return '<div class="kit-grid" style="grid-template-columns:minmax(0,1fr)"><article class="kit-cell" id="'+id+'">'+title+
+      '<div class="kit-body">'+body+'<small role="status">'+text(rows.length?c.note||"":empty)+'</small>'+
+      '<div class="'+(transfer?"rk-confirm":"wf-line")+'"><button type="button" data-cancel hidden>取消</button>'+
+      '<button class="'+(transfer?"primary":"wf-primary")+'" type="button" data-confirm disabled>核对'+request+'</button></div></div></article></div>';
+  },root=>{
+    const select=root.querySelector("[data-target]"),accept=root.querySelector("[data-confirm]"),cancel=root.querySelector("[data-cancel]");
+    if(!accept)return;
+    const sourceKey=origin?.id,recordKey=c.record;
+    const snapshot=rows.map(({id,before,after})=>({id,before,after}));
+    const stillCurrent=(r,i)=>c.rows?.includes(r) && r.id===snapshot[i].id &&
+      r.before===snapshot[i].before && r.after===snapshot[i].after;
+    const status=root.querySelector("[role=status]");
+    const writable=o=>allowed(o) && !o.readOnly;
+    const version=c.version, target=()=>select?.value?rows[Number(select.value)]:null;
+    const permitted=()=>writable(props)&&writable(c)&&c.authorized===true && c.version===version && rows.length>0 &&
+      (transfer ? writable(origin)&&c.source===origin&&origin.id===sourceKey&&c.record===recordKey&&
+        writable(target())&&target().available===true&&target().authorized===true&&stillCurrent(target(),Number(select.value)) :
+        rows.every(writable)&&c.rows.length===rows.length&&rows.every(stillCurrent));
+    const reset=()=>{
+      cancel.hidden=true; accept.textContent="核对"+request;accept.disabled=!permitted();
+      if(select)select.disabled=!writable(c)||!writable(props)||c.authorized!==true||!rows.length;
+      if(rows.length)status.textContent=c.note||"";
+    };
+    reset();
+    if(select)select.onchange=reset;
+    cancel.onclick=reset;
+    accept.onclick=()=>{
+      if(!permitted())return reset();
+      if(cancel.hidden){
+        if(select)select.disabled=true;
+        status.textContent=transfer?origin.label+" → "+target().label:"待确认 "+rows.length+" 项";
+        cancel.hidden=false;accept.textContent="确认"+request;
+        return;
+      }
+      const payload=transfer?{action:"transfer",version,id:c.record,from:origin.id,to:target().id}:
+        {action:"apply",version,changes:rows.map(({id,before,after})=>({id,before,after}))};
+      accept.disabled=true;cancel.hidden=true;
+      status.textContent="等待业务系统确认";
+      originalEmit("request",payload);
+    };
+    return ()=>{accept.onclick=cancel.onclick=null;if(select)select.onchange=null;};
+  });
+}
   function percentChange(value, base) {
   const n = base ? (100 * (value - base)) / base : null;
   return n === null
     ? `<small>无对照</small>`
     : `<span class="delta ${n < 0 ? "down" : ""}">${icon(n < 0 ? "ArrowDownRight" : "ArrowUpRight", 13)}${Math.abs(n).toFixed(1)}%</span>`;
 }
+
+// The two portable control labs share key checks and a single-flight save.
+// Do not commit local state on a request alone or after update/destroy.
+const orbitLabInput = (() => {
+  const named = s => typeof s === "string" && !!s.trim();
+  const visible = r => !!r && r.visible !== false && r.authorized !== false;
+  function records(rows) {
+    return Array.isArray(rows) && [...rows].every(r => visible(r) && named(r.label) &&
+      (named(r.id) || Number.isFinite(r.id)) && (r.note == null || named(r.note))) &&
+      new Set(rows.map(r => String(r.id))).size === rows.length;
+  }
+  function writer(props) {
+    const controller = new AbortController();
+    const {signal} = controller;
+    const enabled = props.authorized === true && !props.readOnly && !props.disabled && typeof props.save === "function";
+    let pending = false;
+    return {
+      enabled,
+      get pending() { return pending; },
+      async send(payload, paint, finish) {
+        if (!enabled || pending || signal.aborted) return;
+        pending = true;
+        paint();
+        let ok = false;
+        try {
+          const receipt = await props.save({...payload,signal});
+          ok = receipt?.ok === true;
+        } catch {
+          // An unconfirmed request must leave the last acknowledged state intact.
+        }
+        pending = false;
+        if (!signal.aborted) finish(ok);
+      },
+      dispose: () => controller.abort()
+    };
+  }
+  return {named,visible,records,writer};
+})();
 
 // Fictional floor, local settings only. Reuse the same room state across plan and controls.
 const orbitSpaceLab = (() => {
@@ -104,8 +327,118 @@ const orbitSpaceLab = (() => {
       </div>
     </section>`;
   }
+  function mountZones(root, props, emit) {
+    const {named, visible, records, writer} = orbitLabInput;
+    const {rows, label, picture} = props.data;
+    if (props.authorized === false || !visible(props.data)) {
+      root.replaceChildren();
+      return;
+    }
+    if (!named(label) || !records(rows)) throw TypeError("请提供分区名称与可见、唯一的分区记录");
+    if (!rows.length) {
+      root.textContent = props.emptyLabel || "暂无分区";
+      return;
+    }
+    const coordinate = n => Number.isFinite(n) && n >= 0 && n <= 100;
+    if (rows.some(r => typeof r.enabled !== "boolean" ||
+      (picture && (!coordinate(r.x) || !coordinate(r.y))))) throw TypeError("分区需提供开关状态，配图时需提供百分比坐标");
+    if (picture != null && (!named(picture.src) || !named(picture.alt) ||
+      !/^(https?:|blob:)$/.test(new URL(picture.src, "https://local.invalid/").protocol)))
+      throw TypeError("请提供有效的分区图与替代文本");
+    root.setAttribute("aria-label",label);
+    const save = writer(props);
+    const num = i => String(i+1).padStart(2,"0");
+    const state = rows.map(r => ({...r}));
+    let selected = Math.max(0,state.findIndex(r => r.id === props.selected));
+    const map = picture ? `<div class="sl-stage"><div class="sl-plan">
+      <img alt="${esc(picture.alt)}" draggable="false">
+      ${state.map((r,i)=>`<button type="button" class="sl-marker" data-sl-pin="${i}" aria-controls="sl-device-panel"
+         style="left:${r.x}%;top:${r.y}%"><span>${num(i)}</span></button>`).join("")}
+    </div></div>` : "";
+    root.innerHTML = `<div class="sl-console sl-zones"><div class="sl-grid">
+      <section class="sl-board">
+        <div class="sl-row sl-floor-head"><h3>${icon("Layers3",20)}${esc(label)}</h3>
+          <div class="sl-summary"><span>已开启 <b></b></span></div>
+        </div>
+        ${map}
+        <div class="sl-rooms" role="group" aria-label="选择区域">
+          ${state.map((r,i)=>`<button type="button" class="sl-room" data-sl-room="${i}" aria-controls="sl-device-panel">
+            <span class="sl-room-id" aria-hidden="true">${num(i)}</span><b>${esc(r.label)}</b>
+            <span class="sl-room-stats"></span><span class="sl-selected">${icon("Check",16)}</span>
+          </button>`).join("")}
+        </div>
+      </section>
+      <section class="sl-inspector" id="sl-device-panel" aria-label="选中区域">
+        <h3 class="sl-name"></h3><small class="sl-sensor"></small>
+        <label class="sl-row sl-lighting"><span></span><input class="ui-switch" type="checkbox" role="switch"></label>
+        <div class="sl-row sl-feedback"><span role="status"></span></div>
+      </section>
+    </div></div>`;
+    const el = s => root.querySelector(s);
+    const toggle = el(".ui-switch");
+    const buttons = root.querySelectorAll("[data-sl-room],[data-sl-pin]");
+    const index = b => Number(b.dataset.slRoom ?? b.dataset.slPin);
+    const writable = row => save.enabled && row.editable === true;
+    const status = r => r.enabled ? "已开启" : "已关闭";
+    const img = el(".sl-plan img");
+    if (img) {
+      // Keep the lightweight switches adjacent to the selectors when the plan
+      // occupies the left panel. A missing image falls back to the two panels.
+      const list = el(".sl-rooms");
+      el(".sl-inspector").prepend(list);
+      img.onerror = () => {
+        el(".sl-stage")?.remove();
+        el(".sl-board").append(list);
+      };
+      img.src = picture.src;
+    }
+    function paint(feedback) {
+      el(".sl-summary b").textContent = state.filter(r => r.enabled).length + " / " + state.length;
+      buttons.forEach(b => {
+        const i = index(b), r = state[i];
+        b.setAttribute("aria-pressed",i === selected);
+        b.setAttribute("aria-label",r.label + "，" + status(r));
+        b.disabled = save.pending;
+        const text = b.querySelector(".sl-room-stats");
+        if (text) text.textContent = status(r);
+      });
+      const row = state[selected];
+      el(".sl-name").textContent = row.label;
+      el(".sl-sensor").textContent = row.note || "";
+      el(".sl-lighting span").textContent = status(row);
+      toggle.checked = row.enabled;
+      toggle.disabled = save.pending || !writable(row);
+      toggle.setAttribute("aria-label",row.label);
+      el("[role=status]").textContent = feedback || (writable(row) ? "" : "只读");
+    }
+    buttons.forEach(button => button.onclick = () => {
+      if (save.pending) return;
+      selected = index(button);
+      paint();
+      emit("select",{id:state[selected].id});
+    });
+    toggle.onchange = () => {
+      const row = state[selected], enabled = toggle.checked;
+      toggle.checked = row.enabled;
+      if (!writable(row) || row.enabled === enabled) return;
+      const request = {action:"toggle",id:row.id,enabled};
+      save.send(request, () => paint("等待确认"), ok => {
+        if (ok) row.enabled = enabled;
+        paint(ok ? "已确认" : "未确认，保留原状态");
+        emit(ok ? "change" : "error",request);
+      });
+    };
+    paint();
+    return () => {
+      save.dispose();
+      buttons.forEach(b => b.onclick = null);
+      toggle.onchange = null;
+      if (img) img.onerror = null;
+    };
+  }
   function mount(root, props = {}, emit = () => {}) {
     const source = props.data;
+    if (source?.kind === "zones") return mountZones(root,props,emit);
     // Anchors and lighting masks belong to the three zones in this exact illustration.
     if (source && (!Array.isArray(source.rooms) || source.rooms.length!==zones.length ||
       !source.rooms.every(r=>r?.id!=null && r.name && Number.isFinite(r.actual) &&
@@ -363,7 +696,7 @@ const orbitCashLab = (() => {
   ].map(([name, iconName, amount, items]) => ({ name, iconName, amount, items }));
   const total = (values) => values.reduce((a, b) => a + b, 0);
   const sum = (rows) => total(rows.map((row) => row[2]));
-  const money = (value) => "¥" + value.toLocaleString("zh-CN");
+  const legacyMoney = (value) => "¥" + value.toLocaleString("zh-CN");
   function scale(groups) {
     // Map the entire budget onto 120 arc units. Pending changes shift downstream boundaries.
     const arc = 'd="M 18 160 a142 142 0 0 1 284 0" stroke-width="31" fill="none" pathLength="120"';
@@ -376,15 +709,40 @@ const orbitCashLab = (() => {
       <g class="cl-needle"><path d="M34 160l9 -4v8Z" fill="var(--ink)"/></g>
     </svg>`;
   }
+  const amount = n => Number.isSafeInteger(n) && n>=0;
+  function allocation(data) {
+    const {named,visible,records} = orbitLabInput;
+    const {label,unit,limit,groups} = data;
+    if (!named(label) || !named(unit) || !amount(limit) || !limit || !records(groups) ||
+      !groups.length || groups.length > 4 || data.complete === false || data.additive === false ||
+      data.mixedCurrency || data.mixedUnits || total(groups.map(g => g.amount)) > limit)
+      throw TypeError("分配需同一单位、正整数总额和一至四个完整分组");
+    return groups.map(group => {
+      const items = group.items ?? [];
+      if (!amount(group.amount) || !amount(group.min ?? 0) || !Array.isArray(items) ||
+        (group.unit != null && group.unit !== unit) ||
+        ![...items].every(r => visible(r) && named(r.label) && amount(r.value) &&
+          (r.unit == null || r.unit === unit) && (r.note == null || named(r.note))))
+        throw TypeError("分组需提供同单位非负整数，明细需有名称及占用量");
+      const minimum = Math.max(group.min ?? 0,total(items.map(r => r.value)));
+      if (minimum > group.amount) throw RangeError("分配量不得小于已占用量或指定下限");
+      return {id:group.id,name:group.label,amount:group.amount,minimum,
+        items:items.map(r => [r.label,r.note,r.value])};
+    });
+  }
   function mount(root, props = {}, emit = () => {}) {
     const data = props.data;
+    const portable = data?.kind === "allocation";
+    if (portable && (props.authorized === false || !orbitLabInput.visible(data))) {
+      root.replaceChildren();
+      return;
+    }
     const limit = data ? data.limit : 120000;
-    const groups = data ? data.groups : sampleGroups;
+    const groups = portable ? allocation(data) : data ? data.groups : sampleGroups;
     const date = data ? data.month : "2026-11";
     const [year,month] = String(date).split("-");
-    const last = new Date(Date.UTC(+year,+month,0)).getUTCDate();
-    const amount = n => Number.isSafeInteger(n) && n>=0;
-    if (data && (!/^\d{4}-(0[1-9]|1[0-2])$/.test(date) || !amount(limit) || !limit ||
+    const last = portable ? null : new Date(Date.UTC(+year,+month,0)).getUTCDate();
+    if (!portable && data && (!/^\d{4}-(0[1-9]|1[0-2])$/.test(date) || !amount(limit) || !limit ||
       !Array.isArray(groups) || !groups.length || groups.length>4 ||
       !groups.every(g=>g?.id!=null && g.name && amount(g.amount) && Array.isArray(g.items) &&
         g.items.every(t=>Array.isArray(t) && t[0] && Number.isInteger(t[1]) && t[1]>0 && t[1]<=last &&
@@ -393,28 +751,32 @@ const orbitCashLab = (() => {
       root.textContent = "暂无可试算的预算记录";
       return;
     }
+    const save = portable ? orbitLabInput.writer(props) : null;
+    const money = portable ? n => n.toLocaleString("zh-CN") + " " + data.unit : legacyMoney;
+    const minimum = group => group.minimum ?? sum(group.items);
+    if (portable) root.setAttribute("aria-label",data.label);
     let selected = Math.max(0,groups.findIndex(g=>g.id===props.selected)),
       filter = "all",
       undo = null;
     let saved = groups.map((g) => g.amount);
     let plan = saved.slice();
-    root.innerHTML = `<div class="cl-wrap">
+    root.innerHTML = `<div class="cl-wrap${portable ? " cl-allocation" : ""}">
       <div class="cl-grid">
         <section class="cl-wallet">
-          <div class="cl-line"><h3>${icon("Wallet", 19)}${data?esc(data.name||"预算计划"):"运营部预算"}</h3><small>${year} 年 ${month} 月</small></div>
+          <div class="cl-line"><h3>${icon(portable ? "Layers3" : "Wallet", 19)}${portable ? esc(data.label) : data?esc(data.name||"预算计划"):"运营部预算"}</h3><small>${portable ? esc(data.unit) : year+" 年 "+month+" 月"}</small></div>
           <div class="cl-arc">${scale(groups)}
-            <div><small class="cl-free-label"></small><strong class="cl-reserve"></strong><span>总额 ${money(limit)}</span></div>
+            <div><small class="cl-free-label"></small><strong class="cl-reserve"></strong><span>总额 ${esc(money(limit))}</span></div>
           </div>
-          <div class="cl-line cl-breakdown"><small>预算科目</small><small class="cl-total"></small></div>
-          <div class="cl-choices" role="group" aria-label="选择预算科目">
+          <div class="cl-line cl-breakdown"><small>${portable ? "分配项目" : "预算科目"}</small><small class="cl-total"></small></div>
+          <div class="cl-choices" role="group" aria-label="${portable ? "选择分配项目" : "选择预算科目"}">
           ${groups
             .map(
               (
                 group,
                 i,
               ) => `<button type="button" data-cl-group="${i}" style="--cl-color:var(--cl-${i})">
-            <span class="cl-token">${icon(data?sampleGroups[i].iconName:group.iconName, 18)}</span>
-            <span class="cl-subject">${esc(group.name)}<small>应付合计 ${money(sum(group.items))}</small></span>
+            <span class="cl-token">${portable ? String(i+1).padStart(2,"0") : icon(data?sampleGroups[i].iconName:group.iconName, 18)}</span>
+            <span class="cl-subject">${esc(group.name)}<small>${portable ? "下限" : "应付合计"} ${esc(money(minimum(group)))}</small></span>
             <b></b>${icon("ChevronRight", 15)}
             </button>`,
             )
@@ -430,12 +792,12 @@ const orbitCashLab = (() => {
             <div class="cl-line cl-controls">
               <small role="status" class="cl-result"></small>
               <button type="button" class="plain" data-cl-undo>${icon("RotateCcw", 15)}<span>还原试算</span></button>
-              <button type="button" class="primary" data-cl-save>保存计划</button>
+              <button type="button" class="primary" data-cl-save ${portable && !save.enabled ? "hidden" : ""}>保存计划</button>
             </div>
           </section>
           <section class="cl-invoices">
             <div class="cl-line"><h3 class="cl-ledger-name"></h3>
-              <div class="cl-filter" role="group" aria-label="按支付状态筛选">
+              ${portable ? "" : `<div class="cl-filter" role="group" aria-label="按支付状态筛选">
               ${[
                 ["all", "全部"],
                 ["paid", "已付"],
@@ -445,7 +807,7 @@ const orbitCashLab = (() => {
                   ([key, name]) => `<button type="button" data-cl-filter="${key}">${name}</button>`,
                 )
                 .join("")}
-              </div>
+              </div>`}
             </div>
             <ul class="cl-list"></ul>
             <div class="cl-line cl-foot"><small></small><strong></strong></div>
@@ -461,7 +823,7 @@ const orbitCashLab = (() => {
     const result = el(".cl-result");
     function update(message) {
       const group = groups[selected];
-      const spent = sum(group.items);
+      const spent = minimum(group);
       const free = limit - total(plan);
       const amount = plan[selected];
       const dirty = plan.filter((v, i) => v !== saved[i]).length;
@@ -472,8 +834,8 @@ const orbitCashLab = (() => {
       );
       range.setAttribute("aria-valuetext", money(amount));
       el(".cl-budget").textContent = money(amount);
-      el(".cl-note").textContent = "科目结余 " + money(amount - spent);
-      el(".cl-start").textContent = "已保存 " + money(saved[selected]);
+      el(".cl-note").textContent = (portable ? "可调减 " : "科目结余 ") + money(amount - spent);
+      el(".cl-start").textContent = (portable ? "当前 " : "已保存 ") + money(saved[selected]);
       el(".cl-total").textContent = "已分配 " + money(limit - free);
       el(".cl-free-label").textContent = dirty ? "试算后待分配" : "待分配";
       el(".cl-reserve").textContent = money(free);
@@ -490,14 +852,29 @@ const orbitCashLab = (() => {
         choice.setAttribute("aria-pressed", String(i === selected));
         choice.querySelector("b").textContent = money(plan[i]);
       });
-      back.disabled = !dirty && !undo;
+      if (portable) {
+        range.disabled = save.pending || range.min === range.max || !!props.readOnly;
+        all("[data-cl-group]").forEach(button => button.disabled = save.pending);
+      }
+      back.disabled = !!save?.pending || !dirty && !undo;
       back.querySelector("span").textContent = dirty || !undo ? "还原试算" : "撤销保存";
-      apply.disabled = !dirty || !!props.readOnly;
-      const status = message || (dirty ? `${dirty} 项待保存` : "计划已保存");
+      apply.disabled = !dirty || !!props.readOnly || portable && (!save.enabled || save.pending);
+      const status = message || (portable
+        ? dirty ? `${dirty} 项试算变更` : props.readOnly ? "只读" : save.enabled ? "尚无变更" : "仅供试算"
+        : dirty ? `${dirty} 项待保存` : "计划已保存");
       if (result.textContent !== status) result.textContent = status;
     }
     function ledger() {
       const group = groups[selected];
+      if (portable) {
+        el(".cl-ledger-name").textContent = group.name + " · 占用明细";
+        el(".cl-list").innerHTML = group.items.map(([label,note,value],index) =>
+          `<li style="--cl-i:${index}"><span>${esc(label)}${note ? `<small>${esc(note)}</small>` : ""}</span><b>${esc(money(value))}</b></li>`
+        ).join("");
+        el(".cl-foot small").textContent = group.items.length ? `${group.items.length} 项合计` : "未附明细";
+        el(".cl-foot strong").textContent = group.items.length ? money(sum(group.items)) : "";
+        return;
+      }
       const items = group.items.filter((t) => filter === "all" || t[3] === (filter === "paid"));
       el(".cl-ledger-name").textContent = group.name + " · 应付明细";
       all("[data-cl-filter]").forEach((b) =>
@@ -515,19 +892,20 @@ const orbitCashLab = (() => {
     function show(message) {
       const group = groups[selected];
       el(".cl-active").style.setProperty("--cl-color", `var(--cl-${selected})`);
-      el(".cl-name").textContent = group.name + " · 预算试算";
-      range.setAttribute("aria-label", group.name + "预算（元）");
+      el(".cl-name").textContent = group.name + (portable ? " · 分配额度" : " · 预算试算");
+      range.setAttribute("aria-label", group.name + (portable ? "分配量（"+data.unit+"）" : "预算（元）"));
       // Committed payments set the floor. Other subjects retain their pending allocations.
-      range.min = String(sum(group.items));
+      range.min = String(minimum(group));
       range.max = String(limit - total(plan) + plan[selected]);
       range.value = String(plan[selected]);
       range.disabled = range.min === range.max;
-      el(".cl-min").textContent = "应付 " + money(+range.min);
+      el(".cl-min").textContent = (portable ? "下限 " : "应付 ") + money(+range.min);
       el(".cl-max").textContent = "可调至 " + money(+range.max);
       update(message);
       ledger();
     }
     range.oninput = () => {
+      if (range.disabled) return;
       plan[selected] = range.valueAsNumber;
       update();
     };
@@ -549,6 +927,16 @@ const orbitCashLab = (() => {
         }),
     );
     apply.onclick = () => {
+      if (apply.disabled) return;
+      if (portable) {
+        const draft = plan.slice();
+        const request = {action:"allocate",unit:data.unit,groups:groups.map((group,i)=>({id:group.id,amount:draft[i]}))};
+        return save.send(request, () => update("等待确认"), ok => {
+          if (ok) saved = draft;
+          update(ok ? "已确认保存" : "未确认，已保留试算");
+          emit(ok ? "change" : "error",request);
+        });
+      }
       if (data) return emit("request",{action:"save",month:date,
         groups:groups.map((g,i)=>({id:g.id,amount:plan[i]}))});
       undo = saved;
@@ -557,6 +945,7 @@ const orbitCashLab = (() => {
       back.focus({ preventScroll: true });
     };
     back.onclick = () => {
+      if (back.disabled) return;
       const cancel = plan.some((v, i) => v !== saved[i]);
       if (!cancel) {
         saved = undo;
@@ -569,6 +958,7 @@ const orbitCashLab = (() => {
     };
     show();
     return () => {
+      save?.dispose();
       range.oninput = apply.onclick = back.onclick = null;
       all("[data-cl-group],[data-cl-filter]").forEach(b=>b.onclick=null);
     };
@@ -583,9 +973,13 @@ const orbitMotionLab = (() => {
     ["space", "空间控制", "PanelsTopLeft"],
     ["cash", "资金计划", "Wallet"],
   ];
-  const keys = ["新购", "续费", "增购"];
+
   function mountRevenue(root, props = {}, emit = () => {}) {
-    const data = props.data;
+    const data = props.data, c=props.content;
+    const keys = c ? [...new Set(data.rows.map(r=>r.type))] : ["新购", "续费", "增购"];
+    const money = c ? n=>n.toLocaleString("zh-CN",{maximumFractionDigits:10})+(c.unit?" "+c.unit:"") : currency;
+    const controls=c ? [...root.querySelectorAll("[data-host-entry]")] : [];
+    const scope=c?"记录":"回款";
     const ledger = data ? data.rows : receipts;
     const asOf = data && Date.parse(data.asOf);
     const date = data ? n => new Date(asOf + 86400000 * n).toISOString().slice(0,10) : dayKey;
@@ -606,16 +1000,16 @@ const orbitMotionLab = (() => {
       total = 0;
     const included = new Set(keys);
     const stamp = (n) => date(n).slice(5).replace("-", "/");
-    const signed = (n) => (n < 0 ? "−" : n > 0 ? "+" : "") + currency(Math.abs(n));
+    const signed = (n) => (n < 0 ? "−" : n > 0 ? "+" : "") + money(Math.abs(n));
     const all = (sel, fn) => root.querySelectorAll(sel).forEach(fn);
     root.innerHTML = `<div class="rev-grid">
  <section class="rev-chart">
- <div class="rev-head"><h3>订阅实收</h3>
- <div class="ml-toggle" role="group" aria-label="分析时段">${[7, 14, 30].map((d) => `<button data-rev-span="${d}">${d} 天</button>`).join("")}</div></div>
+ <div class="rev-head"><h3>${c?esc(c.label):"订阅实收"}</h3>
+ ${c?`<small>近 ${span} 天</small>`:`<div class="ml-toggle" role="group" aria-label="分析时段">${[7, 14, 30].map((d) => `<button data-rev-span="${d}">${d} 天</button>`).join("")}</div>`}</div>
  <div class="rev-kpi"><strong></strong><span></span></div>
  <div class="rev-meta"><span></span><span>上期 <b></b></span></div>
  <div class="rev-line"><div class="rev-y" aria-hidden="true"></div>
- <div class="rev-plot" role="slider" aria-label="按日查看实收，按左右方向键更改日期" tabindex="0" aria-valuemax="0">
+ <div class="rev-plot" role="slider" aria-label="按日查看${c?esc(c.label):"实收"}，按左右方向键更改日期" tabindex="0" aria-valuemax="0">
  <svg viewBox="0 0 700 200" preserveAspectRatio="none" aria-hidden="true">
  <defs><linearGradient id="rev-wash" x1="0" y1="0" x2="0" y2="1"><stop stop-color="currentColor" stop-opacity=".30"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs>
  <path class="rev-area" fill="url(#rev-wash)"/>
@@ -625,11 +1019,11 @@ const orbitMotionLab = (() => {
  <div class="rev-dates" aria-hidden="true"></div></div></div>
  </section>
  <section class="rev-mix">
- <div class="rev-head"><h3>回款构成</h3><button class="plain" data-rev-all>${icon("RotateCcw", 15)}全部类型</button></div>
+ <div class="rev-head"><h3>${c?"分组":"回款"}构成</h3><button class="plain" data-rev-all>${icon("RotateCcw", 15)}全部类型</button></div>
  <div class="rev-delta"></div>
  <div class="rev-ratio" aria-hidden="true">${keys.map(() => "<i></i>").join("")}</div>
- <div class="rev-key"><span>计入分析</span><span>本期金额</span><span>较上期</span></div>
- ${keys.map((key, i) => `<button class="rev-type" data-rev-type="${key}" aria-pressed="true"><span><i>${icon("Check", 13)}</i>${key}</span><b></b><span></span></button>`).join("")}
+ <div class="rev-key"><span>计入分析</span><span>本期${c?"合计":"金额"}</span><span>较上期</span></div>
+ ${keys.map((key, i) => `<button class="rev-type" data-rev-type="${esc(key)}" aria-pressed="true"><span><i>${icon("Check", 13)}</i>${esc(key)}</span><b></b><span></span></button>`).join("")}
  <small class="rev-caption" role="status"></small></section>
  <section class="rev-rows"><div class="rev-head"><h3></h3><div class="rev-controls">
  <button class="icon-btn" aria-label="前一天" data-rev-step="-1">${icon("ChevronLeft", 16)}</button>
@@ -642,7 +1036,7 @@ const orbitMotionLab = (() => {
         y = 100 * (1 - value / peak);
       plot.style.setProperty("--rx", x + "%");
       plot.style.setProperty("--ry", y + "%");
-      find(".rev-tip").textContent = `${stamp(d)}  ${currency(value)}`;
+      find(".rev-tip").textContent = `${stamp(d)}  ${money(value)}`;
       find(".rev-tip").style.setProperty("--edge", x + "%");
     }
     function pin(d, notify = true) {
@@ -650,26 +1044,29 @@ const orbitMotionLab = (() => {
       point(day);
       plot.setAttribute("aria-valuemin", 1 - span);
       plot.setAttribute("aria-valuenow", day);
-      plot.setAttribute("aria-valuetext", `${date(day)}，${currency(series[day + span - 1])}`);
+      plot.setAttribute("aria-valuetext", `${date(day)}，${money(series[day + span - 1])}`);
       const entries = rows.filter((r) => r.day === day);
       find(".rev-rows h3").innerHTML =
-        `${stamp(day)} 入账明细 <small>${entries.length} 笔 · ${currency(sumAmounts(entries))}</small>`;
+        `${stamp(day)} ${c?"记录":"入账"}明细 <small>${entries.length} 笔 · ${esc(money(sumAmounts(entries)))}</small>`;
       all("[data-rev-step]", (b) => {
         const next = day + Number(b.dataset.revStep);
         b.disabled = next > 0 || next <= -span;
       });
-      find(".rev-records").innerHTML =
+      if(c && entries.length) find(".rev-records").replaceChildren(...entries.map(r=>controls[r.index]));
+      else find(".rev-records").innerHTML =
         entries
           .map(
             (r) => {
               const logo = data
                 ? `<span class="mark" aria-hidden="true" style="--color:var(--primary)">${esc([...String(r.client)][0])}</span>`
                 : mark(r.client);
-              return `<button data-receipt="${esc(r.id)}">${logo}<span><b>${data?esc(r.client):clients[r.client]}</b><small>${r.type} · ${data?esc(r.plan):plans[r.plan].name}</small></span><strong>${currency(r.amount)}</strong>${icon("ChevronRight", 14)}</button>`;
+              return `<button data-receipt="${esc(r.id)}">${logo}<span><b>${data?esc(r.client):clients[r.client]}</b><small>${r.type} · ${data?esc(r.plan):plans[r.plan].name}</small></span><strong>${money(r.amount)}</strong>${icon("ChevronRight", 14)}</button>`;
             },
           )
           .join("") ||
-        `<p>当日没有符合条件的回款。<button class="plain" data-rev-reset>查看全部类型</button></p>`;
+        `<p>当日没有符合条件的${scope}。<button class="plain" data-rev-reset>查看全部类型</button></p>`;
+      // Only records in the selected day and group can have visible commands.
+      if(c) props.section.dataset.viewCommands = String(entries.filter(r=>controls[r.index].hasAttribute("data-view-command")).length);
       if (notify) emit("select",{date:date(day),day,span,types:[...included],amount:sumAmounts(entries)});
     }
     function draw(notify = true) {
@@ -685,7 +1082,7 @@ const orbitMotionLab = (() => {
         );
       series = daily(rows, 0);
       const history = daily(previous, -span);
-      peak = Math.max(4000, Math.ceil(Math.max(...series, ...history) / 4000) * 4000);
+      peak = c ? Math.max(...series,...history)||1 : Math.max(4000, Math.ceil(Math.max(...series, ...history) / 4000) * 4000);
       const line = (values) =>
         values
           .map((v, i) => `${i ? "L" : "M"}${(700 * i) / (span - 1)},${200 - (200 * v) / peak}`)
@@ -694,17 +1091,17 @@ const orbitMotionLab = (() => {
       find(".rev-current").setAttribute("d", shape);
       find(".rev-area").setAttribute("d", shape + " L700 200H0Z");
       find(".rev-history").setAttribute("d", line(history));
-      find(".rev-kpi strong").textContent = currency(total);
+      find(".rev-kpi strong").textContent = money(total);
       find(".rev-kpi > span").innerHTML = percentChange(total, before);
       find(".rev-meta span").textContent = `${stamp(1 - span)} – ${stamp(0)} · ${rows.length} 笔`;
-      find(".rev-meta b").textContent = currency(before);
+      find(".rev-meta b").textContent = money(before);
       find(".rev-dates").innerHTML = Array.from(
         { length: 4 },
         (_, i) => `<span>${stamp(Math.round((i * (span - 1)) / 3) + 1 - span)}</span>`,
       ).join("");
       find(".rev-y").innerHTML = Array.from(
         { length: 5 },
-        (_, i) => `<span>${i === 4 ? 0 : (peak / 4000) * (4 - i) + "k"}</span>`,
+        (_, i) => `<span>${i === 4 ? 0 : c ? ((peak/4)*(4-i)).toLocaleString("zh-CN",{notation:"compact",maximumSignificantDigits:3}) : (peak / 4000) * (4 - i) + "k"}</span>`,
       ).join("");
       all("[data-rev-span]", (b, i) => {
         const selected = +b.dataset.revSpan === span;
@@ -712,7 +1109,7 @@ const orbitMotionLab = (() => {
         if (selected) b.parentElement.style.setProperty("--ml-index", i);
       });
       find(".rev-delta").innerHTML =
-        `<strong>${signed(total - before)}</strong><small>较上期净变化</small>`;
+        `<strong>${esc(signed(total - before))}</strong><small>较上期净变化</small>`;
       const bars = root.querySelectorAll(".rev-ratio i");
       all(".rev-type", (b, i) => {
         const k = keys[i],
@@ -720,16 +1117,16 @@ const orbitMotionLab = (() => {
           value = sumAmounts(current.filter((r) => r.type === k));
         const diff = value - sumAmounts(prior.filter((r) => r.type === k));
         b.setAttribute("aria-pressed", on);
-        b.querySelector("b").textContent = currency(value);
+        b.querySelector("b").textContent = money(value);
         b.lastElementChild.textContent = signed(diff);
         b.lastElementChild.dataset.sign = Math.sign(diff);
         bars[i].style.width = on && total ? (100 * value) / total + "%" : "0%";
       });
       find(".rev-caption").textContent =
-        included.size === 3
-          ? "取消勾选可单独核对某类回款。"
+        included.size === keys.length
+          ? "取消勾选可单独核对某类"+scope+"。"
           : "仅统计" + keys.filter((k) => included.has(k)).join("、") + "，可恢复全部类型。";
-      find("[data-rev-all]").disabled = included.size === 3;
+      find("[data-rev-all]").disabled = included.size === keys.length;
       pin(day, notify);
     }
     root.addEventListener("click", (e) => {
@@ -744,7 +1141,7 @@ const orbitMotionLab = (() => {
       else if (b.dataset.revType) {
         const key = b.dataset.revType;
         if (included.has(key) && included.size === 1) {
-          find(".rev-caption").textContent = "请至少保留一种回款类型。";
+          find(".rev-caption").textContent = "请至少保留一种"+scope+"类型。";
           return;
         }
         if (included.has(key)) included.delete(key);
@@ -840,6 +1237,36 @@ const orbitMotionLab = (() => {
   const items = scenes.map(([key,title,icon])=>({
     id:"motion-"+key,title,icon,keywords:"场景动效 "+title,
   }));
+  if(typeof originalProps!=="undefined" && Object.hasOwn(originalProps,"content")){
+    let data;
+    return portableView(originalProps,(id,c,{command,text,records,key})=>{
+      const iso=d=>typeof d==="string"&&/^\d{4}-\d\d-\d\d$/.test(d)&&Number.isFinite(Date.parse(d))&&new Date(d).toISOString().slice(0,10)===d;
+      if(id!=="motion-revenue"||!key(c.label)||!iso(c.asOf)||![7,14,30].includes(c.span)||!Array.isArray(c.rows)||
+        c.complete===false||c.additive===false||c.mixedCurrency)throw TypeError("需要同一口径的完整本期和上期日明细");
+      const rows=records(c.rows.map(r=>({...r,label:r?.title??r?.label})));
+      if(!rows.length)return '<section role="status">暂无记录</section>';
+      const keys=new Set(rows.map(r=>r.group));
+      if(keys.size>6 || [...keys].some(k=>typeof k!=="string"||!key(k)))throw TypeError("请提供至多六组的完整数据");
+      const ledger=rows.map((r,index)=>{
+        const day=(Date.parse(r.time)-Date.parse(c.asOf))/86400000;
+        if(!iso(r.time)||day>0||day<=-2*c.span||!Number.isFinite(r.value)||r.value<0)
+          throw RangeError("日期或读数超出范围");
+        return {day,index,amount:r.value,id:r.id,client:String(r.label),plan:String(r.id),type:r.group};
+      });
+      data={rows:ledger,asOf:c.asOf};
+      const buttons=rows.map(r=>{
+        const a=r.action?.readOnly===true&&c.navigate!==false?command(r):null;
+        return `<button data-host-entry ${a?.attrs??'type="button" tabindex="-1" style="cursor:default"'}>
+         <span class="mark" aria-hidden="true" style="--color:var(--primary)">${text([...String(r.label)][0])}</span>
+         <span><b>${text(r.label)}</b><small>${text(r.group)} · ${text(r.id)}</small></span>
+         <strong>${text(r.value)} ${text(c.unit)}</strong>${a?icon("ChevronRight",14):""}</button>`;
+      });
+      return `<section id="ml-revenue" aria-label="${text(c.label)}" class="ml-screen" data-host-chart><div hidden>${buttons.join("")}</div></section>`;
+    },section=>{
+      const el=section.querySelector("[data-host-chart]");
+      if(el)return mountRevenue(el,{content:originalProps.content,data,span:originalProps.content.span,section});
+    });
+  }
   return { render, bind, items, renderItem, bindItem };
 })();
   return orbitMotionLab;

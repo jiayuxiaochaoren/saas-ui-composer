@@ -15,7 +15,7 @@ test("原件降级和业务页回归", {skip:process.env.DELIVERY_BROWSER!=="1"}
     const file=new URL(r.request().url()).pathname;
     if(file==="/") return r.fulfill({contentType:"text/html",body:'<!DOCTYPE html><style>body{background:#f4f4fb}#pager{border:1px solid #eee;border-radius:14px}</style><main><div data-region="ledger"></div><div id="pager"></div><div id="extra"></div></main>'});
     if(file==="/index.mjs") return r.fulfill({contentType:"text/javascript",body:entry(catalog.filter(x=>ids.includes(x.id)))});
-    return /^\/original\/(fields|runtime|shared|cards|business|featured)\.mjs$/.test(file)?
+    return /^\/(content|original\/(fields|runtime|shared|cards|business|featured))\.mjs$/.test(file)?
       r.fulfill({contentType:"text/javascript",path:path.join(__dirname,"../saas-ui-composer/components",file)}):r.abort();
   });
   await page.goto("http://protection.invalid");

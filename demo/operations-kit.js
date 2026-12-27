@@ -2,6 +2,50 @@
 // Each pair shares one selection. Demo actions stay inside the pair and never write to dispatch.
 const orbitOperationsKit = (() => {
   const props = typeof originalProps === "undefined" ? {} : originalProps;
+  if (Object.hasOwn(props,"content")) return portablePanel(props, operations);
+  // The host supplies the quantities in its actual unit. No conversion to
+  // tonnes, dispatch time windows, vehicle selection or implicit claim action.
+  function operations(id,c,rows,{text,key,amount,attrs,note,requireField}) {
+    const unit=c.unit==null?"":" "+text(c.unit);
+    const header=r=>'<span>'+text(r.label)+'</span>';
+    const arrow=icon("ChevronRight",15);
+    const choices=html=>'<div class="ops-choices">'+html+'</div>';
+    if(id==="ops-routes")return choices(rows.map(r=>{
+      requireField(key(r.from)&&key(r.to),"需要可见的起点和终点");
+      return '<button '+attrs(r)+' data-action-row class="ops-link"><b>'+text(r.label)+
+        '</b><span class="ops-road">'+text(r.from)+'<i></i>'+icon("ArrowRight",16)+'<i></i>'+text(r.to)+'</span></button>';
+    }).join(""));
+    if(id==="ops-volume") {
+      requireField(rows.every(r=>amount(r.value)), "读数必须为非负数");
+      const peak=rows.reduce((n,r)=>Math.max(n,r.value),0)||1;
+      const current=rows.find(r=>r.id===props.selected) || rows.at(-1);
+      const columns=rows.map(r=>
+        '<button '+attrs(r)+' style="--height:'+r.value/peak*100+'%" aria-label="'+
+        text(r.label)+' · '+r.value+unit+'"><b>'+r.value+'</b><span><i></i></span><small>'+
+        text(r.label)+'</small></button>').join("");
+      return '<div class="ops-total"><strong>'+current.value+unit+'</strong><small>'+text(current.label)+
+        '</small></div><div class="ops-range"><div class="ops-bars" style="--slots:'+rows.length+'">'+columns+'</div></div>';
+    }
+    if(id==="ops-capacity") return choices(rows.map(r=>{
+      requireField(amount(r.used)&&amount(r.capacity)&&r.capacity>0&&r.used<=r.capacity, "用量须处于有效量程");
+      return '<button '+attrs(r)+' data-action-row>'+header(r)+'<small>'+r.used+' / '+r.capacity+unit+
+        '</small><b>'+Math.round(r.used/r.capacity*100)+'%</b></button>';
+    }).join(""));
+    if(id==="ops-deadlines"){
+      requireField(rows.every(r=>Number.isSafeInteger(r.count)&&r.count>=0),"需要非负整数计数");
+      const max=rows.reduce((n,r)=>Math.max(n,r.count),0)||1;
+      // A fixed meter costs the same for ten records and ten million.
+      return choices(rows.map(r=>'<button '+attrs(r)+' data-action-row>'+header(r)+
+        '<span class="dsx-meter" aria-hidden="true"><i style="--portion:'+r.count/max*100+'%"></i></span><b>'+
+        r.count+unit+'</b>'+arrow+'</button>').join(""));
+    }
+    if(id==="ops-exceptions") return choices(rows.map(r=>{
+      requireField(key(r.stage),"异常列表需提供状态");
+      return '<button '+attrs(r)+' class="ops-ticket"><small>'+text(r.stage)+'</small><b>'+
+        text(r.label)+'</b>'+(note(r)?'<span>'+note(r)+'</span>':"")+'</button>';
+    }).join(""));
+    throw TypeError("此原件需要实际站点或线路数据");
+  }
   const data = props.data;
   const emit = (type, payload) => {
     if (typeof originalEmit === "function") originalEmit(type, payload);
@@ -69,15 +113,16 @@ const orbitOperationsKit = (() => {
   const x = axis("lng", 13, 87);
   const y = axis("lat", 84, 16);
   function map() {
+    if (data && (new Set(peers.map(p=>String(p.id ?? p.name))).size!==peers.length || sites.some(p=>!p || Math.abs(p.lat)>90 || Math.abs(p.lng)>180))) throw TypeError("需要唯一站点及有效经纬度");
     if (!station?.name || !peers.length || !sites.every(p => p.name && Number.isFinite(p.lat) && Number.isFinite(p.lng)))
       return empty("暂无可定位线路");
     const url = data ? "" : Scene.url("dispatch", "route-map");
     return (
       row(
-        `<small>${data ? esc(data.label || "仓网") : "杭州仓网"} · 直线示意</small>`,
+        `<small>${data ? esc(data.label || "站点分布") : "杭州仓网"} · 直线示意</small>`,
         `<a ${url?`href="${url}" target="_blank" rel="noopener"`:'href="#" data-open-map'}>打开线路地图 ${icon("ArrowUpRight", 14)}</a>`,
       ) +
-      `<div class="ops-map" role="group" aria-label="选择对端仓">
+      `<div class="ops-map" role="group" aria-label="${data ? "选择目标站点" : "选择对端仓"}">
         <svg aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none">${peers.map((p) => `<line x1="${x(station)}" y1="${y(station)}" x2="${x(p)}" y2="${y(p)}" vector-effect="non-scaling-stroke"/>`).join("")}</svg>
         <i class="ops-direction" aria-hidden="true">${icon("ArrowRight", 14)}</i>
         <span style="left:${x(station)}%;top:${y(station)}%">${esc(station.name)}</span>

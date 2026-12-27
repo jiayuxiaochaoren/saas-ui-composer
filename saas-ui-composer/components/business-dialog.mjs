@@ -48,6 +48,12 @@ dialog[data-business-dialog] > [data-bd-actions] {
   margin:0; padding:14px var(--bd-pad); border-top:1px solid var(--bd-rule);
   flex:none; max-height:30dvh; overflow:auto;
 }
+/* A size-contained native component has no intrinsic inline size in a
+   shrink-to-fit sticky footer, even when there is plenty of space. */
+dialog[data-business-dialog] > [data-bd-actions] > :has(> [data-orbit-native="ui-actions"]),
+dialog[data-business-dialog] > [data-bd-actions] [data-orbit-native="ui-actions"] {
+  inline-size:100%; min-inline-size:0; --business-action-align:flex-end;
+}
 dialog[data-business-dialog] > [data-bd-error]:not(:empty) {
   padding:8px var(--bd-pad) 16px; overflow:auto; flex:none; max-height:16dvh;
   overflow-wrap:anywhere; color:var(--red, var(--bd-fg));
@@ -78,8 +84,12 @@ function install(doc) {
 
 // Requesting dismissal never silently discards a dirty editor. On successful
 // submit the owner can instead call dialog.close() directly.
+function submitting(dialog) {
+  return !!dialog.querySelector('form[aria-busy="true"]');
+}
 export function requestDialogClose(dialog) {
   if (!dialog.open) return true;
+  if (submitting(dialog)) return false;
   const session = sessions.get(dialog);
   if (!session?.dirty) {
     dialog.close();
@@ -99,24 +109,27 @@ export function requestDialogClose(dialog) {
   question.querySelector("[data-bd-decision=keep]").onclick = () => question.close();
   question.querySelector("[data-bd-decision=discard]").onclick = () => {
     question.close();
-    if (sessions.get(dialog) === session) dialog.close();
+    if (sessions.get(dialog) === session && !submitting(dialog)) dialog.close();
   };
   return false;
 }
 
 export function openBusinessDialog(dialog, {
   kind = "detail", title, html = "", footerHTML = "", errorId, initialFocus,
-  guardDraft = kind === "edit" || kind === "quick", onClose,
+  guardDraft = kind === "edit" || kind === "quick", onClose, onDispose,
 }) {
   if (!Object.hasOwn(dialogWidths, kind) || !String(title ?? "").trim())
     throw new TypeError("请指定业务弹框类型和标题");
   const prev = sessions.get(dialog);
-  if (dialog.open && prev?.dirty) return false;
+  if (dialog.open && (prev?.dirty || submitting(dialog))) return false;
   prev?.controller.abort();
   const doc = dialog.ownerDocument;
   install(doc);
   const session = {controller:new doc.defaultView.AbortController(), dirty:false};
   const options = {signal:session.controller.signal};
+  // Replacing a detail within the same dialog does not fire a close event.
+  // Release native components on both replacement and final dismissal.
+  if (onDispose) options.signal.addEventListener("abort",onDispose,{once:true});
   sessions.set(dialog, session);
   const titleId = "bd-title-" + ++serial;
   dialog.dataset.businessDialog = kind;

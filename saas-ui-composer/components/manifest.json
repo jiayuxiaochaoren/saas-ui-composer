@@ -1309,5 +1309,110 @@
     "references": [
       "business&item=ui-ranking"
     ]
+  },
+  {
+    "id": "ui-document",
+    "name": "单据录入",
+    "keywords": "表头 动态明细 联动校验 草稿 提交",
+    "group": "business",
+    "workflow": true,
+    "dependencies": [
+      "ui-table",
+      "ui-detail",
+      "ui-field",
+      "ui-select",
+      "ui-status",
+      "ui-matrix",
+      "ui-actions"
+    ],
+    "icon": "Blocks",
+    "exportName": "uiDocument",
+    "references": [
+      "business&item=ui-document"
+    ]
+  },
+  {
+    "id": "ui-master-detail",
+    "name": "主从核对",
+    "keywords": "台账 记录 明细 选择 详情",
+    "group": "business",
+    "workflow": true,
+    "dependencies": [
+      "ui-table",
+      "ui-detail",
+      "ui-field",
+      "ui-select",
+      "ui-status",
+      "ui-matrix",
+      "ui-actions"
+    ],
+    "icon": "Blocks",
+    "exportName": "uiMasterDetail",
+    "references": [
+      "business&item=ui-master-detail"
+    ]
+  },
+  {
+    "id": "ui-work-queue",
+    "name": "连续办理",
+    "keywords": "队列 审核 批量 动作 回执",
+    "group": "business",
+    "workflow": true,
+    "dependencies": [
+      "ui-table",
+      "ui-detail",
+      "ui-field",
+      "ui-select",
+      "ui-status",
+      "ui-matrix",
+      "ui-actions"
+    ],
+    "icon": "Blocks",
+    "exportName": "uiWorkQueue",
+    "references": [
+      "business&item=ui-work-queue"
+    ]
+  },
+  {
+    "id": "ui-allocation",
+    "name": "规格分配",
+    "keywords": "需求 库存 缺口 尺码 可用量 拣配",
+    "group": "business",
+    "workflow": true,
+    "dependencies": [
+      "ui-table",
+      "ui-detail",
+      "ui-field",
+      "ui-select",
+      "ui-status",
+      "ui-matrix",
+      "ui-actions"
+    ],
+    "icon": "Blocks",
+    "exportName": "uiAllocation",
+    "references": [
+      "business&item=ui-allocation"
+    ]
+  },
+  {
+    "id": "ui-trace",
+    "name": "关联追溯",
+    "keywords": "关联单据 历史 金额 记录 返回",
+    "group": "business",
+    "workflow": true,
+    "dependencies": [
+      "ui-table",
+      "ui-detail",
+      "ui-field",
+      "ui-select",
+      "ui-status",
+      "ui-matrix",
+      "ui-actions"
+    ],
+    "icon": "Blocks",
+    "exportName": "uiTrace",
+    "references": [
+      "business&item=ui-trace"
+    ]
   }
 ]

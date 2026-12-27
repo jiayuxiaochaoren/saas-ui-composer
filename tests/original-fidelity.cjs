@@ -17,7 +17,7 @@ const {pathToFileURL}=require("node:url");
       await out.route("**/*",route=>{
         const file=new URL(route.request().url()).pathname;
         if(file==="/") return route.fulfill({contentType:"text/html",body:"<!doctype html><html lang=zh-CN><body style='margin:0'><div id=host></div></body></html>"});
-        if(!/^\/(original\/)?[a-z]+\.mjs$/.test(file)) return route.abort();
+        if(!/^\/(panel-layout|(original\/)?[a-z]+)\.mjs$/.test(file)) return route.abort();
         return route.fulfill({contentType:"text/javascript",path:path.join(__dirname,"../saas-ui-composer/components",file)});
       });
       await out.goto("http://test.invalid/");

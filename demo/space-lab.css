@@ -642,3 +642,64 @@
     transition: none !important;
   }
 }
+
+/* Host images use their own aspect ratio. A list remains available even if
+   the plan is absent, the image cannot load or several pins are close. */
+.sl-zones .sl-grid {
+  align-items: stretch;
+  overflow-wrap: anywhere;
+}
+.sl-zones .sl-board {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto;
+}
+.sl-zones .sl-board:has(.sl-stage) {
+  grid-template-rows: auto 1fr;
+  background: var(--soft);
+}
+.sl-zones .sl-floor-head { background: var(--surface); }
+.sl-zones .sl-inspector .sl-rooms {
+  --room-border: color-mix(in srgb, var(--accent) 62%, var(--surface));
+  grid-template-columns: minmax(0, 1fr);
+  padding: 0 0 16px;
+  margin-bottom: auto;
+  gap: 8px;
+  max-height: clamp(206px, 24cqi, 400px);
+  overflow-y: auto;
+  border-bottom: 1px solid var(--line);
+}
+.sl-zones .sl-board:not(:has(.sl-stage)) {
+  grid-template-rows: auto 1fr;
+}
+.sl-zones .sl-board:not(:has(.sl-stage)) .sl-rooms {
+  align-content: stretch;
+}
+.sl-zones .sl-stage {
+  padding: 24px;
+  background: var(--soft);
+  --sl-guide: var(--accent);
+}
+.sl-zones .sl-plan { aspect-ratio: auto; }
+.sl-zones .sl-plan > img {
+  position: static;
+  height: auto;
+  mask-image: none;
+}
+.sl-zones .sl-plan .sl-marker::after { display: none; }
+.sl-zones .sl-rooms {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 168px), 1fr));
+  align-content: start;
+}
+.sl-zones .sl-rooms button.sl-room {
+  grid-template-columns: auto minmax(0, 1fr);
+  justify-items: start;
+  text-align: left;
+  gap: 8px;
+  padding: 16px 36px 16px 14px;
+  white-space: normal;
+}
+.sl-zones .sl-room-stats { grid-column: 2; }
+.sl-zones .sl-rooms .sl-selected { top: 16px; right: 14px; }
+.sl-zones .sl-inspector h3 { margin: 0; }
+.sl-zones .sl-inspector small { color: var(--muted); }
+.sl-zones .sl-inspector :is(small:empty,.sl-feedback:has(span:empty)) { display: none; }

@@ -96,7 +96,7 @@ test("拒绝把日期伪装成小时、把比例当金额或用同一列充当�
 
 test("离线编排与命令行对相同任务提供相同主体、卡片和字段约束", () => {
   const context={};
-  for (const id of ["themes","patterns","component","brand-graphics","design-modes","revision","bundle","discovery","matching","library","scenes","compose"]) {
+  for (const id of ["themes","patterns","component","brand-graphics","design-modes","revision","bundle","discovery","portability-audit","transfer","matching","library","scenes","compose"]) {
     const file=id==="bundle" ? "../demo/component-bundle.js" : "../saas-ui-composer/scripts/"+id+".js";
     runInNewContext(readFileSync(require.resolve(file),"utf8"),context);
   }

@@ -39,7 +39,7 @@
 }
 #scene[data-kind] .ui-frame:has(> #feedback) {min-height:16px}
 #scene[data-kind] select {color:var(--ink); background-color:var(--field-bg)}
-#scene[data-kind] :is(input,select,.panel,td,th,.segment,.ranked button,#receipt) {border-color:var(--line)}
+#scene[data-kind] :is(input,select,.panel,td,th,.segment,.ranked button,#receipt):not(.oe-shell>input) {border-color:var(--line)}
 #scene[data-kind] .segment {width:fit-content;max-width:100%;flex-wrap:wrap}
 #scene[data-kind] .segment button {border-radius:7px}
 #scene[data-kind] .segment [aria-pressed=true] {background:var(--raised);color:var(--ink);box-shadow:var(--control-shadow)}
@@ -191,4 +191,55 @@
 #scene[data-kind=ui-ranking] .ranking,#scene[data-kind=ui-table],
 #scene[data-kind=ui-table] > .ui-frame,#scene[data-kind=ui-table] .ui-frame > table {
   height:var(--business-fill-height,auto)
+}
+
+/* Keep actual table cells and row keys. The header remains in the accessibility
+   tree. This layout is opt-in and never takes a sortable column out of reach. */
+@container surface (max-width: 560px) {
+ #scene[data-kind=ui-table] .ui-frame table[data-mobile=records] {
+   display:block;white-space:normal;position:relative;min-width:0;
+ }
+ #scene[data-kind=ui-table] table[data-mobile=records] thead {
+   position:absolute;inline-size:1px;block-size:1px;clip-path:inset(50%);overflow:hidden
+ }
+ #scene[data-kind=ui-table] table[data-mobile=records] tbody {display:block}
+ #scene[data-kind=ui-table] .ui-frame table[data-mobile=records] tbody tr {
+   display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px;
+   padding:14px 6px;min-width:0;align-items:start;margin:0;grid-auto-flow:row;
+ }
+ #scene[data-kind=ui-table] table[data-mobile=records] tbody tr+tr {border-top:1px solid var(--line)}
+ #scene[data-kind=ui-table] .ui-frame table[data-mobile=records] tbody tr td {
+   display:flex;flex-direction:column;gap:3px;align-items:start;min-width:0;max-width:100%;
+   height:auto;border:0;padding:0;white-space:normal;overflow-wrap:anywhere;grid-area:auto;
+   order:0;text-align:start;font-size:13px;line-height:1.45;
+ }
+ #scene[data-kind=ui-table] table[data-mobile=records] tbody td[data-label]::before {
+   display:block;content:attr(data-label);font-size:12px;line-height:18px;color:var(--muted)
+ }
+ #scene[data-kind=ui-table] table[data-mobile=records] tbody td :is(button,span) {
+   max-width:100%;min-width:0;white-space:normal;overflow-wrap:anywhere;text-align:start
+ }
+ #scene[data-kind=ui-table] table[data-mobile=records] tbody td button {min-height:36px;height:auto}
+ #scene[data-kind=ui-table] .ui-frame table[data-mobile=records] tbody tr :is(th,.no-orders,td:has(.orbit-entity),td[data-span=full],td:has(img),td:has(.orbit-cells),td:has(.orbit-actions)) {grid-column:1/-1}
+ #scene[data-kind=ui-table] .ui-frame table[data-mobile=records] tbody tr:has(td:nth-child(2)[data-span=full]) td:last-child:not([data-span=full]):has(.stage) {grid-area:1/2}
+ #scene[data-kind=ui-table] .ui-frame table[data-mobile=records] tbody td[data-span=full]::before {line-height:18px}
+}
+
+/* Fit four dimensions in complete rows using the actual fieldset width. */
+#scene[data-kind] .orbit-matrix:has(.orbit-cells > :nth-child(4):last-child) {
+  container: dimensions / inline-size;
+}
+@container dimensions (186px <= width < 382px) {
+  #scene[data-kind] .orbit-cells:has(> :nth-child(4):last-child) {
+    grid-template-columns:repeat(2,minmax(0,1fr));
+  }
+}
+#scene[data-kind] .orbit-detail > dl {
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));
+  gap:14px 24px;margin:0;padding:0;background:transparent;
+}
+#scene[data-kind] .orbit-detail > dl > div {display:grid;gap:3px;align-content:start;min-width:0}
+#scene[data-kind] .orbit-detail > dl dt {color:var(--muted);font-size:12px}
+#scene[data-kind] .orbit-detail > dl dd {
+  margin:0;text-align:start;color:var(--ink);font-weight:540;overflow-wrap:anywhere;
 }

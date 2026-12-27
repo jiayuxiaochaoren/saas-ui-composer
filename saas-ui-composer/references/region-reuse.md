@@ -6,7 +6,7 @@
 
 ### 首轮候选与最终选择
 
-整页编排使用 `selectionMode: "business"` 和[业务证据](business-evidence.md)。`node scripts/library.js profiles` 显示每个原件的用途、字段组合、可自动匹配范围及限制。`library.match({capability, bindings, ...}, {permission})` 按真实需求跨类型筛选，`score` 为相对适配度，`reasons` 解释加减分，`partial` 仅能覆盖部分结构。按 `design.library.exclusions` 复核未通过的同任务候选。旧 `recommend` 及 `selectionMode: "legacy"` 用于复核旧方案。指定单件原件沿用精确入口。
+v1.7.2 整页编排使用 `selectionMode: "business"` 和[业务证据](business-evidence.md)。`node scripts/library.js profiles` 显示每个原件的用途、字段组合、可自动匹配范围及限制。`library.match({capability, bindings, ...}, {permission})` 按真实需求跨类型筛选，`score` 为相对适配度，`reasons` 解释加减分，`partial` 仅能覆盖部分结构。按 `design.library.exclusions` 复核未通过的同任务候选。旧 `recommend` 及 `selectionMode: "legacy"` 用于复核旧方案。指定单件原件沿用精确入口。
 
 首轮改名用 `from`，原位置改选需是同位置的可用候选，文字说明不能绕过条件。成品额外出现的原件优先把漏掉的业务事实加回简报再运行。只在交互后出现的位置也可单列，例如 `{key:"detailState", id:"ui-status", state:"detail", need:{capability:"status",bindings:{stage:"质检状态"}}, decision:"详情展开后显示所选工单质检状态"}`。新增位置不计入首轮命中。项目自有区域仍需实测选择器和适配记录。
 

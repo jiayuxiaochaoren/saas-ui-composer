@@ -18,7 +18,8 @@
     width:"宽度",height:"高度",amount:"金额值",price:"单价",rating:"评分",options:"选项",
     members:"成员",tags:"标签",areas:"地区",items:"条目",name:"名称",checks:"核验项",
     brightness:"亮度",request:"请求",loading:"加载状态",state:"当前状态",query:"查询",
-    category:"分类",result:"处理结果",status:"状态值",message:"提示"
+    category:"分类",result:"处理结果",status:"状态值",message:"提示",
+    output:"结果正文",summary:"摘要",body:"正文",subject:"复核对象",before:"原值",after:"拟变更值",event:"事件键",related:"关联记录键",claimed:"接手状态",title:"事项标题",description:"记录正文",path:"线路",next:"处置建议"
   };
   const roles = new Set([...objectKeys, "group","stage","metric","quantity","time","preview",
     "variant","direction","alert","deadline","currency","unit","owner","total","completed",
@@ -34,7 +35,10 @@
     quantity: /^(?:qty|unitsSold|sales[_-]?qty|stock|数量|销售件数|销量|件数|库存量|库存件数)$/i,
     group: /^(?:channel|vendor|category|渠道|销售渠道|品类|供应商|往来单位|分组)$/i,
     stage: /^(?:status|state|phase|payment[_-]?status|状态|工序|阶段|收付状态|结算状态|订单状态)$/i,
-    preview: /^(?:thumb(?:nail)?|image(?:Url)?|photo|图片|缩略图|款色图片)$/i,
+    preview: /^(?:thumb(?:nail)?|(?:image|picture|photo)(?:[_-]?url)?|图片|缩略图|款图|款色图片|商品图|实物图)$/i,
+    event: /^(?:event[_-]?(?:id|key)|事件(?:编号|键|标识))$/i,
+    related: /^(?:(?:source|related)[_-]?(?:id|key)|来源键|关联记录键)$/i,
+    available: /^(?:available[_-]?(?:qty|quantity|stock)|stock[_-]?available|可用库存|可用量|可用件数|可用数量)$/i,
     variant: /^(?:sizes?|variants?|规格|尺码|型号)$/i,
     time: /^(?:date|timestamp|day|created[_-]?at|时间|日期|业务日|记账日|创建时间)$/i,
     deadline: /^(?:due[_-]?date|交期|截止时间)$/i,
@@ -42,9 +46,19 @@
     alert: /^(?:warning|is[_-]?low|is[_-]?overdue|异常标记|库存预警|低库存|是否逾期)$/i,
     owner: /^(?:owner[_-]?id|负责人|经办人)$/i,
   };
+  const demandName=/^(?:(?:required|requested|demand|needed)[_-]?(?:qty|quantity)|需求(?:量|数|件数|数量)|申请(?:量|数|件数|数量))$/i;
+  const stockName=/^(?:stock|库存量|库存件数|现存量|现存件数)$/i;
+  const named=(d,re)=>re.test(d.key)||re.test(d.label);
+  function slotFor(e,key){
+    const slots=e?.slots;
+    if(!slots)return;
+    if(Object.hasOwn(slots,key))return slots[key];
+    if(key==="history-list" && Object.hasOwn(slots,"trace"))return slots.trace;
+  }
   const roleOf = d => {
     if (d.role) return Object.hasOwn(fieldRoles,d.role) ? d.role : undefined;
     if (roles.has(d.key)) return d.key;
+    if (aliases.deadline.test(d.label)) return "deadline";
     return Object.keys(aliases).find(k => aliases[k].test(d.key) || aliases[k].test(d.label)) ||
       (["money","amount","currency"].includes(d.type) ? "metric" : undefined);
   };
@@ -70,6 +84,27 @@
   const measures = ["unit","currency","additive","exclusive","nonNegative","grain","count","optionCount","min","max","step","precision","dynamic","longLabels","sameUnit","complete"];
   const hints = d => Object.fromEntries(measures.filter(k => d && Object.hasOwn(d,k) &&
     ["string","number","boolean"].includes(typeof d[k])).map(k => [k,d[k]]));
+  // Infer a shape only when the caller specified the operation and the
+  // referenced roles support exactly one kind of comparison. Never use all
+  // page columns to invent a second operation or a permission.
+  function inferShape(fields,operation) {
+    if(!Array.isArray(fields))return "";
+    const has=(...roles)=>roles.every(k=>fields.includes(k));
+    const record=objectKeys.some(k=>has(k));
+    const measure=has("metric") || has("quantity");
+    const rules={
+      compare:{time:has("time")&&measure,groups:has("group")&&measure},
+      inspect:{capacity:has("used","capacity"),dimensions:has("variant","quantity"),
+        exceptions:record && has("alert")},
+      trace:{events:(record||has("title")) && has("time","event"),links:record && has("related"),
+        intervals:has("record","start","end"),steps:has("run","step","stage")||has("step","stage","state","title")},
+      identify:{images:record && has("preview")},
+      pick:{dimensions:record && has("variant","quantity")},
+      advance:{stages:record && has("stage")}
+    };
+    const reliable=Object.hasOwn(rules,operation)?Object.entries(rules[operation]).filter(([,fit])=>fit):[];
+    return reliable.length===1?reliable[0][0]:"";
+  }
   function inspect(brief, e, warnings) {
     const rows = e.rows ?? [];
     if (!Array.isArray(rows) || !rows.every(isObject)) throw Error("evidence.rows 需要对象数组");
@@ -77,14 +112,23 @@
     // With no explicit allow-list, only recognise known roles from sample keys.
     if (e.schema == null && e.columns == null && rows.length) {
       for (const key of Object.keys(rows[0]))
-        if (safe(key) && roleOf({key})) schema.push({key,label:key});
+        if (safe(key) && (roleOf({key}) || demandName.test(key))) schema.push({key,label:key});
     }
     const base = brief.fields || {}, blocked = new Set();
     if (brief.scope === "self") blocked.add(base.owner || "owner");
+    // A row total, demand by dimension and stock are separate measurements.
+    // Only reinterpret a generic stock label on an actual picking task.
+    const pick=brief.scene?.action==="pick" || Array.isArray(e.tasks) && e.tasks.includes("pick") ||
+      e.slots?.picking!=null;
+    const demand=schema.filter(d=>!d.role && named(d,demandName));
+    const useDemand=pick && demand.length>0;
+    const hasQuantity=schema.some(d=>!demand.includes(d) && roleOf(d)==="quantity" &&
+      !(useDemand && !d.role && named(d,stockName)));
     for (const d of schema) {
       if (d.role && !Object.hasOwn(fieldRoles,d.role) && allowed(d))
         warnings.push("存在未登记的字段角色，已跳过自动绑定。");
-      d.role = roleOf(d);
+      d.role = useDemand && !d.role && named(d,stockName)?"available":
+        demand.includes(d) && !hasQuantity?"quantity":roleOf(d);
       if (!allowed(d) || (brief.scope === "self" && d.role === "owner")) {
         blocked.add(d.key);
         blocked.add(d.label);
@@ -96,6 +140,7 @@
     const fields = Object.fromEntries(Object.entries(base).filter(([k,v]) => safe(k) && !blocked.has(v)
       && !(brief.scope === "self" && k === "owner")));
     const columns = new Map(), metadata = {}, taken = new Set();
+    let dimensionQty;
     for (const d of schema.filter(visible)) {
       const values = rows.map(r=>Object.hasOwn(r,d.key) ? r[d.key] : undefined).filter(v=>v!=null);
       const role = d.role;
@@ -105,6 +150,15 @@
       const kind = metricType(type,d.label) || metricType(type,d.key) || (role==="metric" && text(d.currency) ? "amount" : undefined);
       if (kind) meta.metricType = kind;
       if (Array.isArray(d.options)) meta.optionCount = d.options.length;
+      if (["deadline","now"].includes(role) && values.some(x=>!Number.isInteger(x) || x<0 || x>=1440))
+        meta.invalidMinute=true;
+      if (role==="event" && (values.length!==rows.length || values.some(v=>!(text(v)||Number.isFinite(v))) ||
+          new Set(values.map(v=>String(v).trim())).size!==values.length))
+        meta.invalidEvent=true;
+      if (role==="unit" && new Set(values).size>1) meta.mixed=true;
+      if ((["available","quantity"].includes(role)||demand.includes(d)) &&
+          values.some(v=>Array.isArray(v) && v.some(n=>!Number.isFinite(n) || n<0)))
+        meta.nonNegative=false;
       if (values.length && values.every(Number.isFinite)) {
         // A counterexample invalidates a guarantee. A sample cannot establish one.
         if (values.some(v=>v<0)) meta.nonNegative = false;
@@ -112,7 +166,10 @@
       }
       if (role === "currency" && new Set(values).size>1) meta.mixed = true;
       if (role === "time" && !meta.grain && /业务日|逐日|按日|日期|date$|^day$/i.test(d.label)) meta.grain = "day";
+      if (role === "deadline" && !meta.grain && (/交期|日期|due.?date/i.test(d.label) || d.type==="date")) meta.grain="day";
       columns.set(d.key,d);
+      if (useDemand && demand.length===1 && demand[0]===d)
+        dimensionQty={...meta,role:"quantity"};
       if (!role) continue;
       if (taken.has(role) && !base[role]) {
         warnings.push("多个字段都可能是 " + role + "，请在 fields 中指定本页口径。");
@@ -131,6 +188,7 @@
       const type = metricType("",label);
       metadata[role] = {role,label,...(type ? {metricType:type} : {})};
       if (role==="time" && /业务日|逐日|按日|日期|date$|^day$/i.test(label)) metadata.time.grain="day";
+      if (role==="deadline" && /交期|日期|due.?date/i.test(label)) metadata.deadline.grain="day";
     }
     if (metadata.stage && Array.isArray(e.stages)) metadata.stage.optionCount=e.stages.length;
     const rule = e.alert;
@@ -146,20 +204,42 @@
         metadata.alert = {role:"alert",label,field:ref.key || rule.field,op,mode,value:rule.value};
       } else warnings.push("预警规则缺少可见来源、有效比较符或阈值，未推断受影响记录。");
     }
-    return {fields,metadata,columns,visible};
+    const picking=useDemand?dimensionQty:metadata.quantity;
+    if (useDemand && !picking)
+      warnings.push("逐规格需求量缺少唯一可见来源，不能用整单合计代替。");
+    if (useDemand && picking && picking.label!==fields.quantity)
+      warnings.push("逐规格核对绑定「"+picking.label+"」，普通列表保留原数量口径。");
+    return {fields,metadata,columns,visible,picking};
   }
 
   function discover(brief, scene, context = {}) {
     if (brief.evidence != null && !isObject(brief.evidence)) throw Error("evidence 需要对象");
     const e = brief.evidence || {}, requests = [], warnings = [], suppress = new Set();
-    const {fields:f, metadata:m, columns, visible} = inspect(brief,e,warnings);
+    const {fields:f, metadata:m, columns, visible, picking} = inspect(brief,e,warnings);
     const result = () => ({fields:f,metadata:m,requests,warnings,suppress:[...suppress]});
     if (brief.component) return result();
     const access = context.permission || brief.access || "read";
     const writable = ["write","review"].includes(access) && brief.access !== "read" && !scene?.fallback;
     const action = scene?.action || brief.scene?.action || (brief.intent==="analyze" ? "analyze" : undefined);
     if (e.tasks != null && !Array.isArray(e.tasks)) throw Error("evidence.tasks 需要业务动作数组");
-    const tasks = new Set([action,...(e.tasks || []).map(text)].filter(Boolean));
+    // A dialog sharing a route's record schema need not contain a second
+    // copy of its catalogue, toolbar, inspectors and page feedback.
+    const formOnly=e.surface==="form";
+    if (formOnly) for (const k of ["table","detail","search","filters","stage","group","status",
+        "feedback","pagination","history","deal","period","channel","summary","trend","chart-mode",
+        "breakdown","ranking","sort","leader","hourly","matrix","progress","amounts"]) suppress.add(k);
+    const tasks = new Set([...(formOnly?[]:[action]),...(e.tasks || []).map(text)].filter(Boolean));
+    // Only observed/declared switchable views count. A picture alone never
+    // implies a second comparison task, pagination or editing permission.
+    const modes={table:"compare",list:"compare",gallery:"identify",queue:"inspect",board:"advance",
+      timeline:"trace",picking:"pick",grouped:"group"};
+    if(e.views!=null && !Array.isArray(e.views))throw Error("evidence.views 需要已核对的视图数组");
+    if(!formOnly)for(const view of e.views||[]){
+      if(isObject(view) && (!allowed(view) || view.disabled || view.permission==="none"))continue;
+      const name=text(isObject(view)?view.key:view);
+      if(!Object.hasOwn(modes,name))throw Error("未知视图 "+name);
+      tasks.add(modes[name]);
+    }
     const scope = scene?.scope || brief.scene?.scope || "filtered";
     const goal = text(brief.goal).split(/[。；，、,;]/).filter(v=>!/禁止|不要|不需|无需|不用|不做/.test(v)).join("，");
     const key = objectKeys.find(k=>f[k]);
@@ -171,6 +251,32 @@
       if (!distinct(Object.values(bindings))) return;
       if (requests.some(r=>r.key===key)) throw Error("evidence 产生重复位置 " + key);
       requests.push({key, capability, bindings, reason, ...more});
+    }
+    // Independent read-outs are explicit: an available metric is not itself
+    // a request for a card. Bind the whole declared set or none of it.
+    if(e.presentations!=null && !Array.isArray(e.presentations))
+      throw Error("evidence.presentations 需要独立展示区数组");
+    for(const item of e.presentations||[]){
+      if(!isObject(item) || !safe(item.key) || !Array.isArray(item.roles) ||
+        !distinct(item.roles) || !item.roles.every(safe))throw Error("独立展示区需要唯一的位置键与角色集合");
+      const name="display-"+item.key, slot=slotFor(e,name);
+      if(!allowed(item) || item.permission==="none" || slot && (!allowed(slot) || slot.permission==="none"))continue;
+      const data=bind(...item.roles);
+      if(item.roles.some(k=>m[k]?.invalidEvent) || Object.keys(data).length!==item.roles.length || item.roles.some(k=>!Object.hasOwn(f,k))){
+        warnings.push(name+" · 缺少可见且独立的展示字段，保留已授权内容和缺失提示。");
+        continue;
+      }
+      const events=(Array.isArray(slot?.events)?slot.events:[]).filter(v=>
+        !Array.isArray(e.events)||e.events.includes(v));
+      add(name,"presentation",data,"按独立只读区域的实际字段、单位与定位事件选择原件。",
+        {...hints(item),scope,readOnly:true,events,
+          ...(text(item.label)?{displayLabel:text(item.label)}:{}),
+          ...(item.roles.includes("stage")&&Array.isArray(e.stages)&&e.stages.every(text)?{stages:e.stages}:{}),
+          ...(text(item.outcome)?{outcome:text(item.outcome)}:{}),
+          ...(item.month?{month:text(item.month)}:{}),
+          ...(item.previousComplete===true?{previousComplete:true,span:item.span,asOf:text(item.asOf)}:{}),
+          write:!!(item.write || item.editable || slot?.write),
+          comparison:!!(item.compare || item.comparison),requiresMask:!!item.requiresMask});
     }
     const stageHints = m.stage?.optionCount==null ? {} : {optionCount:m.stage.optionCount,stageCount:m.stage.optionCount};
     const bodies = {
@@ -190,22 +296,33 @@
           warnings.push("未识别的次要任务，未自动生成位置。");
         continue;
       }
-      if (!key || !distinct([f[key],f[body[1]]]) || task==="pick" && !f.quantity) {
+      if (!key || !distinct([f[key],f[body[1]]]) || task==="pick" && !picking) {
         warnings.push(task+" 缺少可见对象、维度或必要度量，未生成对应区域。");
         continue;
       }
-      add(body[0],body[0],bind(key,body[1],"stage","group","product","variant","quantity","preview","time","metric",
-        "customer","thread","owner","alert","project","deadline","now","resource","zone",task==="pick"?"available":null),body[2],
+      const extra=task==="pick"?["available"]:task==="trace"?["event","related"]:
+        task==="inspect"?["claimed","title","path","next"]:[];
+      const bindings=bind(key,body[1],"stage","group","product","variant","quantity","preview","time","metric",
+        "customer","thread","owner","alert","project","deadline","now","resource","zone",...extra);
+      if (task==="pick")bindings.quantity=picking.label;
+      if(task==="trace" && (!bindings.event||m.event?.invalidEvent))
+        warnings.push("追溯缺少唯一、稳定且可见的事件键。请核对源记录的事件标识，保留原始列表，不得使用页序或单号代替。");
+      add(body[0],body[0],bindings,body[2],
         {task,scope,...hints(m.stage),...stageHints});
     }
     if (key && (tasks.has("reconcile") || tasks.has("compare")) && !e.summary)
       add("table","table",bind(key,"group","stage","metric","time","product","quantity","variant","preview","alert","direction","deadline"),
         "按稳定对象键逐行核对实际可见字段。",{scope});
+    if(e.detail===true && key && !formOnly){
+      const details=bind(key,"product","preview","stage","time","group","quantity","variant","metric","customer","owner","related");
+      if(Object.keys(details).length>1)add("detail","detail",details,"按同一对象及可见字段打开独立详情。",{scope});
+      else warnings.push("详情缺少独立可见属性，请核对来源。");
+    }
     if (e.queue && allowed(e.queue)) {
       const b = isObject(e.queue) && text(e.queue.group) && text(e.queue.count)
         ? {group:text(e.queue.group),count:text(e.queue.count)} : key && f.stage ? bind(key,"stage") : {};
       if (Object.keys(b).length===2 && Object.values(b).every(label=>visible({key:label,label})))
-        add("inbox","inbox",b,"按已知待办分类和数量进入同口径队列。",{inboxMode:"queue",scope});
+        add("inbox","inbox",b,"按已知待办分类和数量进入同口径队列。",{inboxMode:"queue",scope,...(Array.isArray(e.events)&&e.events.includes("onOpen")?{hasNavigation:true}:{})});
     }
 
     // Keep independent dimensions and measures bound to each decision.
@@ -224,8 +341,10 @@
     const stats = {statistic:true,scope};
     // Restrict each relationship to the requested, visible role subset.
     // Never borrow a hidden column or the whole schema to satisfy a candidate.
-    for (const r of descriptors(e.relations,"relations").filter(visible)) {
-      const fields=r.fields, shape=text(r.shape), operation=text(r.operation);
+    const relations=descriptors(e.relations,"relations").filter(visible);
+    for (const r of relations) {
+      const fields=r.fields, operation=text(r.operation);
+      const shape=text(r.shape)||(operation==="display"?"presentation":inferShape(fields,operation));
       if (!Array.isArray(fields) || !fields.every(k=>safe(k) && Object.hasOwn(f,k)) ||
           !distinct(fields.map(k=>f[k])) || !shape || !operation) {
         warnings.push("关系位置缺少可见且独立的角色、数据形态或动作，未生成候选。");
@@ -238,16 +357,23 @@
       if (refs.stage) Object.assign(specs,stageHints);
       if (refs.stage && m.stage.exclusive!==undefined) specs.exclusive=m.stage.exclusive;
       if (refs.time && refs.metric && refs.group && m.group?.exclusive===false) specs.exclusive=false;
-      if (refs.quantity && refs.available) {
-        if(m.quantity.unit && m.available.unit) specs.sameUnit=m.quantity.unit===m.available.unit;
-        if(m.quantity.nonNegative===false || m.available.nonNegative===false) specs.availableNonNegative=false;
-      }
       if (refs.capacity && (refs.used||refs.load)) {
         const a=m[refs.used?"used":"load"].unit,b=m.capacity.unit;
         if (a && b) specs.sameUnit=a===b;
       }
-      add("relation-"+r.key,"relation",refs,"按可见字段和关联操作比较可用的原件。",
-        {shape,operation,scope,...hints(r),...specs});
+      // The header, item collection and editable columns must originate from
+      // this relation. Other page inputs do not imply an editable line grid.
+      if(shape==="documents" && operation==="edit"){
+        specs.write=true;
+        specs.columns=Array.isArray(r.columns) && distinct(r.columns) && r.columns.every(k=>
+          safe(k) && columns.has(k) && columns.get(k).editable===true) ?
+          r.columns.map(k=>{
+            const d=columns.get(k);
+            return {name:k,label:d.label,type:text(d.type)||"text",...hints(d),required:!!d.required};
+          }):[];
+      }
+      add("relation-"+r.key,shape==="presentation"&&operation==="display"?"presentation":"relation",refs,"按可见字段和关联操作比较可用的原件。",
+        {shape,operation,scope,...(!text(r.shape)?{inferredShape:true}:{}),...hints(r),...specs,...(refs.event && m.event?.invalidEvent?{invalidEvent:true}:{})});
     }
     if (tasks.has("reconcile")) {
       suppress.add("amounts"); // Counterparty and payment state answer different questions.
@@ -258,7 +384,7 @@
           {...stats,...sumHints("metric",dim),...stageHints,task:action});
       } else warnings.push("分类账缺少可核对的收付分组、单据键或同币种金额，保留明细。");
     }
-    const analysis = tasks.has("analyze") || tasks.has("overview") || brief.intent==="analyze";
+    const analysis = tasks.has("analyze") || tasks.has("overview") || !formOnly && brief.intent==="analyze";
     if (tasks.has("group-trend")) {
       if (distinct([f.time,f.metric,f.group]) && amount && !m.currency?.mixed &&
           m.metric.additive!==false && m.group.exclusive!==false && m.metric.nonNegative!==false)
@@ -347,12 +473,46 @@
       const slot = ["stage","group"].includes(role) ? role : "filter-"+k;
       const options = Array.isArray(d.options) ? d.options.length : m[role]?.optionCount;
       add(slot,d.multiple?"multi-select":d.type==="date-range"?"date-range":"select",
-        {[role]:d.label},"按已授权条件筛选，保留全部选项和重置。",options==null?{}:{optionCount:options});
+        {[role]:d.label},"按已授权条件筛选，保留全部选项和重置。",
+        {...(options==null?{}:{optionCount:options}),...(d.multiple?{multiple:true}:{}),
+          ...(d.searchable?{searchable:true}:{})});
     }
 
+    // Derive progress from a *complete*, authorized population. A handful
+    // of visible rows, a cursor or a phase ordinal cannot supply a denominator.
+    // Neither object ids, values nor counts are copied to the portable brief.
+    for (const a of descriptors(e.aggregates,"aggregates").filter(visible)) {
+      const id=columns.get(a.distinct), condition=columns.get(a.when?.field);
+      const values=a.when?.in, rows=e.rows;
+      const key="aggregate-"+a.key;
+      const bad=()=>warnings.push(key+" 缺少同范围完整记录、可见的稳定对象键或可验证的命中条件，未生成进度。");
+      const scalar=v=>typeof v==="boolean" || Number.isFinite(v) || !!text(v);
+      if (!id || !objectKeys.includes(id.role) || !condition || id===condition || !isObject(a.when) || !allowed(a.when) ||
+          !distinct([a.label,text(a.totalLabel)]) || !text(a.unit) ||
+          !Array.isArray(values) || !values.length || !values.every(scalar) ||
+          a.scope!=null && a.scope!==scope || e.complete!==true || !rows?.length ||
+          mode==="cursor" || page?.knownTotal===false || (paged && page.total!==rows.length)) {
+        bad(); continue;
+      }
+      const matched=new Map();
+      const invalid=rows.some(row=>{
+        const k=row[id.key], v=row[condition.key];
+        if(!Object.hasOwn(row,id.key) || !Object.hasOwn(row,condition.key) ||
+           !(text(k) || Number.isFinite(k)) || !scalar(v)) return true;
+        const hit=values.includes(v);
+        if (matched.has(k) && hit!==matched.get(k)) return true;
+        matched.set(k,hit);
+        return false;
+      });
+      if(invalid || !matched.size) {bad();continue;}
+      add(key,"progress",{completed:a.label,total:text(a.totalLabel)},
+        "按同一授权范围的唯一对象键去重，核对已命中对象数与对象总数。",{
+          ...stats,aggregation:{distinct:id.role,condition:condition.role||"field",operation:"countDistinct"},
+          sameUnit:true,numeratorUnit:a.unit,denominatorUnit:a.unit});
+    }
     const inputs = {
       amount:"money-input", currency:"money-input", money:"money-input", price:"money-input", number:"quantity", integer:"quantity",
-      date:"date-input",
+      date:"date-input", "datetime-local":"date-input",
       quantity:"quantity", range:"interval", dateRange:"date-range", "date-range":"date-range", enum:"select", select:"select",
       tags:"multi-select", multi:"multi-select", "multi-select":"multi-select", rating:"rating", tree:"tree-select",
       cascade:"cascade", boolean:"ack-switch", switch:"ack-switch", rename:"rename", shortcut:"shortcut",
@@ -360,7 +520,8 @@
     };
     const inputsByKey = new Map();
     if (writable) {
-      const form = e.form ?? [...columns.values()].filter(d=>d.editable);
+      const lines=new Set(requests.flatMap(r=>r.columns?.map(c=>c.name)||[]));
+      const form = e.form ?? [...columns.values()].filter(d=>d.editable && !lines.has(d.key));
       for (const spec of descriptors(form,"form")) {
         const source = getField(spec.key);
         const d = {...source,...spec};
@@ -383,7 +544,11 @@
         const options = Array.isArray(d.options) ? {optionCount:d.options.length} : {};
         const field = {key:spec.key,capability,label,meta:{...hints(d),...options,write:true,
           native:e.nativeForm!==false,required:!!d.required,
-          ...(capability==="text-input"?{inputType:type||"text"}:{}),
+          ...(capability==="text-input"||capability==="date-input"?{inputType:type||"text"}:{}),
+          ...(capability==="multi-select"?{multiple:true}:{}),
+          ...(d.searchable===true?{searchable:true}:{}),
+          ...(d.endName && safe(d.endName) && d.endName!==spec.key && visible({key:d.endName,label:d.endName})?
+            {endName:d.endName}:{}),
           ...(d.live?{live:true}:{}),...(d.taxSplit?{taxSplit:true}:{})}};
         inputsByKey.set(spec.key,field);
       }
@@ -417,13 +582,44 @@
           ...(Number.isFinite(group.maxTotal)?{maxTotal:group.maxTotal}:{})});
       if (editable) for (const ref of refs) consumed.add(ref);
     }
-    for (const [name,field] of inputsByKey) if (!consumed.has(name))
+    for (const [name,field] of inputsByKey) if (!consumed.has(name)) {
+      if (inputsByKey.has(field.meta.endName)) {
+        warnings.push("日期区间与其他控件的提交名重复，保留独立字段。");
+        delete field.meta.endName;
+      }
       add("form-"+name,field.capability,{value:field.label},"按「"+field.label+"」的值类型、单位和可编辑范围录入。",field.meta);
+    }
     const actions=descriptors(e.actions,"actions").filter(d=>visible(d) && !d.disabled && (writable || d.readOnly===true));
+    const actionFacts=d=>({key:d.key,readOnly:d.readOnly===true,
+      ...(text(d.operation)?{operation:text(d.operation)}:{}),
+      ...(d.batch===true?{batch:true}:{}),
+      receipt:d.receipt!==false && (d.receipt===true || !!d.feedback || !!d.async)});
+    // Offer a document for a single header plus a dimension matrix. Do not
+    // duplicate demand, collapse unrelated forms, or infer submit rights.
+    const grids=requests.filter(r=>r.capability==="matrix" && r.editable);
+    const submits=actions.filter(d=>d.target==="form" && !d.readOnly);
+    if (grids.length===1 && submits.length===1 && !requests.some(r=>r.shape==="documents") &&
+        writable && e.document!==false && actionFacts(submits[0]).receipt) {
+      const grid=grids[0], submit=submits[0];
+      const header=[...inputsByKey.values()].filter(d=>!consumed.has(d.key));
+      const types={"text-input":"text","date-input":"date",quantity:"quantity","money-input":"money",select:"select"};
+      const field=d=>({name:d.key,label:d.label,type:d.meta.inputType||types[d.capability],
+        required:d.meta.required,...hints(d.meta)});
+      const sources=[grid.key,...header.map(d=>"form-"+d.key)];
+      const usable=k=>e.slots?.[k]?.visible!==false && e.slots?.[k]?.authorized!==false;
+      if (header.length && header.every(d=>Object.hasOwn(types,d.capability) && !d.meta.taxSplit) &&
+          sources.every(usable) && usable("actions") &&
+          (!submit.slots || Array.isArray(submit.slots) && submit.slots.includes(grid.key)) &&
+          (e.slots?.[grid.key]?.actions==null || Array.isArray(e.slots[grid.key].actions) &&
+            e.slots[grid.key].actions.includes(submit.key))) {
+        grid.document={fields:header.map(field),dimensions:grid.dimensions.map(k=>field(inputsByKey.get(k))),
+          sources,submit:{...actionFacts(submit),target:"form"}};
+      }
+    }
     if (actions.length) {
       const labels=actions.map(d=>d.label);
       add("actions","actions",{action:labels.join("、")},"按对象和权限显示可用动作，执行与回执均由业务方提供。",
-        {write:actions.some(d=>!d.readOnly),actionKeys:actions.map(d=>d.key),scope});
+        {write:actions.some(d=>!d.readOnly),actionKeys:actions.map(d=>d.key),actions:actions.map(actionFacts),...(formOnly && submits.length===1?{submitKey:submits[0].key}:{}),scope});
     }
     for (const d of actions) {
       const label = d.label;
@@ -433,7 +629,8 @@
       if (d.loading || d.async)
         add("loading-"+d.key,"loading",{action:label},"处理期间避免重复提交，结束后撤回等待状态。");
       if (d.feedback || d.async)
-        add("feedback-"+d.key,"feedback",{action:label},"只在收到「"+label+"」结果后反馈。");
+        add("feedback-"+d.key,"feedback",{action:label},
+          "只在收到「"+label+"」结果后反馈。",{actionKey:d.key,receipt:actionFacts(d).receipt});
     }
     if (e.loading) add("loading",["spinner","skeleton"].includes(e.loading) ? e.loading : "loading",
       {request:text(brief.entity) || "当前请求"},"加载占位与结果互斥，失败后恢复操作。",
@@ -447,17 +644,72 @@
       select.searchKey=search.key;
     }
     const rowActions=actions.filter(d=>d.target==="row" || d.target==="record");
+    const table=e.slots?.table;
+    const tableOwns=d=>table?.visible!==false && table?.authorized!==false &&
+      (table?.actions==null || Array.isArray(table.actions) && table.actions.includes(d.key));
     for (const r of requests) {
-      if (!["gallery","picking","queue","history-list","table","grouped","board"].includes(r.capability)) continue;
-      if (rowActions.length) r.rowActions=rowActions.map(d=>({key:d.key,readOnly:d.readOnly===true}));
-      if (r.capability==="picking") {
-        if (m.quantity?.unit && m.available?.unit) r.sameUnit=m.quantity.unit===m.available.unit;
-        if (m.quantity?.nonNegative===false || m.available?.nonNegative===false) r.availableNonNegative=false;
+      const b=r.bindings;
+      const slot=slotFor(e,r.key);
+      if (slot?.external===true && (r.capability==="history-list" || r.operation==="trace")) {
+        r.external=true;
+        r.externalAuthorized=slot.authorized===true;
       }
+      const ownsAction=d=>(d.slots==null || Array.isArray(d.slots) && d.slots.includes(r.key)) &&
+        (slot?.actions==null || Array.isArray(slot.actions) && slot.actions.includes(d.key));
+      // An explicitly declared read-only record opener can signal linked
+      // navigation even without a target. It never grants a row action.
+      if (["table","gallery"].includes(r.key) && Array.isArray(e.events) && e.events.includes("onOpen") &&
+          (!Array.isArray(slot?.events)||slot.events.includes("onOpen")) &&
+          actions.some(a=>ownsAction(a) && !a.target && a.readOnly===true &&
+            /^(?:open|openRecord|viewRecord|openDetail)$/i.test(a.operation||a.key)))
+        r.hasNavigation=true;
+      if (rowActions.length && ["gallery","picking","queue","history-list","table","grouped","board"].includes(r.capability)) {
+        // A read-only picking inspector does not inherit transitions owned
+        // by a stage board. Unscoped, untyped writes still need a host.
+        const own=rowActions.filter(d=>ownsAction(d) && !(r.capability==="picking" &&
+          !d.readOnly && d.slots==null && slot?.actions==null && d.operation && d.operation!=="allocate" &&
+          requests.some(t=>t.key==="table") && tableOwns(d)));
+        r.rowActions=own.map(actionFacts);
+        if (own.length!==rowActions.length) r.separateActions=rowActions.filter(d=>!own.includes(d)).map(d=>d.key);
+      }
+      if (r.capability==="relation" && ["exceptions","dimensions","documents"].includes(r.shape)) {
+        const ref=relations.find(x=>"relation-"+x.key===r.key);
+        // Unlike page tasks, a nested region owns an explicit subset of events.
+        if (Array.isArray(ref?.actions)) {
+          const source=r.shape==="documents"?actions.filter(d=>d.target==="form"):rowActions;
+          r.rowActions=source.filter(d=>ownsAction(d) && ref.actions.includes(d.key)).map(actionFacts);
+        }
+      }
+      if (b.deadline || b.now) {
+        const clock=isObject(e.clock)?e.clock:{};
+        r.sameDay=clock.sameDay===true && !m.deadline?.invalidMinute && !m.now?.invalidMinute;
+        for(const role of ["deadline","now"]) if(b[role]){
+          r[role+"Grain"]=m[role]?.grain || text(clock.grain);
+          r[role+"Unit"]=m[role]?.unit || text(clock.unit);
+        }
+      }
+      if (b.event && m.event?.invalidEvent) r.invalidEvent=true;
+      if(r.capability==="picking" && picking && picking.label!==m.quantity?.label)
+        r.quantityMeta={...hints(picking),type:picking.type||"quantity"};
+      if (b.quantity && b.available) {
+        const a=r.capability==="picking"?picking:m.quantity,b=m.available;
+        if(!a||!b){r.sameUnit=false;continue;}
+        r.sameUnit=r.sameUnit!==false && !m.unit?.mixed && !!a.unit && a.unit===b.unit;
+        if (a.nonNegative===false || b.nonNegative===false) r.availableNonNegative=false;
+        if ([a,b].some(d=>d.grain && !["dimension","variant"].includes(d.grain))) r.sameDimension=false;
+        if (a.key && b.key && e.rows?.some(row=>{
+          const demand=row[a.key],stock=row[b.key];
+          if(demand==null || stock==null)return true;
+          if(!Array.isArray(demand) && !Array.isArray(stock))return !Number.isFinite(demand)||!Number.isFinite(stock);
+          return !Array.isArray(demand)||!Array.isArray(stock)||!demand.length||demand.length!==stock.length;
+        })) r.sameDimension=false;
+      }
+      if (m.unit?.mixed && (b.quantity || b.metric && r.measure==="quantity")) r.sameUnit=false;
+      if (r.capability==="picking" && r.rowActions?.some(a=>a.operation==="allocate" && !a.readOnly)) r.write=true;
     }
     return result();
   }
-  const api = {discover,fieldRoles};
+  const api = {discover,fieldRoles,slotFor};
   if (typeof module !== "undefined" && module.exports) module.exports=api;
   else globalThis.OrbitDiscovery=api;
 })();

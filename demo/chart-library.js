@@ -238,6 +238,29 @@ const orbitCharts = (() => {
   // Simulate availability on the view only. Drill-down always uses original IDs.
   function quality(single=false) {
     const root = $("#oc-quality");
+    const measured = single && Object.hasOwn(originalProps, "unit");
+    if (measured) {
+      const {unit,asOf,rows,days,plans:groups}=originalProps;
+      const keys = new Set();
+      if (typeof unit!=="string" || !unit.trim() || /[<>&"']/.test(unit) ||
+          !/^\d{4}-\d{2}-\d{2}$/.test(asOf) || !Number.isFinite(Date.parse(asOf)) ||
+          new Date(asOf).toISOString().slice(0,10)!==asOf || ![14,60].includes(days) ||
+          !Array.isArray(groups) || groups.length!==3 || new Set(groups).size!==3 ||
+          groups.some(g=>typeof g!=="string" || !g.trim()) || !Array.isArray(rows) ||
+          originalProps.additive===false || originalProps.mixedCurrency || originalProps.exclusive===false)
+        throw TypeError("趋势对照需要三组可累计读数、有效截止日和 14 或 60 天范围");
+      for(const r of rows) {
+        const key = String(r.id);
+        if (keys.has(key) || !(Number.isFinite(r.id) || (typeof r.id==="string" && key.trim())) ||
+            r.day>0 || r.amount<0 || r.visible===false || r.authorized===false)
+          throw TypeError("记录需要唯一编号、非负数值和可见权限");
+        keys.add(key);
+      }
+    }
+    const measure = measured ? value=>value.toLocaleString("zh-CN",{maximumFractionDigits:10})+
+      (originalProps.unit?" "+originalProps.unit:"") : currency;
+    const amountLabel = measured ? "合计" : "实收";
+    const average = n=> measured ? Number(n.toFixed(2)) : Math.round(n);
     const params = new URLSearchParams(location.search);
     const direct = params.get("item") === "chart-quality";
     const languages = OrbitComponents.expressions;
@@ -312,11 +335,15 @@ const orbitCharts = (() => {
 
     const bound = single && Array.isArray(originalProps.rows);
     if (bound) {
-      root.querySelector("#oq-title").textContent = originalProps.title ?? "回款趋势";
+      root.querySelector("#oq-title").textContent = originalProps.title ?? (measured?"指标趋势":"回款趋势");
       scenario.value = originalProps.days === 60 ? "dense" : "normal";
       scenario.closest("label").remove();
       language.closest("label").remove();
-      empty.querySelector("small").textContent = "当前范围暂无入账记录";
+      if(measured){
+        empty.querySelector("strong").textContent = "暂无数据";
+        plot.setAttribute("aria-label","每日读数，方向键选日期，按住 Shift 选区间，回车查看明细，Esc 取消区间");
+      }
+      empty.querySelector("small").textContent = measured?"当前范围暂无记录":"当前范围暂无入账记录";
       empty.querySelector("button").hidden = true;
     }
     function render() {
@@ -359,14 +386,14 @@ const orbitCharts = (() => {
       mean = total / valid.length;
       const missing = count - valid.length;
       const peak = valid.reduce((a,b) => a.value >= b.value ? a : b);
-      peakButton.textContent = "峰值 " + peak.date + " · " + currency(peak.value);
+      peakButton.textContent = "峰值 " + peak.date + " · " + measure(peak.value);
       peakButton.onclick = () => { anchor = null; choose(days.indexOf(peak)); plot.focus(); };
       root.querySelector(".oq-summary").innerHTML = `<div>
-        <small>${range(count)} · ${missing ? `${valid.length} 天实收，${single && originalProps.rows ? "缺报" : "模拟缺报"} ${missing} 天` : `近 ${count} 天实收`}</small>
-        <strong>${currency(total)}</strong>
+        <small>${range(count)} · ${missing ? `${valid.length} 天${amountLabel}，${single && originalProps.rows ? "缺报" : "模拟缺报"} ${missing} 天` : `近 ${count} 天${amountLabel}`}</small>
+        <strong>${measure(total)}</strong>
       </div>
-      <div class="oq-legend"><span>实收</span><span>其中${plans[0].name}</span>
-        <span>${missing ? "已报日均" : "日均"} ${currency(Math.round(mean))}</span>
+      <div class="oq-legend"><span>${amountLabel}</span><span>其中${plans[0].name}</span>
+        <span>${missing ? "已报日均" : "日均"} ${measure(average(mean))}</span>
       </div>`;
       draw();
     }
@@ -375,18 +402,19 @@ const orbitCharts = (() => {
     function draw() {
       const w = plot.clientWidth, h = plot.clientHeight;
       if (!w || !h || !days) return;
-      const left = 39, right = 18, bottom = h - 30, top = 13;
+      const left = measured ? 54 : 39, right = 18, bottom = h - 30, top = 13;
       const space = w - left - right;
       const slot = space / days.length;
       const inset = kind === "bar" ? slot / 2 : 0;
       const stride = (space - 2 * inset) / (days.length - 1);
       xAt = i => left + inset + stride * i;
       indexAt = x => Math.max(0, Math.min(days.length - 1, Math.round((x - left - inset) / stride)));
-      const step = Math.ceil(Math.max(...days.map(d => d.value ?? 0)) / 4000) * 1000 || 1000;
+      const max = Math.max(...days.map(d => d.value ?? 0));
+      const step = measured ? (max/4 || 1) : (Math.ceil(max / 4000) * 1000 || 1000);
       yAt = value => bottom - (bottom - top) * value / (step * 4);
       const grid = Array.from({ length: 5 }, (_, i) => {
         const y = yAt(i * step);
-        return `<text x="${left - 10}" y="${y + 4}" text-anchor="end">${i ? i * step / 1000 + "k" : "0"}</text>
+        return `<text x="${left - 10}" y="${y + 4}" text-anchor="end">${i ? measured ? (i*step).toLocaleString("zh-CN",{notation:"compact",maximumSignificantDigits:3}) : i * step / 1000 + "k" : "0"}</text>
           <path d="M${left} ${y} H${w - right}" stroke="var(--muted)" opacity="var(--chart-grid-opacity)"/>`;
       }).join("");
       const intervals = Math.max(1, Math.min(6, Math.floor((space - 2 * inset) / 64)));
@@ -463,15 +491,15 @@ const orbitCharts = (() => {
       const group = selection();
       drill.disabled = preview || !group.rows.length;
       const caption = preview ? "点击图表选中日期" : group.multiple ? "查看区间明细" : "查看明细";
-      drill.setAttribute("aria-label", preview ? caption : "查看 " + group.date + " 回款明细");
+      drill.setAttribute("aria-label", preview ? caption : "查看 " + group.date + (measured?" 明细":" 回款明细"));
       drill.querySelector("span").textContent = caption;
       // Reserve the same rows for missing days. Resizing under the pointer
       // would otherwise move the plot and cancel the temporary reading.
       root.querySelector(".oq-amount").innerHTML = `
-        <strong>${day.rows ? currency(day.value) : "—"}</strong>
-        <small>${day.rows ? "较日均 " + signed(day.value - Math.round(mean)) : "当日缺报，未计入日均"}</small>
+        <strong>${day.rows ? measure(day.value) : "—"}</strong>
+        <small>${day.rows ? "较日均 " + (measured ? ((average(day.value-mean)>0?"+":"")+measure(average(day.value-mean))) : signed(day.value - Math.round(mean))) : "当日缺报，未计入日均"}</small>
         <div>${plans.map((plan,k) =>
-          `<div><span>${plan.name}</span><b>${day.rows ? currency(day.amounts[k]) : "—"}</b></div>`).join("")}</div>`;
+          `<div><span>${plan.name}</span><b>${day.rows ? measure(day.amounts[k]) : "—"}</b></div>`).join("")}</div>`;
     }
 
     function selection() {
@@ -487,7 +515,7 @@ const orbitCharts = (() => {
       const { start,end,date,rows,missing,multiple } = selection();
       const band = plot.querySelector(".oq-band");
       const half = (xAt(1)-xAt(0))/2;
-      const x = Math.max(39, xAt(start)-half);
+      const x = Math.max(measured ? 54 : 39, xAt(start)-half);
       const x2 = Math.min(plot.clientWidth-18,xAt(end)+half);
       band.innerHTML = multiple
         ? `<rect x="${x}" y="8" width="${x2-x}" height="${plot.clientHeight-38}" fill="var(--accent)" opacity=".1"/>
@@ -495,12 +523,12 @@ const orbitCharts = (() => {
       peakButton.hidden = anchor !== null;
       anchorButton.textContent = anchor === null ? "选择区间" : "清除区间";
       status.textContent = multiple
-        ? date + " · " + (rows.length ? currency(sumAmounts(rows)) : "—") + (missing ? " · 缺报 " + missing + " 天" : "")
+        ? date + " · " + (rows.length ? measure(sumAmounts(rows)) : "—") + (missing ? " · 缺报 " + missing + " 天" : "")
         : anchor === null ? "拖选或 Shift + 方向键" : date + " 起，选择另一日";
       const day = days[i];
       plot.setAttribute("aria-valuenow", i+1);
       plot.setAttribute("aria-valuetext", day.date + (day.rows
-        ? `，实收 ${currency(day.value)}，其中企业版 ${currency(day.amounts[0])}` : "，缺报"));
+        ? `，${amountLabel} ${measure(day.value)}，其中${bound && originalProps.plans ? originalProps.plans[0] : "企业版"} ${measure(day.amounts[0])}` : "，缺报"));
       steps[0].disabled = !i;
       steps[1].disabled = i === days.length - 1;
       shown = null;

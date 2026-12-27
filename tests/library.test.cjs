@@ -108,6 +108,6 @@ test("every individual component is independently importable from the selected p
     addTo([c.id],out);
     const mod=await import(pathToFileURL(path.join(out,"index.mjs")).href);
     assert.equal(mod.components[c.id],mod[c.exportName]);
-    assert.deepEqual(mod.catalog,[c]);
+    assert.deepEqual(mod.catalog,catalog.filter(x=>x===c || c.dependencies?.includes(x.id)));
   }
 });

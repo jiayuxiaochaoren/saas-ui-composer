@@ -5,8 +5,10 @@ const orbitFlowKit = (() => {
   const props = typeof originalProps === "object" && originalProps ? originalProps : {};
   const emit = typeof originalEmit === "function" ? originalEmit : () => {};
   const ph = (glyph, size = 17) => Scene.icon(glyph, size);
-  const customMembers = Array.isArray(props.members) && props.members.length;
-  const members = customMembers ? props.members.map(x => String(x.label))
+  const customMembers = Array.isArray(props.members);
+  const teamLabel = props.label || (customMembers ? "成员" : "报价复核人");
+  const measured = Object.hasOwn(props,"unit") || (props.label && Array.isArray(props.data));
+  const members = customMembers ? props.members.map(x => String(x?.label))
     : ["林清", "高悦", "陈筱", "沈宇", "方言", "叶禾"];
   const memberId = i => customMembers ? props.members[i].id : i;
   const queue = Array.isArray(props.items) ? props.items :
@@ -64,21 +66,21 @@ const orbitFlowKit = (() => {
       "堆叠 头像 协作 团队 多人 选择器 avatar popover",
       "Users",
       () => `
-      <div class="fk-split"><b>报价复核人</b><small class="fk-people-count" role="status"></small></div>
-      <button type="button" popovertarget="fk-picker" class="fk-stack" aria-label="编辑报价复核人"></button>
+      <div class="fk-split"><b>${esc(teamLabel)}</b><small class="fk-people-count" role="status"></small></div>
+      <button type="button" popovertarget="fk-picker" class="fk-stack" aria-label="编辑${esc(teamLabel)}"></button>
       <small class="fk-people"></small>
-      <div id="fk-picker" popover="auto" role="dialog" aria-label="编辑报价复核人">
-      <b>选择复核人</b>
+      <div id="fk-picker" popover="auto" role="dialog" aria-label="编辑${esc(teamLabel)}">
+      <b>${customMembers || props.label ? "选择" + esc(teamLabel) : "选择复核人"}</b>
       ${members.map((name, i) => `<label>${face(i)}${esc(name)}<input type="checkbox" value="${i}"></label>`).join("")}
       <div class="fk-pair"><button type="button" popovertarget="fk-picker" popovertargetaction="hide">取消</button><button type="button" class="primary fk-apply">应用</button></div></div>`,
     ),
     item(
       "privacy",
-      "金额隐私",
+      measured ? "数值遮盖" : "金额隐私",
       "隐私屏蔽 敏感信息 隐藏 显示 遮罩 脱敏 mask privacy",
-      "Wallet",
+      measured ? "ChartColumn" : "Wallet",
       () => `
-      <div class="fk-split"><span>本周实收</span><button type="button" class="fk-mask"></button></div>
+      <div class="fk-split"><span>${esc(props.label || (measured ? "合计" : "本周实收"))}</span><button type="button" class="fk-mask"></button></div>
       <div class="fk-total" role="status"></div><div class="fk-bars" aria-hidden="true"></div>
       `,
     ),
@@ -102,7 +104,7 @@ const orbitFlowKit = (() => {
       "内联 输入 编辑 文件夹 名称 校验 inline edit",
       "PencilLine",
       () => `
-      ${(Array.isArray(props.value) ? props.value : ["年度合同", "客户报价"])
+      ${(renameItems()?.map(r=>r.label) ?? (Array.isArray(props.value) ? props.value : ["年度合同", "客户报价"]))
         .map(
           (name, i) => `<div class="fk-dir">
       <button type="button" class="fk-name">${ph("folder-simple", 20)}<span>${esc(name)}</span>${icon("Pencil", 16)}</button>
@@ -291,14 +293,19 @@ const orbitFlowKit = (() => {
     const boxes = [...panel.querySelectorAll("input")];
     const open = root.querySelector(".fk-stack"),
       apply = panel.querySelector(".fk-apply");
+    if (Object.hasOwn(props,"members") && (!customMembers || new Set(props.members.map(x => String(x?.id))).size !== members.length ||
+        [...props.members].some(m => !(Number.isFinite(m?.id) || typeof m?.id === "string" && m.id.trim()) ||
+          typeof m.label !== "string" || !m.label.trim() || m.authorized === false || m.visible === false)))
+      throw TypeError("成员需可见且具有唯一标识与名称");
+    if (!members.length) {
+      open.disabled = true;
+      root.querySelector(".fk-people-count").textContent = "0 人";
+      root.querySelector(".fk-people").textContent = props.emptyLabel || "暂无可选成员";
+      return;
+    }
     let chosen = Array.isArray(props.value) || customMembers
       ? boxes.flatMap((_, i) => props.value?.includes(memberId(i)) ? [i] : [])
       : [0, 1, 2, 3];
-    if (props.label) {
-      root.querySelector(".fk-split b").textContent = props.label;
-      panel.querySelector("b").textContent = props.label;
-      [open, panel].forEach(el => el.setAttribute("aria-label", "编辑" + props.label));
-    }
     function draw() {
       open.innerHTML =
         chosen.slice(0, 3).map(face).join("") +
@@ -348,16 +355,24 @@ const orbitFlowKit = (() => {
     const toggle = root.querySelector(".fk-mask"),
       total = root.querySelector(".fk-total"),
       bars = root.querySelector(".fk-bars");
-    if (props.label) root.querySelector(".fk-split span").textContent = props.label;
-    const data = Array.isArray(props.data) ? props.data.map(v => Number.isFinite(v) ? Math.max(0, v) : 0)
-      : [1900, 2200, 3700, 2650, 4100, 4650, 5340];
+    const unit = props.unit ?? "";
+    const data = measured || Object.hasOwn(props,"data") ? props.data : [1900, 2200, 3700, 2650, 4100, 4650, 5340];
+    if (typeof unit !== "string" || !Array.isArray(data) || [...data].some(n => !Number.isFinite(n) || n < 0))
+      throw TypeError("请提供同一单位下可累计的非负数值");
+    if (!data.length) {
+      total.textContent = props.emptyLabel || "暂无数据";
+      toggle.hidden = true;
+      return;
+    }
+    const sum = data.reduce((a,b) => a+b, 0);
+    if (!Number.isFinite(sum)) throw RangeError("累计值超出可表示范围");
+    const label = measured ? "数值" : "金额";
     const peak = data.reduce((a, b) => Math.max(a, b), 1);
     function draw(hidden) {
-      toggle.setAttribute("aria-label", hidden ? "显示金额" : "隐藏金额");
+      toggle.setAttribute("aria-label", (hidden ? "显示" : "隐藏") + label);
       toggle.innerHTML = ph(hidden ? "eye-slash" : "eye", 19);
-      total.textContent = hidden
-        ? "¥ ••••••"
-        : "¥" + data.reduce((sum, value) => sum + value, 0).toLocaleString("zh-CN");
+      const text = hidden ? "••••••" : sum.toLocaleString("zh-CN",{maximumFractionDigits:10});
+      total.textContent = measured ? [text,unit].filter(Boolean).join(" ") : (hidden ? "¥ " : "¥") + text;
       bars.classList.toggle("fk-redacted", hidden);
       bars.innerHTML = data
         .map(
@@ -421,7 +436,20 @@ const orbitFlowKit = (() => {
     };
     draw(false);
   }
+  function renameItems() {
+    if (props.items === undefined) return null;
+    if (!Array.isArray(props.items)) throw TypeError("名称列表必须为数组");
+    const keys = new Set();
+    return props.items.filter(r=>r&&r.visible!==false&&r.readable!==false&&r.authorized!==false&&!r.private&&!r.hidden&&!r.masked&&!r.sensitive)
+      .map(r=>{
+        if (!(Number.isFinite(r.id)||typeof r.id==="string"&&r.id.trim())||keys.has(String(r.id))||
+            typeof r.label!=="string"||!r.label.trim()||r.label.length>16) throw TypeError("名称需要稳定键和不超过 16 字的文本");
+        keys.add(String(r.id));
+        return r;
+      });
+  }
   function rename(root) {
+    const records=renameItems();
     const rows = [...root.querySelectorAll(".fk-dir")];
     const hint = root.querySelector("#fk-hint");
     function message(text, error = false) {
@@ -434,6 +462,11 @@ const orbitFlowKit = (() => {
         edit = row.querySelector(".fk-edit"),
         field = edit.querySelector("input"),
         [save, cancel] = edit.querySelectorAll("button");
+      const item=records?.[rows.indexOf(row)];
+      if (item) {
+        field.setAttribute("aria-label", props.label || "名称");
+        if(item.disabled||item.readOnly||item.busy){label.disabled=true;continue;}
+      }
       const close = () => {
         label.hidden = false;
         edit.hidden = true;
@@ -465,7 +498,7 @@ const orbitFlowKit = (() => {
         name.textContent = next;
         message("已保存名称");
         close();
-        emit("change", { value: rows.map(el => el.querySelector(".fk-name span").textContent), index: rows.indexOf(row) });
+        emit("change", { value: rows.map(el => el.querySelector(".fk-name span").textContent), index: rows.indexOf(row), ...(item ? {id:item.id} : {}) });
       };
       cancel.onclick = () => {
         message("已取消修改");
@@ -547,7 +580,7 @@ const orbitFlowKit = (() => {
     button.onclick = () => {
       const value = !file.classList.contains("fk-stored");
       draw(value);
-      emit("change", { value });
+      emit("change", { value, ...(props.recordId!=null?{id:props.recordId}:{}) });
     };
   }
   function bind(root) {

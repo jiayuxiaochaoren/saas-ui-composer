@@ -215,7 +215,8 @@ function ranking(p, ui) {
       ? esc((metric.format ?? number)(primary)) + (metric.unit ? " "+esc(metric.unit) : "")
       : esc(format(primary));
     const units = !metric && valid(qty) ? `${qty} ${esc(labels.qtyUnit ?? "件")}` : "";
-    const quantity = units ? `<small>${units}</small>` : "";
+    const follow = !!(p.followSort && sort && !metric && full);
+    const quantity = follow ? `<small>${value}</small>` : units ? `<small>${units}</small>` : "";
     const share = showShare && valid(primary) && valid(total) && total > 0 ? 100 * (primary / total) : null;
     const width = Math.min(100, share ?? 0);
     const ratio = share === null ? "—" : share.toFixed(1) + "%";
@@ -238,7 +239,7 @@ function ranking(p, ui) {
       `<span class="ordinal">${ordinal}</span>${art}
         <span class="pname"><b>${sku}</b><small>${label}${color}</small></span>
         ${unit}${strip}${count}
-        <span class="pvalue"><b>${value}</b>${quantity}</span>${full ? icon("caret-right", 16) : ""}`,
+        <span class="pvalue"><b>${follow ? units || "—" : value}</b>${quantity}</span>${full ? icon("caret-right", 16) : ""}`,
       `title="${esc(labels.open ?? (metric ? "查看明细" : "查看该商品的订单"))}"`);
   }).join("");
   const legend = mix ? `<div class="legend">${channels.map((c, i) =>

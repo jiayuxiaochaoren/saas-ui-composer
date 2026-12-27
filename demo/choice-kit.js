@@ -33,7 +33,75 @@ const orbitChoiceKit = (() => {
     return dayName.map(w=>`<small>${w}</small>`).join("") + seq(weekday,()=>"<span></span>")
       + seq(count.getUTCDate(),i=>`<button type="button" data-ck-day="${i+1}" aria-label="${Number(month.slice(5))} 月 ${i+1} 日" ${first+i<min||first+i>max?"disabled":""}>${i+1}</button>`);
   }
-  const quarter = (i) => `${pad(Math.floor(i / 4))}:${pad((i % 4) * 15)}`;
+  const quarter = (i, step = 15) => `${pad(Math.floor(i * step / 60))}:${pad(i * step % 60)}`;
+  // Only the four controls below opt into this contract. Other choice items
+  // share the kit and must not validate an unrelated item's data.
+  const custom = Object.hasOwn(props, "content");
+  const model = props.content;
+  const named = text => typeof text === "string" && !!text.trim();
+  const clock = value => typeof value === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(value);
+  const minute = value => Number(value.slice(0,2)) * 60 + Number(value.slice(3));
+  const list = (values, valid) => Array.isArray(values) && new Set(values).size === values.length && [...values].every(valid);
+  const weekday = n => Number.isInteger(n) && n >= 1 && n <= 7;
+  const requireInput = (ok, id) => { if (!ok) throw new TypeError(id + " 的 content 或 value 无效"); };
+  function schedule() {
+    if (!custom) return {label:"周报发送日",asOf:"2026-11-30",time:"09:00",zone:"北京时间"};
+    requireInput(named(model?.label) && dayOf(model.asOf) !== null &&
+      (model.time == null || clock(model.time)) &&
+      (model.zone == null || named(model.zone) && clock(model.time)) &&
+      list(model.workdays ?? [1,2,3,4,5], weekday) && list(props.value ?? [], weekday), "ck-repeat");
+    return model;
+  }
+  function interval() {
+    if (!custom) return {label:"免打扰",step:15,zone:"北京时间"};
+    const step = model?.step ?? 15;
+    requireInput(named(model?.label) && (model.zone == null || named(model.zone)) &&
+      Number.isInteger(step) && step > 0 && step < 1440 && 1440 % step === 0 &&
+      Array.isArray(props.value) && props.value.length === 2 &&
+      [...props.value].every(v => clock(v) && minute(v) % step === 0), "ck-quiet");
+    return {...model,step};
+  }
+  function hierarchy() {
+    if (!custom) return {levels:["省份","城市","区县"],tree:areas};
+    const levels = model?.levels;
+    function validBranch(node, depth) {
+      if (depth === levels.length - 1) return list(node, named);
+      return node && typeof node === "object" && !Array.isArray(node) &&
+        Object.entries(node).every(([name, child]) => named(name) && validBranch(child, depth + 1));
+    }
+    requireInput(list(levels,named) && levels.length && validBranch(model.tree, 0) &&
+      Array.isArray(props.value ?? []) && (props.value ?? []).length <= levels.length, "ck-area");
+    let cursor = model.tree;
+    for (const key of props.value ?? []) {
+      requireInput(named(key) && (Array.isArray(cursor) ? cursor.includes(key) : Object.hasOwn(cursor,key)), "ck-area");
+      cursor = cursor[key];
+    }
+    return model;
+  }
+  function booking() {
+    if (!custom) {
+      const first = dayOf(props.asOf) ?? dayOf("2026-12-01");
+      return {
+        label:props.label || "会议室 · 30 分钟",
+        dates:[0,1,2].map(i => iso(first + i)),
+        slots:bookingTimes.map((start,i) => ({start,end:bookingTimes[i+1] || "12:00"})),
+        busy:Array.isArray(props.busy) ? props.busy : [[1,3],[0,2,5],[4,5]]
+      };
+    }
+    const {label,dates,slots,busy} = model ?? {};
+    requireInput(named(label) && list(dates,d => dayOf(d) !== null) && dates.length &&
+      Array.isArray(slots) && slots.length &&
+      [...slots].every((s,i) => clock(s?.start) && clock(s.end) && s.end > s.start &&
+        (!i || slots[i-1].end <= s.start)) &&
+      (busy == null || Array.isArray(busy) && busy.length === dates.length &&
+        [...busy].every(day => list(day,i => Number.isInteger(i) && i >= 0 && i < slots.length))) &&
+      (props.value == null || Array.isArray(props.value) && props.value.length === 2 &&
+        dates.includes(props.value[0]) && (props.value[1] === null || slots.some(s => s.start === props.value[1]))), "ck-book");
+    return {label,dates,slots,busy:busy ?? []};
+  }
+  const periodName = props.label || (props.value || props.min || props.max || props.presets ? "日期范围" : "");
+  const tagName = props.label || (props.options ? "选项" : "客户标签");
+  const groupName = props.label || (props.members ? "全部选项" : "客户成功组");
   const items = [
     {
       id: "ck-period",
@@ -41,11 +109,11 @@ const orbitChoiceKit = (() => {
       keywords: "选择器 日历 区间 期间 对账 自定义 快捷 date range picker",
       icon: "CalendarRange",
       render: () => `
-<div class="ck-row"><small>11 月对账</small><small class="ck-length"></small></div>
-<button type="button" class="ck-period-open" aria-haspopup="dialog" aria-label="自定义对账范围">${icon("CalendarDays", 17)}<b></b>${icon("ChevronDown", 15)}</button>
+<div class="ck-row"><small>${esc(periodName || "11 月对账")}</small><small class="ck-length"></small></div>
+<button type="button" class="ck-period-open" aria-haspopup="dialog" aria-label="自定义${esc(periodName || "对账范围")}">${icon("CalendarDays", 17)}<b></b>${icon("ChevronDown", 15)}</button>
 <div class="ck-stripe" aria-hidden="true">${seq(30, () => "<i></i>")}</div>
 <div class="ck-three">${(Array.isArray(props.presets)?props.presets:[7, 14, 30]).filter(n=>Number.isSafeInteger(n)&&n>0).map((n) => `<button type="button" data-ck-last="${n}">近 ${n} 天</button>`).join("")}</div>
-<dialog class="ck-dialog" aria-label="对账日期范围">
+<dialog class="ck-dialog" aria-label="${esc(periodName || "对账日期范围")}">
  <div class="ck-row"><b>2026 年 11 月</b><button class="plain" type="button" data-ck-cancel aria-label="取消日期选择">${icon("X", 17)}</button></div>
  <div class="ck-grid"></div>
  <div class="ck-row"><span role="status"></span><button type="button" class="primary" data-ck-confirm>应用</button></div>
@@ -57,30 +125,33 @@ const orbitChoiceKit = (() => {
       keywords: "重复规则 预约 每周 星期 排期 工作日 提醒 发送 repeat",
       icon: "RefreshCw",
       render: () => `
-<div class="ck-row"><small>周报发送日</small><b role="status"></b></div>
-<div class="ck-week" role="group" aria-label="选择发送日">${dayName.map((w, i) => `<button type="button" aria-label="周${w}" aria-pressed="${[0, 2, 4].includes(i)}">${w}</button>`).join("")}</div>
+<div class="ck-row"><small>${esc(schedule().label)}</small><b role="status"></b></div>
+<div class="ck-week" role="group" aria-label="${custom ? esc(model.label) : "选择发送日"}">${dayName.map((w, i) => `<button type="button" aria-label="周${w}" aria-pressed="${custom ? (props.value ?? []).includes(i+1) : [0, 2, 4].includes(i)}">${w}</button>`).join("")}</div>
 <div class="ck-row"><button class="ck-link" type="button" data-ck-work>工作日</button><button class="ck-link" type="button" data-ck-every>每天</button><button type="button" class="ck-link" data-ck-clear>清空</button></div>
 <small class="ck-next"></small>`,
     },
     {
       id: "ck-quiet",
-      title: "跨日免打扰",
+      title: custom ? "起止时间" : "跨日免打扰",
       keywords: "时间区间 时钟 跨午夜 夜间 起止时间 静音 时段 quiet hours",
-      icon: "Moon",
-      render: () => `
+      icon: custom ? "Clock3" : "Moon",
+      render: () => {
+        const {label, step, zone} = interval();
+        return `
 <div class="ck-quiet">
 <div class="ck-clock" aria-hidden="true">
   <svg viewBox="0 0 104 104" fill="none">
   <circle cx="52" cy="52" r="44" stroke="var(--line)" stroke-width="7"/>
-  <circle cx="52" cy="52" r="44" pathLength="96" transform="rotate(-90 52 52)" stroke="currentColor" stroke-width="7" stroke-linecap="round" class="ck-arc"/>
+  <circle cx="52" cy="52" r="44" pathLength="${1440 / step}" transform="rotate(-90 52 52)" stroke="currentColor" stroke-width="7" stroke-linecap="round" class="ck-arc"/>
   ${seq(24, (i) => `<path d="M52 16v${i % 6 ? 2 : 4}" stroke="var(--muted)" transform="rotate(${i * 15} 52 52)"/>`)}
   <circle r="4" fill="var(--surface)" stroke-width="2" stroke="currentColor" class="ck-hand"/>
   <circle r="4" fill="currentColor" stroke-width="2" stroke="var(--surface)" class="ck-hand"/>
-  </svg>${icon("Moon", 27)}
+  </svg>${icon(custom ? "Clock3" : "Moon", 27)}
 </div>
-<div class="ck-hours">${["开始", "结束"].map((s, i) => `<label><small>${s}</small><select aria-label="免打扰${s}时间">${seq(96, (n) => `<option value="${n}" ${n === [88, 28][i] ? "selected" : ""}>${quarter(n)}</option>`)}</select></label>`).join("")}</div>
+<div class="ck-hours">${["开始", "结束"].map((s, i) => `<label><small>${s}</small><select aria-label="${esc(label)}${s}时间">${seq(1440 / step, (n) => `<option value="${n}" ${(custom ? quarter(n,step) === props.value[i] : n === [88,28][i]) ? "selected" : ""}>${quarter(n,step)}</option>`)}</select></label>`).join("")}</div>
 </div>
-<div class="ck-row"><small>北京时间</small><b role="status"></b></div>`,
+<div class="ck-row"><small>${esc(custom ? [label,zone].filter(Boolean).join(" · ") : zone)}</small><b role="status"></b></div>`;
+      },
     },
     {
       id: "ck-tags",
@@ -88,27 +159,27 @@ const orbitChoiceKit = (() => {
       keywords: "标签 输入筛选 删除 多选框 多选下拉 chip token search",
       icon: "ListFilter",
       render: () => `
-<div class="ck-row"><small>客户标签</small><small role="status"></small></div>
-<div class="ck-query">${icon("Search", 16)}<input type="search" aria-label="搜索标签" autocomplete="off" placeholder="查找标签"></div>
-<div class="ck-options" role="group" aria-label="客户标签选项">${tags.map((t, i) => `<button type="button" aria-pressed="${Array.isArray(props.value) ? props.value.includes(t.id) : !props.options && i < 2}">${esc(t.label)}</button>`).join("")}<small hidden>未找到标签</small></div>`,
+<div class="ck-row"><small>${esc(tagName)}</small><small role="status"></small></div>
+<div class="ck-query">${icon("Search", 16)}<input type="search" aria-label="搜索${esc(props.label || (props.options ? "选项" : "标签"))}" autocomplete="off" placeholder="${esc(props.placeholder || (props.options ? "查找选项" : "查找标签"))}"></div>
+<div class="ck-options" role="group" aria-label="${esc(tagName)}">${tags.map((t, i) => `<button type="button" aria-pressed="${Array.isArray(props.value) ? props.value.includes(t.id) : !props.options && i < 2}">${esc(t.label)}</button>`).join("")}<small hidden>${props.options ? "未找到选项" : "未找到标签"}</small></div>`,
     },
     {
       id: "ck-team",
-      title: "组织树多选",
+      title: props.members ? "分组多选" : "组织树多选",
       keywords: "成员 部门 树形 勾选 全选 半选 部分选择 勾选 checkbox tree",
       icon: "Users",
       render: () => `
-<div class="ck-row ck-parent"><label><input type="checkbox">${esc(props.label || "客户成功组")}</label><button class="ck-link" type="button" aria-controls="ck-members" aria-label="展开或收起成员" aria-expanded="true"><span></span>${icon("ChevronDown", 14)}</button></div>
+<div class="ck-row ck-parent"><label><input type="checkbox">${esc(groupName)}</label><button class="ck-link" type="button" aria-controls="ck-members" aria-label="展开或收起${props.members ? "选项" : "成员"}" aria-expanded="true"><span></span>${icon("ChevronDown", 14)}</button></div>
 <div id="ck-members">${members.map((member,i) => `<label><input type="checkbox" ${(Array.isArray(props.value) ? props.value.includes(member.id) : !props.members && i !== 1) ? "checked" : ""}><span>${esc(member.label)}</span><small>${esc(member.note ?? "")}</small></label>`).join("")}</div>
 <div class="ck-row"><small role="status"></small><button type="button" class="ck-link" data-ck-restore>恢复上次</button></div>`,
     },
     {
       id: "ck-area",
-      title: "地址级联",
+      title: custom ? "逐级选择" : "地址级联",
       keywords: "地域 地区 省市区 所属区域 级联选择器 多级联动 cascader",
-      icon: "MapPin",
+      icon: custom ? "Layers3" : "MapPin",
       render: () => `
-<div class="ck-path">${["省份", "城市", "区县"].map((name) => `<label><span>${name}</span><select aria-label="选择${name}"></select></label>`).join("")}</div>
+<div class="ck-path">${hierarchy().levels.map((name) => `<label><span>${esc(name)}</span><select aria-label="选择${esc(name)}"></select></label>`).join("")}</div>
 <small role="status"></small>`,
     },
     {
@@ -116,11 +187,14 @@ const orbitChoiceKit = (() => {
       title: "预约时段",
       keywords: "时间段 排班 冲突 禁用 已占用 预约面试 会议室 schedule",
       icon: "CalendarCheck",
-      render: () => `
-<div class="ck-row"><small>会议室 · 30 分钟</small><small>已占用划线</small></div>
-<div class="ck-three" role="group" aria-label="预约日期">${seq(3, (i) => `<button type="button" data-ck-date="${i}">12/0${i + 1}</button>`)}</div>
-<div class="ck-slots" role="group" aria-label="会议开始时间">${bookingTimes.map((s) => `<button type="button">${s}</button>`).join("")}</div>
-<small role="status"></small>`,
+      render: () => {
+        const {label,dates,slots} = booking();
+        return `
+<div class="ck-row"><small>${esc(label)}</small><small>已占用划线</small></div>
+<div class="ck-three" role="group" aria-label="预约日期">${seq(dates.length, (i) => `<button type="button" aria-label="${dates[i]}" data-ck-date="${i}">${dayText(dayOf(dates[i]))}</button>`)}</div>
+<div class="ck-slots" role="group" aria-label="${custom ? esc(label) : "会议"}开始时间">${slots.map((s) => `<button type="button">${s.start}</button>`).join("")}</div>
+<small role="status"></small>`;
+      },
     },
     {
       id: "ck-price",
@@ -156,8 +230,7 @@ const orbitChoiceKit = (() => {
         throw RangeError("请提供有效日期及可选范围");
       let from, to, anchor, finish, first, last, days;
       const caption = Number(monthOf(max).slice(5)) + " 月对账";
-      q("#ck-period .ck-row small").textContent = props.label || (props.value || props.max || props.min ? "日期范围" : caption);
-      if (props.label) cal.setAttribute("aria-label", props.label);
+      q("#ck-period .ck-row small").textContent = periodName || caption;
       const periodLabel = (a, b) => iso(a).slice(0,4) === iso(b).slice(0,4)
         ? `${dayText(a)} – ${dayText(b)}` : `${iso(a)} – ${iso(b)}`;
       function commit(a, b, notify = true) {
@@ -165,7 +238,7 @@ const orbitChoiceKit = (() => {
         to = b;
         const label = periodLabel(a, b);
         period.querySelector("b").textContent = label;
-        period.setAttribute("aria-label", `自定义${props.label || "对账范围"}，${label}`);
+        period.setAttribute("aria-label", `自定义${periodName || "对账范围"}，${label}`);
         q(".ck-length").textContent = `共 ${b - a + 1} 天`;
         const stripes = all(".ck-stripe i");
         const size = (max - min + 1) / stripes.length;
@@ -251,7 +324,8 @@ const orbitChoiceKit = (() => {
 
     if (q("#ck-repeat")) {
       const week = all(".ck-week button");
-      const referenceDay = dayOf(props.asOf) ?? dayOf("2026-11-30");
+      const {asOf,time,zone,workdays = [1,2,3,4,5]} = schedule();
+      const referenceDay = dayOf(custom ? asOf : props.asOf) ?? dayOf(asOf);
       if (Array.isArray(props.value)) week.forEach((b,i)=>pressed(b,props.value.includes(i+1)));
       const reportDays = () => emit("change",{value:week.flatMap((b,i)=>checked(b)?[i+1]:[])});
       function repeat() {
@@ -261,8 +335,8 @@ const orbitChoiceKit = (() => {
           checked(week[(new Date(referenceDay * dayMs).getUTCDay() + x + 6) % 7]),
         );
         q(".ck-next").textContent = count
-          ? `下次发送 ${dayText(referenceDay+offset)} · 09:00 北京时间`
-          : "选择发送日后恢复周报";
+          ? `${custom ? "下次" : "下次发送"} ${dayText(referenceDay+offset)}${time ? " · " + time : ""}${zone ? " " + zone : ""}`
+          : custom ? "请选择重复日" : "选择发送日后恢复周报";
       }
       week.forEach(
         (b) =>
@@ -274,7 +348,7 @@ const orbitChoiceKit = (() => {
       );
       ["work", "every", "clear"].forEach((key, k) => {
         q(`[data-ck-${key}]`).onclick = () => {
-          week.forEach((b, i) => pressed(b, i < [5, 7, 0][k]));
+          week.forEach((b, i) => pressed(b, k === 0 ? workdays.includes(i+1) : k === 1));
           repeat();
           reportDays();
         };
@@ -284,29 +358,29 @@ const orbitChoiceKit = (() => {
 
     if (q("#ck-quiet")) {
       const clocks = all(".ck-hours select");
+      const {step} = interval(), ticks = 1440 / step;
       function quiet() {
         const [a, b] = clocks.map((el) => Number(el.value)),
-          len = (b - a + 96) % 96;
+          len = (b - a + ticks) % ticks, minutes = len * step;
         const arc = q(".ck-arc");
-        arc.style.strokeDasharray = `${len} ${96 - len}`;
+        arc.style.strokeDasharray = `${len} ${ticks - len}`;
         arc.style.strokeDashoffset = String(-a);
         arc.style.visibility = len ? "visible" : "hidden";
         all(".ck-hand").forEach((hand, i) => {
-          const angle = ((i ? b : a) * Math.PI) / 48;
+          const angle = ((i ? b : a) * Math.PI * 2) / ticks;
           hand.setAttribute("cx", 52 + 44 * Math.sin(angle));
           hand.setAttribute("cy", 52 - 44 * Math.cos(angle));
         });
         q("#ck-quiet [role=status]").textContent = len
-          ? `${a > b ? "跨日" : "当日"} · ${Math.floor(len / 4)} 小时${len % 4 ? " " + (len % 4) * 15 + " 分" : ""}`
+          ? `${a > b ? "跨日" : "当日"} · ${Math.floor(minutes / 60)} 小时${minutes % 60 ? " " + (minutes % 60) + " 分" : ""}`
           : "同一时刻，已关闭";
       }
       clocks.forEach((sel,i) => {
         const v = props.value?.[i];
-        if (typeof v === "string" && /^([01]\d|2[0-3]):(00|15|30|45)$/.test(v))
-          sel.value = String(parseInt(v,10)*4 + Number(v.slice(3))/15);
+        if (clock(v) && minute(v) % step === 0) sel.value = String(minute(v) / step);
         sel.onchange = () => {
           quiet();
-          emit("change",{value:clocks.map(el=>quarter(Number(el.value)))});
+          emit("change",{value:clocks.map(el=>quarter(Number(el.value),step))});
         };
       });
       quiet();
@@ -316,12 +390,6 @@ const orbitChoiceKit = (() => {
       const search = q(".ck-query input"),
         chips = all(".ck-options button");
       const limit = Number.isSafeInteger(props.max) && props.max >= 0 ? props.max : Infinity;
-      if (props.label) {
-        q("#ck-tags .ck-row small").textContent = props.label;
-        q(".ck-options").setAttribute("aria-label", props.label);
-        search.setAttribute("aria-label", "搜索" + props.label);
-      }
-      if (props.placeholder) search.placeholder = props.placeholder;
       if (new Set(tags.map(t=>t.id)).size !== tags.length || tags.some(t=>!Number.isFinite(t.id) && !(typeof t.id === "string" && t.id.trim())))
         throw TypeError("请为标签提供唯一的标识");
       function filter() {
@@ -367,7 +435,10 @@ const orbitChoiceKit = (() => {
       const bits = () => leaves.map((c) => c.checked);
       let snapshot = null,
         current = bits();
-      parent.disabled = !leaves.length;
+      if (props.members && (new Set(members.map(m => String(m.id))).size !== leaves.length ||
+        members.some(m => !(Number.isFinite(m.id) || named(m.id)) || !named(m.label) || m.authorized === false || m.visible === false)))
+        throw TypeError("分组选项需可见且具有唯一标识与名称");
+      parent.disabled = expand.disabled = !leaves.length;
       function summarize(notify = true) {
         current = bits();
         const n = current.filter(Boolean).length;
@@ -375,7 +446,9 @@ const orbitChoiceKit = (() => {
         parent.checked = n > 0 && n === leaves.length;
         expand.querySelector("span").textContent = `${n} / ${leaves.length}`;
         restore.disabled = !snapshot;
-        q("#ck-team [role=status]").textContent = !n ? "未选成员" : parent.checked ? "已全选" : `已选 ${n} 人`;
+        const unit = props.unit ?? (props.members ? "项" : "人");
+        q("#ck-team [role=status]").textContent = !leaves.length ? props.emptyLabel || "暂无选项" :
+          !n ? props.members ? "未选择" : "未选成员" : parent.checked ? "已全选" : `已选 ${n} ${unit}`;
         if (notify) emit("change", { value: members.filter((_, i) => current[i]).map(m => m.id) });
       }
       parent.onchange = () => {
@@ -405,9 +478,9 @@ const orbitChoiceKit = (() => {
     }
 
     if (q("#ck-area")) {
-      const location = all(".ck-path select");
+      const location = all(".ck-path select"), {levels,tree} = hierarchy();
       function address(start) {
-        let cursor = areas;
+        let cursor = tree;
         location.forEach((el, i) => {
           if (i >= start) {
             const options = Array.isArray(cursor) ? cursor : Object.keys(cursor || {});
@@ -415,15 +488,15 @@ const orbitChoiceKit = (() => {
               ...[new Option("请选择", ""), ...options.map((name) => new Option(name, name))],
             );
             el.disabled = !options.length;
-            if (start === 0 && Array.isArray(props.value)) {
-              el.value = props.value[i] ?? "";
+            if (start === 0 && (custom || Array.isArray(props.value))) {
+              el.value = props.value?.[i] ?? "";
               if (el.selectedIndex < 0) el.selectedIndex = 0;
             } else el.selectedIndex = start === 0 && options.length ? 1 : 0;
           }
-          cursor = cursor?.[el.value];
+          cursor = el.value && cursor && Object.hasOwn(cursor,el.value) ? cursor[el.value] : null;
         });
         const path = location.map((el) => el.value).filter(Boolean);
-        q("#ck-area [role=status]").textContent = path.length ? path.join(" · ") : "请选择省份";
+        q("#ck-area [role=status]").textContent = path.length ? path.join(" · ") : "请选择" + levels[0];
         if (start) emit("change",{value:path});
       }
       location.forEach((sel, i) => (sel.onchange = () => address(i + 1)));
@@ -433,37 +506,30 @@ const orbitChoiceKit = (() => {
     if (q("#ck-book")) {
       const dates = all("[data-ck-date]"),
         slots = all(".ck-slots button"),
-        busy = Array.isArray(props.busy) ? props.busy : [
-          [1, 3],
-          [0, 2, 5],
-          [4, 5],
-        ];
-      const first = dayOf(props.asOf) ?? dayOf("2026-12-01");
-      if (props.label) q("#ck-book .ck-row small").textContent = props.label;
-      dates.forEach((b, i) => { b.textContent = dayText(first + i); });
-      let date = dates.findIndex((_, i) => iso(first + i) === props.value?.[0]);
-      if (date < 0) date = 0;
-      let slot = props.value ? bookingTimes.indexOf(props.value[1]) : props.busy ? null : 2;
-      if (slot < 0 || busy[date]?.includes(slot)) slot = null;
+        {dates:days, slots:times, busy} = booking();
+      const date = days.indexOf(props.value?.[0]);
+      let active = Math.max(date, 0);
+      let slot = props.value ? times.findIndex(s => s.start === props.value[1]) : custom || props.busy ? null : 2;
+      if (slot < 0 || busy[active]?.includes(slot)) slot = null;
       function reserve(notify = true) {
-        dates.forEach((b, i) => pressed(b, i === date));
+        dates.forEach((b, i) => pressed(b, i === active));
         slots.forEach((b, i) => {
-          const taken = !!busy[date]?.includes(i);
+          const taken = !!busy[active]?.includes(i);
           b.disabled = taken;
-          b.setAttribute("aria-label", bookingTimes[i] + (taken ? " 已占用" : ""));
+          b.setAttribute("aria-label", times[i].start + (taken ? " 已占用" : ""));
           pressed(b, i === slot);
         });
         q("#ck-book [role=status]").textContent =
           slot === null
             ? "请选择空闲时段"
-            : `${dayText(first + date).split("/").map(Number).join(" 月 ")} 日 · ${bookingTimes[slot]} – ${bookingTimes[slot + 1] || "12:00"}`;
-        if (notify) emit("change", { value: [iso(first + date), bookingTimes[slot] ?? null] });
+            : `${dayText(dayOf(days[active])).split("/").map(Number).join(" 月 ")} 日 · ${times[slot].start} – ${times[slot].end}`;
+        if (notify) emit("change", { value: [days[active], times[slot]?.start ?? null] });
       }
       dates.forEach(
         (b, i) =>
           (b.onclick = () => {
-            if (i !== date) {
-              date = i;
+            if (i !== active) {
+              active = i;
               slot = null;
               reserve();
             }

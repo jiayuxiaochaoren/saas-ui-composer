@@ -431,3 +431,15 @@
     outline-offset: -2px;
   }
 }
+/* Preserve full unit names and readable values in compact allocations. */
+.cl-allocation .cl-grid { overflow-wrap: anywhere; }
+.cl-allocation .cl-arc .cl-reserve { font-size: clamp(16px, 8.5cqw, 29px); }
+.cl-allocation .cl-list li {
+  grid-template-columns: minmax(0,1fr) minmax(0,auto);
+  gap: 10px;
+}
+.cl-allocation .cl-list li small { display: block; }
+.cl-allocation .cl-choices button[data-cl-group] {
+  grid-template-columns: 32px minmax(0,1fr) minmax(0,auto) 14px;
+}
+.cl-allocation .cl-controls [hidden] { display: none; }

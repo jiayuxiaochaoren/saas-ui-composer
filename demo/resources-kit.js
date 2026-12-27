@@ -2,6 +2,150 @@
 // Six views share a small, isolated floor plan. Display numbers alone are not site-wide IDs.
 const orbitResourcesKit = (() => {
   const props = typeof originalProps === "undefined" ? {} : originalProps;
+  if (Object.hasOwn(props, "content")) {
+    let active;
+    return {
+      renderItem(id) {
+        const rows=props.content?.rows;
+        // Preserve the existing picture contract, including its validation
+        // of incomplete image grids. A status-only card needs no photo.
+        const cards=Array.isArray(rows) ? rows.filter(r=>r?.authorized!==false && r?.visible!==false) : [];
+        const photos=id==="res-cards" && !(cards.length &&
+          cards.every(r=>r?.stage!=null && !Object.hasOwn(r,"picture")));
+        active=id==="res-transfer" ? portableReview(props,id) : photos ? portableView(props,gallery,sizeGallery) : portablePanel(props,overview);
+        return active.renderItem(id);
+      },
+      bindItem(root) {return active.bindItem(root)}
+    };
+  }
+
+  // Reuse resource density, typography and feedback without a floor hierarchy.
+  function overview(id,c,rows,{text,key,amount,attrs,note,requireField}) {
+    const unit=c.unit==null?"":" "+text(c.unit);
+    if(id==="res-capacity") return '<div class="rk-towers">'+rows.map(r=>{
+      requireField(amount(r.used)&&amount(r.capacity)&&r.capacity>0&&r.used<=r.capacity,"容量和用量需在同一有效量程内");
+      return '<section><button '+attrs(r)+'><span><b>'+text(r.label)+'</b><span>'+r.used+' / '+r.capacity+unit+
+        '</span></span><span class="rk-meter" aria-hidden="true"><i style="--usage:'+r.used/r.capacity*100+
+        '%"></i></span></button></section>';
+    }).join("")+'</div>';
+    if(id==="res-location")return '<div class="rk-zones">'+rows.map(r=>{
+      requireField(Number.isSafeInteger(r.count)&&r.count>=0,"分组计数需为非负整数");
+      return '<button '+attrs(r)+' data-action-row><span><b>'+text(r.label)+'</b><small>'+note(r)+
+        '</small></span><span>'+r.count+unit+'</span>'+icon("ChevronRight",17)+'</button>';
+    }).join("")+'</div>';
+    if(id==="res-timeline") {
+      const {start,end,bars}=portableDays(rows);
+      return '<div class="rk-time"><div class="rk-line"><small>'+start+'</small><small>'+end+'</small></div>'+
+        bars.map(({r,left,width})=>'<button '+attrs(r)+' data-rk-slot="time"><b>'+text(r.label)+
+          '</b><span class="rk-track"><i style="left:'+left+'%;width:'+width+'%"></i></span><small>'+
+          r.start+' – '+r.end+'</small></button>').join("")+'</div>';
+    }
+    if(id!=="res-cards" && id!=="res-map")throw TypeError("此原件需要资源与可执行操作");
+    const list=items=>items.map(r=>{
+      requireField(key(r.stage),"资源队列需要状态");
+      return '<button '+attrs(r)+'><span>'+text(r.stage)+'</span><strong>'+text(r.label)+
+        '</strong>'+(note(r)?'<small>'+note(r)+'</small>':"")+'</button>';
+    }).join("");
+    if(id==="res-cards")return '<div class="rk-cards">'+list(rows)+'</div>';
+    const zones=new Map();
+    for(const r of rows){
+      requireField(key(r.group),"区域示意需要分组");
+      if(!zones.has(r.group))zones.set(r.group,[]);
+      zones.get(r.group).push(r);
+    }
+    return '<div class="rk-plan"><div class="rk-rooms">'+[...zones].map(([zone,items])=>
+      '<div class="rk-room"><div class="rk-cards">'+list(items)+'</div><b>'+text(zone)+'</b></div>').join("")+
+      '</div></div>';
+  }
+
+  function gallery(id, c, { text, key, records, visible, command }) {
+    if (id !== "res-cards") throw TypeError("此资源视图未定义 content 接口");
+    const rows = records(c.rows);
+    function picture(p) {
+      const src = typeof p === "string" ? p : p?.src;
+      if (typeof src !== "string" || !src.trim() || /[\u0000-\u001f]/.test(src) ||
+          (/^[a-z][\w+.-]*:/i.test(src.trim()) &&
+           !/^(?:https?:\/\/|blob:|data:image\/(?:jpeg|png|gif|webp|avif);base64,)/i.test(src.trim())))
+        throw TypeError("picture 需要真实图片地址");
+      let style = "", grid = "";
+      if (typeof p === "object" && ["column","row","columns","rows"].some(k => k in p)) {
+        const {column:x, row:y, columns:w, rows:h} = p;
+        if (![x,y,w,h].every(Number.isSafeInteger) || x<0 || x>=w || y<0 || y>=h)
+          throw RangeError("图片分格坐标从 0 起，必须位于分格内");
+        grid = ` data-columns="${w}" data-rows="${h}"`;
+        style = ` style="position:absolute;left:-${100*x}%;top:-${100*y}%;width:${100*w}%;height:${100*h}%"`;
+      }
+      return `<div class="rk-picture"><div class="rk-crop"${grid}><img src="${text(src)}" alt="${text(p?.alt)}"${style}></div></div>`;
+    }
+    function facts(values, kind) {
+      if (values == null) return "";
+      if (!Array.isArray(values)) throw TypeError("属性和维度需要数组");
+      const list = values.filter(visible).map(f => {
+        if (!key(f?.label) || !key(f.value)) throw TypeError("属性和维度需要 label 和 value");
+        return `<div><dt>${text(f.label)}</dt><dd>${text(f.value)}</dd></div>`;
+      });
+      return list.length ? `<dl class="rk-${kind}">${list.join("")}</dl>` : "";
+    }
+    const title = c.label == null ? "" : `<h3>${text(c.label)}</h3>`;
+    const cards = rows.map(row => {
+      const a = command(row);
+      const status = row.status == null ? "" : `<small class="rk-status">${text(row.status)}</small>`;
+      const action = a ? `<button ${a.attrs} class="rk-link" aria-label="${a.label} ${text(row.label)}">
+        ${a.label} ${Scene.icon("arrow-right",14)}</button>` : "";
+      return `<article class="rk-object"${a?.navigation ? " data-rk-navigate" : ""}>
+        ${picture(row.picture)}
+        <div class="rk-line"><strong>${text(row.label)}</strong>${status}</div>
+        ${row.description == null ? "" : `<small>${text(row.description)}</small>`}
+        ${facts(row.fields,"fields")}${facts(row.dimensions,"dimensions")}${action}
+      </article>`;
+    });
+    return title + (cards.length ? `<div id="res-cards" class="rk-cards rk-gallery">${cards.join("")}</div>`
+      : `<p>${text(c.empty ?? "暂无记录")}</p>`);
+  }
+  function sizeGallery(root) {
+    const grid = root.querySelector(".rk-gallery");
+    if (!grid) return;
+    // Clip one actual cell of a contact sheet before fitting it into the tile.
+    // Wide/portrait samples must not expose the adjacent object's image.
+    const images = grid.querySelectorAll(".rk-crop img");
+    for (const image of images) {
+      const crop = image.parentElement;
+      image.onload = () => {
+        if (!crop.dataset.columns) return;
+        const ratio = (image.naturalWidth / crop.dataset.columns) / (image.naturalHeight / crop.dataset.rows);
+        crop.style.width = Math.min(1, ratio) * 100 + "%";
+        crop.style.height = Math.min(1, 1 / ratio) * 100 + "%";
+      };
+      image.onerror = () => { image.alt = "图片暂不可用"; };
+      if (image.complete) image.naturalWidth ? image.onload() : image.onerror();
+    }
+    const count = grid.children.length;
+    const compact = props.density === "compact";
+    let frame = 0, previousWidth;
+    function fit(available) {
+      previousWidth = available;
+      // Prefer equally filled rows if another column would leave one orphan.
+      let columns = Math.min(count, Math.max(1, Math.floor((available + 16) / (compact ? 256 : 310))));
+      const rows = Math.ceil(count / columns);
+      columns = Math.ceil(count / rows);
+      grid.style.setProperty("--rk-columns", columns);
+    }
+    // Measuring the capped grid itself would keep it at its one-column fallback.
+    fit(grid.parentElement.clientWidth);
+    const observer = ResizeObserver && new ResizeObserver(([entry]) => {
+      const width = entry.contentRect.width;
+      cancelAnimationFrame(frame);
+      if (width !== previousWidth) frame = requestAnimationFrame(() => fit(width));
+    });
+    observer?.observe(grid.parentElement);
+    return () => {
+      for (const image of images) image.onload = image.onerror = null;
+      observer?.disconnect();
+      cancelAnimationFrame(frame);
+    };
+  }
+
+
   const sourceData = props.data;
   const emit = (type,detail) => {
     if (typeof originalEmit === "function") originalEmit(type, detail);

@@ -868,7 +868,7 @@
 #card-solid button:focus-visible {
   outline-color: var(--on-accent);
 }
-#card-solid [data-send] {
+#card-solid :is([data-send],.dsx-command) {
   justify-content: space-between;
   background: var(--on-accent);
   color: var(--accent);
@@ -878,10 +878,10 @@
   min-height: 36px;
   border-radius: 12px;
 }
-#card-solid [data-send]:hover svg {
+#card-solid :is([data-send],.dsx-command):hover svg {
   translate: 3px 0;
 }
-#card-solid [data-send]:disabled {
+#card-solid :is([data-send],.dsx-command):disabled {
   opacity: 0.8;
 }
 #card-solid [data-recall] {
@@ -1189,4 +1189,39 @@
   .dsx-meter i[data-free] {
     background: CanvasText;
   }
+}
+
+/* Standalone metric content keeps the six original skins, independent of the
+   dispatch desk fixture. The grid consumes the height allocated by the host. */
+.dc-stage:has(> .dsx-content),
+.dsx-grid.dsx-content {
+  height: 100%;
+  grid-template-columns: minmax(0,1fr);
+}
+.dsx-grid.dsx-content article {
+  grid-template-rows: 1fr;
+  overflow-wrap: anywhere;
+}
+.dsx-content .dsx-value { flex-wrap: wrap; }
+.dsx-content .dsx-value strong { font-size: clamp(22px,10cqi,42px); }
+.dsx-content .dsx-bars { gap: clamp(2px,1cqi,6px); }
+.dsx-content .dsx-command {
+  margin-top: auto;
+  align-self: start;
+  white-space: normal;
+  max-width: 100%;
+  font-size: 13px;
+  gap: 8px;
+}
+.dsx-content #card-texture .dsx-command { width: auto; padding-inline: 10px; }
+.dsx-content #card-solid .dsx-command { align-self: stretch; }
+.dsx-content #card-cutout .dsx-car { min-height: calc(var(--cut) - var(--dc-pad)); }
+.dsx-content #card-cutout .dsx-command::after { content: ""; position: absolute; inset: 0; }
+.dsx-content #card-cutout .dc-entry { pointer-events: none; }
+.dsx-content #card-integrated .dsx-plot {
+  position: relative;
+  margin: auto calc(-1 * var(--dc-pad)) calc(-1 * var(--dc-pad));
+  min-height: 72px;
+  height: auto;
+  flex: 1;
 }

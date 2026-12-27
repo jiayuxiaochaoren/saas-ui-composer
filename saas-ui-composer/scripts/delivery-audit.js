@@ -9,6 +9,11 @@ const geometry = require("./geometry-audit.js");
 const fit = require("./fit-review.js");
 const balance = require("./layout-balance.js");
 const qualityReview = require("./quality-review.js");
+const gate = require("./selection-gate.js");
+const strictSelection=plan=>plan.review184!=null||["1.8.4","1.8.5"].includes(plan.reviewVersion)||
+  plan.selectionEvidence?.records?.some?.(r=>r.requirements);
+const taskReview = require("./task-review.js");
+const adoptionReview = require("./portfolio.js");
 const visual = require("./visual-review.js");
 const { inspectPage, reviewPages, validateReview, planReview } = require("./page-review.js");
 const byId = new Map(library.capabilities.map(c => [c.id, c]));
@@ -123,6 +128,16 @@ function preflight(plan) {
     }
   }
   for (const id of routes) if (!keys.has(id)) issues.push(id + " · 缺少选型计划");
+  if(strictSelection(plan)){
+    if(!plan.review184)issues.push("新版计划缺少 review184");
+    else try{
+      const {scenes}=plan.review184;
+      const errors=gate.validateScenes(scenes,plan.pages,plan.widths);
+      if(errors.length)issues.push(...errors);
+      else gate.prepare(plan.pages,plan.selectionEvidence?.records||[],{review184:plan.review184});
+    }catch(e){issues.push("新版选型计划不完整 · "+e.message)}
+  }
+  taskReview.validateScenes(plan,issues);
   if (plan.visualReview && !plan.pages.some(p=>p?.interactions?.length))
     issues.push("视觉验收需至少一处实际交互回放 interactions");
   if (routes.size >= 6 || plan.pilots != null) {
@@ -270,19 +285,34 @@ function discover({ scope = "body", projects = [], expected } = {}) {
 }
 
 const digest = bytes => createHash("sha256").update(bytes).digest("hex");
-async function capture(page, { plan, route, state, screenshot, quality = 76, scope, issues = [] }) {
+async function capture(page, { plan, route, state, view, screenshot, quality = 76, scope, issues = [] }) {
   const p = plan.pages.find(p => p.id === route);
-  const row = { route, state, screenshot, issues: [...issues] };
+  const row = { route, state, ...(view?{view}:{}), screenshot, issues: [...issues] };
   if (!p) return { ...row, issues: [...row.issues, "未登记的页面 " + route] };
   // A failed browser probe remains a failed sample, never an empty successful one.
   try {
     const projects = p.regions.filter(r => r.status === "project" && (!r.state || r.state === state));
     const scan = await page.evaluate(discover, { projects, scope, expected: p.selectors?.[state] });
     Object.assign(row, scan, { issues: [...row.issues, ...scan.issues] });
+    if(strictSelection(plan)){
+      const scene=plan.review184?.scenes?.find(s=>gate.sceneKey(s)===gate.sceneKey(row));
+      if(!scene)row.issues.push("未登记当前前景场景");
+      else {
+        row.foreground=await gate.captureForeground(page,scene);
+        row.issues.push(...row.foreground.issues);
+      }
+    }
+    const required=plan.requiredScenes?.find(s=>taskReview.matchesScene(row,s));
+    if (required?.spec) {
+      row.task=await page.evaluate(taskReview.inspectTask,{...required.spec,
+        projects:projects.map(({key,selector})=>({key,selector}))});
+      row.task.specHash=digest(JSON.stringify(required.spec));
+      row.issues.push(...row.task.issues);
+    }
     row.balanceIssues = await page.evaluate(balance.collect);
     row.issues.push(...row.balanceIssues);
     row.observations = await page.evaluate(library.observe);
-    row.visual = await visual.inspect(page);
+    row.visual = await visual.inspect(page,required?.experience || p.experience?.[state]);
     row.issues.push(...row.visual.issues);
     if (p.review && state === (p.review.state ?? p.states[0]))
       row.structure = await page.evaluate(inspectPage,p.review);
@@ -465,14 +495,70 @@ function audit(plan, rows, { phase = "final", base = process.cwd() } = {}) {
   }
   if (plan.visualReview && !pages.some(page=>planned.get(page.id).interactions?.length))
     issues.push("当前验收阶段缺少交互回放");
+  let tasks;
+  if (plan.requiredScenes) {
+    const required=plan.requiredScenes.filter(s=>pages.some(p=>p.id===s.route));
+    const samples=rows.filter(r=>r && required.some(s=>taskReview.matchesScene(r,s)));
+    tasks=required.length ? taskReview.reviewTasks(samples,required) : {ok:true,issues:[],untested:[],details:[]};
+    for (const r of samples) {
+      const {spec}=required.find(s=>taskReview.matchesScene(r,s));
+      if (spec && r.task?.specHash!==digest(JSON.stringify(spec))) {
+        const scene=JSON.stringify([r.route,r.state,r.width,r.height]), reason="任务断言已变化或没有采集凭据，请重测";
+        tasks.untested.push(scene+" · "+reason);
+        tasks.details.push({scene,status:"untested",reason});
+        tasks.ok=false;
+      }
+    }
+    for (const d of tasks.details) {
+      const p=pages.find(p=>p.id===JSON.parse(d.scene)[0]);
+      const note=[d.status==="untested" ? "任务未测" : "任务失败",d.scene,d.kind,d.key,d.record,d.state,d.reason]
+        .filter(Boolean).join(" · ");
+      issues.push(note);
+      if (p) { p.issues.push(note); p.ok=false; }
+    }
+  }
   const reuse=visual.summarizeReuse(pages,rows);
   const funnel=fit.summarize(pages.map(p=>({...p,automatic:planned.get(p.id).automatic})),reuse.positions);
-  return { ok:!issues.length, phase, issues:[...new Set(issues)], pages,
-    portfolio,reuse,funnel,quality:qualityReview.summarize(plan,pages,reuse.positions,rows),warnings:[...portfolio.warnings,...pages.flatMap(p=>p.warnings.map(w=>p.id+" · "+w))],
+  const adoption=adoptionReview.review(pages.map(p=>({...planned.get(p.id),selection:p.selection})),
+    {positions:reuse.positions,feedbackTarget:plan.feedbackTarget,scope:phase});
+  if(plan.contentReview===true){
+    for(const {route,key} of adoption.missing){
+      const msg=route+" · "+key+" 的业务缺口缺少可定位的项目实现";
+      issues.push(msg);
+      const entry=pages.find(p=>p.id===route);
+      if(entry){entry.ok=false;entry.issues.push(msg);}
+    }
+    for(const key of adoption.conflicts) issues.push("业务位置标记冲突 "+key);
+  }
+  let selection;
+  const foreground=rows.map(row=>row?.foreground&&gate.sceneKey(row)===gate.sceneKey(row.foreground)?row.foreground:null);
+  if(phase==='pilot'&&strictSelection(plan)){
+    const required=plan.review184.scenes.filter(s=>plan.pilots.includes(s.route));
+    selection={foreground:gate.reviewForeground(required,foreground.filter((r,i)=>plan.pilots.includes(rows[i]?.route)))};
+    issues.push(...selection.foreground.issues);
+  }
+  if(phase==='final' && (strictSelection(plan) || plan.businessReview || plan.selectionReview || plan.pages.some(p=>p.brief?.selectionMode==='business'))){
+    const proof=plan.selectionEvidence||{};
+    const positions=reuse.positions.map(p=>({...p,region:p.key,visible:p.instances>0}));
+    // A custom result needs a matching visible observation, never an ID borrowed elsewhere.
+    for(const row of rows)for(const o of row.observations||[]){
+      if(o.id==='custom' && o.visible===true && o.contentVerified===true)
+        positions.push({route:row.route,region:o.region,id:'custom',mode:'custom',visible:true,contentVerified:true});
+    }
+    selection=gate.audit({pages:plan.pages,records:proof.records,trials:proof.trials,base,positions,
+      review184:plan.review184,foreground});
+    issues.push(...selection.issues);
+    const experience=require('./page-quality.js').reviewPages({...plan.pageEvidence,baseDir:base});
+    selection.pageQuality=experience;
+    if(!experience.passed)issues.push(...experience.issues);
+  }
+  return { ok:!issues.length, phase, issues:[...new Set(issues)], pages,selection,
+    portfolio,adoption,tasks,reuse,funnel,quality:qualityReview.summarize(plan,pages,reuse.positions,rows),warnings:[...portfolio.warnings,...pages.flatMap(p=>p.warnings.map(w=>p.id+" · "+w))],
     ids:[...new Set(pages.flatMap(p => p.ids))], reused:pages.reduce((sum,p) => sum + p.counts.reused,0) };
 }
 
 module.exports = { candidates, preflight, discover, capture, audit, inspectPage, reviewPages, measureTrial:fit.measureTrial,
+  inspectTask:taskReview.inspectTask, reviewTasks:taskReview.reviewTasks,
   replay:visual.replay, collectVisual:visual.collectVisual, summarizeReuse:visual.summarizeReuse };
 
 if (require.main === module) {

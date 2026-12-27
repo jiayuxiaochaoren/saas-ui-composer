@@ -86,11 +86,15 @@ const charts=`const OrbitComponents={expressions:${json(profile.expressions)},ch
 ${get("saas-ui-composer/scripts/chart-path.js")}`;
 const percentChange=part(js("finance"),"function percentChange(","function revenueTiles(");
 const dep={
-  panels:`${part(data,"const stages =", "const asOf =")}
-${part(data,"const renewals =", "const dailyAmounts =")}
-const orbitLoading=(()=>{${part(js("loading-library"),"const indicators =", "const items =")}return {spinner};})();`,
-  featured:`${percentChange}
+  panels:`const {stages,leads,renewals,orbitLoading}=originalProps && Object.hasOwn(originalProps,"content") ? {} : (()=>{
 ${part(data,"const stages =", "const asOf =")}
+${part(data,"const renewals =", "const dailyAmounts =")}
+const orbitLoading=(()=>{${part(js("loading-library"),"const indicators =", "const items =")}return {spinner};})();
+return {stages,leads,renewals,orbitLoading};})();`,
+  featured:`${percentChange}
+const {stages,leads}=originalProps && Object.hasOwn(originalProps,"content") ? {} : (()=>{
+${part(data,"const stages =", "const asOf =")}
+return {stages,leads};})();
 const orbitDetails = (()=>{
 ${part(js("details"),"const fact =", "const identity =")}
 ${part(js("details"),"function scheduleBody(", "function schedule(e)")}
@@ -120,8 +124,9 @@ const orbitForms={
 const catalog=[];
 for (const [group,[file,symbol]] of Object.entries(kit)) {
   const body=group==="forms"?forms:group==="icons"?iconBrowser:(dep[group]||"")+"\n"+js(file);
-  const setup=["actions","access"].includes(group)?"const {orbitLoading}=env;":"";
-  const styles=["icons","featured","panels","forms"].includes(group)?"":(["cards","operations"].includes(group)?css("card-surfaces")+"\n":
+  const setup=["actions","access"].includes(group)?"const {orbitLoading}=env;":
+    ["cards","panels","resources","operations","prism","weft","featured","motion","charts"].includes(group)?js("portable-view"):"";
+  const styles=group==="panels"?css("portable-panels"):["icons","featured","forms"].includes(group)?"":(["cards","operations"].includes(group)?css("card-surfaces")+"\n":
     group==="motion"?css("space-lab")+"\n"+css("cash-lab")+"\n":"")+css(file);
   const code=`export function create(env) {
   const {${deps}}=env;

@@ -91,7 +91,7 @@ function auditGeometry(config = {}) {
   }) || modals.at(-1);
   const scope = config.scope ? deepAll(document, config.scope)[0] : modal || document;
   if (!scope) issues.push("未找到指定的控件范围");
-  const selectors = 'select:not([multiple]), [role="combobox"], [data-select-trigger]';
+  const selectors = 'select:not([multiple]), [role="combobox"], [data-select-trigger], .oe-editor[data-oe=select] > .oe-trigger';
   const controlIssues = [];
   const fields = Array.from(scope?.querySelectorAll(config.controls || selectors) || []).filter(
     (el) => visible(el) && !(el.tagName === "SELECT" && el.size > 1),
@@ -270,9 +270,13 @@ function auditGeometry(config = {}) {
     }
   }
   const dialogSelector = 'dialog[open],[role="dialog"],[role="alertdialog"]';
+  const openPopover = CSS.supports("selector(:popover-open)") ? "[popover]:popover-open" : null;
   if (scope && config.autoBoundaries !== false) {
     const dialogs = scope.matches?.(dialogSelector)
       ? [scope] : deepAll(scope, dialogSelector);
+    // A top-layer picker nested in a modal has its own clip and hit targets.
+    if (openPopover && dialogs[0]===scope)
+      dialogs.push(...deepAll(scope,openPopover+'[role="dialog"]'));
     // A visible overlay intentionally blocks the page behind it.
     if (dialogs.length) dialogs.forEach(scanBoundaries);
     else if (config.autoBoundaries) scanBoundaries(scope);
@@ -330,6 +334,12 @@ function auditGeometry(config = {}) {
         if (el.contains(hit) ||
             (hit?.closest("label")?.control === el && !hit.closest("button,a[href],[role=button]")))
           return false;
+        // Skip only the points actually covered by a different open popover.
+        // Keep testing controls inside it and all other points on the field.
+        if (openPopover) {
+          const popup = hit?.closest(openPopover);
+          if (popup && !popup.contains(el)) return false;
+        }
         // An unfocused field can scroll behind an intentional sticky header.
         if (!el.matches(":focus")) {
           for (let p = hit; p && !p.contains(el); p = p.parentElement) {

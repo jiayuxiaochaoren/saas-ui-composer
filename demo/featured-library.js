@@ -31,21 +31,21 @@ const orbitFeatured = (() => {
     return values;
   }
 
-  function summary() {
-    const values = series();
+  function summary(c) {
+    const values = c ? c.series.map(p => p.value) : series();
     if (!values.length) return empty;
     const total = values.reduce((s, v) => s + v, 0);
-    const comparison = props.values ? props.previous : sumAmounts(receipts.filter((r) => r.day <= -30));
-    const current = props.values ? total : sumAmounts(receipts.filter((r) => r.day > -30));
-    const top = props.values ? Math.max(1, ...values) : 19000;
+    const comparison = c ? c.previous : props.values ? props.previous : sumAmounts(receipts.filter((r) => r.day <= -30));
+    const current = c || props.values ? total : sumAmounts(receipts.filter((r) => r.day > -30));
+    const top = c || props.values ? Math.max(1, ...values) : 19000;
     const points = values.length === 1 ? [values[0], values[0]] : values;
     const pts = points
-      .map((v, i) => `${(320 * i) / (points.length - 1)},${105 - (v / top) * 90}`)
+      .map((v, i) => `${(320 * i) / (points.length - 1)},${c ? 96 - (v / top) * 81 : 105 - (v / top) * 90}`)
       .join(" ");
-    return `<button id="live-income" class="live-income" data-lib="income" title="${safe(props.title ?? "查看当月回款明细")}">
-     <span>${icon("Wallet", 17)}${safe(props.label ?? "本月实收")} ${icon("ArrowUpRight", 18)}</span>
-     <strong>${currency(total)}</strong>
-     <span>${icon(props.values && current < comparison ? "ArrowDownRight" : "TrendingUp", 16)}${percentChange(current, validAmount(comparison) ? comparison : 0)}较上期</span>
+    return `<button id="live-income" class="live-income" ${c ? 'type="button" tabindex="-1" style="cursor:default"' : `data-lib="income" title="${safe(props.title ?? "查看当月回款明细")}"`}>
+     <span>${icon(c?"ChartSpline":"Wallet", 17)}${c ? `<span>${safe(c.label)}</span>` : safe(props.label ?? "本月实收")} ${c ? "" : icon("ArrowUpRight", 18)}</span>
+     <strong>${c ? amount(total,c) : currency(total)}</strong>
+     <span>${c && !(validAmount(comparison) && comparison > 0) ? safe(c.note ?? c.series[0].label + " 至 " + c.series.at(-1).label) : icon((props.values || c) && current < comparison ? "ArrowDownRight" : "TrendingUp", 16) + percentChange(current, validAmount(comparison) ? comparison : 0) + "较上期"}</span>
      <svg viewBox="0 0 320 100" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="income-fill" x2="0" y2="1"><stop stop-color="currentColor" stop-opacity=".25"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs>
      <polygon points="0,101 ${pts} 320,101" fill="url(#income-fill)"/><polyline points="${pts}" stroke="currentColor" fill="none" stroke-width="2.3" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>
     </button>`;
@@ -58,10 +58,10 @@ const orbitFeatured = (() => {
     const index = clients.indexOf(name);
     return index >= 0 ? index : clients.push(name) - 1;
   }
-  function opportunity() {
-    if (props.deal === null) return empty;
-    const l = props.deal ?? leads[3];
-    const steps = props.stages ?? stages;
+  function opportunity(c, action) {
+    if (!c && props.deal === null) return empty;
+    const l = c ? { id:c.id, amount:c.value, topic:c.label, stage:c.stage } : props.deal ?? leads[3];
+    const steps = c ? c.stages : props.stages ?? stages;
     if (
       !Array.isArray(steps) ||
       !steps.length ||
@@ -70,33 +70,34 @@ const orbitFeatured = (() => {
       l.stage < 0 ||
       l.stage >= steps.length ||
       !validAmount(l.amount) ||
-      (props.deal && !keyed(l.id))
+      ((c||props.deal) && !keyed(l.id))
     )
       throw new TypeError("商机数据或阶段无效");
-    const client = props.deal ? customer(l.client) : l.client;
-    return `<button data-lead="${safe(l.id ?? 3)}" class="lib-opportunity">
-   <span class="lib-between"><span class="client">${mark(client)}<span>${safe(clients[client])}</span></span>${icon("ArrowUpRight", 16)}</span>
-   <strong>${currency(l.amount)}<small>${safe(l.topic)}</small></strong>
+    const client = c ? null : props.deal ? customer(l.client) : l.client;
+    return `<button data-lead="${safe(l.id ?? 3)}" class="lib-opportunity" ${c ? attrs(action) : ""}>
+   <span class="lib-between"><span class="client">${c ? icon("Layers3",18) : mark(client)}<span>${safe(c ? c.title : clients[client])}</span></span>${!c || action ? icon("ArrowUpRight", 16) : ""}</span>
+   <strong>${c ? amount(l.amount,c) : currency(l.amount)}<small>${safe(l.topic)}</small></strong>
    <span class="lib-steps"${steps.length === 4 ? "" : ` style="grid-template-columns:repeat(${steps.length},1fr)"`}>${steps.map((v, i) => `<span class="${i <= l.stage ? "filled" : ""}"${i === l.stage ? ' aria-current="step"' : ""}><i></i>${safe(v)}</span>`).join("")}</span></button>`;
   }
 
-  function calendar() {
-    const values = series();
+  function calendar(c, open) {
+    const values = c ? c.values : series();
     if (!values.length) return empty;
-    const month = props.month ?? "2026-11";
-    if (!iso(month + "-01") || !!props.values !== (props.month != null))
+    const month = c ? c.month : props.month ?? "2026-11";
+    if (!iso(month + "-01") || !c && !!props.values !== (props.month != null))
       throw new TypeError("请同时提供 YYYY-MM 格式的月份和逐日金额");
     const [year, m] = month.split("-").map(Number);
     const days = new Date(Date.UTC(year, m, 0)).getUTCDate();
     if (values.length > days) throw new RangeError("金额天数超过该月天数");
     const max = Math.max(...values);
-    return `<div class="lib-between"><h3>${safe(props.label ?? "回款热力图")}</h3><small>${year} 年 ${m} 月</small></div>
+    return `<div class="lib-between"><h3>${safe(c ? c.label : props.label ?? "回款热力图")}</h3><small>${year} 年 ${m} 月</small></div>
   <div class="lib-heat">${Array.from("一二三四五六日", (d) => `<small>${d}</small>`).join("")}
   ${values
     .map((n, i) => {
       const pct = max ? n / max : 0;
       const depth = pct > 0.91 ? 100 : pct > 0.78 ? 34 : pct > 0.65 ? 22 : pct > 0.5 ? 12 : 5;
-      return `<button data-range="${values.length}" data-lib-date="${i + 1 - values.length}" aria-label="${m} 月 ${i + 1} 日 · ${currency(n)}" title="${currency(n)}" style="--depth:${depth}%" data-intensity="${depth}">${i + 1}</button>`;
+      const value = c ? amount(n,c) : currency(n);
+      return `<button ${c ? attrs(open(month+"-"+two(i+1))) : ""} data-range="${values.length}" data-lib-date="${i + 1 - values.length}" aria-label="${m} 月 ${i + 1} 日 · ${value}" title="${value}" style="--depth:${depth}%" data-intensity="${depth}">${i + 1}</button>`;
     })
     .join("")}</div>
   <div class="heat-key"><span>低</span>${[5, 12, 22, 34, 100].map((p) => `<i style="--depth:${p}%"></i>`).join("")}<span>高</span></div>`;
@@ -212,7 +213,7 @@ const orbitFeatured = (() => {
     </section>`;
   }
 
-  function bindItem(section, id) {
+  function arrangeCalendar(section, props) {
     let observer;
     const calendarGrid = section.querySelector(".lib-heat");
     if (calendarGrid && props.month) {
@@ -229,6 +230,10 @@ const orbitFeatured = (() => {
       observer = new ResizeObserver(arrange);
       observer.observe(section);
     }
+    return () => observer?.disconnect();
+  }
+  function bindItem(section, id) {
+    const dispose = arrangeCalendar(section, props);
     const click = (e) => {
       const b = e.target.closest("button");
       if (!b || props.readOnly || props.disabled) return;
@@ -257,8 +262,68 @@ const orbitFeatured = (() => {
     section.addEventListener("click", click);
     return () => {
       section.removeEventListener("click", click);
-      observer?.disconnect();
+      dispose();
     };
   }
+  // The read-only surface shares the original typography, marks and geometry.
+  // It must not build a CRM fixture or turn a row into an editable schedule.
+  const attrs = action => action?.attrs ?? 'type="button" tabindex="-1" style="cursor:default"';
+  const amount = (n,c) => safe(n.toLocaleString("zh-CN",{maximumFractionDigits:12}) + (c.unit ? " "+c.unit : ""));
+  function renderDisplay(id, c, { command, records, visible }) {
+    if (!text(c.label)) throw TypeError("需要展示标题");
+    const open = row => row.action?.readOnly === true && c.navigate!==false ? command(row) : null;
+    const panel = body => `<section id="${id}" class="lib-panel${id==="live-calendar"?" live-calendar":""}" style="overflow-wrap:anywhere">${body}</section>`;
+    if (id==="live-income") {
+      if (!Array.isArray(c.series) || c.series.length>31 || c.series.some(p=>!text(p?.label)||!validAmount(p.value)||!visible(p)) ||
+          c.additive===false || (c.previous!=null && !validAmount(c.previous))) throw TypeError("累计趋势要求同单位可加的非负序列");
+      return summary(c);
+    }
+    if (id==="live-deal") {
+      if(!text(c.title)) throw TypeError("阶段展示缺少对象名称");
+      return `<div id="live-deal" style="overflow-wrap:anywhere">${opportunity(c,open(c))}</div>`;
+    }
+    if (id==="live-calendar") {
+      if (!Array.isArray(c.values) || !c.values.every(validAmount) || !text(c.month)) throw TypeError("日历需从月初提供连续非负读数");
+      return panel(calendar(c, date => open({id:date, action:c.action})));
+    }
+    if (!["live-event","live-timeline"].includes(id) || !Array.isArray(c.rows)) throw TypeError("请提供事件记录");
+    const list = records(c.rows.map(r=>({...r,label:r?.title ?? r?.label})));
+    if (!list.length) return panel('<div class="lib-empty" role="status">暂无记录</div>');
+    if (list.some(r=>!text(r.time))) throw TypeError("每个事件需要时间");
+    const stamp = r => {
+      const date=r.time.slice(0,10);
+      return iso(date) && (r.time.length===10 || /[ T]/.test(r.time[10])) ? {date,clock:r.time.slice(11)} : {date:"",clock:r.time};
+    };
+    if(id==="live-event"){
+      if(list.length!==1) throw TypeError("详情只接收一条选定记录");
+      const r=list[0], {date,clock}=stamp(r), a=open(r);
+      const fact=(glyph,key,value)=>value==null?"":`<div><dt>${icon(glyph,15)}${safe(key)}</dt><dd>${safe(value)}</dd></div>`;
+      return panel(`<div class="lib-between"><span>${icon("CalendarDays",16)}${safe(c.label)}</span></div>
+      <section class="detail od-body od-event"><div class="od-subject"><h3>${safe(r.label)}</h3>
+        ${r.status!=null?`<span class="od-kind sc-t0">${icon("Clock3",15)}${safe(r.status)}</span>`:""}</div>
+      <div class="od-appointment">
+         ${date?`<time class="od-page" datetime="${date}"><span>${date.slice(0,7).replace("-",".")}</span><b>${Number(date.slice(8))}</b></time>`:""}
+         <div><strong>${safe(clock)}</strong><small>${safe(r.description)}</small></div></div>
+      <dl class="od-facts">${fact("FileText",c.keyLabel??"编号",r.id)}${fact("UserRound",c.ownerLabel??"负责人",r.owner)}</dl></section>
+      ${a?`<div class="lib-event-bottom"><button ${a.attrs} class="plain link">${a.label}${icon("ArrowUpRight",14)}</button></div>`:""}`);
+    }
+    return panel(`<div class="lib-between"><h3>${safe(c.label)}</h3><small>${list.length} 条</small></div>
+      <div class="live-stream" style="grid-template-rows:repeat(${list.length},auto)">${list.map(r=>{
+        const {date,clock}=stamp(r), sub=[r.status,r.description].filter(v=>v!=null).join(" · ");
+        return `<button ${attrs(open(r))} data-display-event aria-pressed="${r.id===c.selectedId}">
+          <span><b>${safe(clock||date)}</b>${clock&&date?`<small>${date}</small>`:""}</span>
+          <i class="sc-t0">${icon("Clock3",15)}</i>
+          <span><b>${safe(r.label)}</b>${sub?`<small>${safe(sub)}</small>`:""}</span>
+          ${r.owner?`<span class="avatar" title="${safe(r.owner)}" aria-label="${safe(r.owner)}">${safe([...String(r.owner)][0])}</span>`:""}</button>`;
+      }).join("")}</div>`);
+  }
+  if (Object.hasOwn(props,"content")) return portableView(props,renderDisplay,section=>{
+    const rows=[...section.querySelectorAll("[data-display-event][data-view-command]")];
+    const select=e=>{ if(!e.currentTarget.disabled && !props.disabled && !props.content.busy)
+      rows.forEach(row=>row.setAttribute("aria-pressed",String(row===e.currentTarget))); };
+    rows.forEach(row=>row.addEventListener("click",select));
+    const dispose=arrangeCalendar(section,props.content);
+    return ()=>{dispose();rows.forEach(row=>row.removeEventListener("click",select));};
+  });
   return { items, render, renderItem, bindItem, eventPanel, activity, opportunity, choose };
 })();

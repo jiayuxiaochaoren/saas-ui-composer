@@ -48,7 +48,7 @@ const orbitCashLab = (() => {
   ].map(([name, iconName, amount, items]) => ({ name, iconName, amount, items }));
   const total = (values) => values.reduce((a, b) => a + b, 0);
   const sum = (rows) => total(rows.map((row) => row[2]));
-  const money = (value) => "¥" + value.toLocaleString("zh-CN");
+  const legacyMoney = (value) => "¥" + value.toLocaleString("zh-CN");
   function scale(groups) {
     // Map the entire budget onto 120 arc units. Pending changes shift downstream boundaries.
     const arc = 'd="M 18 160 a142 142 0 0 1 284 0" stroke-width="31" fill="none" pathLength="120"';
@@ -61,15 +61,40 @@ const orbitCashLab = (() => {
       <g class="cl-needle"><path d="M34 160l9 -4v8Z" fill="var(--ink)"/></g>
     </svg>`;
   }
+  const amount = n => Number.isSafeInteger(n) && n>=0;
+  function allocation(data) {
+    const {named,visible,records} = orbitLabInput;
+    const {label,unit,limit,groups} = data;
+    if (!named(label) || !named(unit) || !amount(limit) || !limit || !records(groups) ||
+      !groups.length || groups.length > 4 || data.complete === false || data.additive === false ||
+      data.mixedCurrency || data.mixedUnits || total(groups.map(g => g.amount)) > limit)
+      throw TypeError("分配需同一单位、正整数总额和一至四个完整分组");
+    return groups.map(group => {
+      const items = group.items ?? [];
+      if (!amount(group.amount) || !amount(group.min ?? 0) || !Array.isArray(items) ||
+        (group.unit != null && group.unit !== unit) ||
+        ![...items].every(r => visible(r) && named(r.label) && amount(r.value) &&
+          (r.unit == null || r.unit === unit) && (r.note == null || named(r.note))))
+        throw TypeError("分组需提供同单位非负整数，明细需有名称及占用量");
+      const minimum = Math.max(group.min ?? 0,total(items.map(r => r.value)));
+      if (minimum > group.amount) throw RangeError("分配量不得小于已占用量或指定下限");
+      return {id:group.id,name:group.label,amount:group.amount,minimum,
+        items:items.map(r => [r.label,r.note,r.value])};
+    });
+  }
   function mount(root, props = {}, emit = () => {}) {
     const data = props.data;
+    const portable = data?.kind === "allocation";
+    if (portable && (props.authorized === false || !orbitLabInput.visible(data))) {
+      root.replaceChildren();
+      return;
+    }
     const limit = data ? data.limit : 120000;
-    const groups = data ? data.groups : sampleGroups;
+    const groups = portable ? allocation(data) : data ? data.groups : sampleGroups;
     const date = data ? data.month : "2026-11";
     const [year,month] = String(date).split("-");
-    const last = new Date(Date.UTC(+year,+month,0)).getUTCDate();
-    const amount = n => Number.isSafeInteger(n) && n>=0;
-    if (data && (!/^\d{4}-(0[1-9]|1[0-2])$/.test(date) || !amount(limit) || !limit ||
+    const last = portable ? null : new Date(Date.UTC(+year,+month,0)).getUTCDate();
+    if (!portable && data && (!/^\d{4}-(0[1-9]|1[0-2])$/.test(date) || !amount(limit) || !limit ||
       !Array.isArray(groups) || !groups.length || groups.length>4 ||
       !groups.every(g=>g?.id!=null && g.name && amount(g.amount) && Array.isArray(g.items) &&
         g.items.every(t=>Array.isArray(t) && t[0] && Number.isInteger(t[1]) && t[1]>0 && t[1]<=last &&
@@ -78,28 +103,32 @@ const orbitCashLab = (() => {
       root.textContent = "暂无可试算的预算记录";
       return;
     }
+    const save = portable ? orbitLabInput.writer(props) : null;
+    const money = portable ? n => n.toLocaleString("zh-CN") + " " + data.unit : legacyMoney;
+    const minimum = group => group.minimum ?? sum(group.items);
+    if (portable) root.setAttribute("aria-label",data.label);
     let selected = Math.max(0,groups.findIndex(g=>g.id===props.selected)),
       filter = "all",
       undo = null;
     let saved = groups.map((g) => g.amount);
     let plan = saved.slice();
-    root.innerHTML = `<div class="cl-wrap">
+    root.innerHTML = `<div class="cl-wrap${portable ? " cl-allocation" : ""}">
       <div class="cl-grid">
         <section class="cl-wallet">
-          <div class="cl-line"><h3>${icon("Wallet", 19)}${data?esc(data.name||"预算计划"):"运营部预算"}</h3><small>${year} 年 ${month} 月</small></div>
+          <div class="cl-line"><h3>${icon(portable ? "Layers3" : "Wallet", 19)}${portable ? esc(data.label) : data?esc(data.name||"预算计划"):"运营部预算"}</h3><small>${portable ? esc(data.unit) : year+" 年 "+month+" 月"}</small></div>
           <div class="cl-arc">${scale(groups)}
-            <div><small class="cl-free-label"></small><strong class="cl-reserve"></strong><span>总额 ${money(limit)}</span></div>
+            <div><small class="cl-free-label"></small><strong class="cl-reserve"></strong><span>总额 ${esc(money(limit))}</span></div>
           </div>
-          <div class="cl-line cl-breakdown"><small>预算科目</small><small class="cl-total"></small></div>
-          <div class="cl-choices" role="group" aria-label="选择预算科目">
+          <div class="cl-line cl-breakdown"><small>${portable ? "分配项目" : "预算科目"}</small><small class="cl-total"></small></div>
+          <div class="cl-choices" role="group" aria-label="${portable ? "选择分配项目" : "选择预算科目"}">
           ${groups
             .map(
               (
                 group,
                 i,
               ) => `<button type="button" data-cl-group="${i}" style="--cl-color:var(--cl-${i})">
-            <span class="cl-token">${icon(data?sampleGroups[i].iconName:group.iconName, 18)}</span>
-            <span class="cl-subject">${esc(group.name)}<small>应付合计 ${money(sum(group.items))}</small></span>
+            <span class="cl-token">${portable ? String(i+1).padStart(2,"0") : icon(data?sampleGroups[i].iconName:group.iconName, 18)}</span>
+            <span class="cl-subject">${esc(group.name)}<small>${portable ? "下限" : "应付合计"} ${esc(money(minimum(group)))}</small></span>
             <b></b>${icon("ChevronRight", 15)}
             </button>`,
             )
@@ -115,12 +144,12 @@ const orbitCashLab = (() => {
             <div class="cl-line cl-controls">
               <small role="status" class="cl-result"></small>
               <button type="button" class="plain" data-cl-undo>${icon("RotateCcw", 15)}<span>还原试算</span></button>
-              <button type="button" class="primary" data-cl-save>保存计划</button>
+              <button type="button" class="primary" data-cl-save ${portable && !save.enabled ? "hidden" : ""}>保存计划</button>
             </div>
           </section>
           <section class="cl-invoices">
             <div class="cl-line"><h3 class="cl-ledger-name"></h3>
-              <div class="cl-filter" role="group" aria-label="按支付状态筛选">
+              ${portable ? "" : `<div class="cl-filter" role="group" aria-label="按支付状态筛选">
               ${[
                 ["all", "全部"],
                 ["paid", "已付"],
@@ -130,7 +159,7 @@ const orbitCashLab = (() => {
                   ([key, name]) => `<button type="button" data-cl-filter="${key}">${name}</button>`,
                 )
                 .join("")}
-              </div>
+              </div>`}
             </div>
             <ul class="cl-list"></ul>
             <div class="cl-line cl-foot"><small></small><strong></strong></div>
@@ -146,7 +175,7 @@ const orbitCashLab = (() => {
     const result = el(".cl-result");
     function update(message) {
       const group = groups[selected];
-      const spent = sum(group.items);
+      const spent = minimum(group);
       const free = limit - total(plan);
       const amount = plan[selected];
       const dirty = plan.filter((v, i) => v !== saved[i]).length;
@@ -157,8 +186,8 @@ const orbitCashLab = (() => {
       );
       range.setAttribute("aria-valuetext", money(amount));
       el(".cl-budget").textContent = money(amount);
-      el(".cl-note").textContent = "科目结余 " + money(amount - spent);
-      el(".cl-start").textContent = "已保存 " + money(saved[selected]);
+      el(".cl-note").textContent = (portable ? "可调减 " : "科目结余 ") + money(amount - spent);
+      el(".cl-start").textContent = (portable ? "当前 " : "已保存 ") + money(saved[selected]);
       el(".cl-total").textContent = "已分配 " + money(limit - free);
       el(".cl-free-label").textContent = dirty ? "试算后待分配" : "待分配";
       el(".cl-reserve").textContent = money(free);
@@ -175,14 +204,29 @@ const orbitCashLab = (() => {
         choice.setAttribute("aria-pressed", String(i === selected));
         choice.querySelector("b").textContent = money(plan[i]);
       });
-      back.disabled = !dirty && !undo;
+      if (portable) {
+        range.disabled = save.pending || range.min === range.max || !!props.readOnly;
+        all("[data-cl-group]").forEach(button => button.disabled = save.pending);
+      }
+      back.disabled = !!save?.pending || !dirty && !undo;
       back.querySelector("span").textContent = dirty || !undo ? "还原试算" : "撤销保存";
-      apply.disabled = !dirty || !!props.readOnly;
-      const status = message || (dirty ? `${dirty} 项待保存` : "计划已保存");
+      apply.disabled = !dirty || !!props.readOnly || portable && (!save.enabled || save.pending);
+      const status = message || (portable
+        ? dirty ? `${dirty} 项试算变更` : props.readOnly ? "只读" : save.enabled ? "尚无变更" : "仅供试算"
+        : dirty ? `${dirty} 项待保存` : "计划已保存");
       if (result.textContent !== status) result.textContent = status;
     }
     function ledger() {
       const group = groups[selected];
+      if (portable) {
+        el(".cl-ledger-name").textContent = group.name + " · 占用明细";
+        el(".cl-list").innerHTML = group.items.map(([label,note,value],index) =>
+          `<li style="--cl-i:${index}"><span>${esc(label)}${note ? `<small>${esc(note)}</small>` : ""}</span><b>${esc(money(value))}</b></li>`
+        ).join("");
+        el(".cl-foot small").textContent = group.items.length ? `${group.items.length} 项合计` : "未附明细";
+        el(".cl-foot strong").textContent = group.items.length ? money(sum(group.items)) : "";
+        return;
+      }
       const items = group.items.filter((t) => filter === "all" || t[3] === (filter === "paid"));
       el(".cl-ledger-name").textContent = group.name + " · 应付明细";
       all("[data-cl-filter]").forEach((b) =>
@@ -200,19 +244,20 @@ const orbitCashLab = (() => {
     function show(message) {
       const group = groups[selected];
       el(".cl-active").style.setProperty("--cl-color", `var(--cl-${selected})`);
-      el(".cl-name").textContent = group.name + " · 预算试算";
-      range.setAttribute("aria-label", group.name + "预算（元）");
+      el(".cl-name").textContent = group.name + (portable ? " · 分配额度" : " · 预算试算");
+      range.setAttribute("aria-label", group.name + (portable ? "分配量（"+data.unit+"）" : "预算（元）"));
       // Committed payments set the floor. Other subjects retain their pending allocations.
-      range.min = String(sum(group.items));
+      range.min = String(minimum(group));
       range.max = String(limit - total(plan) + plan[selected]);
       range.value = String(plan[selected]);
       range.disabled = range.min === range.max;
-      el(".cl-min").textContent = "应付 " + money(+range.min);
+      el(".cl-min").textContent = (portable ? "下限 " : "应付 ") + money(+range.min);
       el(".cl-max").textContent = "可调至 " + money(+range.max);
       update(message);
       ledger();
     }
     range.oninput = () => {
+      if (range.disabled) return;
       plan[selected] = range.valueAsNumber;
       update();
     };
@@ -234,6 +279,16 @@ const orbitCashLab = (() => {
         }),
     );
     apply.onclick = () => {
+      if (apply.disabled) return;
+      if (portable) {
+        const draft = plan.slice();
+        const request = {action:"allocate",unit:data.unit,groups:groups.map((group,i)=>({id:group.id,amount:draft[i]}))};
+        return save.send(request, () => update("等待确认"), ok => {
+          if (ok) saved = draft;
+          update(ok ? "已确认保存" : "未确认，已保留试算");
+          emit(ok ? "change" : "error",request);
+        });
+      }
       if (data) return emit("request",{action:"save",month:date,
         groups:groups.map((g,i)=>({id:g.id,amount:plan[i]}))});
       undo = saved;
@@ -242,6 +297,7 @@ const orbitCashLab = (() => {
       back.focus({ preventScroll: true });
     };
     back.onclick = () => {
+      if (back.disabled) return;
       const cancel = plan.some((v, i) => v !== saved[i]);
       if (!cancel) {
         saved = undo;
@@ -254,6 +310,7 @@ const orbitCashLab = (() => {
     };
     show();
     return () => {
+      save?.dispose();
       range.oninput = apply.onclick = back.onclick = null;
       all("[data-cl-group],[data-cl-filter]").forEach(b=>b.onclick=null);
     };

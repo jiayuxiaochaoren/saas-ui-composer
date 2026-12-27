@@ -311,3 +311,26 @@
 @media (forced-colors: active) {
   #jump-prism button[aria-pressed=true] { outline:2px solid Highlight; outline-offset:-2px }
 }
+
+#jump-prism [data-portable-panel] .machines {
+  grid-template-columns:repeat(var(--step-count),minmax(0,1fr));
+}
+#jump-prism [data-portable-panel] .pr-steps button > * { overflow-wrap:anywhere }
+#jump-prism [data-portable-panel] .pr-state {
+  max-width:9em;
+  white-space:normal;
+}
+#jump-prism [data-portable-panel] .pr-B {overflow:auto}
+#jump-prism [data-portable-panel] .pr-B .machines {min-width:calc(var(--step-count)*66px)}
+#jump-prism [data-portable-panel] .pr-C .optic-label b {line-height:1.25}
+#jump-prism [data-portable-panel] .pr-C .optic-label {gap:0}
+@container kit-body (min-width:370px) and (max-width:525px) {
+  #jump-prism [data-portable-panel] .pr-C .station {font-size:11px}
+  #jump-prism [data-portable-panel] .pr-C .optic-label {padding:2px}
+}
+#jump-prism [data-portable-panel] button[data-static] {opacity:1;cursor:default}
+#jump-prism [data-portable-panel] .pr-case {gap:12px;overflow-wrap:anywhere}
+#jump-prism [data-portable-panel] .pr-case .pr-tabs {justify-self:start}
+#jump-prism [data-portable-panel] .pr-case [data-reading][hidden] {display:none}
+#jump-prism [data-portable-panel] .pr-case .pr-paper {max-height:18em}
+#jump-prism [data-portable-panel] .pr-case button {white-space:normal;overflow-wrap:anywhere}

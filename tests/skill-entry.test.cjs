@@ -24,7 +24,7 @@ test("短入口按任务指向本地资料，版本、命令和主流程同步",
 
 test("离线预览和独立组件选型使用相同的脚本",()=>{
   const demo=read("assets/orbit.html");
-  for(const name of ["discovery","matching","library","scenes","compose"]) {
+  for(const name of ["discovery","portability-audit","transfer","matching","library","scenes","compose"]) {
     const code=read("scripts/"+name+".js").trimEnd();
     assert.ok(demo.includes(code), name+" 尚未同步");
   }

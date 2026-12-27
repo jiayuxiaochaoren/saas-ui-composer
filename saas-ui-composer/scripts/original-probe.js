@@ -21,6 +21,26 @@ function inspectOriginals() {
     const surface=node=>visible(node) && (forced || !transparent(getComputedStyle(node).backgroundColor) ||
       getComputedStyle(node).boxShadow!=="none");
     const readable=(el,min)=>displayed(el) && box(el).height>=min-0.5;
+    const bordered=el=>{
+      if(!readable(el,30))return false;
+      const s=getComputedStyle(el);
+      return parseFloat(s.borderTopWidth)>0 && (forced || !transparent(s.borderTopColor)) &&
+        parseFloat(s.paddingInlineStart)>=6 && parseFloat(s.paddingInlineEnd)>=6;
+    };
+    const hasPopover=typeof HTMLElement.prototype.showPopover==="function";
+    function checkPicker(trigger) {
+      checks.push("picker-trigger");
+      const expanded=trigger?.getAttribute("aria-expanded");
+      if(!displayed(trigger) || !displayed(trigger.querySelector("svg")) ||
+         !["true","false"].includes(expanded)) return fail("选择入口或图标缺失");
+      if(expanded==="true"){
+        checks.push("picker-panel");
+        const panel=trigger.parentElement.closest(".oe-editor").querySelector(":scope > .oe-pop");
+        if(!surface(panel) || panel.id!==trigger.getAttribute("aria-controls") ||
+            !panel.matches(":popover-open") || !parseFloat(getComputedStyle(panel).borderRadius))
+          fail("展开层未显示、关联丢失或外观缺失");
+      }
+    }
     if(id==="ui-status") {
       checks.push("status-dot","badge");
       const dot=getComputedStyle(source,"::before");
@@ -48,9 +68,21 @@ function inspectOriginals() {
     }
     if(id==="ui-field") {
       checks.push("field-label","input-frame");
-      const input=one("input[data-kind]");
-      if(!visible(one("span")) || !readable(input,30) || !parseFloat(getComputedStyle(input).borderWidth) ||
-        parseFloat(getComputedStyle(input).paddingInlineStart)<6) fail("字段标签、输入边框或内距丢失");
+      if(source.matches(".oe-editor,.oe-range")){
+        const fields=source.matches(".oe-range") ? all(":scope > .oe-editor") : [source];
+        if(source.matches(".oe-range") && fields.length!==2) fail("日期范围字段数量异常");
+        for(const field of fields){
+          const shell=field.querySelector(":scope > .oe-shell"),input=shell?.querySelector(":scope > input[data-kind]");
+          if(!visible(field.querySelector(":scope > span")) || !readable(input,26) || !bordered(shell))
+            fail("字段标签、输入边框或内距丢失");
+          if(hasPopover && input?.matches('[type=date],[type=time],[type=datetime-local]'))
+            checkPicker(shell.querySelector(".oe-clock"));
+        }
+      }else{
+        const input=one("input[data-kind]");
+        if(!visible(one("span")) || !readable(input,30) || !parseFloat(getComputedStyle(input).borderWidth) ||
+          parseFloat(getComputedStyle(input).paddingInlineStart)<6) fail("字段标签、输入边框或内距丢失");
+      }
     }
     if(id==="ui-search") {
       checks.push("search-icon");
@@ -61,9 +93,21 @@ function inspectOriginals() {
     }
     if(id==="ui-select") {
       checks.push("select-arrow");
-      if(!readable(source,26) || (style.appearance==="none" &&
-        (style.backgroundImage==="none" || parseFloat(style.paddingInlineEnd)<16)))
-        fail("选择框箭头或文字预留空间缺失");
+      if(source.matches(".oe-editor") && hasPopover){
+        const trigger=one(":scope > .oe-trigger"),icon=trigger?.querySelector(":scope > svg"),value=trigger?.querySelector(".oe-value");
+        checkPicker(trigger);
+        const rtl=style.direction==="rtl";
+        if(!bordered(trigger) || !displayed(value) || !visible(icon) ||
+          (rtl?box(value).left-box(icon).right:box(icon).left-box(value).right)<5 ||
+          Math.abs(box(icon).y+box(icon).height/2-box(trigger).y-box(trigger).height/2)>2)
+          fail("选择框箭头或文字预留空间缺失");
+      }else{
+        const select=source.matches("select")?source:one("select");
+        const s=select&&getComputedStyle(select);
+        if(!readable(select,26) || (!select.multiple && s.appearance==="none" &&
+          (s.backgroundImage==="none" || parseFloat(s.paddingInlineEnd)<16)))
+          fail("选择框箭头或文字预留空间缺失");
+      }
     }
     if(id==="ui-filters" && source.children.length) {
       checks.push("filter-flow");
@@ -170,6 +214,17 @@ function inspectOriginals() {
     const integrity=integrityByHost.get(key) ? "passed" : "failed";
     if(integrity==="failed") fail("原件样式表或实例被改写、移除或追加，请通过 tokens 或组件参数适配");
     if(id.startsWith("ui-")) business(id,source,checks,fail);
+    if(el.shadowRoot && ["ui-document","ui-work-queue","ui-master-detail","ui-allocation","ui-trace"].includes(id)) {
+      checks.push("workflow-surface","workflow-task");
+      const region=root.querySelector('[data-workflow="'+id+'"]');
+      const essential={
+        "ui-document":"form [data-wf-lines]","ui-work-queue":"[data-wf-list]",
+        "ui-master-detail":"[data-wf-list]","ui-allocation":"form",
+        "ui-trace":"[data-wf-detail]"
+      };
+      if(!visible(region) || !visible(region.querySelector("[data-wf-content]"))) fail("流程主体或内容缺失");
+      if(!visible(region?.querySelector(essential[id])) && !visible(region?.querySelector("[data-wf-empty]"))) fail("流程核对位置和空状态均不可见");
+    }
     if(id==="weft-board" && root.querySelector(".wf-stages.wf-lanes")) {
       checks.push("stage-counts","ticket-content");
       const lanes=[...root.querySelectorAll(".wf-stages.wf-lanes > [role=group]")];
@@ -188,12 +243,40 @@ function inspectOriginals() {
       else if(button.matches(":focus-visible") && getComputedStyle(button).outlineStyle==="none")
         fail("键盘焦点轮廓丢失");
     };
+    const content=root.querySelector(".lib-group[data-view-commands]");
+    if(content){
+      const buttons=content.querySelectorAll("button[data-view-command]");
+      if(buttons.length!==Number(content.dataset.viewCommands)) fail("宿主声明的操作入口缺失");
+      if(buttons.length) checks.push("action");
+      buttons.forEach(bound);
+      if(id.startsWith("card-")) {
+        checks.push("metric");
+        if(!visible(content.querySelector(".dsx-head")) || !visible(content.querySelector(".dsx-value strong")))
+          fail("指标标题或读数缺失");
+        if(id==="card-integrated" && !visible(content.querySelector(".dsx-chart"))) fail("趋势曲线不可见");
+        if(id==="card-gradient" && !visible(content.querySelector(".dsx-bars"))) fail("柱状序列区域不可见");
+      }
+      if(id==="res-cards" && content.querySelector(".rk-gallery")){
+        checks.push("object-pictures");
+        for(const card of content.querySelectorAll(".rk-object")){
+          const image=card.querySelector("img"), holder=card.querySelector(".rk-picture");
+          if(!visible(image) || !visible(holder) || !visible(card.querySelector("strong")) ||
+             (image.complete && !image.naturalWidth) || box(image).width<box(holder).width*.75)
+            fail("图册原图、对象名或图片自适应尺寸异常");
+        }
+      }
+      if(id==="widgets" && content.querySelector(".lib-panel")){
+        checks.push("groups");
+        for(const row of content.querySelectorAll(".lib-entry"))
+          if(!visible(row.querySelector("b"))) fail("业务列表对象名称不可见");
+      }
+    }
     if(id==="dc-money" || id==="card-cutout") {
       const cards=root.querySelectorAll(".dc-account,#card-cutout .dsx-face");
       if(!cards.length && !root.querySelector(".dc-tile[role=status]")) fail("凹角卡片主体缺失");
-      if(cards.length) checks.push("corner","material","action");
+      if(cards.length) checks.push("corner","material",...(content?[]:["action"]));
       for(const card of cards) {
-        bound(card);
+        if(!content) bound(card);
         const arrow=card.querySelector(".dc-entry"), skin=card.querySelector(".dc-skin");
         const join=skin?.querySelector("i"), icon=arrow?.querySelector("svg");
         if(!visible(arrow) || !visible(skin) || !visible(join) || !visible(icon)) {
@@ -229,10 +312,10 @@ function inspectOriginals() {
       }
     }
     if(id==="card-texture" || id==="dc-flag") {
-      checks.push("texture","action");
+      checks.push("texture",...(content?[]:["action"]));
       const flag=id==="dc-flag", face=root.querySelector(flag?"#dc-flag":"#card-texture .dsx-face");
       const layer=flag?face:face?.querySelector(".dsx-foil");
-      bound(flag?face:face?.querySelector("button"));
+      if(!content) bound(flag?face:face?.querySelector("button"));
       if(!visible(layer)) fail("纹理层缺失");
       else if(!forced) {
         const t=getComputedStyle(layer,flag?"::before":null);
@@ -259,8 +342,9 @@ function inspectOriginals() {
         const independent=host?.childElementCount===1 && parseFloat(css.borderTopWidth)>0 &&
           parseFloat(css.borderBottomWidth)>0 && parseFloat(css.borderRadius)>0;
         const line=parseFloat(getComputedStyle(pager).borderTopWidth)>0;
-        if(line && (placement==="standalone" || independent)) fail("独立分页卡内部重复绘制顶部分隔线");
-        if(!line && placement==="inline" && !independent) fail("内嵌分页缺少列表分隔线");
+        const hostLine=host?.childElementCount===1 && parseFloat(css.borderTopWidth)>0 && !transparent(css.borderTopColor);
+        if(line && (placement==="standalone" || independent || hostLine)) fail("分页与容器重复绘制顶部分隔线");
+        if(!line && placement==="inline" && !independent && !hostLine) fail("内嵌分页缺少列表分隔线");
         const section=pager.closest(".lib-group");
         if(typeof section?.onclick!=="function" || typeof section?.onchange!=="function" ||
            !visible(pager.querySelector('[aria-current="page"]'))) fail("页码或容量操作绑定缺失");
@@ -278,12 +362,12 @@ function inspectOriginals() {
          (id==="ui-feedback" && !el.textContent.trim()) ||
          el.shadowRoot?.querySelector("[data-orbit-item]")?.dataset.orbitItem===id) continue;
       const mounted=el.shadowRoot ? el : host;
-      if(mounted?.shadowRoot?.querySelector(".original-root .lib-group"))
+      const native=el.closest("[data-orbit-native]");
+      if(native) inspect(native,owner,el,"native");
+      else if(el.shadowRoot && el.shadowRoot.querySelector("[data-workflow]"))
+        inspect(el,owner,el,"mount");
+      else if(mounted?.shadowRoot?.querySelector(".original-root .lib-group"))
         inspect(mounted,owner,el,mounted.dataset.orbitItem===id?"mount":"nested");
-      else {
-        const native=el.closest("[data-orbit-native]");
-        if(native) inspect(native,owner,el,"native");
-      }
     }
   }
   walk(document);

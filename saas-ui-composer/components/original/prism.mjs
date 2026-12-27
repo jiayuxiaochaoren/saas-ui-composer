@@ -1,8 +1,193 @@
 // Generated from the original Orbit catalog. Run node scripts/build-sample.cjs to refresh.
-export const styles="/* Orbit supplies all surfaces and optical tints. Status and selection\n   remain separate, including on the monochrome themes. */\n#jump-prism {\n  --prism: var(--accent);\n  --axis: color-mix(in srgb, var(--accent) 76%, var(--orbit-violet));\n  --glass-logo: var(--chart-2);\n  --glint-logo: color-mix(in srgb, var(--accent) 40%, var(--kit-light));\n  --gridline: color-mix(in srgb, var(--muted) 24%, var(--surface));\n}\n#jump-prism .kit-grid { grid-template-columns:repeat(2,minmax(0,1fr)) }\n@container surface (max-width:805px) {\n  #jump-prism .kit-grid { grid-template-columns:minmax(0,1fr) }\n}\n#jump-prism .kit-body { justify-content:space-between; font-size:13px }\n#jump-prism .sr-only { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%) }\n.pr-row, .pr-caption, .pr-actions, .pr-file {\n  display:flex;\n  align-items:center;\n  flex-wrap:wrap;\n  gap:6px 10px;\n  min-width:0;\n}\n.pr-row { justify-content:space-between; min-height:36px }\n.pr-row small b { color:var(--ink) }\n.pr-actions { gap:8px }\n#jump-prism .pr-jump {\n  border:0;\n  padding:6px 8px;\n  font-size:12px;\n  gap:4px;\n  box-shadow:none;\n  background:transparent;\n  color:var(--accent);\n}\n#jump-prism .pr-jump:hover { background:var(--hover) }\n#jump-prism .pr-tabs {\n  display:flex;\n  padding:3px;\n  background:var(--recessed);\n  border-radius:9px;\n  box-shadow:var(--inset-shadow);\n}\n#jump-prism .pr-tabs button {\n  border:0;\n  padding:5px 10px;\n  background:none;\n  color:var(--muted);\n  box-shadow:none;\n  font-size:12px;\n  border-radius:7px;\n  min-height:30px;\n}\n#jump-prism .pr-tabs button:hover { color:var(--ink) }\n#jump-prism .pr-tabs button[aria-pressed=true] {\n  color:var(--ink);\n  background:var(--control);\n  box-shadow:var(--control-shadow);\n  font-weight:600;\n}\n.pr-state {\n  display:inline-flex;\n  align-items:center;\n  justify-content:center;\n  min-width:4.5em;\n  font-size:12px;\n  line-height:1.5;\n  padding:3px 7px;\n  white-space:nowrap;\n  border-radius:6px;\n  background:var(--soft);\n  color:var(--muted);\n  font-weight:550;\n}\n.pr-state.st-done { color:var(--success-ink); background:var(--orbit-good-bg) }\n.pr-state:is(.st-review,.st-unknown) { color:var(--warning-ink); background:var(--orbit-warn-bg) }\n.pr-state:is(.st-failed,.st-rejected) { color:var(--danger-ink); background:var(--orbit-alert-bg) }\n#jump-prism :is(.station,.sector,.ring>g) {\n  --core:var(--axis);\n  --frost:var(--kit-light);\n  --deep:color-mix(in srgb,var(--core) 73%,var(--kit-dark));\n  --glass:color-mix(in srgb,var(--core) 63%,var(--frost));\n  --glow:color-mix(in srgb,var(--core) 37%,var(--frost));\n  --halo:color-mix(in srgb,var(--core) 15%,var(--frost));\n}\n#jump-prism :is(.station,.sector,.ring>g):is(.st-review,.st-unknown) { --core:var(--warning) }\n#jump-prism :is(.station,.sector,.ring>g):is(.st-failed,.st-rejected) { --core:var(--danger) }\n#jump-prism :is(.station,.sector,.ring>g).st-waiting { --core:var(--muted) }\n.pr-plot {\n  display:grid;\n  align-content:center;\n  border-radius:12px;\n  padding:12px 6px;\n  flex:1;\n  background:\n    radial-gradient(ellipse at center, color-mix(in srgb,var(--prism) 6%,transparent), transparent 80%),\n    radial-gradient(var(--gridline) .65px,transparent .95px) center/15px 15px,\n    color-mix(in srgb,var(--surface) 50%,var(--recessed));\n}\n.pr-B { background:linear-gradient(0deg,var(--tint) -40%, var(--surface)) }\n#jump-prism .machines {\n  --machine-height:clamp(40px,19cqi,225px);\n  position:relative;\n  display:grid;\n  grid-template-columns:repeat(5,minmax(0,1fr));\n  width:100%;\n}\n#jump-prism .station {\n  background:transparent;\n  color:var(--ink);\n  border:0;\n  box-shadow:none;\n  padding:0;\n  min-width:0;\n  isolation:isolate;\n  flex-direction:column;\n  gap:4px;\n  position:relative;\n  white-space:normal;\n  justify-content:flex-start;\n}\n#jump-prism .machine {\n  width:100%;\n  display:grid;\n  height:var(--machine-height);\n  position:relative;\n  place-items:center;\n}\n#jump-prism .machine svg {\n  width:100%;\n  height:100%;\n  position:absolute;\n  pointer-events:none;\n  overflow:visible;\n  z-index:1;\n}\n#jump-prism .machine .object { transition:transform .2s }\n#jump-prism .pr-A .machines::before {\n  content:\"\";\n  pointer-events:none;\n  position:absolute;\n  top:calc(.67 * var(--machine-height));\n  height:4px;\n  width:80%;\n  left:10%;\n  background:repeating-linear-gradient(90deg,var(--axis) 0 7px,transparent 7px 11px) center/100% 1px no-repeat;\n  box-shadow:0 -1px var(--glint-logo),0 1px var(--glint-logo);\n}\n#jump-prism .pr-A .station:not(:last-child) .machine::after {\n  content:\"\";\n  pointer-events:none;\n  position:absolute;\n  right:0;\n  top:calc(67% - 2px);\n  width:8px;\n  height:8px;\n  clip-path:polygon(0 0,100% 50%,0 100%,35% 50%);\n  background:var(--axis);\n}\n#jump-prism .optic-label {\n  display:grid;\n  justify-items:center;\n  gap:2px;\n  width:fit-content;\n  max-width:100%;\n  padding:5px 8px;\n  border-radius:9px;\n  border:1px solid transparent;\n}\n#jump-prism .optic-label b { font-size:13px; line-height:1.5; overflow-wrap:anywhere }\n#jump-prism .optic-label i { font:500 11px ui-monospace,monospace; color:var(--muted); padding-right:5px }\n#jump-prism .optic-label small { font-size:12px; overflow-wrap:anywhere; line-height:1.45 }\n#jump-prism .optic-label small svg { display:inline-block; vertical-align:middle; color:var(--success-ink) }\n#jump-prism .station:is(.st-review,.st-unknown) small { color:var(--warning-ink) }\n#jump-prism .station:is(.st-failed,.st-rejected) small { color:var(--danger-ink) }\n#jump-prism .station[aria-pressed=true] .optic-label {\n  border-color:var(--core);\n  background:var(--surface);\n  box-shadow:var(--control-shadow);\n}\n#jump-prism .station:hover .object, #jump-prism .station:focus-visible .object { transform:translateY(-4px) }\n#jump-prism .station:is(:hover,:focus-visible) .optic-label {\n  background:var(--surface);\n  box-shadow:0 0 0 2px color-mix(in srgb,var(--core) 35%,transparent);\n}\n#jump-prism .spectrum .station[aria-pressed=true] .machine { filter:drop-shadow(0 2px 5px color-mix(in srgb,var(--core) 27%,transparent)) }\n#jump-prism .spectrum text { font-size:16px }\n#jump-prism .orbit-stage {\n  position:relative;\n  width:min(100%,640px);\n  aspect-ratio:600/282;\n  margin:auto;\n}\n#jump-prism .ring { position:absolute; width:100%; height:100%; inset:0 }\n#jump-prism .orbit-stage .station {\n  position:absolute;\n  top:var(--y);\n  transform:translateY(-50%);\n  width:22%;\n}\n#jump-prism .orbit-stage .station[data-side=l] { right:78% }\n#jump-prism .orbit-stage .station[data-side=r] { left:78% }\n#jump-prism .sector { cursor:pointer }\n#jump-prism .sector:hover .s-ring { opacity:.72 }\n#jump-prism .core-brand {\n  display:grid;\n  align-content:center;\n  justify-items:center;\n  position:absolute;\n  inset:25% 39%;\n  pointer-events:none;\n  line-height:1.35;\n}\n#jump-prism .core-brand strong { font-size:clamp(14px,3.4cqi,21px) }\n#jump-prism .core-brand span { color:var(--muted); font-size:12px }\n#jump-prism .core-brand svg { height:clamp(24px,7cqi,42px); width:auto }\n#jump-prism .pr-steps { display:grid; gap:3px }\n#jump-prism .pr-steps button {\n  display:grid;\n  align-items:center;\n  grid-template-columns:28px 5em minmax(0,1fr) max-content max-content;\n  padding:8px;\n  white-space:normal;\n  text-align:start;\n  border-color:transparent;\n  box-shadow:none;\n  background:transparent;\n}\n#jump-prism .pr-steps button:hover { background:var(--orbit-row-hover) }\n#jump-prism .pr-steps button[aria-pressed=true] {\n  background:var(--selected);\n  border-color:color-mix(in srgb,var(--accent) 45%,var(--line));\n}\n.pr-index {\n  background:var(--soft);\n  border-radius:7px;\n  color:var(--orbit-secondary);\n  font-size:12px;\n  display:grid;\n  place-items:center;\n  height:28px;\n}\n.pr-steps button[aria-pressed=true] .pr-index { background:var(--primary); color:var(--on-primary) }\n.pr-steps button[aria-pressed=true] b { color:var(--accent) }\n.pr-paper, .pr-address {\n  border-radius:10px;\n  background:var(--recessed);\n  box-shadow:var(--inset-shadow);\n  padding:14px 16px;\n  line-height:1.7;\n}\n.pr-paper {\n  overflow:auto;\n  white-space:pre-wrap;\n  height:clamp(112px,27cqi,172px);\n  scrollbar-width:thin;\n}\n.pr-paper p, .pr-case p, #prism-review p { max-width:67ch }\n.pr-previous { border-top:1px solid var(--line); padding-top:10px; margin-top:10px; color:var(--orbit-secondary) }\n.pr-address, .pr-reason { display:grid; gap:4px }\n.pr-address { background:var(--tint); box-shadow:none; color:var(--accent) }\n.pr-address small { color:var(--orbit-secondary) }\n.pr-reason textarea { resize:vertical; min-height:68px; width:100% }\n.pr-case { display:grid; gap:5px; align-content:center; flex:1 }\n.pr-case + .pr-case { border-top:1px solid var(--line); padding-top:12px }\n.pr-case p, #prism-review p { line-height:1.65 }\n.pr-case .pr-row:first-child { min-height:24px }\n#jump-prism :is(.pr-paper,.station,.pr-steps button):focus-visible { outline:2px solid var(--accent); outline-offset:1px }\n@container kit-body (width < 558px) {\n  #jump-prism .spectrum text { display:none }\n  #jump-prism .optic-label { padding:4px 3px }\n  #jump-prism .optic-label i { display:none }\n  #jump-prism .optic-label b { font-size:12px }\n}\n@container kit-body (width < 425px) {\n  #jump-prism .pr-plot { padding:10px 3px }\n  #jump-prism .optic-label { padding:3px 1px }\n  #jump-prism .optic-label small { font-size:11px }\n  #jump-prism .optic-label small svg, #jump-prism .core-brand span { display:none }\n  #jump-prism .pr-steps button {\n    grid-template-columns:28px minmax(0,1fr) max-content;\n    row-gap:1px;\n  }\n  #jump-prism .pr-index { grid-row:span 2 }\n  #jump-prism .pr-state { grid-column:3; grid-row:1 }\n  #jump-prism .pr-steps button small:last-of-type { text-align:end }\n}\n/* Keep labels as full touch targets below the dial when its ports get too close. */\n@container kit-body (width < 370px) {\n  #jump-prism .orbit-stage {\n    display:grid;\n    aspect-ratio:auto;\n    grid-template-columns:repeat(3,minmax(0,1fr));\n    gap:5px;\n  }\n  #jump-prism .ring { position:static; grid-column:1/-1; height:72cqi }\n  #jump-prism .ring > :is(path,circle,.sector) { transform-origin:0 0; transform:scale(1.52) }\n  #jump-prism .ring > g[pointer-events] { display:none }\n  #jump-prism .core-brand { inset:0; height:72cqi }\n  #jump-prism .core-brand svg { width:8cqi; height:8cqi }\n  #jump-prism .orbit-stage .station { position:static; transform:none; width:100% }\n  #jump-prism .orbit-stage .optic-label { width:100% }\n}\n@container kit-body (width < 288px) {\n  #jump-prism .machines .optic-label { padding:3px 0 }\n  #jump-prism .machines .optic-label b { width:2.6em }\n  #jump-prism .pr-row { gap:7px }\n  #jump-prism .pr-steps button { padding:6px 8px; gap:2px 5px }\n  #jump-prism .pr-tabs button { min-height:34px }\n  .pr-paper, .pr-address { padding:12px }\n}\n@media (forced-colors: active) {\n  #jump-prism button[aria-pressed=true] { outline:2px solid Highlight; outline-offset:-2px }\n}";
+export const styles="/* Orbit supplies all surfaces and optical tints. Status and selection\n   remain separate, including on the monochrome themes. */\n#jump-prism {\n  --prism: var(--accent);\n  --axis: color-mix(in srgb, var(--accent) 76%, var(--orbit-violet));\n  --glass-logo: var(--chart-2);\n  --glint-logo: color-mix(in srgb, var(--accent) 40%, var(--kit-light));\n  --gridline: color-mix(in srgb, var(--muted) 24%, var(--surface));\n}\n#jump-prism .kit-grid { grid-template-columns:repeat(2,minmax(0,1fr)) }\n@container surface (max-width:805px) {\n  #jump-prism .kit-grid { grid-template-columns:minmax(0,1fr) }\n}\n#jump-prism .kit-body { justify-content:space-between; font-size:13px }\n#jump-prism .sr-only { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%) }\n.pr-row, .pr-caption, .pr-actions, .pr-file {\n  display:flex;\n  align-items:center;\n  flex-wrap:wrap;\n  gap:6px 10px;\n  min-width:0;\n}\n.pr-row { justify-content:space-between; min-height:36px }\n.pr-row small b { color:var(--ink) }\n.pr-actions { gap:8px }\n#jump-prism .pr-jump {\n  border:0;\n  padding:6px 8px;\n  font-size:12px;\n  gap:4px;\n  box-shadow:none;\n  background:transparent;\n  color:var(--accent);\n}\n#jump-prism .pr-jump:hover { background:var(--hover) }\n#jump-prism .pr-tabs {\n  display:flex;\n  padding:3px;\n  background:var(--recessed);\n  border-radius:9px;\n  box-shadow:var(--inset-shadow);\n}\n#jump-prism .pr-tabs button {\n  border:0;\n  padding:5px 10px;\n  background:none;\n  color:var(--muted);\n  box-shadow:none;\n  font-size:12px;\n  border-radius:7px;\n  min-height:30px;\n}\n#jump-prism .pr-tabs button:hover { color:var(--ink) }\n#jump-prism .pr-tabs button[aria-pressed=true] {\n  color:var(--ink);\n  background:var(--control);\n  box-shadow:var(--control-shadow);\n  font-weight:600;\n}\n.pr-state {\n  display:inline-flex;\n  align-items:center;\n  justify-content:center;\n  min-width:4.5em;\n  font-size:12px;\n  line-height:1.5;\n  padding:3px 7px;\n  white-space:nowrap;\n  border-radius:6px;\n  background:var(--soft);\n  color:var(--muted);\n  font-weight:550;\n}\n.pr-state.st-done { color:var(--success-ink); background:var(--orbit-good-bg) }\n.pr-state:is(.st-review,.st-unknown) { color:var(--warning-ink); background:var(--orbit-warn-bg) }\n.pr-state:is(.st-failed,.st-rejected) { color:var(--danger-ink); background:var(--orbit-alert-bg) }\n#jump-prism :is(.station,.sector,.ring>g) {\n  --core:var(--axis);\n  --frost:var(--kit-light);\n  --deep:color-mix(in srgb,var(--core) 73%,var(--kit-dark));\n  --glass:color-mix(in srgb,var(--core) 63%,var(--frost));\n  --glow:color-mix(in srgb,var(--core) 37%,var(--frost));\n  --halo:color-mix(in srgb,var(--core) 15%,var(--frost));\n}\n#jump-prism :is(.station,.sector,.ring>g):is(.st-review,.st-unknown) { --core:var(--warning) }\n#jump-prism :is(.station,.sector,.ring>g):is(.st-failed,.st-rejected) { --core:var(--danger) }\n#jump-prism :is(.station,.sector,.ring>g).st-waiting { --core:var(--muted) }\n.pr-plot {\n  display:grid;\n  align-content:center;\n  border-radius:12px;\n  padding:12px 6px;\n  flex:1;\n  background:\n    radial-gradient(ellipse at center, color-mix(in srgb,var(--prism) 6%,transparent), transparent 80%),\n    radial-gradient(var(--gridline) .65px,transparent .95px) center/15px 15px,\n    color-mix(in srgb,var(--surface) 50%,var(--recessed));\n}\n.pr-B { background:linear-gradient(0deg,var(--tint) -40%, var(--surface)) }\n#jump-prism .machines {\n  --machine-height:clamp(40px,19cqi,225px);\n  position:relative;\n  display:grid;\n  grid-template-columns:repeat(5,minmax(0,1fr));\n  width:100%;\n}\n#jump-prism .station {\n  background:transparent;\n  color:var(--ink);\n  border:0;\n  box-shadow:none;\n  padding:0;\n  min-width:0;\n  isolation:isolate;\n  flex-direction:column;\n  gap:4px;\n  position:relative;\n  white-space:normal;\n  justify-content:flex-start;\n}\n#jump-prism .machine {\n  width:100%;\n  display:grid;\n  height:var(--machine-height);\n  position:relative;\n  place-items:center;\n}\n#jump-prism .machine svg {\n  width:100%;\n  height:100%;\n  position:absolute;\n  pointer-events:none;\n  overflow:visible;\n  z-index:1;\n}\n#jump-prism .machine .object { transition:transform .2s }\n#jump-prism .pr-A .machines::before {\n  content:\"\";\n  pointer-events:none;\n  position:absolute;\n  top:calc(.67 * var(--machine-height));\n  height:4px;\n  width:80%;\n  left:10%;\n  background:repeating-linear-gradient(90deg,var(--axis) 0 7px,transparent 7px 11px) center/100% 1px no-repeat;\n  box-shadow:0 -1px var(--glint-logo),0 1px var(--glint-logo);\n}\n#jump-prism .pr-A .station:not(:last-child) .machine::after {\n  content:\"\";\n  pointer-events:none;\n  position:absolute;\n  right:0;\n  top:calc(67% - 2px);\n  width:8px;\n  height:8px;\n  clip-path:polygon(0 0,100% 50%,0 100%,35% 50%);\n  background:var(--axis);\n}\n#jump-prism .optic-label {\n  display:grid;\n  justify-items:center;\n  gap:2px;\n  width:fit-content;\n  max-width:100%;\n  padding:5px 8px;\n  border-radius:9px;\n  border:1px solid transparent;\n}\n#jump-prism .optic-label b { font-size:13px; line-height:1.5; overflow-wrap:anywhere }\n#jump-prism .optic-label i { font:500 11px ui-monospace,monospace; color:var(--muted); padding-right:5px }\n#jump-prism .optic-label small { font-size:12px; overflow-wrap:anywhere; line-height:1.45 }\n#jump-prism .optic-label small svg { display:inline-block; vertical-align:middle; color:var(--success-ink) }\n#jump-prism .station:is(.st-review,.st-unknown) small { color:var(--warning-ink) }\n#jump-prism .station:is(.st-failed,.st-rejected) small { color:var(--danger-ink) }\n#jump-prism .station[aria-pressed=true] .optic-label {\n  border-color:var(--core);\n  background:var(--surface);\n  box-shadow:var(--control-shadow);\n}\n#jump-prism .station:hover .object, #jump-prism .station:focus-visible .object { transform:translateY(-4px) }\n#jump-prism .station:is(:hover,:focus-visible) .optic-label {\n  background:var(--surface);\n  box-shadow:0 0 0 2px color-mix(in srgb,var(--core) 35%,transparent);\n}\n#jump-prism .spectrum .station[aria-pressed=true] .machine { filter:drop-shadow(0 2px 5px color-mix(in srgb,var(--core) 27%,transparent)) }\n#jump-prism .spectrum text { font-size:16px }\n#jump-prism .orbit-stage {\n  position:relative;\n  width:min(100%,640px);\n  aspect-ratio:600/282;\n  margin:auto;\n}\n#jump-prism .ring { position:absolute; width:100%; height:100%; inset:0 }\n#jump-prism .orbit-stage .station {\n  position:absolute;\n  top:var(--y);\n  transform:translateY(-50%);\n  width:22%;\n}\n#jump-prism .orbit-stage .station[data-side=l] { right:78% }\n#jump-prism .orbit-stage .station[data-side=r] { left:78% }\n#jump-prism .sector { cursor:pointer }\n#jump-prism .sector:hover .s-ring { opacity:.72 }\n#jump-prism .core-brand {\n  display:grid;\n  align-content:center;\n  justify-items:center;\n  position:absolute;\n  inset:25% 39%;\n  pointer-events:none;\n  line-height:1.35;\n}\n#jump-prism .core-brand strong { font-size:clamp(14px,3.4cqi,21px) }\n#jump-prism .core-brand span { color:var(--muted); font-size:12px }\n#jump-prism .core-brand svg { height:clamp(24px,7cqi,42px); width:auto }\n#jump-prism .pr-steps { display:grid; gap:3px }\n#jump-prism .pr-steps button {\n  display:grid;\n  align-items:center;\n  grid-template-columns:28px 5em minmax(0,1fr) max-content max-content;\n  padding:8px;\n  white-space:normal;\n  text-align:start;\n  border-color:transparent;\n  box-shadow:none;\n  background:transparent;\n}\n#jump-prism .pr-steps button:hover { background:var(--orbit-row-hover) }\n#jump-prism .pr-steps button[aria-pressed=true] {\n  background:var(--selected);\n  border-color:color-mix(in srgb,var(--accent) 45%,var(--line));\n}\n.pr-index {\n  background:var(--soft);\n  border-radius:7px;\n  color:var(--orbit-secondary);\n  font-size:12px;\n  display:grid;\n  place-items:center;\n  height:28px;\n}\n.pr-steps button[aria-pressed=true] .pr-index { background:var(--primary); color:var(--on-primary) }\n.pr-steps button[aria-pressed=true] b { color:var(--accent) }\n.pr-paper, .pr-address {\n  border-radius:10px;\n  background:var(--recessed);\n  box-shadow:var(--inset-shadow);\n  padding:14px 16px;\n  line-height:1.7;\n}\n.pr-paper {\n  overflow:auto;\n  white-space:pre-wrap;\n  height:clamp(112px,27cqi,172px);\n  scrollbar-width:thin;\n}\n.pr-paper p, .pr-case p, #prism-review p { max-width:67ch }\n.pr-previous { border-top:1px solid var(--line); padding-top:10px; margin-top:10px; color:var(--orbit-secondary) }\n.pr-address, .pr-reason { display:grid; gap:4px }\n.pr-address { background:var(--tint); box-shadow:none; color:var(--accent) }\n.pr-address small { color:var(--orbit-secondary) }\n.pr-reason textarea { resize:vertical; min-height:68px; width:100% }\n.pr-case { display:grid; gap:5px; align-content:center; flex:1 }\n.pr-case + .pr-case { border-top:1px solid var(--line); padding-top:12px }\n.pr-case p, #prism-review p { line-height:1.65 }\n.pr-case .pr-row:first-child { min-height:24px }\n#jump-prism :is(.pr-paper,.station,.pr-steps button):focus-visible { outline:2px solid var(--accent); outline-offset:1px }\n@container kit-body (width < 558px) {\n  #jump-prism .spectrum text { display:none }\n  #jump-prism .optic-label { padding:4px 3px }\n  #jump-prism .optic-label i { display:none }\n  #jump-prism .optic-label b { font-size:12px }\n}\n@container kit-body (width < 425px) {\n  #jump-prism .pr-plot { padding:10px 3px }\n  #jump-prism .optic-label { padding:3px 1px }\n  #jump-prism .optic-label small { font-size:11px }\n  #jump-prism .optic-label small svg, #jump-prism .core-brand span { display:none }\n  #jump-prism .pr-steps button {\n    grid-template-columns:28px minmax(0,1fr) max-content;\n    row-gap:1px;\n  }\n  #jump-prism .pr-index { grid-row:span 2 }\n  #jump-prism .pr-state { grid-column:3; grid-row:1 }\n  #jump-prism .pr-steps button small:last-of-type { text-align:end }\n}\n/* Keep labels as full touch targets below the dial when its ports get too close. */\n@container kit-body (width < 370px) {\n  #jump-prism .orbit-stage {\n    display:grid;\n    aspect-ratio:auto;\n    grid-template-columns:repeat(3,minmax(0,1fr));\n    gap:5px;\n  }\n  #jump-prism .ring { position:static; grid-column:1/-1; height:72cqi }\n  #jump-prism .ring > :is(path,circle,.sector) { transform-origin:0 0; transform:scale(1.52) }\n  #jump-prism .ring > g[pointer-events] { display:none }\n  #jump-prism .core-brand { inset:0; height:72cqi }\n  #jump-prism .core-brand svg { width:8cqi; height:8cqi }\n  #jump-prism .orbit-stage .station { position:static; transform:none; width:100% }\n  #jump-prism .orbit-stage .optic-label { width:100% }\n}\n@container kit-body (width < 288px) {\n  #jump-prism .machines .optic-label { padding:3px 0 }\n  #jump-prism .machines .optic-label b { width:2.6em }\n  #jump-prism .pr-row { gap:7px }\n  #jump-prism .pr-steps button { padding:6px 8px; gap:2px 5px }\n  #jump-prism .pr-tabs button { min-height:34px }\n  .pr-paper, .pr-address { padding:12px }\n}\n@media (forced-colors: active) {\n  #jump-prism button[aria-pressed=true] { outline:2px solid Highlight; outline-offset:-2px }\n}\n\n#jump-prism [data-portable-panel] .machines {\n  grid-template-columns:repeat(var(--step-count),minmax(0,1fr));\n}\n#jump-prism [data-portable-panel] .pr-steps button > * { overflow-wrap:anywhere }\n#jump-prism [data-portable-panel] .pr-state {\n  max-width:9em;\n  white-space:normal;\n}\n#jump-prism [data-portable-panel] .pr-B {overflow:auto}\n#jump-prism [data-portable-panel] .pr-B .machines {min-width:calc(var(--step-count)*66px)}\n#jump-prism [data-portable-panel] .pr-C .optic-label b {line-height:1.25}\n#jump-prism [data-portable-panel] .pr-C .optic-label {gap:0}\n@container kit-body (min-width:370px) and (max-width:525px) {\n  #jump-prism [data-portable-panel] .pr-C .station {font-size:11px}\n  #jump-prism [data-portable-panel] .pr-C .optic-label {padding:2px}\n}\n#jump-prism [data-portable-panel] button[data-static] {opacity:1;cursor:default}\n#jump-prism [data-portable-panel] .pr-case {gap:12px;overflow-wrap:anywhere}\n#jump-prism [data-portable-panel] .pr-case .pr-tabs {justify-self:start}\n#jump-prism [data-portable-panel] .pr-case [data-reading][hidden] {display:none}\n#jump-prism [data-portable-panel] .pr-case .pr-paper {max-height:18em}\n#jump-prism [data-portable-panel] .pr-case button {white-space:normal;overflow-wrap:anywhere}";
 export function create(env) {
   const {document,window,matchMedia,ResizeObserver,IntersectionObserver,setTimeout,clearTimeout,setInterval,clearInterval,requestAnimationFrame,cancelAnimationFrame,originalProps,originalEmit,Scene,icon,esc,orbitCue,orbitChartIntro,scenePortrait,placeOrbitPopover,bindColumnMenu,options,clients,plans,owners,asOf,dayKey,dailyAmounts,receipts,sumAmounts,currency,mark,avatarFor,matches,dateLabel,paymentTypes,state,$,location,download,downloadReceipts,drill,receipt,dialog,sheet}=env;
+  // Inlined into the standalone packs. The catalog never supplies content.
+// Keep business commands out of the visual surface. Only the host may execute one.
+function portableView(props, render, afterMount) {
+  const content = props.content;
+  const commands = [];
+  const text = (value) => esc(String(value ?? ""));
+  const key = (v) => Number.isFinite(v) || (typeof v === "string" && v.trim().length > 0);
+  const visible = (item) => item?.visible !== false && item?.authorized !== false && item?.readable !== false && !item?.private && !item?.masked && !item?.hidden && !item?.sensitive;
+  if (!content || typeof content !== "object" || Array.isArray(content))
+    throw TypeError("content 需要对象，不能回退到演示数据");
+  function records(rows) {
+    if (!Array.isArray(rows)) throw TypeError("请提供数组");
+    const keys = new Set();
+    return rows.filter(visible).map((r) => {
+      if (!key(r?.id) || keys.has(String(r.id)) || !key(r.label))
+        throw TypeError("每项都需要唯一 id 和非空 label");
+      keys.add(String(r.id));
+      return r;
+    });
+  }
+  function command(row, group) {
+    const a = row.action;
+    if (!a || !visible(a)) return null;
+    const scopes = [props, content, group, row, a];
+    const navigation = a.readOnly === true;
+    if (!navigation && (a.authorized !== true || scopes.some(s => s?.readOnly))) return null;
+    if (!key(a.id) || !key(a.label)) throw TypeError("操作需要 id 和 label");
+    const detail = { id:a.id };
+    if (row.id != null) detail.value = row.id;
+    if (group) detail.group = group.id;
+    const enabled = () => scopes.every(s => visible(s) && !s?.disabled && !s?.busy)
+      && (navigation ? a.readOnly === true : a.authorized === true && !scopes.some(s => s?.readOnly));
+    const index = commands.push(() => {
+      if (enabled() && typeof originalEmit === "function")
+        originalEmit(navigation ? "navigate" : "request", { ...detail });
+    }) - 1;
+    return {
+      label: text(a.label), navigation,
+      attrs: `type="button" data-view-command="${index}"${enabled() ? "" : " disabled"}`,
+    };
+  }
+  return {
+    renderItem(id) {
+      commands.length = 0;
+      if (!visible(props) || !visible(content)) return "";
+      return render(id, content, { text, key, records, command, visible });
+    },
+    bindItem(root) {
+      const buttons = root.querySelectorAll("[data-view-command]");
+      root.dataset.viewCommands = String(commands.length);
+      buttons.forEach(b => b.onclick = commands[Number(b.dataset.viewCommand)]);
+      const dispose = afterMount?.(root);
+      return () => {
+        buttons.forEach(b => b.onclick = null);
+        dispose?.();
+      };
+    },
+  };
+}
 
+// Reuse the catalog frame, including its container breakpoints. A context
+// switch may change the row labels, never grant the source demo's actions.
+function portablePanel(props, render, afterMount) {
+  let rows;
+  return portableView(props, (id, c, tools) => {
+    const { text, key, records, command } = tools;
+    rows = records(c.rows);
+    function requireField(ok, message) {
+      if (!ok) throw TypeError(id+" · "+message);
+    }
+    const controls = new Map();
+    for (const row of rows) {
+      const a = row.action;
+      requireField(!a || (a.id==="open" && a.readOnly===true), "仅支持按对象键打开");
+      const handle = command(row);
+      const pressed = row.id===props.selected;
+      controls.set(row, (handle?.attrs ?? 'type="button" disabled data-static')+
+        ' data-id="'+text(row.id)+'" aria-pressed="'+pressed+'"');
+    }
+    const label = props.title ?? c.label;
+    const title = key(label) && props.showTitle!==false ? '<h3>'+text(label)+'</h3>' : "";
+    const body = rows.length ? render(id, c, rows, {
+      ...tools, requireField, attrs:r=>controls.get(r),
+      amount:n=>Number.isFinite(n) && n>=0,
+      note:r=>key(r.note) ? text(r.note) : ""
+    }) : '<small role="status">'+text(c.empty ?? "暂无记录")+'</small>';
+    return '<div class="kit-grid" style="grid-template-columns:minmax(0,1fr)">'+
+      '<article class="kit-cell'+(title?"":" original-bare")+'" id="'+id+'" data-portable-panel>'+
+      title+'<div class="kit-body">'+body+'</div></article></div>';
+  }, root => afterMount?.(root,rows));
+}
+
+// Shared by both calendar views. Positions use civil days in UTC and an
+// inclusive end. Neither office hours nor weekdays are presumed.
+function portableDays(rows) {
+  function day(value) {
+    const stamp=Date.parse(value);
+    if(typeof value!=="string" || !/^\d{4}-\d{2}-\d{2}$/.test(value) ||
+      !Number.isFinite(stamp) || new Date(stamp).toISOString().slice(0,10)!==value)
+      throw TypeError("区间需提供有效的 YYYY-MM-DD 日期");
+    return stamp/86400000;
+  }
+  const bars=rows.map(r=>{
+    const begin=day(r.start), end=day(r.end);
+    if(end<begin)throw TypeError("结束日期不能早于开始日期");
+    return {r,begin,end};
+  });
+  const min=bars.reduce((n,b)=>Math.min(n,b.begin),Infinity);
+  const max=bars.reduce((n,b)=>Math.max(n,b.end),-Infinity);
+  const size=max-min+1;
+  return {start:new Date(min*86400000).toISOString().slice(0,10),end:new Date(max*86400000).toISOString().slice(0,10),
+    size,bars:bars.map(({r,begin,end})=>({r,left:(begin-min)/size*100,width:(end-begin+1)/size*100}))};
+}
+
+// A review is a request to the host, never a local change of business state.
+// The source system re-checks version, permissions and conflicts on submission.
+function portableReview(props,id){
+  let rows, origin, c, request;
+  const allowed=o=>o && o.authorized!==false && o.visible!==false && o.readable!==false &&
+    !o.hidden && !o.private && !o.masked && !o.sensitive && !o.busy && !o.disabled;
+  const transfer=id==="res-transfer";
+  return portableView(props, (component,data,{records,key,text})=>{
+    c=data;
+    const label=key(c.label)?text(c.label):"";
+    if(component!==id || !label || !Array.isArray(c.rows) || !key(c.version))throw TypeError("请提供标题、版本和待复核数据");
+    rows=records(c.rows.filter(allowed));
+    let body;
+    if(transfer){
+      origin=c.source;
+      if(!allowed(origin)||!key(origin.id)||!key(origin.label)||!key(c.record))
+        throw TypeError("请提供可见的当前归属和对象");
+      rows=rows.filter(r=>r.available===true && r.authorized===true && String(r.id)!==String(origin.id));
+      body='<div class="rk-source"><small>当前归属</small><b>'+text(origin.label)+'</b></div>'+
+        '<label class="rk-target-select">目标<select data-target><option disabled selected value="">请选择</option>'+
+        rows.map((r,i)=>'<option value="'+i+'">'+text(r.label)+'</option>').join("")+'</select></label>';
+    }else {
+      if(rows.length!==c.rows.length || rows.some(r=>!key(r.before)||!key(r.after)))throw TypeError("必须能够核对全部变更");
+      body='<div class="wf-changes"><div><small>对象</small><small>当前</small><small>拟变更</small></div>'+
+        rows.map(r=>'<div><span>'+text(r.label)+'</span><span>'+text(r.before)+'</span><b>'+text(r.after)+'</b></div>').join("")+'</div>';
+    }
+    const empty=transfer?"暂无可选目标":"暂无变更";
+    const title=props.showTitle===false?"":'<h3>'+label+'</h3>';
+    request=transfer?"转移":"变更";
+    return '<div class="kit-grid" style="grid-template-columns:minmax(0,1fr)"><article class="kit-cell" id="'+id+'">'+title+
+      '<div class="kit-body">'+body+'<small role="status">'+text(rows.length?c.note||"":empty)+'</small>'+
+      '<div class="'+(transfer?"rk-confirm":"wf-line")+'"><button type="button" data-cancel hidden>取消</button>'+
+      '<button class="'+(transfer?"primary":"wf-primary")+'" type="button" data-confirm disabled>核对'+request+'</button></div></div></article></div>';
+  },root=>{
+    const select=root.querySelector("[data-target]"),accept=root.querySelector("[data-confirm]"),cancel=root.querySelector("[data-cancel]");
+    if(!accept)return;
+    const sourceKey=origin?.id,recordKey=c.record;
+    const snapshot=rows.map(({id,before,after})=>({id,before,after}));
+    const stillCurrent=(r,i)=>c.rows?.includes(r) && r.id===snapshot[i].id &&
+      r.before===snapshot[i].before && r.after===snapshot[i].after;
+    const status=root.querySelector("[role=status]");
+    const writable=o=>allowed(o) && !o.readOnly;
+    const version=c.version, target=()=>select?.value?rows[Number(select.value)]:null;
+    const permitted=()=>writable(props)&&writable(c)&&c.authorized===true && c.version===version && rows.length>0 &&
+      (transfer ? writable(origin)&&c.source===origin&&origin.id===sourceKey&&c.record===recordKey&&
+        writable(target())&&target().available===true&&target().authorized===true&&stillCurrent(target(),Number(select.value)) :
+        rows.every(writable)&&c.rows.length===rows.length&&rows.every(stillCurrent));
+    const reset=()=>{
+      cancel.hidden=true; accept.textContent="核对"+request;accept.disabled=!permitted();
+      if(select)select.disabled=!writable(c)||!writable(props)||c.authorized!==true||!rows.length;
+      if(rows.length)status.textContent=c.note||"";
+    };
+    reset();
+    if(select)select.onchange=reset;
+    cancel.onclick=reset;
+    accept.onclick=()=>{
+      if(!permitted())return reset();
+      if(cancel.hidden){
+        if(select)select.disabled=true;
+        status.textContent=transfer?origin.label+" → "+target().label:"待确认 "+rows.length+" 项";
+        cancel.hidden=false;accept.textContent="确认"+request;
+        return;
+      }
+      const payload=transfer?{action:"transfer",version,id:c.record,from:origin.id,to:target().id}:
+        {action:"apply",version,changes:rows.map(({id,before,after})=>({id,before,after}))};
+      accept.disabled=true;cancel.hidden=true;
+      status.textContent="等待业务系统确认";
+      originalEmit("request",payload);
+    };
+    return ()=>{accept.onclick=cancel.onclick=null;if(select)select.onchange=null;};
+  });
+}
   const PrismData=(()=>{const module={exports:{}};
 // Local simulation only. Every view reads the same run and step receipts.
 (function () {
@@ -494,6 +679,166 @@ const orbitPrismKit = (() => {
     esc, icon: Scene.icon, action: "data-prism", repeatUnit: false,
   });
   const props = typeof originalProps === "undefined" ? {} : originalProps;
+  if (Object.hasOwn(props,"content")) {
+    let view;
+    return {
+      renderItem(id){
+        view=["prism-receipt","prism-artifact","prism-review","prism-recover"].includes(id)
+          ? recordsView(id) : portablePanel(props,progress,bindProgress);
+        return view.renderItem(id);
+      },
+      bindItem(root){return view.bindItem(root)}
+    };
+  }
+
+  // Display one or more independent records. No simulated service calls,
+  // attempts, file extensions, recipients, timestamps or optimistic receipts.
+  function recordsView(id) {
+    let requests=[];
+    const allowed={
+      "prism-receipt":()=>[],
+      "prism-artifact":()=>["download"],
+      "prism-review":r=>r.state==="review"?["approve","confirm-reject"]:[],
+      "prism-recover":r=>r.state==="unknown"?["verify"]:r.state==="failed"?["retry"]:[]
+    }[id];
+    return portableView(props,(_,c,{text,key,visible,records})=>{
+      requests=[];
+      const rows=records(c.rows);
+      const title=props.title??c.label;
+      const head=props.showTitle!==false && key(title)?'<h3>'+text(title)+'</h3>':"";
+      function requireValue(ok,reason){if(!ok)throw TypeError(id+" · "+reason)}
+      const line=(a,b)=>'<div class="pr-row">'+a+b+'</div>';
+      const paper=(name,content)=>'<div class="pr-paper" tabindex="0" role="region" aria-label="'+
+        text(name)+'"><p>'+text(content)+'</p></div>';
+      function preview(r,a,b,aLabel,bLabel) {
+        if(!key(r[a]) || !key(r[b]))return paper(key(r[a])?aLabel:bLabel,key(r[a])?r[a]:r[b]);
+        const selected=id==="prism-receipt"?1:0;
+        const tabs=[aLabel,bLabel].map((name,i)=>'<button type="button" data-preview="'+i+
+          '" aria-pressed="'+(i===selected)+'">'+name+'</button>').join("");
+        return '<div class="pr-tabs" role="group" aria-label="预览范围">'+tabs+'</div>'+
+          [a,b].map((field,i)=>'<div data-reading="'+i+'"'+(i===selected?"":" hidden")+'>'+
+            paper(i?bLabel:aLabel,r[field])+'</div>').join("");
+      }
+      function renderRecord(r) {
+        requireValue(key(r.stage)&&["done","running","waiting","review","rejected","unknown","failed"].includes(r.state),
+          "需要明确的业务状态与显示名称");
+        requireValue(!r.action && (r.actions==null||Array.isArray(r.actions)),"请逐项声明 actions");
+        const label=id==="prism-artifact"?'<b class="pr-file">'+icon("FileText",18)+text(r.label)+'</b>':
+          '<b>'+text(r.label)+'</b>';
+        let body=line(label,'<span class="pr-state st-'+r.state+'">'+text(r.stage)+'</span>');
+        if(id==="prism-receipt"){
+          requireValue(key(r.input)||key(r.output),"需提供输入或回执");
+          body+=preview(r,"input","output","输入","回执");
+        } else if(id==="prism-artifact"){
+          requireValue(key(r.body),"需提供全文");
+          body+=preview(r,"summary","body","摘要","全文");
+        } else if(id==="prism-review"){
+          requireValue(key(r.subject)&&key(r.body),"需提供复核对象和内容");
+          body+='<div class="pr-address"><small>复核对象</small><b>'+text(r.subject)+'</b></div><p>'+text(r.body)+'</p>';
+        } else {
+          requireValue(["failed","unknown"].includes(r.state)&&key(r.output),"需提供失败或未知状态和原始说明");
+          body+='<p>'+text(r.output)+'</p>';
+        }
+        const offered=new Set();
+        const actions=(r.actions??[]).filter(visible).map(a=>{
+          const action=a?.id;
+          requireValue(allowed(r).includes(action)&&key(a.label)&&!offered.has(action),
+            "操作与原件、状态不符或重复");
+          offered.add(action);
+          const scopes=[props,c,r,a];
+          const granted=()=>a.authorized===true && scopes.every(s=>visible(s)&&!s.readOnly);
+          if(!granted())return "";
+          const objectId=r.id;
+          const enabled=()=>granted() && r.id===objectId && a.id===action && allowed(r).includes(action) &&
+            r.actions?.includes(a) && c.rows?.includes(r) && scopes.every(s=>!s.busy&&!s.disabled);
+          const index=requests.push({enabled,objectId,action})-1;
+          if(action==="confirm-reject")body+='<label class="pr-reason">退回原因<textarea required rows="2" maxlength="180"'+
+            (enabled()?"":" disabled")+'></textarea></label>';
+          const symbol={verify:"Search",retry:"RefreshCw",download:"Download"}[action];
+          return '<button type="button" data-request="'+index+'"'+(action==="approve"?' class="primary"':"")+
+            (enabled()?"":" disabled")+'>'+(symbol?icon(symbol,15):"")+text(a.label)+'</button>';
+        }).join("");
+        if(key(r.note)||actions)body+=line('<small>'+text(r.note)+'</small>','<span class="pr-actions">'+actions+'</span>');
+        return '<section class="pr-case">'+body+'</section>';
+      }
+      return '<div class="kit-grid" style="grid-template-columns:minmax(0,1fr)"><article id="'+id+
+        '" data-portable-panel class="kit-cell'+(head?"":" original-bare")+'">'+head+'<div class="kit-body">'+
+        (rows.length?rows.map(renderRecord).join(""):'<small role="status">'+text(c.empty??"暂无记录")+'</small>')+
+        '</div></article></div>';
+    },root=>{
+      const buttons=root.querySelectorAll("button[data-preview],button[data-request]");
+      root.dataset.viewCommands=String(buttons.length);
+      buttons.forEach((button,i)=>{
+        button.dataset.viewCommand=String(i);
+        const panel=button.closest(".pr-case");
+        const request=requests[button.dataset.request];
+        button.onclick=()=>{
+          if(button.disabled)return;
+          if(!request){
+            for(const tab of panel.querySelectorAll("[data-preview]"))tab.setAttribute("aria-pressed",String(tab===button));
+            for(const p of panel.querySelectorAll("[data-reading]"))p.hidden=p.dataset.reading!==button.dataset.preview;
+            return;
+          }
+          if(!request.enabled()||typeof originalEmit!=="function")return;
+          const {objectId,action}=request;
+          const detail={id:objectId,action};
+          if(action==="confirm-reject"){
+            const field=panel.querySelector("textarea");
+            detail.reason=field.value.trim();
+            if(!detail.reason||detail.reason.length>180){field.focus();return}
+          }
+          // Until the host supplies a fresh record, never allow a second
+          // approve, retry or conflicting decision on the same snapshot.
+          if(action!=="download"){
+            for(const el of panel.querySelectorAll("[data-request],textarea"))el.disabled=true;
+          }
+          originalEmit("request",detail);
+        };
+      });
+      return ()=>buttons.forEach(button=>button.onclick=null);
+    });
+  }
+
+  // Retain the original optical geometry. Display positions are local only;
+  // actions use the supplied business key, even when that key is numeric 0.
+  function progress(id,c,rows,{text,key,amount,note,attrs,requireField}) {
+    const view={"prism-factory":"A","prism-spectrum":"B","prism-ring":"C"}[id];
+    requireField(view || id==="prism-steps", "此原件需提供专用流程数据");
+    requireField(view!=="A" && view!=="C" || rows.length<=5,"工坊与星环最多五步");
+    requireField(rows.every(r=>key(r.stage) &&
+      ["waiting","running","done","review","failed","rejected","unknown"].includes(r.state) &&
+      (view!=="B" && r.ms==null || amount(r.ms))),"需提供步骤状态与名称，光谱还需每步耗时");
+    const complete=rows.filter(r=>r.state==="done").length;
+    if(id==="prism-steps") return '<div class="pr-steps">'+rows.map((r,i)=>
+      '<button '+attrs(r)+' class="st-'+r.state+'"><span class="pr-index">'+
+      String(i+1).padStart(2,"0")+'</span><b>'+text(r.label)+'</b><small>'+note(r)+
+      '</small><small>'+(r.ms==null?"":duration(r.ms))+'</small><span class="pr-state st-'+r.state+'">'+
+      text(r.stage)+'</span></button>').join("")+'</div>';
+    const steps=rows.map((r,i)=>({id:String(i),name:String(r.label),status:r.state,ms:r.ms,
+      kind:["source","search","analyze","compose","send"][i%5]}));
+    const active=rows.findIndex(r=>r.id===props.selected);
+    // Only replace the generator's index attributes. Its SVG and gradients
+    // are the same ones used by the original execution monitor.
+    const html=optical[view]({steps},String(active),"ms").replace(
+      /<button type="button" class="([^"]*)" data-prism="step" data-step="(\d+)" aria-pressed="(?:true|false)"/g,
+      (_,style,i)=>'<button class="'+style+'" data-step="'+i+'" '+attrs(rows[i]));
+    const head=view==="B" ? "合计 "+duration(subtotal({steps},"ms")) : "已完成 "+complete+" / "+rows.length;
+    return '<div class="pr-plot pr-'+view+'" style="--step-count:'+rows.length+'">'+html+'</div>'+
+      '<div class="pr-row"><small>'+head+'</small></div>';
+  }
+  function bindProgress(root,rows) {
+    for(const button of root.querySelectorAll("button.station")) {
+      const r=rows[button.dataset.step];
+      const time=r.ms==null ? "" : duration(r.ms);
+      button.setAttribute("aria-label",[r.label,r.stage,time,r.note].filter(x=>x!=null&&x!=="").join(" · "));
+      const detail=button.querySelector(".optic-label small");
+      if(!button.closest(".pr-B"))detail.textContent=r.stage;
+      button.title=button.getAttribute("aria-label");
+    }
+    const sectors=root.querySelectorAll(".sector[data-step]");
+    for(const sector of sectors) sector.onclick=()=>root.querySelector('button.station[data-step="'+sector.dataset.step+'"]')?.click();
+    return ()=>sectors.forEach(node=>node.onclick=null);
+  }
   const data = props.data;
   const db = data || PrismData.seed();
   const validIds = rows => Array.isArray(rows) && rows.length && rows.every(r=>typeof r?.id==="string" && /^[\w-]+$/.test(r.id))

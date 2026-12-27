@@ -473,3 +473,9 @@
     grid-template-columns: minmax(55px, 1fr) 1fr 1fr;
   }
 }
+.rev-ratio i:nth-child(4),.rev-type:nth-of-type(4) { --kind: var(--chart-4-ink,var(--accent)); }
+.rev-ratio i:nth-child(5),.rev-type:nth-of-type(5) { --kind: var(--chart-5-ink,var(--muted)); }
+.rev-ratio i:nth-child(6),.rev-type:nth-of-type(6) { --kind: var(--chart-6-ink,var(--ink)); }
+[data-host-chart] .rev-type span:first-child { overflow-wrap:anywhere; white-space:normal; }
+[data-host-chart] .rev-type :is(b,span) { min-width:0; overflow-wrap:anywhere; }
+[data-host-chart] .rev-y { font-variant-numeric:tabular-nums; }

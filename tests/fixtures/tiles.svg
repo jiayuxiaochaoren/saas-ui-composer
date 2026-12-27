@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="360" viewBox="0 0 360 360">
+  <rect width="360" height="360" fill="#f2f5fa"/>
+  <g fill="#41778b">
+    <circle cx="60" cy="60" r="25"/>
+    <circle cx="180" cy="60" r="35"/>
+    <circle cx="300" cy="60" r="45"/>
+  </g>
+  <g fill="#de9456">
+    <rect x="35" y="155" width="50" height="50"/>
+    <rect x="145" y="145" width="70" height="70"/>
+    <rect x="255" y="135" width="90" height="90"/>
+  </g>
+  <g fill="#78579a">
+    <path d="M60 275l25 50H35z"/>
+    <path d="M180 265l35 70H145z"/>
+    <path d="M300 255l45 90H255z"/>
+  </g>
+</svg>

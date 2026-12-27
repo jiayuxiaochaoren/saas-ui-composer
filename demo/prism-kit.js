@@ -6,6 +6,166 @@ const orbitPrismKit = (() => {
     esc, icon: Scene.icon, action: "data-prism", repeatUnit: false,
   });
   const props = typeof originalProps === "undefined" ? {} : originalProps;
+  if (Object.hasOwn(props,"content")) {
+    let view;
+    return {
+      renderItem(id){
+        view=["prism-receipt","prism-artifact","prism-review","prism-recover"].includes(id)
+          ? recordsView(id) : portablePanel(props,progress,bindProgress);
+        return view.renderItem(id);
+      },
+      bindItem(root){return view.bindItem(root)}
+    };
+  }
+
+  // Display one or more independent records. No simulated service calls,
+  // attempts, file extensions, recipients, timestamps or optimistic receipts.
+  function recordsView(id) {
+    let requests=[];
+    const allowed={
+      "prism-receipt":()=>[],
+      "prism-artifact":()=>["download"],
+      "prism-review":r=>r.state==="review"?["approve","confirm-reject"]:[],
+      "prism-recover":r=>r.state==="unknown"?["verify"]:r.state==="failed"?["retry"]:[]
+    }[id];
+    return portableView(props,(_,c,{text,key,visible,records})=>{
+      requests=[];
+      const rows=records(c.rows);
+      const title=props.title??c.label;
+      const head=props.showTitle!==false && key(title)?'<h3>'+text(title)+'</h3>':"";
+      function requireValue(ok,reason){if(!ok)throw TypeError(id+" · "+reason)}
+      const line=(a,b)=>'<div class="pr-row">'+a+b+'</div>';
+      const paper=(name,content)=>'<div class="pr-paper" tabindex="0" role="region" aria-label="'+
+        text(name)+'"><p>'+text(content)+'</p></div>';
+      function preview(r,a,b,aLabel,bLabel) {
+        if(!key(r[a]) || !key(r[b]))return paper(key(r[a])?aLabel:bLabel,key(r[a])?r[a]:r[b]);
+        const selected=id==="prism-receipt"?1:0;
+        const tabs=[aLabel,bLabel].map((name,i)=>'<button type="button" data-preview="'+i+
+          '" aria-pressed="'+(i===selected)+'">'+name+'</button>').join("");
+        return '<div class="pr-tabs" role="group" aria-label="预览范围">'+tabs+'</div>'+
+          [a,b].map((field,i)=>'<div data-reading="'+i+'"'+(i===selected?"":" hidden")+'>'+
+            paper(i?bLabel:aLabel,r[field])+'</div>').join("");
+      }
+      function renderRecord(r) {
+        requireValue(key(r.stage)&&["done","running","waiting","review","rejected","unknown","failed"].includes(r.state),
+          "需要明确的业务状态与显示名称");
+        requireValue(!r.action && (r.actions==null||Array.isArray(r.actions)),"请逐项声明 actions");
+        const label=id==="prism-artifact"?'<b class="pr-file">'+icon("FileText",18)+text(r.label)+'</b>':
+          '<b>'+text(r.label)+'</b>';
+        let body=line(label,'<span class="pr-state st-'+r.state+'">'+text(r.stage)+'</span>');
+        if(id==="prism-receipt"){
+          requireValue(key(r.input)||key(r.output),"需提供输入或回执");
+          body+=preview(r,"input","output","输入","回执");
+        } else if(id==="prism-artifact"){
+          requireValue(key(r.body),"需提供全文");
+          body+=preview(r,"summary","body","摘要","全文");
+        } else if(id==="prism-review"){
+          requireValue(key(r.subject)&&key(r.body),"需提供复核对象和内容");
+          body+='<div class="pr-address"><small>复核对象</small><b>'+text(r.subject)+'</b></div><p>'+text(r.body)+'</p>';
+        } else {
+          requireValue(["failed","unknown"].includes(r.state)&&key(r.output),"需提供失败或未知状态和原始说明");
+          body+='<p>'+text(r.output)+'</p>';
+        }
+        const offered=new Set();
+        const actions=(r.actions??[]).filter(visible).map(a=>{
+          const action=a?.id;
+          requireValue(allowed(r).includes(action)&&key(a.label)&&!offered.has(action),
+            "操作与原件、状态不符或重复");
+          offered.add(action);
+          const scopes=[props,c,r,a];
+          const granted=()=>a.authorized===true && scopes.every(s=>visible(s)&&!s.readOnly);
+          if(!granted())return "";
+          const objectId=r.id;
+          const enabled=()=>granted() && r.id===objectId && a.id===action && allowed(r).includes(action) &&
+            r.actions?.includes(a) && c.rows?.includes(r) && scopes.every(s=>!s.busy&&!s.disabled);
+          const index=requests.push({enabled,objectId,action})-1;
+          if(action==="confirm-reject")body+='<label class="pr-reason">退回原因<textarea required rows="2" maxlength="180"'+
+            (enabled()?"":" disabled")+'></textarea></label>';
+          const symbol={verify:"Search",retry:"RefreshCw",download:"Download"}[action];
+          return '<button type="button" data-request="'+index+'"'+(action==="approve"?' class="primary"':"")+
+            (enabled()?"":" disabled")+'>'+(symbol?icon(symbol,15):"")+text(a.label)+'</button>';
+        }).join("");
+        if(key(r.note)||actions)body+=line('<small>'+text(r.note)+'</small>','<span class="pr-actions">'+actions+'</span>');
+        return '<section class="pr-case">'+body+'</section>';
+      }
+      return '<div class="kit-grid" style="grid-template-columns:minmax(0,1fr)"><article id="'+id+
+        '" data-portable-panel class="kit-cell'+(head?"":" original-bare")+'">'+head+'<div class="kit-body">'+
+        (rows.length?rows.map(renderRecord).join(""):'<small role="status">'+text(c.empty??"暂无记录")+'</small>')+
+        '</div></article></div>';
+    },root=>{
+      const buttons=root.querySelectorAll("button[data-preview],button[data-request]");
+      root.dataset.viewCommands=String(buttons.length);
+      buttons.forEach((button,i)=>{
+        button.dataset.viewCommand=String(i);
+        const panel=button.closest(".pr-case");
+        const request=requests[button.dataset.request];
+        button.onclick=()=>{
+          if(button.disabled)return;
+          if(!request){
+            for(const tab of panel.querySelectorAll("[data-preview]"))tab.setAttribute("aria-pressed",String(tab===button));
+            for(const p of panel.querySelectorAll("[data-reading]"))p.hidden=p.dataset.reading!==button.dataset.preview;
+            return;
+          }
+          if(!request.enabled()||typeof originalEmit!=="function")return;
+          const {objectId,action}=request;
+          const detail={id:objectId,action};
+          if(action==="confirm-reject"){
+            const field=panel.querySelector("textarea");
+            detail.reason=field.value.trim();
+            if(!detail.reason||detail.reason.length>180){field.focus();return}
+          }
+          // Until the host supplies a fresh record, never allow a second
+          // approve, retry or conflicting decision on the same snapshot.
+          if(action!=="download"){
+            for(const el of panel.querySelectorAll("[data-request],textarea"))el.disabled=true;
+          }
+          originalEmit("request",detail);
+        };
+      });
+      return ()=>buttons.forEach(button=>button.onclick=null);
+    });
+  }
+
+  // Retain the original optical geometry. Display positions are local only;
+  // actions use the supplied business key, even when that key is numeric 0.
+  function progress(id,c,rows,{text,key,amount,note,attrs,requireField}) {
+    const view={"prism-factory":"A","prism-spectrum":"B","prism-ring":"C"}[id];
+    requireField(view || id==="prism-steps", "此原件需提供专用流程数据");
+    requireField(view!=="A" && view!=="C" || rows.length<=5,"工坊与星环最多五步");
+    requireField(rows.every(r=>key(r.stage) &&
+      ["waiting","running","done","review","failed","rejected","unknown"].includes(r.state) &&
+      (view!=="B" && r.ms==null || amount(r.ms))),"需提供步骤状态与名称，光谱还需每步耗时");
+    const complete=rows.filter(r=>r.state==="done").length;
+    if(id==="prism-steps") return '<div class="pr-steps">'+rows.map((r,i)=>
+      '<button '+attrs(r)+' class="st-'+r.state+'"><span class="pr-index">'+
+      String(i+1).padStart(2,"0")+'</span><b>'+text(r.label)+'</b><small>'+note(r)+
+      '</small><small>'+(r.ms==null?"":duration(r.ms))+'</small><span class="pr-state st-'+r.state+'">'+
+      text(r.stage)+'</span></button>').join("")+'</div>';
+    const steps=rows.map((r,i)=>({id:String(i),name:String(r.label),status:r.state,ms:r.ms,
+      kind:["source","search","analyze","compose","send"][i%5]}));
+    const active=rows.findIndex(r=>r.id===props.selected);
+    // Only replace the generator's index attributes. Its SVG and gradients
+    // are the same ones used by the original execution monitor.
+    const html=optical[view]({steps},String(active),"ms").replace(
+      /<button type="button" class="([^"]*)" data-prism="step" data-step="(\d+)" aria-pressed="(?:true|false)"/g,
+      (_,style,i)=>'<button class="'+style+'" data-step="'+i+'" '+attrs(rows[i]));
+    const head=view==="B" ? "合计 "+duration(subtotal({steps},"ms")) : "已完成 "+complete+" / "+rows.length;
+    return '<div class="pr-plot pr-'+view+'" style="--step-count:'+rows.length+'">'+html+'</div>'+
+      '<div class="pr-row"><small>'+head+'</small></div>';
+  }
+  function bindProgress(root,rows) {
+    for(const button of root.querySelectorAll("button.station")) {
+      const r=rows[button.dataset.step];
+      const time=r.ms==null ? "" : duration(r.ms);
+      button.setAttribute("aria-label",[r.label,r.stage,time,r.note].filter(x=>x!=null&&x!=="").join(" · "));
+      const detail=button.querySelector(".optic-label small");
+      if(!button.closest(".pr-B"))detail.textContent=r.stage;
+      button.title=button.getAttribute("aria-label");
+    }
+    const sectors=root.querySelectorAll(".sector[data-step]");
+    for(const sector of sectors) sector.onclick=()=>root.querySelector('button.station[data-step="'+sector.dataset.step+'"]')?.click();
+    return ()=>sectors.forEach(node=>node.onclick=null);
+  }
   const data = props.data;
   const db = data || PrismData.seed();
   const validIds = rows => Array.isArray(rows) && rows.length && rows.every(r=>typeof r?.id==="string" && /^[\w-]+$/.test(r.id))

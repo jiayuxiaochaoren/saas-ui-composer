@@ -40,7 +40,7 @@ console.log(design.library.automatic.map(r=>[r.key,r.bindings,r.id]))
 统计用 `scene.metricsMode` 表明自动、追加、替换或关闭，依次为 `auto`、`append`、`replace`、`off`。旧空数组 `metrics:[]` 仍表示关闭。用 `require("./scripts/discovery.js").discover(brief, design.scene)` 可单独核对增强字段、位置请求、撤回键和警告，此步先于统计模式过滤。接入前复核原件参数，实际验证空态、返回、权限和统计结果。
 
 
-## 多任务和复合字段
+## 多任务和复合字段 · v1.7.2
 
 同一页可以先横向核对，再分阶段推进，办理时另有数量组和多个操作。先确认各项任务确实有入口和对应的业务操作。保留一个主任务决定版式，次要任务放到独立的位置，允许在切换视图或打开详情后出现。组件接口见[可组合业务原件](../components/portable-business.md)。
 
@@ -75,7 +75,7 @@ console.log(result.automatic.map(x=>[x.key,x.id]), result.funnel)
 
 有独立子区域时可传 `evidence.relations:[{key:"spec",shape:"dimensions",operation:"inspect",fields:["record","variant","quantity"]}]`。这里的 `fields` 只引用该区域能访问的字段角色，与上文数量组里引用的表单键不同。每个关系产生 `relation-<key>` 位置，不要用它重复登记已有同一位置。候选按数据关系和操作组合独立召回，继续核对真实字段、权限、单位和粒度。
 
-支持的关系与动作组合为 `records/compare`、`stages/advance`、`events/trace`、`exceptions/inspect`、`groups/compare`、`time/compare`、`capacity/inspect`、`dimensions/inspect`、`steps/trace`、`intervals/trace`、`resources/locate`。举例，跟进记录与单据历史都可以用 events/trace，只有足够的客户与跟进字段才能选客户时间线。
+支持的关系与动作组合为 `records/compare`、`records/inspect`、`documents/edit`、`stages/advance`、`events/trace`、`links/trace`、`exceptions/inspect`、`groups/compare`、`time/compare`、`capacity/inspect`、`dimensions/inspect`、`steps/trace`、`intervals/trace`、`resources/locate`。跟进记录与单据历史都可以用 events/trace，只有足够的客户与跟进字段才能选客户时间线。
 
 用 `library.funnel(pages.flatMap(p=>p.automatic))` 汇总同版本业务计划。按组件种类分列有资格、进入检查、通过条件、至少一次首选和未触发。按位置另列无候选、单选、多选、入口即单选和只有局部候选。初选和改版后重算各保留一份。完整接入、结构复用、真实交互与保真通过须由成品另证。
 
@@ -83,7 +83,7 @@ console.log(result.automatic.map(x=>[x.key,x.id]), result.funnel)
 
 逐个位置先确定必须保留的行为，再看 `automatic`。同一交易的反馈、状态和分页可能只有一种合格原件，不能为了多样性把日期区间当单日，或把只读图表当作可提交表单。
 
-- `checked` 是进入校验的自动原件 ID。每个 `candidates[]` 的 `sources` 说明由原生任务、等价任务、关系与操作、交互或组合中的哪些入口找到，`evidence` 记录支持该项的可见角色。排除理由在 `design.library.exclusions[key]`。同一 ID 多路命中只计算一次。
+- `checked` 是进入校验的自动原件 ID。每个 `candidates[]` 的 `sources` 说明从哪些任务、关系、流程、操作、交互、容器或组合入口找到，`evidence` 记录支持该项的可见角色。同一 ID 多路命中只计算一次。`singleReason` 说明为何仅剩一个选择，`rejected` 逐一记录未通过的候选、来源与原因，按位置也可查 `design.library.exclusions[key]`。
 - `plans[]` 的 `component` 是主原件，`parts` 是需要共同接入的原件。按 `fit:"full"` 选能覆盖目标操作的方案，`partial` 表示仍有行为要补。数据不够时查 `unavailable`。单个表格只能局部复用时，带图片或维度组的完整组合仍可合格。组合通过选型不能证明已经实际接入或保留样式。
 - `responsive.desktop/narrow/mobile` 分别给出宽栏、窄栏和手机首选方案 ID，无完整方案时为 `null`。把 `variants[mode]` 覆盖到当前方案 `props`，再绑定已授权的数据、回调与区域键。三种宽度复核同一方案时只计一次。判断窄栏看容器可用宽度，示例按不超过 520 px 切换。
 - `combineWith` 指出成对的位置。两个已授权且同范围、同对象的列表和详情可在宽栏使用 `master-detail`。分别接入 `ui-table` 与 `ui-detail`，后一项用 `embedded:true`。行切换和筛空时重置选择，窄栏回到同键详情弹窗。搜索与单选可合并到一条 `ui-filters`，两个位置只渲染一份组合。按实际区域映射登记合并原因。
@@ -114,3 +114,43 @@ if (plan?.renderer==="renderWorkflow") {
   embedBusiness(plan.component,host,props)
 }
 ```
+
+## 业务流程与接入条件
+
+为同一位置核对 `candidate.contract`。其中 `required` 和 `optional` 列出必需角色和当前可见的其余角色，`fields` 只保留已知的字段类型、单位、币种、精度、时间粒度等口径。`permission`、`events`、`receipt` 写明操作、事件及回执要求，`host` 提醒项目补足哪些行为。字段缺失、无法提交、事件不兼容时查淘汰记录。只支持其中一部分的原件标为 `partial`。多个方案共用同一主件时，按组件种类计一次。
+
+| 业务需求 | 供选型使用的证据 |
+| --- | --- |
+| 列表和详情 | 同范围、同对象键且至少有一个可核对的字段。可分别挂载，也可用 `ui-master-detail` 连续核对。单独声明 `records/inspect` 时列出可见角色。主从原件只负责核对，行内写入需另接。 |
+| 连续办理 | `inspect` 需要对象键和状态或异常条件。只读 `ui-work-queue` 可查看详情。行级写入由 `target:"row"`、写权限和回执共同决定。`batch:true` 的动作还须对每条记录筛查资格。 |
+| 单据录入 | `documents/edit` 关系绑定 `record` 和显式 `role:"items"` 的明细集合。`columns` 引用已授权且 `editable:true` 的实际列键，`actions` 引用 `target:"form"` 的提交键。提交必须有结果通道。按真实表头再传入 `fields` 和 `header`。 |
+| 规格核对 | `pick` 要求需求和可用量具有相同的明确单位与维度，粒度可声明 `grain:"dimension"`。仅有逐单总量或未知单位时保留局部核对。要提交分配时，行级动作需显式声明 `operation:"allocate"`、授权与回执。 |
+| 追溯 | `events/trace` 在原对象键外提供 `role:"event"` 的独立事件键和 `time`，同刻多条事件仍可区分。若只需跳转到关联记录，使用 `links/trace` 和 `role:"related"`，核对目标记录也在当前范围。 |
+| 时限与接手 | `ops-deadlines` 需要 `record`、`claimed`、`deadline`、`now`。业务时钟和时限必须是同一业务日内的分钟数，设置 `clock:{sameDay:true,grain:"minute"}`。日期、跨日交期、秒、毫秒时间戳及 0 至 1439 以外的值均不适用。接手还要有 `alert`、`title`、`path`、`next` 和两个获准行级动作，分别声明 `operation:"claim"` 与 `operation:"release"` 并提供回执。普通库存预警不需要这些写操作。 |
+| 操作回执 | 显式动作键、名称和 `feedback:true` 或 `async:true` 可选瞬时播报或常驻详情回执。后者将真实结果传给 `receipt`。没有对应动作时保留通用反馈。每条回执需求仍单独记账，同一宿主按共用目标核对。 |
+
+可在 `evidence.slots` 中用位置键声明宿主约束，如 `{queue:{container:"queue",events:["select","onSubmit"]},"feedback-approve":{transient:true}}`。指定 `container` 只允许对应布局，指定 `events` 只允许列出的事件。`persistent:true` 要求保留动作标题及结果，`receipt:false` 明确关闭结果通道。位置约束不授予权限。关系位置只有在其 `actions` 中列明动作键时才会使用相应操作。示例选取有提交事件和回执的明细编辑器。
+
+```js
+const evidence = {
+  schema:{
+    id:"申请编号", lines:{role:"items",label:"借用明细"},
+    qty:{type:"quantity",label:"借用数量",unit:"台",min:1,step:1,editable:true}
+  },
+  actions:[{key:"save",label:"登记借用",target:"form",receipt:true}],
+  relations:[{key:"loan",shape:"documents",operation:"edit",
+    fields:["record","items"],columns:["qty"],actions:["save"]}]
+}
+const result = compose({role:"设备管理员",entity:"借用登记",goal:"逐项登记借用数量",
+  intent:"lookup",access:"write",scene:{action:"compare"},selectionMode:"business",evidence})
+const loan = result.design.library.automatic.find(s=>s.key==="relation-loan")
+const editor = loan.plans.find(p=>p.id===loan.responsive.desktop)
+```
+
+对 `renderer:"mountWorkflow"` 的方案使用导出包的 `mountWorkflow(editor.component, host, {...editor.props, rows, onSubmit})`。先核对宿主授权与行键，再传实际数据和回调。试接通过、选型可用、已在成品中使用分别记录。
+
+### 验证试接
+
+调用 `await library.trial(slot, candidateId, probe)`，其中 `slot` 为保存的首轮位置。`probe` 应真正操作原件并返回脱敏观测。用 `key` 和 `candidate` 记录观察到的位置键和原件 ID，`source` 指向可复跑的文件和定位点，`mounted` 记录是否接入。`fields` 以角色为键，每项提供实际 `binding` 与上面列出的字段口径。另记 `permission`、实测 `events` 和是否收到 `receipt`。局部候选还要验证补足的行为，记录 `host`。不得把预期值抄成观测值。
+
+返回的 `status` 为 `passed`、`failed` 或 `untested`。分别在 `issues` 和 `missing` 查不符合项与缺测项。试接不改写首轮输出，局部支持通过试接后仍保留 `partial` 标记。改用项目实现时继续按[交付检查](delivery-audit.md)逐项保存 `measureTrial` 证据。

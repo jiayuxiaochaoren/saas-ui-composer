@@ -1,13 +1,342 @@
 // Generated from the original Orbit catalog. Run node scripts/build-sample.cjs to refresh.
-export const styles="/* Local palette roles distinguish use, availability and holds. Keep capacity and status\n   keys consistent from the whole building down to an individual track. */\n#jump-resources .kit-grid {\n  grid-template-columns: repeat(2, minmax(0, 1fr));\n}\n@container surface (min-width:1260px) {\n  #jump-resources .kit-grid {\n    grid-template-columns: repeat(3, minmax(0, 1fr));\n  }\n}\n@container surface (max-width:770px) {\n  #jump-resources .kit-grid {\n    grid-template-columns: minmax(0, 1fr);\n  }\n}\n#jump-resources .kit-body {\n  justify-content: space-between;\n  gap: 14px;\n}\n#jump-resources .kit-cell {\n  scroll-margin-top: 84px;\n}\n[data-rk-state=\"0\"] {\n  --rk: color-mix(in srgb, var(--chart-2) 82%, var(--chart-neutral));\n}\n[data-rk-state=\"1\"] {\n  --rk: var(--accent);\n}\n[data-rk-state=\"2\"] {\n  --rk: color-mix(in oklch, var(--chart-2) 67%, var(--danger));\n}\n[data-rk-state=\"3\"] {\n  --rk: var(--warning-ink);\n}\n[data-rk-state=\"4\"] {\n  --rk: var(--chart-neutral);\n}\n#jump-resources button:enabled:not(.primary):is(:hover, :focus-visible) {\n  background-color: var(--orbit-row-hover);\n  border-color: var(--orbit-control-hover);\n}\n#jump-resources button[aria-pressed=\"true\"] {\n  border-color: color-mix(in srgb, var(--accent) 70%, var(--line));\n  background: var(--tint);\n  color: var(--accent);\n}\n#jump-resources .rk-link,\n.rk-open {\n  color: var(--accent);\n  font-size: 12px;\n  font-weight: 530;\n  letter-spacing: 0;\n  text-decoration: none;\n  display: inline-flex;\n  align-items: center;\n  gap: 5px;\n  min-height: 32px;\n  border: 1px solid transparent;\n  box-shadow: none;\n  padding: 5px 8px;\n  border-radius: 8px;\n}\n.rk-open:is(:hover, :focus-visible) {\n  background: var(--orbit-row-hover);\n  border-color: var(--orbit-control-hover);\n}\n.rk-line,\n.rk-legend,\n.rk-path {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  justify-content: space-between;\n  flex-wrap: wrap;\n}\n.rk-line {\n  font-size: 13px;\n}\n.rk-line small {\n  display: inline-flex;\n  align-items: center;\n  gap: 5px;\n}\n.rk-live {\n  position: absolute;\n  clip-path: inset(50%);\n  width: 1px;\n  height: 1px;\n  overflow: hidden;\n}\n.rk-towers,\n.rk-selectors,\n.rk-confirm {\n  display: grid;\n  grid-template-columns: repeat(2, minmax(0, 1fr));\n  gap: 10px;\n}\n.rk-towers {\n  flex: 1;\n}\n.rk-towers section {\n  background: var(--subtle);\n  border: 1px solid var(--line);\n  border-radius: 12px;\n  display: grid;\n  grid-template-rows: 56px repeat(3, 1fr);\n  padding: 0 5px 5px;\n  gap: 3px;\n}\n.rk-skyline {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  flex-direction: row-reverse;\n  gap: 6px;\n  padding-inline: 7px 2px;\n  background: linear-gradient(\n    110deg,\n    var(--subtle) 5%,\n    color-mix(in srgb, var(--tint), var(--surface))\n  );\n  border-radius: 10px 10px 0 0;\n  border-bottom: 1px solid var(--line);\n}\n.rk-sky {\n  width: 55%;\n  max-width: 82px;\n  align-self: flex-end;\n  color: var(--accent);\n}\n.rk-skyline strong {\n  font-size: 15px;\n  white-space: nowrap;\n}\n.rk-towers button {\n  flex-direction: column;\n  align-items: stretch;\n  gap: 6px;\n  box-shadow: none;\n  border-color: transparent;\n  background: none;\n  font-size: 12px;\n  min-height: 45px;\n  padding: 6px 10px;\n}\n.rk-towers button span:first-child {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n}\n.rk-meter {\n  display: flex;\n  gap: 2px;\n  height: 6px;\n}\n.rk-meter i {\n  background: var(--rk);\n  border-radius: 2px;\n  flex: 1;\n}\n.rk-legend {\n  font-size: 12px;\n  color: var(--orbit-secondary);\n  gap: 7px;\n}\n.rk-dot {\n  display: inline-block;\n  background: var(--rk);\n  width: 7px;\n  height: 7px;\n  border-radius: 2px;\n  vertical-align: 1px;\n  margin-inline-end: 5px;\n}\n#jump-resources label {\n  display: grid;\n  min-width: 0;\n  gap: 7px;\n  font-size: 12px;\n  color: var(--muted);\n}\n#jump-resources select {\n  color: var(--ink);\n  width: 100%;\n  max-width: 100%;\n}\n.rk-zones {\n  display: grid;\n  gap: 8px;\n  flex: 1;\n}\n#jump-resources [data-rk-zone] {\n  gap: 10px;\n  padding: 12px;\n  white-space: normal;\n  background-color: var(--subtle);\n  border-radius: 10px;\n  box-shadow: none;\n}\n[data-rk-zone] span:first-child {\n  display: grid;\n  gap: 3px;\n  justify-items: start;\n}\n[data-rk-zone] span:nth-child(2) {\n  font-size: 12px;\n  white-space: nowrap;\n}\n.rk-plan {\n  background: radial-gradient(circle, var(--line) 0.9px, transparent 1px) 0\n    0/11px 11px var(--subtle);\n  border-radius: 12px;\n  padding: 16px 12px;\n  flex: 1;\n  display: grid;\n  grid-template-rows: 1fr auto;\n  align-items: stretch;\n}\n.rk-rooms {\n  --rk-wall: color-mix(in srgb, var(--accent) 26%, var(--line));\n  background: var(--rk-wall);\n  padding: 2px;\n  gap: 2px;\n  display: grid;\n  grid-template-columns: repeat(2, minmax(0, 1fr));\n  border-radius: 6px 6px 0 0;\n}\n.rk-room {\n  position: relative;\n  display: flex;\n  flex-direction: column;\n  justify-content: center;\n  background: var(--surface);\n  padding: 13px 5px 9px;\n  gap: 10px;\n}\n.rk-room::before {\n  position: absolute;\n  content: \"\";\n  left: 20%;\n  right: 20%;\n  top: -3px;\n  height: 3px;\n  border: 1px solid var(--rk-wall);\n  background: var(--surface);\n}\n.rk-room::after {\n  position: absolute;\n  content: \"\";\n  right: 10%;\n  bottom: -2px;\n  height: 20px;\n  width: 20px;\n  border-radius: 0 100% 0 0;\n  border: 1px dashed var(--rk-wall);\n  border-bottom: 0;\n  background: var(--surface);\n  border-left: 2px solid var(--rk-wall);\n}\n.rk-room > div {\n  display: grid;\n  grid-template-columns: repeat(3, minmax(0, 1fr));\n  gap: 3px;\n}\n.rk-room > b {\n  margin-left: 8px;\n  font-size: 12px;\n}\n[data-rk-slot=\"map\"] {\n  display: flex;\n  flex-direction: column;\n  align-items: center;\n  padding: 6px 2px 4px;\n  gap: 3px;\n  font-size: 12px;\n  box-shadow: none;\n  border-color: transparent;\n}\n.rk-glyph {\n  width: 88%;\n  max-width: 36px;\n  color: color-mix(in srgb, var(--rk) 78%, var(--ink));\n  position: relative;\n  line-height: 0;\n}\n.rk-glyph svg:first-child {\n  width: 100%;\n  height: auto;\n}\n.rk-glyph svg:last-child {\n  position: absolute;\n  left: 50%;\n  top: 66%;\n  transform: translate(-50%, -50%);\n  max-width: 68%;\n}\n.rk-path {\n  padding: 9px 12px;\n  background: var(--tint);\n  color: var(--orbit-secondary);\n  border-radius: 0 0 7px 7px;\n  font-size: 12px;\n}\n.rk-path span {\n  display: flex;\n  align-items: center;\n  gap: 4px;\n}\n.rk-path b {\n  font-weight: 550;\n  color: var(--accent);\n  padding: 4px 9px;\n  background: var(--surface);\n  box-shadow: var(--shadow);\n  border-radius: 6px;\n}\n.rk-badge {\n  color: color-mix(in srgb, var(--rk) 39%, var(--ink));\n  background: color-mix(in srgb, var(--rk) 14%, var(--surface));\n  padding: 4px 7px;\n  font-size: 12px;\n  border-radius: 6px;\n}\n.rk-density {\n  display: flex;\n  gap: 3px;\n  border-radius: 9px;\n  background: var(--soft);\n  padding: 3px;\n}\n.rk-density button {\n  min-height: 29px;\n  border-color: transparent;\n  background: none;\n  box-shadow: none;\n  font-size: 12px;\n  padding: 4px 9px;\n  border-radius: 6px;\n}\n#jump-resources .rk-density button[aria-pressed=\"true\"] {\n  background: var(--surface);\n  border-color: transparent;\n  box-shadow: var(--shadow);\n}\n.rk-cards {\n  display: grid;\n  grid-template-columns: repeat(3, minmax(0, 1fr));\n  gap: 9px;\n  flex: 1;\n}\n.rk-cards button {\n  flex-direction: column;\n  align-items: start;\n  text-align: start;\n  white-space: normal;\n  font-size: 13px;\n  box-shadow: none;\n  background: var(--subtle);\n  gap: 4px;\n  padding: 11px;\n  min-width: 0;\n}\n.rk-cards span:first-child {\n  font-size: 12px;\n  white-space: nowrap;\n  display: flex;\n  align-items: center;\n}\n.rk-cards strong {\n  font-size: 14px;\n}\n.rk-cards button small {\n  font-size: 11px;\n}\n.rk-cards.rk-compact {\n  align-content: start;\n  gap: 5px;\n}\n.rk-compact button {\n  padding: 7px 10px;\n  min-height: 46px;\n}\n.rk-compact strong {\n  font-size: 12px;\n  font-weight: 500;\n}\n@container kit-body (min-width:334px) {\n  .rk-cards.rk-compact {\n    grid-template-columns: repeat(2, minmax(0, 1fr));\n  }\n  .rk-cards.rk-compact button {\n    flex-direction: row;\n    align-items: center;\n    justify-content: space-between;\n  }\n}\n.rk-time {\n  display: flex;\n  flex-direction: column;\n  flex: 1;\n  gap: 4px;\n}\n[data-rk-room] {\n  padding: 7px 11px;\n  background: var(--soft);\n  border-color: transparent;\n  justify-content: space-between;\n  box-shadow: none;\n}\n[data-rk-room] span {\n  font-size: 12px;\n  color: var(--muted);\n  margin-inline-start: auto;\n}\n[data-rk-room][aria-expanded=\"true\"] svg {\n  transform: rotate(-180deg);\n}\n.rk-axis,\n[data-rk-slot=\"time\"] {\n  display: grid;\n  align-items: center;\n  width: 100%;\n  padding: 7px 10px;\n  gap: 10px;\n  grid-template-columns: 40px minmax(0, 1fr) 56px;\n  font-size: 12px;\n}\n.rk-axis {\n  color: var(--muted);\n  padding-block: 1px 6px;\n}\n.rk-axis span:nth-child(2) {\n  display: flex;\n  justify-content: space-between;\n}\n.rk-axis i {\n  font-style: normal;\n}\n[data-rk-slot=\"time\"] {\n  min-height: 36px;\n  box-shadow: none;\n  border-color: transparent;\n  text-align: start;\n}\n[data-rk-slot=\"time\"] > span:last-child,\n.rk-axis span:last-child {\n  text-align: end;\n}\n.rk-track {\n  height: 18px;\n  display: block;\n  position: relative;\n  background: repeating-linear-gradient(\n    to right,\n    var(--line) 0 1px,\n    transparent 1px 25%\n  );\n  border-inline-end: 1px solid var(--line);\n}\n.rk-track::after {\n  content: \"\";\n  position: absolute;\n  left: 31.25%;\n  top: -6px;\n  bottom: -6px;\n  width: 1px;\n  background: var(--ink);\n}\n.rk-track i {\n  display: block;\n  position: absolute;\n  top: 2px;\n  height: 14px;\n  background-color: var(--rk);\n  border-radius: 3px;\n}\n.rk-track i.rk-plan-time {\n  background: repeating-linear-gradient(\n      135deg,\n      var(--rk) 0 1px,\n      transparent 1px 4px\n    )\n    color-mix(in srgb, var(--rk) 15%, transparent);\n}\n.rk-source,\n.rk-target,\n.rk-summary {\n  background: var(--subtle);\n  padding: 15px;\n  border-radius: 11px;\n  display: grid;\n  gap: 6px;\n  align-content: center;\n  font-size: 13px;\n}\n.rk-source {\n  background: linear-gradient(135deg, var(--tint), var(--subtle));\n  border: 1px solid color-mix(in srgb, var(--accent) 24%, var(--line));\n}\n.rk-source small {\n  color: var(--accent);\n  font-weight: 600;\n}\n.rk-summary {\n  gap: 12px;\n}\n.rk-summary b {\n  color: var(--success-ink);\n  display: flex;\n  align-items: center;\n  gap: 7px;\n}\n.rk-summary strong {\n  font-weight: 520;\n}\n@container kit-body (max-width:359px) {\n  .rk-cards {\n    grid-template-columns: repeat(2, minmax(0, 1fr));\n    gap: 7px;\n  }\n  .rk-cards button {\n    padding: 8px 10px;\n  }\n  .rk-legend {\n    font-size: 11px;\n  }\n  .rk-skyline strong {\n    font-size: 13px;\n  }\n  .rk-plan {\n    padding: 12px 7px;\n  }\n  .rk-room {\n    padding: 10px 2px;\n  }\n  .rk-room > div {\n    gap: 1px;\n  }\n}\n@container kit-body (max-width:265px) {\n  .rk-room::after {\n    width: 13px;\n    height: 13px;\n  }\n  .rk-towers {\n    gap: 6px;\n  }\n  .rk-skyline {\n    padding-inline: 3px;\n  }\n  .rk-towers button {\n    padding-inline: 8px;\n  }\n  .rk-meter {\n    gap: 1px;\n  }\n  .rk-room > b {\n    font-size: 11px;\n  }\n}\n@media (pointer: coarse) {\n  #jump-resources :is(button, select) {\n    min-height: 44px;\n  }\n}";
+export const styles="/* Local palette roles distinguish use, availability and holds. Keep capacity and status\n   keys consistent from the whole building down to an individual track. */\n#jump-resources .kit-grid {\n  grid-template-columns: repeat(2, minmax(0, 1fr));\n}\n@container surface (min-width:1260px) {\n  #jump-resources .kit-grid {\n    grid-template-columns: repeat(3, minmax(0, 1fr));\n  }\n}\n@container surface (max-width:770px) {\n  #jump-resources .kit-grid {\n    grid-template-columns: minmax(0, 1fr);\n  }\n}\n#jump-resources .kit-body {\n  justify-content: space-between;\n  gap: 14px;\n}\n#jump-resources .kit-cell {\n  scroll-margin-top: 84px;\n}\n[data-rk-state=\"0\"] {\n  --rk: color-mix(in srgb, var(--chart-2) 82%, var(--chart-neutral));\n}\n[data-rk-state=\"1\"] {\n  --rk: var(--accent);\n}\n[data-rk-state=\"2\"] {\n  --rk: color-mix(in oklch, var(--chart-2) 67%, var(--danger));\n}\n[data-rk-state=\"3\"] {\n  --rk: var(--warning-ink);\n}\n[data-rk-state=\"4\"] {\n  --rk: var(--chart-neutral);\n}\n#jump-resources button:enabled:not(.primary):is(:hover, :focus-visible) {\n  background-color: var(--orbit-row-hover);\n  border-color: var(--orbit-control-hover);\n}\n#jump-resources button[aria-pressed=\"true\"] {\n  border-color: color-mix(in srgb, var(--accent) 70%, var(--line));\n  background: var(--tint);\n  color: var(--accent);\n}\n#jump-resources .rk-link,\n.rk-open {\n  color: var(--accent);\n  font-size: 12px;\n  font-weight: 530;\n  letter-spacing: 0;\n  text-decoration: none;\n  display: inline-flex;\n  align-items: center;\n  gap: 5px;\n  min-height: 32px;\n  border: 1px solid transparent;\n  box-shadow: none;\n  padding: 5px 8px;\n  border-radius: 8px;\n}\n.rk-open:is(:hover, :focus-visible) {\n  background: var(--orbit-row-hover);\n  border-color: var(--orbit-control-hover);\n}\n.rk-line,\n.rk-legend,\n.rk-path {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  justify-content: space-between;\n  flex-wrap: wrap;\n}\n.rk-line {\n  font-size: 13px;\n}\n.rk-line small {\n  display: inline-flex;\n  align-items: center;\n  gap: 5px;\n}\n.rk-live {\n  position: absolute;\n  clip-path: inset(50%);\n  width: 1px;\n  height: 1px;\n  overflow: hidden;\n}\n.rk-towers,\n.rk-selectors,\n.rk-confirm {\n  display: grid;\n  grid-template-columns: repeat(2, minmax(0, 1fr));\n  gap: 10px;\n}\n.rk-towers {\n  flex: 1;\n}\n.rk-towers section {\n  background: var(--subtle);\n  border: 1px solid var(--line);\n  border-radius: 12px;\n  display: grid;\n  grid-template-rows: 56px repeat(3, 1fr);\n  padding: 0 5px 5px;\n  gap: 3px;\n}\n.rk-skyline {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  flex-direction: row-reverse;\n  gap: 6px;\n  padding-inline: 7px 2px;\n  background: linear-gradient(\n    110deg,\n    var(--subtle) 5%,\n    color-mix(in srgb, var(--tint), var(--surface))\n  );\n  border-radius: 10px 10px 0 0;\n  border-bottom: 1px solid var(--line);\n}\n.rk-sky {\n  width: 55%;\n  max-width: 82px;\n  align-self: flex-end;\n  color: var(--accent);\n}\n.rk-skyline strong {\n  font-size: 15px;\n  white-space: nowrap;\n}\n.rk-towers button {\n  flex-direction: column;\n  align-items: stretch;\n  gap: 6px;\n  box-shadow: none;\n  border-color: transparent;\n  background: none;\n  font-size: 12px;\n  min-height: 45px;\n  padding: 6px 10px;\n}\n.rk-towers button span:first-child {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n}\n.rk-meter {\n  display: flex;\n  gap: 2px;\n  height: 6px;\n}\n.rk-meter i {\n  background: var(--rk);\n  border-radius: 2px;\n  flex: 1;\n}\n.rk-legend {\n  font-size: 12px;\n  color: var(--orbit-secondary);\n  gap: 7px;\n}\n.rk-dot {\n  display: inline-block;\n  background: var(--rk);\n  width: 7px;\n  height: 7px;\n  border-radius: 2px;\n  vertical-align: 1px;\n  margin-inline-end: 5px;\n}\n#jump-resources label {\n  display: grid;\n  min-width: 0;\n  gap: 7px;\n  font-size: 12px;\n  color: var(--muted);\n}\n#jump-resources select {\n  color: var(--ink);\n  width: 100%;\n  max-width: 100%;\n}\n.rk-zones {\n  display: grid;\n  gap: 8px;\n  flex: 1;\n}\n#jump-resources [data-rk-zone] {\n  gap: 10px;\n  padding: 12px;\n  white-space: normal;\n  background-color: var(--subtle);\n  border-radius: 10px;\n  box-shadow: none;\n}\n[data-rk-zone] span:first-child {\n  display: grid;\n  gap: 3px;\n  justify-items: start;\n}\n[data-rk-zone] span:nth-child(2) {\n  font-size: 12px;\n  white-space: nowrap;\n}\n.rk-plan {\n  background: radial-gradient(circle, var(--line) 0.9px, transparent 1px) 0\n    0/11px 11px var(--subtle);\n  border-radius: 12px;\n  padding: 16px 12px;\n  flex: 1;\n  display: grid;\n  grid-template-rows: 1fr auto;\n  align-items: stretch;\n}\n.rk-rooms {\n  --rk-wall: color-mix(in srgb, var(--accent) 26%, var(--line));\n  background: var(--rk-wall);\n  padding: 2px;\n  gap: 2px;\n  display: grid;\n  grid-template-columns: repeat(2, minmax(0, 1fr));\n  border-radius: 6px 6px 0 0;\n}\n.rk-room {\n  position: relative;\n  display: flex;\n  flex-direction: column;\n  justify-content: center;\n  background: var(--surface);\n  padding: 13px 5px 9px;\n  gap: 10px;\n}\n.rk-room::before {\n  position: absolute;\n  content: \"\";\n  left: 20%;\n  right: 20%;\n  top: -3px;\n  height: 3px;\n  border: 1px solid var(--rk-wall);\n  background: var(--surface);\n}\n.rk-room::after {\n  position: absolute;\n  content: \"\";\n  right: 10%;\n  bottom: -2px;\n  height: 20px;\n  width: 20px;\n  border-radius: 0 100% 0 0;\n  border: 1px dashed var(--rk-wall);\n  border-bottom: 0;\n  background: var(--surface);\n  border-left: 2px solid var(--rk-wall);\n}\n.rk-room > div {\n  display: grid;\n  grid-template-columns: repeat(3, minmax(0, 1fr));\n  gap: 3px;\n}\n.rk-room > b {\n  margin-left: 8px;\n  font-size: 12px;\n}\n[data-rk-slot=\"map\"] {\n  display: flex;\n  flex-direction: column;\n  align-items: center;\n  padding: 6px 2px 4px;\n  gap: 3px;\n  font-size: 12px;\n  box-shadow: none;\n  border-color: transparent;\n}\n.rk-glyph {\n  width: 88%;\n  max-width: 36px;\n  color: color-mix(in srgb, var(--rk) 78%, var(--ink));\n  position: relative;\n  line-height: 0;\n}\n.rk-glyph svg:first-child {\n  width: 100%;\n  height: auto;\n}\n.rk-glyph svg:last-child {\n  position: absolute;\n  left: 50%;\n  top: 66%;\n  transform: translate(-50%, -50%);\n  max-width: 68%;\n}\n.rk-path {\n  padding: 9px 12px;\n  background: var(--tint);\n  color: var(--orbit-secondary);\n  border-radius: 0 0 7px 7px;\n  font-size: 12px;\n}\n.rk-path span {\n  display: flex;\n  align-items: center;\n  gap: 4px;\n}\n.rk-path b {\n  font-weight: 550;\n  color: var(--accent);\n  padding: 4px 9px;\n  background: var(--surface);\n  box-shadow: var(--shadow);\n  border-radius: 6px;\n}\n.rk-badge {\n  color: color-mix(in srgb, var(--rk) 39%, var(--ink));\n  background: color-mix(in srgb, var(--rk) 14%, var(--surface));\n  padding: 4px 7px;\n  font-size: 12px;\n  border-radius: 6px;\n}\n.rk-density {\n  display: flex;\n  gap: 3px;\n  border-radius: 9px;\n  background: var(--soft);\n  padding: 3px;\n}\n.rk-density button {\n  min-height: 29px;\n  border-color: transparent;\n  background: none;\n  box-shadow: none;\n  font-size: 12px;\n  padding: 4px 9px;\n  border-radius: 6px;\n}\n#jump-resources .rk-density button[aria-pressed=\"true\"] {\n  background: var(--surface);\n  border-color: transparent;\n  box-shadow: var(--shadow);\n}\n.rk-cards {\n  display: grid;\n  grid-template-columns: repeat(3, minmax(0, 1fr));\n  gap: 9px;\n  flex: 1;\n}\n.rk-cards button {\n  flex-direction: column;\n  align-items: start;\n  text-align: start;\n  white-space: normal;\n  font-size: 13px;\n  box-shadow: none;\n  background: var(--subtle);\n  gap: 4px;\n  padding: 11px;\n  min-width: 0;\n}\n.rk-cards span:first-child {\n  font-size: 12px;\n  white-space: nowrap;\n  display: flex;\n  align-items: center;\n}\n.rk-cards strong {\n  font-size: 14px;\n}\n.rk-cards button small {\n  font-size: 11px;\n}\n.rk-cards.rk-compact {\n  align-content: start;\n  gap: 5px;\n}\n.rk-compact button {\n  padding: 7px 10px;\n  min-height: 46px;\n}\n.rk-compact strong {\n  font-size: 12px;\n  font-weight: 500;\n}\n@container kit-body (min-width:334px) {\n  .rk-cards.rk-compact {\n    grid-template-columns: repeat(2, minmax(0, 1fr));\n  }\n  .rk-cards.rk-compact button {\n    flex-direction: row;\n    align-items: center;\n    justify-content: space-between;\n  }\n}\n.rk-time {\n  display: flex;\n  flex-direction: column;\n  flex: 1;\n  gap: 4px;\n}\n[data-rk-room] {\n  padding: 7px 11px;\n  background: var(--soft);\n  border-color: transparent;\n  justify-content: space-between;\n  box-shadow: none;\n}\n[data-rk-room] span {\n  font-size: 12px;\n  color: var(--muted);\n  margin-inline-start: auto;\n}\n[data-rk-room][aria-expanded=\"true\"] svg {\n  transform: rotate(-180deg);\n}\n.rk-axis,\n[data-rk-slot=\"time\"] {\n  display: grid;\n  align-items: center;\n  width: 100%;\n  padding: 7px 10px;\n  gap: 10px;\n  grid-template-columns: 40px minmax(0, 1fr) 56px;\n  font-size: 12px;\n}\n.rk-axis {\n  color: var(--muted);\n  padding-block: 1px 6px;\n}\n.rk-axis span:nth-child(2) {\n  display: flex;\n  justify-content: space-between;\n}\n.rk-axis i {\n  font-style: normal;\n}\n[data-rk-slot=\"time\"] {\n  min-height: 36px;\n  box-shadow: none;\n  border-color: transparent;\n  text-align: start;\n}\n[data-rk-slot=\"time\"] > span:last-child,\n.rk-axis span:last-child {\n  text-align: end;\n}\n.rk-track {\n  height: 18px;\n  display: block;\n  position: relative;\n  background: repeating-linear-gradient(\n    to right,\n    var(--line) 0 1px,\n    transparent 1px 25%\n  );\n  border-inline-end: 1px solid var(--line);\n}\n.rk-track::after {\n  content: \"\";\n  position: absolute;\n  left: 31.25%;\n  top: -6px;\n  bottom: -6px;\n  width: 1px;\n  background: var(--ink);\n}\n.rk-track i {\n  display: block;\n  position: absolute;\n  top: 2px;\n  height: 14px;\n  background-color: var(--rk);\n  border-radius: 3px;\n}\n.rk-track i.rk-plan-time {\n  background: repeating-linear-gradient(\n      135deg,\n      var(--rk) 0 1px,\n      transparent 1px 4px\n    )\n    color-mix(in srgb, var(--rk) 15%, transparent);\n}\n.rk-source,\n.rk-target,\n.rk-summary {\n  background: var(--subtle);\n  padding: 15px;\n  border-radius: 11px;\n  display: grid;\n  gap: 6px;\n  align-content: center;\n  font-size: 13px;\n}\n.rk-source {\n  background: linear-gradient(135deg, var(--tint), var(--subtle));\n  border: 1px solid color-mix(in srgb, var(--accent) 24%, var(--line));\n}\n.rk-source small {\n  color: var(--accent);\n  font-weight: 600;\n}\n.rk-summary {\n  gap: 12px;\n}\n.rk-summary b {\n  color: var(--success-ink);\n  display: flex;\n  align-items: center;\n  gap: 7px;\n}\n.rk-summary strong {\n  font-weight: 520;\n}\n@container kit-body (max-width:359px) {\n  .rk-cards {\n    grid-template-columns: repeat(2, minmax(0, 1fr));\n    gap: 7px;\n  }\n  .rk-cards button {\n    padding: 8px 10px;\n  }\n  .rk-legend {\n    font-size: 11px;\n  }\n  .rk-skyline strong {\n    font-size: 13px;\n  }\n  .rk-plan {\n    padding: 12px 7px;\n  }\n  .rk-room {\n    padding: 10px 2px;\n  }\n  .rk-room > div {\n    gap: 1px;\n  }\n}\n@container kit-body (max-width:265px) {\n  .rk-room::after {\n    width: 13px;\n    height: 13px;\n  }\n  .rk-towers {\n    gap: 6px;\n  }\n  .rk-skyline {\n    padding-inline: 3px;\n  }\n  .rk-towers button {\n    padding-inline: 8px;\n  }\n  .rk-meter {\n    gap: 1px;\n  }\n  .rk-room > b {\n    font-size: 11px;\n  }\n}\n@media (pointer: coarse) {\n  #jump-resources :is(button, select) {\n    min-height: 44px;\n  }\n}\n\n/* Object gallery. Fit based on usable content width rather than the window. */\n.rk-cards.rk-gallery {\n  grid-template-columns: repeat(var(--rk-columns,1),minmax(0,1fr));\n  gap: 16px;\n  max-width: calc(var(--rk-columns,1) * 470px);\n  margin-top: 2px;\n}\n.rk-gallery .rk-object {\n  container-type: inline-size;\n  position: relative;\n  display: flex;\n  flex-direction: column;\n  gap: 7px;\n  padding: 14px;\n  border: 1px solid var(--line);\n  border-radius: var(--panel-radius,14px);\n  color: var(--ink);\n  background: var(--surface);\n  min-width: 0;\n  font-size: 13px;\n  font-variant-numeric: tabular-nums;\n  overflow-wrap: anywhere;\n}\n.rk-gallery .rk-line { margin-top: 6px; }\n.rk-gallery .rk-object > small,\n.rk-gallery dt { color: var(--muted); font-size: 12px; }\n.rk-gallery .rk-status {\n  border-radius: 6px;\n  padding: 3px 7px;\n  color: var(--accent);\n  background: var(--tint);\n}\n.rk-gallery .rk-picture {\n  display: grid;\n  place-items: center;\n  position: relative;\n  align-self: center;\n  width: min(100%,320px);\n  aspect-ratio: 1;\n  border-radius: 9px;\n  overflow: hidden;\n  background: var(--subtle);\n}\n.rk-gallery .rk-crop {\n  position: relative;\n  width: 100%;\n  height: 100%;\n  overflow: hidden;\n}\n.rk-gallery .rk-picture img {\n  display: block;\n  width: 100%;\n  height: 100%;\n  max-width: none;\n  object-fit: contain;\n}\n.rk-gallery dl {\n  margin: 0;\n  display: grid;\n  grid-template-columns: repeat(auto-fit,minmax(min(100%,112px),1fr));\n  gap: 10px 8px;\n  padding-top: 6px;\n}\n.rk-gallery dd { margin: 3px 0 0; }\n.rk-gallery .rk-dimensions {\n  margin-top: auto;\n  grid-template-columns: repeat(auto-fit,minmax(min(100%,46px),1fr));\n  text-align: center;\n  padding: 10px 8px;\n  border-radius: 8px;\n  background: var(--subtle);\n}\n.rk-gallery .rk-dimensions dd { font-weight: 580; }\n.rk-gallery .rk-link {\n  align-self: end;\n  flex-direction: row;\n  align-items: center;\n  max-width: 100%;\n}\n.rk-gallery [data-rk-navigate] .rk-link::after {\n  content: \"\";\n  position: absolute;\n  inset: 0;\n  border-radius: var(--panel-radius,14px);\n}\n.rk-gallery [data-rk-navigate]:has(.rk-link:enabled):is(:hover,:focus-within) {\n  border-color: var(--orbit-control-hover);\n  box-shadow: var(--shadow);\n}\n[data-density=\"compact\"] .rk-gallery .rk-object { padding: 10px; gap: 5px; }\n[data-density=\"compact\"] .rk-gallery .rk-picture { width: min(100%,206px); }\n\n\n#jump-resources [data-portable-panel] button {white-space:normal;overflow-wrap:anywhere}\n#jump-resources [data-portable-panel] .rk-towers section {display:grid;grid-template-rows:auto;padding:6px}\n#jump-resources [data-portable-panel] .rk-towers button span:first-child {gap:6px;flex-wrap:wrap}\n#jump-resources [data-portable-panel] .rk-towers button {gap:12px}\n#jump-resources [data-portable-panel] .rk-meter {display:flex}\n#jump-resources [data-portable-panel] .rk-meter i {\n  background:linear-gradient(90deg,var(--accent) var(--usage),var(--line) var(--usage));\n  mask:repeating-linear-gradient(90deg,black 0 calc(5% - 1px),transparent calc(5% - 1px) 5%);\n}\n#jump-resources [data-portable-panel] .rk-track::after {display:none}\n#jump-resources [data-portable-panel] .rk-track i {background-color:var(--accent)}\n#jump-resources [data-portable-panel] [data-rk-slot=\"time\"] {grid-template-columns:minmax(0,1fr) minmax(0,2fr)}\n#jump-resources [data-portable-panel] [data-rk-slot=\"time\"] small {grid-column:1/-1;text-align:end}\n#jump-resources [data-portable-panel] .rk-rooms,\n#jump-resources [data-portable-panel] .rk-towers,\n#jump-resources [data-portable-panel] .rk-cards {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,166px),1fr));gap:10px}\n#jump-resources [data-portable-panel] .rk-room .rk-cards {grid-template-columns:repeat(auto-fit,minmax(min(100%,115px),1fr))}\n#jump-resources [data-portable-panel] .rk-cards span {white-space:normal}\n#jump-resources [data-portable-panel] .rk-cards button {height:auto;min-height:62px}\n#jump-resources [data-portable-panel] .rk-room::before, #jump-resources [data-portable-panel] .rk-room::after {display:none}\n#jump-resources [data-portable-panel] button[data-static] {opacity:1;cursor:default}\n#jump-resources [data-portable-panel] .rk-zones button>span:first-child {display:grid;text-align:start;gap:2px}\n#jump-resources [data-portable-panel] .rk-towers,\n#jump-resources #res-cards[data-portable-panel] .rk-cards {grid-template-columns:repeat(auto-fit,minmax(min(100%,138px),1fr))}";
 export function create(env) {
   const {document,window,matchMedia,ResizeObserver,IntersectionObserver,setTimeout,clearTimeout,setInterval,clearInterval,requestAnimationFrame,cancelAnimationFrame,originalProps,originalEmit,Scene,icon,esc,orbitCue,orbitChartIntro,scenePortrait,placeOrbitPopover,bindColumnMenu,options,clients,plans,owners,asOf,dayKey,dailyAmounts,receipts,sumAmounts,currency,mark,avatarFor,matches,dateLabel,paymentTypes,state,$,location,download,downloadReceipts,drill,receipt,dialog,sheet}=env;
+  // Inlined into the standalone packs. The catalog never supplies content.
+// Keep business commands out of the visual surface. Only the host may execute one.
+function portableView(props, render, afterMount) {
+  const content = props.content;
+  const commands = [];
+  const text = (value) => esc(String(value ?? ""));
+  const key = (v) => Number.isFinite(v) || (typeof v === "string" && v.trim().length > 0);
+  const visible = (item) => item?.visible !== false && item?.authorized !== false && item?.readable !== false && !item?.private && !item?.masked && !item?.hidden && !item?.sensitive;
+  if (!content || typeof content !== "object" || Array.isArray(content))
+    throw TypeError("content 需要对象，不能回退到演示数据");
+  function records(rows) {
+    if (!Array.isArray(rows)) throw TypeError("请提供数组");
+    const keys = new Set();
+    return rows.filter(visible).map((r) => {
+      if (!key(r?.id) || keys.has(String(r.id)) || !key(r.label))
+        throw TypeError("每项都需要唯一 id 和非空 label");
+      keys.add(String(r.id));
+      return r;
+    });
+  }
+  function command(row, group) {
+    const a = row.action;
+    if (!a || !visible(a)) return null;
+    const scopes = [props, content, group, row, a];
+    const navigation = a.readOnly === true;
+    if (!navigation && (a.authorized !== true || scopes.some(s => s?.readOnly))) return null;
+    if (!key(a.id) || !key(a.label)) throw TypeError("操作需要 id 和 label");
+    const detail = { id:a.id };
+    if (row.id != null) detail.value = row.id;
+    if (group) detail.group = group.id;
+    const enabled = () => scopes.every(s => visible(s) && !s?.disabled && !s?.busy)
+      && (navigation ? a.readOnly === true : a.authorized === true && !scopes.some(s => s?.readOnly));
+    const index = commands.push(() => {
+      if (enabled() && typeof originalEmit === "function")
+        originalEmit(navigation ? "navigate" : "request", { ...detail });
+    }) - 1;
+    return {
+      label: text(a.label), navigation,
+      attrs: `type="button" data-view-command="${index}"${enabled() ? "" : " disabled"}`,
+    };
+  }
+  return {
+    renderItem(id) {
+      commands.length = 0;
+      if (!visible(props) || !visible(content)) return "";
+      return render(id, content, { text, key, records, command, visible });
+    },
+    bindItem(root) {
+      const buttons = root.querySelectorAll("[data-view-command]");
+      root.dataset.viewCommands = String(commands.length);
+      buttons.forEach(b => b.onclick = commands[Number(b.dataset.viewCommand)]);
+      const dispose = afterMount?.(root);
+      return () => {
+        buttons.forEach(b => b.onclick = null);
+        dispose?.();
+      };
+    },
+  };
+}
 
+// Reuse the catalog frame, including its container breakpoints. A context
+// switch may change the row labels, never grant the source demo's actions.
+function portablePanel(props, render, afterMount) {
+  let rows;
+  return portableView(props, (id, c, tools) => {
+    const { text, key, records, command } = tools;
+    rows = records(c.rows);
+    function requireField(ok, message) {
+      if (!ok) throw TypeError(id+" · "+message);
+    }
+    const controls = new Map();
+    for (const row of rows) {
+      const a = row.action;
+      requireField(!a || (a.id==="open" && a.readOnly===true), "仅支持按对象键打开");
+      const handle = command(row);
+      const pressed = row.id===props.selected;
+      controls.set(row, (handle?.attrs ?? 'type="button" disabled data-static')+
+        ' data-id="'+text(row.id)+'" aria-pressed="'+pressed+'"');
+    }
+    const label = props.title ?? c.label;
+    const title = key(label) && props.showTitle!==false ? '<h3>'+text(label)+'</h3>' : "";
+    const body = rows.length ? render(id, c, rows, {
+      ...tools, requireField, attrs:r=>controls.get(r),
+      amount:n=>Number.isFinite(n) && n>=0,
+      note:r=>key(r.note) ? text(r.note) : ""
+    }) : '<small role="status">'+text(c.empty ?? "暂无记录")+'</small>';
+    return '<div class="kit-grid" style="grid-template-columns:minmax(0,1fr)">'+
+      '<article class="kit-cell'+(title?"":" original-bare")+'" id="'+id+'" data-portable-panel>'+
+      title+'<div class="kit-body">'+body+'</div></article></div>';
+  }, root => afterMount?.(root,rows));
+}
+
+// Shared by both calendar views. Positions use civil days in UTC and an
+// inclusive end. Neither office hours nor weekdays are presumed.
+function portableDays(rows) {
+  function day(value) {
+    const stamp=Date.parse(value);
+    if(typeof value!=="string" || !/^\d{4}-\d{2}-\d{2}$/.test(value) ||
+      !Number.isFinite(stamp) || new Date(stamp).toISOString().slice(0,10)!==value)
+      throw TypeError("区间需提供有效的 YYYY-MM-DD 日期");
+    return stamp/86400000;
+  }
+  const bars=rows.map(r=>{
+    const begin=day(r.start), end=day(r.end);
+    if(end<begin)throw TypeError("结束日期不能早于开始日期");
+    return {r,begin,end};
+  });
+  const min=bars.reduce((n,b)=>Math.min(n,b.begin),Infinity);
+  const max=bars.reduce((n,b)=>Math.max(n,b.end),-Infinity);
+  const size=max-min+1;
+  return {start:new Date(min*86400000).toISOString().slice(0,10),end:new Date(max*86400000).toISOString().slice(0,10),
+    size,bars:bars.map(({r,begin,end})=>({r,left:(begin-min)/size*100,width:(end-begin+1)/size*100}))};
+}
+
+// A review is a request to the host, never a local change of business state.
+// The source system re-checks version, permissions and conflicts on submission.
+function portableReview(props,id){
+  let rows, origin, c, request;
+  const allowed=o=>o && o.authorized!==false && o.visible!==false && o.readable!==false &&
+    !o.hidden && !o.private && !o.masked && !o.sensitive && !o.busy && !o.disabled;
+  const transfer=id==="res-transfer";
+  return portableView(props, (component,data,{records,key,text})=>{
+    c=data;
+    const label=key(c.label)?text(c.label):"";
+    if(component!==id || !label || !Array.isArray(c.rows) || !key(c.version))throw TypeError("请提供标题、版本和待复核数据");
+    rows=records(c.rows.filter(allowed));
+    let body;
+    if(transfer){
+      origin=c.source;
+      if(!allowed(origin)||!key(origin.id)||!key(origin.label)||!key(c.record))
+        throw TypeError("请提供可见的当前归属和对象");
+      rows=rows.filter(r=>r.available===true && r.authorized===true && String(r.id)!==String(origin.id));
+      body='<div class="rk-source"><small>当前归属</small><b>'+text(origin.label)+'</b></div>'+
+        '<label class="rk-target-select">目标<select data-target><option disabled selected value="">请选择</option>'+
+        rows.map((r,i)=>'<option value="'+i+'">'+text(r.label)+'</option>').join("")+'</select></label>';
+    }else {
+      if(rows.length!==c.rows.length || rows.some(r=>!key(r.before)||!key(r.after)))throw TypeError("必须能够核对全部变更");
+      body='<div class="wf-changes"><div><small>对象</small><small>当前</small><small>拟变更</small></div>'+
+        rows.map(r=>'<div><span>'+text(r.label)+'</span><span>'+text(r.before)+'</span><b>'+text(r.after)+'</b></div>').join("")+'</div>';
+    }
+    const empty=transfer?"暂无可选目标":"暂无变更";
+    const title=props.showTitle===false?"":'<h3>'+label+'</h3>';
+    request=transfer?"转移":"变更";
+    return '<div class="kit-grid" style="grid-template-columns:minmax(0,1fr)"><article class="kit-cell" id="'+id+'">'+title+
+      '<div class="kit-body">'+body+'<small role="status">'+text(rows.length?c.note||"":empty)+'</small>'+
+      '<div class="'+(transfer?"rk-confirm":"wf-line")+'"><button type="button" data-cancel hidden>取消</button>'+
+      '<button class="'+(transfer?"primary":"wf-primary")+'" type="button" data-confirm disabled>核对'+request+'</button></div></div></article></div>';
+  },root=>{
+    const select=root.querySelector("[data-target]"),accept=root.querySelector("[data-confirm]"),cancel=root.querySelector("[data-cancel]");
+    if(!accept)return;
+    const sourceKey=origin?.id,recordKey=c.record;
+    const snapshot=rows.map(({id,before,after})=>({id,before,after}));
+    const stillCurrent=(r,i)=>c.rows?.includes(r) && r.id===snapshot[i].id &&
+      r.before===snapshot[i].before && r.after===snapshot[i].after;
+    const status=root.querySelector("[role=status]");
+    const writable=o=>allowed(o) && !o.readOnly;
+    const version=c.version, target=()=>select?.value?rows[Number(select.value)]:null;
+    const permitted=()=>writable(props)&&writable(c)&&c.authorized===true && c.version===version && rows.length>0 &&
+      (transfer ? writable(origin)&&c.source===origin&&origin.id===sourceKey&&c.record===recordKey&&
+        writable(target())&&target().available===true&&target().authorized===true&&stillCurrent(target(),Number(select.value)) :
+        rows.every(writable)&&c.rows.length===rows.length&&rows.every(stillCurrent));
+    const reset=()=>{
+      cancel.hidden=true; accept.textContent="核对"+request;accept.disabled=!permitted();
+      if(select)select.disabled=!writable(c)||!writable(props)||c.authorized!==true||!rows.length;
+      if(rows.length)status.textContent=c.note||"";
+    };
+    reset();
+    if(select)select.onchange=reset;
+    cancel.onclick=reset;
+    accept.onclick=()=>{
+      if(!permitted())return reset();
+      if(cancel.hidden){
+        if(select)select.disabled=true;
+        status.textContent=transfer?origin.label+" → "+target().label:"待确认 "+rows.length+" 项";
+        cancel.hidden=false;accept.textContent="确认"+request;
+        return;
+      }
+      const payload=transfer?{action:"transfer",version,id:c.record,from:origin.id,to:target().id}:
+        {action:"apply",version,changes:rows.map(({id,before,after})=>({id,before,after}))};
+      accept.disabled=true;cancel.hidden=true;
+      status.textContent="等待业务系统确认";
+      originalEmit("request",payload);
+    };
+    return ()=>{accept.onclick=cancel.onclick=null;if(select)select.onchange=null;};
+  });
+}
 
 "use strict";
 // Six views share a small, isolated floor plan. Display numbers alone are not site-wide IDs.
 const orbitResourcesKit = (() => {
   const props = typeof originalProps === "undefined" ? {} : originalProps;
+  if (Object.hasOwn(props, "content")) {
+    let active;
+    return {
+      renderItem(id) {
+        const rows=props.content?.rows;
+        // Preserve the existing picture contract, including its validation
+        // of incomplete image grids. A status-only card needs no photo.
+        const cards=Array.isArray(rows) ? rows.filter(r=>r?.authorized!==false && r?.visible!==false) : [];
+        const photos=id==="res-cards" && !(cards.length &&
+          cards.every(r=>r?.stage!=null && !Object.hasOwn(r,"picture")));
+        active=id==="res-transfer" ? portableReview(props,id) : photos ? portableView(props,gallery,sizeGallery) : portablePanel(props,overview);
+        return active.renderItem(id);
+      },
+      bindItem(root) {return active.bindItem(root)}
+    };
+  }
+
+  // Reuse resource density, typography and feedback without a floor hierarchy.
+  function overview(id,c,rows,{text,key,amount,attrs,note,requireField}) {
+    const unit=c.unit==null?"":" "+text(c.unit);
+    if(id==="res-capacity") return '<div class="rk-towers">'+rows.map(r=>{
+      requireField(amount(r.used)&&amount(r.capacity)&&r.capacity>0&&r.used<=r.capacity,"容量和用量需在同一有效量程内");
+      return '<section><button '+attrs(r)+'><span><b>'+text(r.label)+'</b><span>'+r.used+' / '+r.capacity+unit+
+        '</span></span><span class="rk-meter" aria-hidden="true"><i style="--usage:'+r.used/r.capacity*100+
+        '%"></i></span></button></section>';
+    }).join("")+'</div>';
+    if(id==="res-location")return '<div class="rk-zones">'+rows.map(r=>{
+      requireField(Number.isSafeInteger(r.count)&&r.count>=0,"分组计数需为非负整数");
+      return '<button '+attrs(r)+' data-action-row><span><b>'+text(r.label)+'</b><small>'+note(r)+
+        '</small></span><span>'+r.count+unit+'</span>'+icon("ChevronRight",17)+'</button>';
+    }).join("")+'</div>';
+    if(id==="res-timeline") {
+      const {start,end,bars}=portableDays(rows);
+      return '<div class="rk-time"><div class="rk-line"><small>'+start+'</small><small>'+end+'</small></div>'+
+        bars.map(({r,left,width})=>'<button '+attrs(r)+' data-rk-slot="time"><b>'+text(r.label)+
+          '</b><span class="rk-track"><i style="left:'+left+'%;width:'+width+'%"></i></span><small>'+
+          r.start+' – '+r.end+'</small></button>').join("")+'</div>';
+    }
+    if(id!=="res-cards" && id!=="res-map")throw TypeError("此原件需要资源与可执行操作");
+    const list=items=>items.map(r=>{
+      requireField(key(r.stage),"资源队列需要状态");
+      return '<button '+attrs(r)+'><span>'+text(r.stage)+'</span><strong>'+text(r.label)+
+        '</strong>'+(note(r)?'<small>'+note(r)+'</small>':"")+'</button>';
+    }).join("");
+    if(id==="res-cards")return '<div class="rk-cards">'+list(rows)+'</div>';
+    const zones=new Map();
+    for(const r of rows){
+      requireField(key(r.group),"区域示意需要分组");
+      if(!zones.has(r.group))zones.set(r.group,[]);
+      zones.get(r.group).push(r);
+    }
+    return '<div class="rk-plan"><div class="rk-rooms">'+[...zones].map(([zone,items])=>
+      '<div class="rk-room"><div class="rk-cards">'+list(items)+'</div><b>'+text(zone)+'</b></div>').join("")+
+      '</div></div>';
+  }
+
+  function gallery(id, c, { text, key, records, visible, command }) {
+    if (id !== "res-cards") throw TypeError("此资源视图未定义 content 接口");
+    const rows = records(c.rows);
+    function picture(p) {
+      const src = typeof p === "string" ? p : p?.src;
+      if (typeof src !== "string" || !src.trim() || /[\u0000-\u001f]/.test(src) ||
+          (/^[a-z][\w+.-]*:/i.test(src.trim()) &&
+           !/^(?:https?:\/\/|blob:|data:image\/(?:jpeg|png|gif|webp|avif);base64,)/i.test(src.trim())))
+        throw TypeError("picture 需要真实图片地址");
+      let style = "", grid = "";
+      if (typeof p === "object" && ["column","row","columns","rows"].some(k => k in p)) {
+        const {column:x, row:y, columns:w, rows:h} = p;
+        if (![x,y,w,h].every(Number.isSafeInteger) || x<0 || x>=w || y<0 || y>=h)
+          throw RangeError("图片分格坐标从 0 起，必须位于分格内");
+        grid = ` data-columns="${w}" data-rows="${h}"`;
+        style = ` style="position:absolute;left:-${100*x}%;top:-${100*y}%;width:${100*w}%;height:${100*h}%"`;
+      }
+      return `<div class="rk-picture"><div class="rk-crop"${grid}><img src="${text(src)}" alt="${text(p?.alt)}"${style}></div></div>`;
+    }
+    function facts(values, kind) {
+      if (values == null) return "";
+      if (!Array.isArray(values)) throw TypeError("属性和维度需要数组");
+      const list = values.filter(visible).map(f => {
+        if (!key(f?.label) || !key(f.value)) throw TypeError("属性和维度需要 label 和 value");
+        return `<div><dt>${text(f.label)}</dt><dd>${text(f.value)}</dd></div>`;
+      });
+      return list.length ? `<dl class="rk-${kind}">${list.join("")}</dl>` : "";
+    }
+    const title = c.label == null ? "" : `<h3>${text(c.label)}</h3>`;
+    const cards = rows.map(row => {
+      const a = command(row);
+      const status = row.status == null ? "" : `<small class="rk-status">${text(row.status)}</small>`;
+      const action = a ? `<button ${a.attrs} class="rk-link" aria-label="${a.label} ${text(row.label)}">
+        ${a.label} ${Scene.icon("arrow-right",14)}</button>` : "";
+      return `<article class="rk-object"${a?.navigation ? " data-rk-navigate" : ""}>
+        ${picture(row.picture)}
+        <div class="rk-line"><strong>${text(row.label)}</strong>${status}</div>
+        ${row.description == null ? "" : `<small>${text(row.description)}</small>`}
+        ${facts(row.fields,"fields")}${facts(row.dimensions,"dimensions")}${action}
+      </article>`;
+    });
+    return title + (cards.length ? `<div id="res-cards" class="rk-cards rk-gallery">${cards.join("")}</div>`
+      : `<p>${text(c.empty ?? "暂无记录")}</p>`);
+  }
+  function sizeGallery(root) {
+    const grid = root.querySelector(".rk-gallery");
+    if (!grid) return;
+    // Clip one actual cell of a contact sheet before fitting it into the tile.
+    // Wide/portrait samples must not expose the adjacent object's image.
+    const images = grid.querySelectorAll(".rk-crop img");
+    for (const image of images) {
+      const crop = image.parentElement;
+      image.onload = () => {
+        if (!crop.dataset.columns) return;
+        const ratio = (image.naturalWidth / crop.dataset.columns) / (image.naturalHeight / crop.dataset.rows);
+        crop.style.width = Math.min(1, ratio) * 100 + "%";
+        crop.style.height = Math.min(1, 1 / ratio) * 100 + "%";
+      };
+      image.onerror = () => { image.alt = "图片暂不可用"; };
+      if (image.complete) image.naturalWidth ? image.onload() : image.onerror();
+    }
+    const count = grid.children.length;
+    const compact = props.density === "compact";
+    let frame = 0, previousWidth;
+    function fit(available) {
+      previousWidth = available;
+      // Prefer equally filled rows if another column would leave one orphan.
+      let columns = Math.min(count, Math.max(1, Math.floor((available + 16) / (compact ? 256 : 310))));
+      const rows = Math.ceil(count / columns);
+      columns = Math.ceil(count / rows);
+      grid.style.setProperty("--rk-columns", columns);
+    }
+    // Measuring the capped grid itself would keep it at its one-column fallback.
+    fit(grid.parentElement.clientWidth);
+    const observer = ResizeObserver && new ResizeObserver(([entry]) => {
+      const width = entry.contentRect.width;
+      cancelAnimationFrame(frame);
+      if (width !== previousWidth) frame = requestAnimationFrame(() => fit(width));
+    });
+    observer?.observe(grid.parentElement);
+    return () => {
+      for (const image of images) image.onload = image.onerror = null;
+      observer?.disconnect();
+      cancelAnimationFrame(frame);
+    };
+  }
+
+
   const sourceData = props.data;
   const emit = (type,detail) => {
     if (typeof originalEmit === "function") originalEmit(type, detail);

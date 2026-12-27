@@ -9,7 +9,13 @@ const gallery = {
   bind(group) {
     const cleanup=[];
     for (const host of group.querySelectorAll("[data-sample]")) {
-      const id=host.dataset.sample, props=controlDemo(id) || plotDemo(id);
+      const id=host.dataset.sample;
+      if (this.items.some(item=>item.id===id && item.workflow)) {
+        const instance=workflowPreview(id)(host);
+        cleanup.push(()=>instance.destroy());
+        continue;
+      }
+      const props=controlDemo(id) || plotDemo(id);
       if (id==="ui-ranking") props.picture=key=>`<svg class="product-image" aria-hidden="true" viewBox="0 0 100 100"><use href="#item${key}"/></svg>`;
       const root=host.attachShadow({mode:"open"});
       root.innerHTML="<style>"+styles+"</style>"+(id==="ui-ranking"?artwork():"")+"<div></div>";

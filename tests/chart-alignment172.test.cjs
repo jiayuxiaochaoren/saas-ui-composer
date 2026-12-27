@@ -12,7 +12,7 @@ if(process.env.DELIVERY_BROWSER==="1") test("双期趋势原件 · 四项指标�
     const file=new URL(r.request().url()).pathname;
     if(file==="/")return r.fulfill({contentType:"text/html",body:'<!DOCTYPE html><style>body{display:flex;align-items:flex-start;gap:18px}#a{width:762px}#b{width:390px}</style><div id="a"></div><div id="b"></div>'});
     if(file==="/entry.mjs")return r.fulfill({contentType:"text/javascript",body:lib.entry(lib.catalog.filter(x=>["ui-trend","ui-donut"].includes(x.id)))});
-    if(/^\/original\/[a-z-]+\.mjs$/.test(file))return r.fulfill({contentType:"text/javascript",path:path.join(__dirname,"../saas-ui-composer/components",file)});
+    if(/^\/(panel-layout|original\/[a-z-]+)\.mjs$/.test(file))return r.fulfill({contentType:"text/javascript",path:path.join(__dirname,"../saas-ui-composer/components",file)});
     return r.abort();
   });
   await p.goto("http://trend.invalid/");

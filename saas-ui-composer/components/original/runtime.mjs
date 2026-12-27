@@ -204,6 +204,15 @@ function mountInto(host,meta,packs,initial={},native=false) {
   else Object.defineProperty(element,Symbol.for("orbit.original.integrity"),{
     value:checked=>!disposed && checkStyles(checked)
   });
+  if(!native) Object.defineProperty(element,Symbol.for("orbit.content.integrity"),{
+    value:()=>{
+      const verify=props.content?.[Symbol.for("orbit.content.binding")];
+      if(disposed || props.readOnly!==true || element.dataset.orbitItem!==meta.id ||
+         !root.querySelector(".lib-group[data-view-commands]") || typeof verify!=="function") return false;
+      try {return verify(meta.id,props.content)===true;}
+      catch {return false;}
+    }
+  });
   const instance={element,root,update,destroy};
   function destroy(){
     if (disposed) return;
@@ -228,11 +237,22 @@ function mountInto(host,meta,packs,initial={},native=false) {
       for(const fn of clean.splice(0).reverse()) fn();
     };
     const cleanup=fn=>{if(typeof fn==="function") clean.push(fn);};
-    const canNavigate=["ui-detail","ui-actions"].includes(meta.id) ||
+    const localChart=["chart-quality","chart-panels"].includes(meta.id) && Array.isArray(props.rows) && !!props.unit;
+    const localControl=(meta.id==="motion-space" && props.data?.kind==="zones") ||
+      (meta.id==="motion-cash" && props.data?.kind==="allocation") ||
+      (meta.id==="ops-map" && !!props.data);
+    const canNavigate=localChart || localControl || ["ui-detail","ui-actions"].includes(meta.id) ||
+      (props.content && ["widgets","res-cards","card-solid","card-cutout","card-glow",
+        "card-gradient","card-texture","card-integrated","live-timeline","live-event","live-deal",
+        "live-income","live-calendar","dc-volume","dc-flag","dc-capacity","dc-money","dc-summary",
+        "dc-wait","motion-revenue","ops-capacity","ops-volume","ops-deadlines","ops-exceptions",
+        "res-capacity","res-location","prism-factory","prism-steps","prism-ring","prism-spectrum",
+        "weft-swatches","weft-flow","weft-gantt","weft-deps","weft-load","weft-ridge","res-map","res-timeline","ops-routes","prism-receipt","prism-review","prism-recover","prism-artifact"].includes(meta.id)) ||
       (meta.id==="ui-table" && ["gallery","queue","picking","timeline"].includes(props.view));
     const emit=(type,detail={})=>{
       const readEvent=(meta.id==="ui-detail" && type==="close") ||
-        (canNavigate && type==="navigate");
+        (canNavigate && type==="navigate") || (localChart && ["select","change"].includes(type)) ||
+        (localControl && meta.id==="ops-map" && ["select","open"].includes(type));
       if (!active||props.disabled||(props.readOnly&&!readEvent)) return;
       element.dispatchEvent(new w.CustomEvent("orbit:"+type,{detail,bubbles:true,composed:true}));
       props.onEvent?.(type,detail);
@@ -245,6 +265,12 @@ function mountInto(host,meta,packs,initial={},native=false) {
     const inheritedPalette=host.closest("[data-palette]")?.dataset.palette;
     const palette=theme||(palettes[inheritedPalette]?.mode===mode && inheritedPalette)||(mode==="dark"?"glass":"ink");
     Object.assign(frame.dataset,{mode,palette,placement,density:props.density||"normal"});
+    if (meta.id==="list-pagination" && placement==="inline") {
+      const css=w.getComputedStyle(host);
+      const line=parseFloat(css.borderTopWidth)>0 && !/^(transparent|rgba\(.+, 0\))$/.test(css.borderTopColor);
+      if (line && !parseFloat(css.borderBottomWidth) && ![...host.children].some(x=>x!==element))
+        frame.dataset.divider="host";
+    }
     const preset=Object.hasOwn(palettes,palette)?palettes[palette]:palettes[mode==="dark"?"glass":"ink"];
     const inherited=w.getComputedStyle(host);
     for(const [k,v] of Object.entries(preset.tokens))
@@ -289,7 +315,10 @@ function mountInto(host,meta,packs,initial={},native=false) {
     });
     cleanup(renderItem(section,meta,pack.create(env),env));
     if(native) recordNative();
-    if(meta.id==="dc-money" && props.items) frame.dataset.ledger=String(props.items.length);
+    if(meta.id==="dc-money" && props.items) {
+      frame.dataset.ledger=String(props.items.length);
+      frame.toggleAttribute("data-compact-pairs",props.compactPairs===true);
+    }
   }
   instances.set(host,instance);
   host.replaceChildren(element);
@@ -308,6 +337,7 @@ const hostStyles=`
 .original-bare > h3.sr-only {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 #catalog>.lib-group[aria-disabled=true] {opacity:.52}
 /* The carrier owns the outer border. Only a table footer has a divider. */
+[data-divider=host] #jump-fields .orbit-pager{border-top:0!important}
 [data-placement=standalone] #jump-fields .orbit-pager {
   border-top:0!important;background:var(--surface);border-radius:var(--panel-radius,14px);
 }
@@ -322,6 +352,11 @@ const hostStyles=`
 }
 @container surface (470px <= width < 986px) {
   [data-ledger="4"] #dc-money {grid-template-columns:repeat(2,minmax(0,1fr))!important}
+}
+@container surface (290px <= width < 470px) {
+  [data-ledger="4"][data-compact-pairs] #dc-money {grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  [data-ledger="4"][data-compact-pairs] #dc-money .dc-account {--dc-pad:10px;--cut:36px}
+  [data-ledger="4"][data-compact-pairs] #dc-money .dc-account strong {font-size:clamp(16px,11cqi,19px)}
 }
 [data-ledger] #dc-money .dc-name {flex-wrap:wrap;gap:3px 9px;overflow-wrap:anywhere}
 [data-ledger] #dc-money .dc-name small {display:inline}
@@ -358,8 +393,9 @@ const hostStyles=`
 `;
 export function createLibrary(catalog,packs) {
   const components=Object.create(null);
+  const workflow=packs.workflowPack?.createWorkflows({embedBusiness,bindBusinessForm:packs.business.bindBusinessForm});
   for(const meta of catalog) {
-    const component=(host,props)=>mountInto(host,meta,packs,props);
+    const component=meta.workflow ? (host,props)=>workflow(meta.id,host,props) : (host,props)=>mountInto(host,meta,packs,props);
     component.meta=Object.freeze(meta);
     components[meta.id]=component;
   }
@@ -369,7 +405,7 @@ export function createLibrary(catalog,packs) {
   }
   function embedBusiness(id,host,props) {
     const meta=components[id]?.meta;
-    if(meta?.group!=="business") throw RangeError("请先导出对应的业务原件 "+id);
+    if(meta?.group!=="business" || meta.workflow) throw RangeError("请先导出对应的业务原件，完整流程使用 mount "+id);
     return mountInto(host,meta,packs,props,true);
   }
   return {mount,embedBusiness,components:Object.freeze(components),catalog:Object.freeze(catalog)};

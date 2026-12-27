@@ -22,7 +22,7 @@ function template(id, p) {
     if(id==="ui-filters") p={...p,search:nativeId(p.search,"query"),select:nativeId(p.select,"choice")};
   }
   const content=renderBusiness(id,p);
-  const open = id==="ui-detail" && !p.embedded && !p.inner ? ui.button("show",0,ui.esc(p.triggerLabel || "查看详情"),'class="lime"') : "";
+  const open = id==="ui-detail" && content && !p.embedded && !p.inner ? ui.button("show",0,ui.esc(p.triggerLabel || "查看详情"),'class="lime"') : "";
   return `<div ${prefix?'data-orbit-part="scene"':'id="scene"'} data-template="business" data-kind="${id}"><div class="${id==="ui-search"?"order-filters":"ui-frame"}">${open}${content}</div></div>`;
 }
 
@@ -40,15 +40,32 @@ function matrixValue(group) {
   return {total,valid,values};
 }
 
+// Use form.elements so a sticky footer outside the scrolling form participates
+// as well. Only restore controls we locked; pre-disabled actions stay disabled.
+function lockBusinessForm(form) {
+  const active=Array.from(form.elements).filter(el=>el.matches(".orbit-actions button:enabled"));
+  const groups=[form,...new Set(active.map(b=>b.closest(".orbit-actions")))];
+  const previous=groups.map(el=>el.getAttribute("aria-busy"));
+  for(const b of active)b.disabled=true;
+  for(const el of groups)el.setAttribute("aria-busy","true");
+  return ()=>{
+    for(const b of active)b.disabled=false;
+    groups.forEach((el,i)=>previous[i]===null?el.removeAttribute("aria-busy"):el.setAttribute("aria-busy",previous[i]));
+  };
+}
+
 // Select, date and quantity fields participate in the host's native form.
 // Snapshot and event callbacks use display units, conversion occurs on submit.
 export function bindBusinessForm(form, options={}) {
   const controller=new AbortController(), {signal}=controller;
-  const makeData=()=>new form.ownerDocument.defaultView.FormData(form);
+  const syncEditors=businessEditors.bind(form,signal);
+  if(options.layout==="grid")businessEditors.grid(form,signal);
+  const makeData=submitter=>new form.ownerDocument.defaultView.FormData(form,submitter);
   const stamp=data=>JSON.stringify([...data]);
   let initial=stamp(makeData()), pending=false;
   function refresh(event) {
     const groups=[...form.querySelectorAll("fieldset.orbit-matrix")].map(matrixValue);
+    syncEditors();
     const data=makeData();
     options.onInput?.(data,{event,groups,dirty:stamp(data)!==initial});
     return groups;
@@ -57,12 +74,18 @@ export function bindBusinessForm(form, options={}) {
   form.addEventListener("reset",e=>queueMicrotask(()=>{if(!signal.aborted&&!e.defaultPrevented)refresh(e)}),{signal});
   if(options.onSubmit)form.addEventListener("submit",async event=>{
     event.preventDefault();
-    if(pending)return;
+    if(pending || event.submitter?.disabled || form.getAttribute("aria-busy")==="true" ||
+      options.ownerForm?.getAttribute("aria-busy")==="true")return;
     const groups=refresh(event);
     if(!form.reportValidity()||groups.some(g=>!g.valid))return;
-    const data=makeData(), raw=stamp(data);
+    const snapshot=makeData(),raw=stamp(snapshot);
+    const data=event.submitter?.name?makeData(event.submitter):snapshot;
     pending=true;
-    form.setAttribute("aria-busy","true");
+    const restore=[lockBusinessForm(form)];
+    if(options.ownerForm && options.ownerForm!==form)restore.push(lockBusinessForm(options.ownerForm));
+    const unlock=()=>restore.forEach(fn=>fn());
+    signal.addEventListener("abort",unlock,{once:true});
+    let failed=false;
     try {
       for(const el of Array.from(form.elements).filter(el=>el.matches('input[data-to-cents]:enabled') && el.name && el.value!=="")) {
         const cents=Math.round(el.valueAsNumber*100);
@@ -74,18 +97,22 @@ export function bindBusinessForm(form, options={}) {
       if(!signal.aborted && result!==false)initial=raw;
     }catch(error){
       if(!signal.aborted){
-        event.submitter?.focus();
+        failed=true;
         if(options.onError) options.onError(error);
         else throw error;
       }
     }finally{
       pending=false;
-      if(!signal.aborted)form.removeAttribute("aria-busy");
+      signal.removeEventListener("abort",unlock);
+      if(!signal.aborted) {
+        unlock();
+        if(failed)event.submitter?.focus();
+      }
     }
   },{signal});
   refresh();
   return {refresh,dirty:()=>stamp(makeData())!==initial,
-    destroy(){controller.abort();if(pending)form.removeAttribute("aria-busy")}};
+    destroy(){controller.abort()}};
 }
 
 // Only a host-provided request can produce a success or failure receipt.
@@ -122,9 +149,41 @@ export function bindBusinessActions(root,{onRequest,onSuccess,onError}) {
 function listen(section, id, input, emit) {
   const p={...input}, selector=q=>section.querySelector(q);
   const controller=new AbortController(), signal=controller.signal;
+  const syncEditors=businessEditors.bind(section,signal);
   const on=(event,handler)=>section.addEventListener(event,handler,{signal});
   let timer;
   const feedback=selector('#feedback,[data-orbit-part="feedback"]');
+  const gallery=selector('.orbit-workflow[data-gallery="balanced"]');
+  if(gallery) {
+    const count=gallery.querySelectorAll(":scope > .orbit-record").length;
+    // Measure the actual host after sidebars, filters and scrollbars. Avoid a
+    // one-card tail only when a neighbour count still supports readable cards.
+    const balance=width=>{
+      if(!width || !count)return;
+      const gap=16, fits=n=>(width-gap*(n-1))/n;
+      let n=Math.min(count,Math.max(1,Math.floor((width+gap)/(310+gap))));
+      if(n>2 && count%n===1){
+        if(fits(n+1)>=290)n++;
+        else if(fits(n-1)<=435)n--;
+      }
+      gallery.style.setProperty("--gallery-columns",String(n));
+    };
+    const view=section.ownerDocument.defaultView, Observer=view.ResizeObserver;
+    if(Observer){
+      // A new column count changes height. Defer writes to the next frame so
+      // WebKit need not deliver nested notifications in this resize cycle.
+      let width=gallery.clientWidth, frame;
+      const observer=new Observer(([entry])=>{
+        if(width===entry.contentRect.width)return;
+        width=entry.contentRect.width;
+        view.cancelAnimationFrame(frame);
+        frame=view.requestAnimationFrame(()=>balance(width));
+      });
+      observer.observe(gallery);
+      signal.addEventListener("abort",()=>{observer.disconnect();view.cancelAnimationFrame(frame)},{once:true});
+      balance(width);
+    }
+  }
   if (id==="ui-feedback" && p.inline) feedback.classList.add("preview");
   if (id==="ui-detail" && selector("dialog")) {
     const modal=selector("dialog");
@@ -163,8 +222,12 @@ function listen(section, id, input, emit) {
     }
   });
   on("change",({target:t})=>{
+    if(t.matches("input[data-kind]") && t.closest(".oe-editor")){
+      emit("change",{key:t.name,value:t.type==="number"?(t.value===""?null:t.valueAsNumber):t.value,valid:t.validity.valid});
+    }
     if(t.localName!=="select")return;
-    const value=valueOf(id==="ui-select"?p.choices:p.select?.choices,t.value);
+    const read=v=>valueOf(id==="ui-select"?p.choices:p.select?.choices,v);
+    const value=t.multiple?Array.from(t.selectedOptions,o=>read(o.value)):read(t.value);
     emit("change",id==="ui-select"?{value}:{key:t.id,value});
   });
   on("click",e=>{
@@ -199,7 +262,8 @@ function listen(section, id, input, emit) {
       else if(action==="reset"){
         const search=selector('input'), select=selector('select');
         if(search)search.value="";
-        if(select)select.selectedIndex=0;
+        if(select)select.selectedIndex=select.multiple?-1:0;
+        syncEditors();
         section.querySelectorAll('[data-shop=clear]').forEach(t=>t.remove());
       }
       emit(action,action==="clear"?{value}:{});

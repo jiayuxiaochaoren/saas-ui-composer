@@ -276,3 +276,32 @@
   #jump-weft button {border:1px solid ButtonText}
   .wf-track i {background:ButtonText}
 }
+
+#jump-weft [data-portable-panel] button {white-space:normal;overflow-wrap:anywhere;min-height:38px}
+#jump-weft [data-portable-panel] .wf-patches button {padding:8px;font-size:13px}
+#jump-weft [data-portable-panel] .wf-load {grid-template-columns:repeat(auto-fit,minmax(min(120px,100%),1fr));gap:8px}
+#jump-weft [data-portable-panel] .wf-load button {height:auto;min-height:72px;flex-direction:column}
+#jump-weft [data-portable-panel] .wf-gantt button {grid-template-columns:minmax(0,1fr) minmax(0,1.75fr);min-height:54px}
+#jump-weft [data-portable-panel] .wf-gantt button>span:first-child {display:grid;gap:3px;padding-block:5px}
+#jump-weft [data-portable-panel] .wf-track {display:flex;align-self:stretch;height:auto}
+#jump-weft [data-portable-panel] .wf-track::before {display:none}
+#jump-weft [data-portable-panel] .wf-track i {position:absolute;top:calc(50% - 6px)}
+#jump-weft [data-portable-panel] .wf-flow {align-items:start}
+#jump-weft [data-portable-panel] .wf-flow svg {height:calc(var(--lanes)*46px)}
+#jump-weft [data-portable-panel] .wf-ports {grid-template-rows:none;grid-auto-rows:46px}
+#jump-weft [data-portable-panel] .wf-ports span {
+  display:flex;gap:5px;justify-content:space-between;padding-inline:4px;font-size:12px;overflow-wrap:anywhere;
+  line-height:1.35;max-height:40px;overflow:hidden;
+}
+#jump-weft [data-portable-panel] .wf-index {display:flex;gap:4px;flex-wrap:wrap}
+#jump-weft [data-portable-panel] .wf-index button {padding:5px 8px;flex-wrap:wrap}
+#jump-weft [data-portable-panel] .wf-graph {display:grid;gap:10px;grid-template-columns:1fr;grid-template-rows:none}
+#jump-weft [data-portable-panel] .wf-graph button {
+  grid-area:auto;grid-template-columns:minmax(0,1fr) 14px minmax(0,1fr);display:grid;min-height:44px;padding:10px;
+}
+#jump-weft [data-portable-panel] .wf-graph span {justify-content:center}
+#jump-weft [data-portable-panel] .wf-viewport {overflow:auto}
+#jump-weft [data-portable-panel] .wf-ridge {min-width:calc(var(--count)*62px);height:auto;align-items:stretch}
+#jump-weft [data-portable-panel] .wf-ridge button {min-width:0;padding-top:138px;align-items:start}
+#jump-weft [data-portable-panel] .wf-ridge span {display:grid}
+#jump-weft [data-portable-panel] button[data-static] {opacity:1;cursor:default}

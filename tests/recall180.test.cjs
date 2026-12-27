@@ -19,9 +19,13 @@ test("同一可见关系允许操作与数据关系共同召回，所有来源�
   assert(result.candidates[0].sources.includes("relation:dimensions/pick"));
   assert.deepEqual(result.candidates[1].sources,["relation:dimensions/pick"]);
   assert(result.candidates.every(c=>c.partial));
-  assert.deepEqual(result.checked,["ui-table","ui-matrix"]);
-  const full=result.plans.filter(p=>p.fit==="full");
-  assert.equal(full.length,2);
+  assert.deepEqual(result.checked,["ui-table","ui-matrix","ui-allocation"]);
+  assert.equal(result.plans.filter(p=>p.fit==="full").length,0,"未核实单位时不能承诺完整拣配");
+  const verified=lib.match({...input,sameUnit:true});
+  const full=verified.plans.filter(p=>p.fit==="full");
+  assert.equal(full.length,3);
+  assert.equal(full.filter(p=>p.component==="ui-table").length,2);
+  assert.equal(full.filter(p=>p.component==="ui-allocation").length,1);
   assert(full.every(p=>p.evidence.includes("available")));
   assert.equal(result.plans.find(p=>p.id==="ui-matrix").fit,"partial");
   for(const ctx of [{permission:"none"},{hiddenFields:["规格"]},{hiddenFields:["available"]},{visible:false}])
@@ -69,7 +73,7 @@ test("四类业务方案贯通发现、排序与真实渲染，屏宽变化不�
   const ro=indexed(select(evidence,{access:"read"}));
   assert.deepEqual(ro.queue.plans[0].rowActionKeys,["open"]);
   const report=lib.funnel([rows.picking,rows.picking]);
-  assert.equal(report.candidates,2);
+  assert.equal(report.candidates,3);
   assert.equal(report.slots.partialOnly,2);
   assert.equal(report.plans.multiple,2);
 });

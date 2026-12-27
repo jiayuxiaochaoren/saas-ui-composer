@@ -6,7 +6,8 @@ export function control(id, p = {}, { esc, icon, button, render }) {
   const attr = (key, value) => value == null ? "" : ` ${key}="${esc(value)}"`;
   const formAttrs = attr("name",p.name) + attr("form",p.form) + (p.required ? " required" : "");
   const act = (value,row) => attr("data-act",typeof value==="function" ? value(row) : value);
-  const primary = action => action?.action && action.label
+  const visible = part => part && part.visible!==false && part.authorized!==false;
+  const primary = action => visible(action) && action.action && action.label
     ? button(action.action, action.value ?? 0, esc(action.label), 'class="lime"' + disabled(p.disabled || action.disabled))
     : "";
 
@@ -21,17 +22,28 @@ export function control(id, p = {}, { esc, icon, button, render }) {
       const options = choices.map((choice, i) => typeof choice === "object" && choice !== null
         ? choice : { value: i, label: choice });
       if (all != null) options.unshift({ value: -1, label: all });
+      const chosen = p.multiple && Array.isArray(value) ? value.map(String) : [String(value)];
       const items = options.map(option => {
-        const selected = String(value) === String(option.value) ? " selected" : "";
+        const selected = chosen.includes(String(option.value)) ? " selected" : "";
         return `<option value="${esc(option.value)}"${selected}${disabled(option.disabled)}>${esc(option.label)}</option>`;
       }).join("");
-      return `<select id="${esc(id)}" aria-label="${esc(label)}"${formAttrs}${disabled(p.disabled || !options.length)}>${items}</select>`;
+      const select = `<select id="${esc(id)}" aria-label="${esc(label)}"${formAttrs}${p.multiple?" multiple":""}${disabled(p.disabled || !options.length)}>${items}</select>`;
+      if (!p.enhanced) return select;
+      const media = options.map(o=>`<template><span class="oe-copy">${typeof o.pictureHTML==="function"?o.pictureHTML(o,{esc}):""}<span><b>${esc(o.label)}</b>${o.description?`<small>${esc(o.description)}</small>`:""}</span></span></template>`).join("");
+      return `<div class="oe-editor oe-choice${p.showLabel?" orbit-field":""}" data-oe="select"${p.searchable?" data-search":""}${attr("data-placeholder",p.placeholder)}>${p.showLabel?`<span>${esc(label)}</span>`:""}${select}${media}<small class="oe-error" aria-live="polite"></small></div>`;
     }
 
     case "ui-field": {
       const kind=p.type || "text";
+      if (kind==="date-range") {
+        if (!p.name || !p.endName || p.name===p.endName) throw new TypeError("日期范围需要不同的 name 与 endName");
+        const pair=Array.isArray(p.value)?p.value:[p.value,p.endValue];
+        const start=control(id,{...p,type:"date",value:pair[0],label:p.label??"开始日期",enhanced:true},{esc});
+        const end=control(id,{...p,type:"date",id:p.endId,name:p.endName,value:pair[1],label:p.endLabel??"结束日期",enhanced:true},{esc});
+        return `<div class="oe-range">${start}${end}</div>`;
+      }
       const type=["quantity","money"].includes(kind) ? "number" : kind;
-      if (!["text","number","date","email","tel","url","time"].includes(type))
+      if (!["text","number","date","email","tel","url","time","datetime-local"].includes(type))
         throw new TypeError("不支持的字段类型 " + kind);
       const attrs=formAttrs+attr("id",p.id)+attr("placeholder",p.placeholder)+attr("autocomplete",p.autocomplete)
         +attr("min",p.min)+attr("max",p.max)+attr("step",p.step ?? (kind==="money" ? 0.01 : undefined))
@@ -40,12 +52,18 @@ export function control(id, p = {}, { esc, icon, button, render }) {
       // Only the submitted FormData copy may opt in to integer minor units.
       const asCents=kind==="money" && p.submitUnit==="cents";
       const label=p.label??p.name??"输入";
+      if (p.enhanced) {
+        const prefix=p.prefix??"";
+        return `<div class="orbit-field oe-editor" data-oe="${esc(kind)}"><span>${esc(label)}</span><div class="oe-shell">${prefix?`<span aria-hidden="true">${esc(prefix)}</span>`:""}<input type="${type}" aria-label="${esc(label)}" data-kind="${esc(kind)}"${asCents?' data-to-cents=""':""}${attrs} value="${esc(p.value??"")}">${p.unit?`<span>${esc(p.unit)}</span>`:""}</div><small class="oe-error" aria-live="polite"></small></div>`;
+      }
       return `<label class="orbit-field"><span>${esc(label)}</span><input type="${type}" data-kind="${esc(kind)}"${asCents?' data-to-cents=""':""}${attrs} value="${esc(p.value??"")}"></label>`;
     }
 
     case "ui-matrix": {
-      const dims=p.dimensions||[], label=p.label||"分项数量";
-      if(!Array.isArray(dims)) throw new TypeError("dimensions 需要数组");
+      const source=p.dimensions||[], label=p.label||"分项数量";
+      if(!Array.isArray(source)) throw new TypeError("dimensions 需要数组");
+      const dims=source.filter(visible);
+      if(!visible(p) || source.length && !dims.length)return "";
       const edit=p.editable && !p.readOnly;
       const compare=p.compare || dims.some(d=>d.requiredQty!==undefined || d.availableQty!==undefined);
       if(compare && edit) throw new TypeError("需求核对为只读，请将实发数量放到独立编辑组");
@@ -65,7 +83,7 @@ export function control(id, p = {}, { esc, icon, button, render }) {
         }
         if(!edit) return `<div><span>${esc(d.label??key??"")}</span><strong>${esc(d.value??"—")}</strong></div>`;
         return render("ui-field",{min:p.min??0,max:p.max,step:p.step??1,required:p.required,form:p.form,
-          ...d,type:"quantity",name:key,disabled:p.disabled||d.disabled});
+          enhanced:p.enhanced,...d,type:"quantity",name:key,disabled:p.disabled||d.disabled});
       }).join("");
       const grid=`<div class="orbit-cells">${cells}</div>`;
       if(!edit) return `<div class="orbit-matrix" role="group" aria-label="${esc(label)}">${grid}</div>`;
@@ -73,10 +91,19 @@ export function control(id, p = {}, { esc, icon, button, render }) {
     }
 
     case "ui-actions": {
-      const items=(p.actions||[]).filter(a=>a && a.action && a.label && a.visible!==false && a.authorized!==false && (!p.readOnly || a.readOnly===true));
-      const buttons=items.map(a=>button(a.action,a.value??p.value??"",esc(a.label),
-        (a.primary?'class="lime"':"")+(a.readOnly===true?' data-navigation=""':"")+act(a.act,a)
-        +disabled(p.disabled||p.busy||a.disabled))).join("");
+      if(!visible(p))return "";
+      const items=(p.actions||[]).filter(a=>visible(a) && a.label && (a.action || a.type==="submit") &&
+        (a.type==="submit" ? !p.readOnly && !a.readOnly : !p.readOnly || a.readOnly===true));
+      const buttons=items.map(a=>{
+        const attrs=(a.primary?' class="lime"':"")+attr("form",a.form??p.form)+disabled(p.disabled||p.busy||a.disabled);
+        // Native submission has exactly one owner. In particular do not also
+        // send a delegated click request or intercept constraint validation.
+        if(a.type==="submit")return `<button type="submit"${attrs}${attr("name",a.name)}${attr("value",a.value??a.action)}>${esc(a.label)}</button>`;
+        const summary=a.description==null?"":`<small>${esc(a.description)}</small>`;
+        const status=visible(a.status)?render("ui-status",a.status):"";
+        const content=summary||status?`<span><b>${esc(a.label)}</b>${summary}</span>${status}`:esc(a.label);
+        return button(a.action,a.value??p.value??"",content,attrs+(a.readOnly===true?' data-navigation=""':"")+act(a.act,a));
+      }).join("");
       if(!buttons) return "";
       return `<div class="orbit-actions" role="group" aria-label="${esc(p.label??"可用操作")}" aria-busy="${!!p.busy}">${buttons}</div>`;
     }
@@ -95,7 +122,7 @@ export function control(id, p = {}, { esc, icon, button, render }) {
 
     case "ui-filters": {
       const { search, select, chips = [], resetLabel = "重置" } = p;
-      const field = (type, props) => props ? render(type, { ...props, disabled: p.disabled || props.disabled }) : "";
+      const field = (type, props) => props ? render(type, { enhanced:p.enhanced, ...props, disabled: p.disabled || props.disabled }) : "";
       const clear = chips.map(chip => button("clear", chip.value, esc(chip.label) + icon("x", 14),
         name(chip.ariaLabel ?? "移除" + chip.label + "筛选") + disabled(p.disabled || chip.disabled))).join("");
       const reset = resetLabel ? button("reset", 0, esc(resetLabel), disabled(p.disabled)) : "";
@@ -148,44 +175,66 @@ export function control(id, p = {}, { esc, icon, button, render }) {
             else html=esc(val??"—");
           }
           if (keyed && col.action && col.kind!=="actions") html = button(col.action, key, html, act(col.act,row)+disabled(p.disabled || valueOf(col.disabled)));
-          const mobile=p.mobileLabels ? attr("data-label",col.mobileLabel??col.label??col.ariaLabel??"") : "";
+          const mobile=p.mobileLabels ? attr("data-label",col.mobileLabel??col.label??col.ariaLabel??"")+(col.mobileSpan==="full"?attr("data-span","full"):"") : "";
           return `<td${css(col.className)}${mobile}>${html ?? ""}</td>`;
         }).join("");
         const attrs=keyed ? attr("data-id",key)+(!p.disabled?act(p.rowAct,row):"") : "";
         return `${groupTitle}<tr${attrs}>${cells}</tr>`;
       }).join("");
       const noRows=`<tr><td class="no-orders" colspan="${columns.length}">${esc(empty)}${primary(p.emptyAction)}</td></tr>`;
-      return `<table aria-label="${esc(label)}"><thead><tr>${headers}</tr></thead><tbody>${lines||noRows}</tbody></table>`;
+      // Reflow only a fully labelled, non-sortable table. Column actions
+      // must remain available when the header is needed for sorting.
+      const reflow=p.mobileLayout==="records" && p.mobileLabels && !p.sort &&
+        columns.every(c=>!c.sortable && String(c.mobileLabel??c.label??c.ariaLabel??"").trim());
+      return `<table${reflow?' data-mobile="records"':""} aria-label="${esc(label)}"><thead><tr>${headers}</tr></thead><tbody>${lines||noRows}</tbody></table>`;
     }
 
     case "ui-detail": {
+      if(!visible(p))return "";
       const { item, titleStatus, fields = [], title, note } = p;
-      const status = props => props ? render("ui-status", props) : "";
+      const status = props => visible(props) ? render("ui-status", props) : "";
+      const portable = p.matrices || p.history || p.hideHeading || item?.act || item?.action;
       const content = [];
-      if (title != null || item || fields.length || note || p.bodyHTML || p.primary || p.related || p.actions || p.matrix) {
+      if (title != null || item || fields.length || note || p.bodyHTML || p.primary || p.related || p.actions || p.matrix || portable) {
         const badge = titleStatus ? " " + status(titleStatus) : "";
         const close = p.hideClose?"":button("close", 0, icon("x", 18), name("关闭")+act(p.closeAct));
-        content.push(`<div class="headline"><h2 id="${esc(p._orbitPrefix??"")}receipt-title">${esc(title ?? "详情")}${badge}</h2>${close}</div>`);
-        if (item) {
+        if (!(p.embedded && p.hideHeading)) content.push(`<div class="headline"><h2 id="${esc(p._orbitPrefix??"")}receipt-title">${esc(title ?? "详情")}${badge}</h2>${close}</div>`);
+        if (visible(item)) {
           const picture = typeof item.pictureHTML === "function" ? item.pictureHTML() : "";
           const description = item.description ? `<small>${esc(item.description)}</small>` : "";
-          content.push(`<div class="order-item">${picture}<div><b>${esc(item.name ?? "")}</b>${description}</div>${status(item.status)}</div>`);
+          const text=esc(item.name ?? "");
+          if(item.act||item.action)content.push(button(item.action||"open",item.value??p.value??"",
+            `${picture}<span class="orbit-item-copy"><b>${text}</b>${description}</span>${status(item.status)}`,
+            'class="order-item" data-navigation=""'+act(item.act,item)+disabled(p.disabled||p.busy||item.disabled)));
+          else content.push(`<div class="order-item">${picture}<div><b>${text}</b>${description}</div>${status(item.status)}</div>`);
         }
         if (fields.length) {
-          const pairs = fields.map(([key, value]) => `<div><dt>${esc(key)}</dt><dd>${esc(value ?? "—")}</dd></div>`);
-          content.push(`<dl>${pairs.join("")}</dl>`);
+          const pairs = fields.filter(visible).map(field=>{
+            const [key,value]=Array.isArray(field)?field:[field.label,field.value];
+            return `<div><dt>${esc(key)}</dt><dd>${esc(value ?? "—")}</dd></div>`;
+          });
+          if(pairs.length)content.push(`<dl>${pairs.join("")}</dl>`);
         }
-        if (p.matrix) content.push(render("ui-matrix",{...p.matrix,readOnly:p.readOnly||p.matrix.readOnly}));
-        if (p.related?.length) content.push(render("ui-actions",{region:p.relatedRegion,label:p.relatedLabel||"关联记录",
-          actions:p.related.map(a=>({...a,action:"related",readOnly:true})),readOnly:true,disabled:p.disabled}));
+        if (visible(p.matrix)) content.push(render("ui-matrix",{...p.matrix,readOnly:p.readOnly||p.matrix.readOnly}));
+        const group=(label,html)=>html && label ? `<div class="orbit-record-group"><h3>${esc(label)}</h3>${html}</div>`:html;
+        for(const matrix of (p.matrices||[]).filter(visible)){
+          const dimensions=(matrix.dimensions||[]).filter(visible);
+          if(dimensions.length)content.push(group(matrix.label,render("ui-matrix",{...matrix,dimensions,readOnly:true})));
+        }
+        const related=p.related?.length?render("ui-actions",{region:p.relatedRegion,label:p.relatedLabel||"关联记录",
+          actions:p.related.filter(visible).map(a=>({...a,type:"button",action:"related",readOnly:true})),readOnly:true,disabled:p.disabled,busy:p.busy}):"";
+        if(!portable)content.push(related);
         if (typeof p.bodyHTML === "function") content.push(p.bodyHTML());
         if (note) content.push(`<p>${esc(note)}</p>`);
         if (p.actions?.length) content.push(render("ui-actions",{region:p.actionsRegion,actions:p.actions,readOnly:p.readOnly,busy:p.busy,disabled:p.disabled,value:p.value}));
         else if (!p.readOnly) content.push(primary(p.primary));
         if(p.receipt!=null) content.push(`<p role="status">${esc(p.receipt)}</p>`);
+        if(portable)content.push(group(p.relatedLabel,related||(p.relatedEmpty?`<small>${esc(p.relatedEmpty)}</small>`:"")));
+        const history=(p.history||[]).filter(visible).map(row=>`<li><time>${esc(row.time??"")}</time><span>${esc(row.label??"")}</span></li>`).join("");
+        if(history)content.push(group(p.historyLabel||"历史记录",`<ol class="orbit-history">${history}</ol>`));
       }
       const inner = content.join("");
-      if(p.embedded) return `<section class="orbit-detail">${inner}</section>`;
+      if(p.embedded) return `<section class="orbit-detail"${attr("data-record",p.value)}${portable?' data-portable=""':""}>${inner}</section>`;
       return p.inner ? inner : `<dialog ${p._orbitPrefix?'data-orbit-part="receipt"':'id="receipt"'} aria-labelledby="${esc(p._orbitPrefix??"")}receipt-title">${inner}</dialog>`;
     }
 
@@ -236,5 +285,6 @@ function workflow(p,{esc,button,render,attr,act,disabled,primary}) {
       ${fields?"<dl>"+fields+"</dl>":""}${matrix}${actions}</div>`;
   }).join("");
   const fallback=`<div class="no-orders" role="status">${esc(empty)}${p.readOnly?"":primary(p.emptyAction)}</div>`;
-  return `<div class="orbit-workflow" data-view="${view}" data-layout="${compact?"compact":"auto"}"${entries?attr("role","list")+attr("aria-label",label):""}>${entries||fallback}</div>`;
+  const gallery=view==="gallery" && p.galleryLayout==="balanced" ? ' data-gallery="balanced"' : "";
+  return `<div class="orbit-workflow" data-view="${view}" data-layout="${compact?"compact":"auto"}"${gallery}${entries?attr("role","list")+attr("aria-label",label):""}>${entries||fallback}</div>`;
 }

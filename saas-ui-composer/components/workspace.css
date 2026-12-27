@@ -1,0 +1,23 @@
+/* Opt-in host styles. Keep selection independent of the keyboard focus ring. */
+nav[data-orbit-navigation="flat"] :is(a,button):is(.active,[aria-current="page"]) {
+  border-inline-start:0;
+  border-radius:var(--nav-radius,6px);
+  box-shadow:none;
+  background:var(--nav-selected,var(--tint,color-mix(in srgb,currentColor 9%,transparent)));
+}
+nav[data-orbit-navigation="flat"] :is(a,button):focus-visible {
+  outline:2px solid var(--primary,currentColor);
+  outline-offset:-2px;
+}
+[data-orbit-workspace="queue"] {
+  width:100%;
+  max-width:var(--workspace-limit,1720px);
+  box-sizing:border-box;
+  margin-inline:auto;
+  min-width:0;
+}
+[data-orbit-panel-pair] > [data-orbit-panel] {
+  display:grid;
+  min-width:0;
+  grid-template-columns:minmax(0,1fr);
+}

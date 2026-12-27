@@ -3,6 +3,110 @@
 // but never read or write the live workspace or any other catalog example.
 const orbitWeftKit = (() => {
   const props = typeof originalProps === "undefined" ? {} : originalProps;
+  if (Object.hasOwn(props,"content")) {
+    let active;
+    return {
+      renderItem(id) {
+        active=id==="weft-impact" ? portableReview(props,id) : portablePanel(props,planning,bindStrands);
+        return active.renderItem(id);
+      },
+      bindItem(root){return active.bindItem(root);}
+    };
+  }
+
+  // The group colour follows the order of its first visible record. The host
+  // may bind a date range, a measured row or an edge without other project data.
+  function planning(id,c,rows,{text,key,amount,attrs,requireField}) {
+    const dye=i=>"var(--wf-"+i%4+")";
+    const unit=c.unit==null?"":" "+text(c.unit);
+    if(id==="weft-swatches")return '<div class="wf-members">'+rows.map((r,i)=>{
+      requireField(Number.isSafeInteger(r.completed)&&Number.isSafeInteger(r.total)&&r.total>0&&
+        r.completed>=0&&r.completed<=r.total,"需提供有效的已完成项数与总项数");
+      // Keep the exact ratio. Draw separate stitches for small counts only.
+      const line=r.total<=24 ? '<i class="wf-sewn"></i>'.repeat(r.completed)+'<i></i>'.repeat(r.total-r.completed) :
+        '<i style="opacity:1;background:linear-gradient(to right,var(--surface) '+r.completed/r.total*100+'%,var(--ink) 0)"></i>';
+      return '<div><div class="wf-patches"><button '+attrs(r)+' style="--yarn:'+dye(i)+
+        '"><span>'+text(r.label)+' · '+r.completed+' / '+r.total+'</span><span class="wf-stitches">'+line+
+        '</span></button></div></div>';
+    }).join("")+'</div>';
+    if(id==="weft-load")return '<div class="wf-load">'+rows.map(r=>{
+      requireField(amount(r.used)&&amount(r.capacity)&&r.capacity>0&&r.used<=r.capacity,"需要有效的用量和容量");
+      return '<button '+attrs(r)+' style="--pct:'+r.used/r.capacity*100+'%"><b>'+text(r.label)+
+        '</b><small>'+r.used+' / '+r.capacity+unit+'</small></button>';
+    }).join("")+'</div>';
+    if(id==="weft-gantt"){
+      const {start,end,size,bars}=portableDays(rows);
+      return '<div class="wf-line"><small>'+start+'</small><small>'+end+'</small></div>'+
+        '<div class="wf-gantt" style="--days:'+(size>31 ? 1 : size)+'">'+bars.map(({r,left,width},i)=>
+          '<button '+attrs(r)+'><span><b>'+text(r.label)+'</b><small>'+r.start+' – '+r.end+
+          '</small></span><span class="wf-track"><i style="--yarn:'+dye(i)+';left:'+left+'%;width:'+width+
+          '%"></i></span></button>').join("")+'</div>';
+    }
+    if(id==="weft-ridge"){
+      requireField(rows.length>1&&rows.every(r=>amount(r.value)),"需提供至少两个非负读数");
+      const peak=rows.reduce((n,r)=>Math.max(n,r.value),0)||1;
+      const y=r=>129-115*r.value/peak;
+      const points=rows.map((r,i)=>(i+.5)*1000/rows.length+","+y(r)).join(" ");
+      const current=rows.find(r=>r.id===props.selected) || rows.at(-1);
+      return '<div class="wf-line"><b>'+text(current.label)+'</b><strong>'+current.value+unit+'</strong></div>'+
+        '<div class="wf-viewport"><div class="wf-ridge" style="--count:'+rows.length+'">'+
+        '<svg viewBox="0 0 1000 136" preserveAspectRatio="none" aria-hidden="true"><defs>'+
+        '<pattern id="wf-twill" width="7" height="7" patternUnits="userSpaceOnUse">'+
+        '<path d="M0 7L7 0" stroke="var(--surface)" stroke-opacity=".3"/></pattern></defs>'+
+        [31,64,96,129].map(n=>'<path d="M0 '+n+'H1000" stroke="var(--line)" stroke-dasharray="4 6"/>').join("")+
+        [dye(0),"url(#wf-twill)"].map(fill=>'<polygon points="0,129 '+points+' 1000,129" fill="'+fill+'"/>').join("")+
+        '</svg>'+rows.map(r=>'<button '+attrs(r)+' style="--y:'+y(r)+'px" title="'+text(r.label)+' · '+r.value+unit+
+          '"><i></i><span>'+text(r.label)+'<small>'+r.value+'</small></span></button>').join("")+'</div></div>';
+    }
+    if(id==="weft-flow"){
+      requireField(rows.every(r=>key(r.from)&&key(r.to)),"需提供起点和终点");
+      const left=[...new Set(rows.map(r=>r.from))], right=[...new Set(rows.map(r=>r.to))];
+      const n=Math.max(left.length,right.length);
+      const counts=(list,k)=>list.map(name=>rows.filter(r=>r[k]===name));
+      const a=counts(left,"from"),b=counts(right,"to");
+      const pitch=Math.min(9,33/Math.max(...a.map(l=>l.length),...b.map(l=>l.length)));
+      function end(bucket,i,r) {
+        const list=bucket[i];
+        return i*40+20+(list.indexOf(r)-(list.length-1)/2)*pitch;
+      }
+      const ports=(list,k)=>'<div class="wf-ports">'+list.map((v,i)=>
+        '<span title="'+text(v)+'">'+text(v)+'<b>'+rows.filter(r=>r[k]===v).length+'</b></span>').join("")+'</div>';
+      const strands=rows.map((r,i)=>{
+        const x=left.indexOf(r.from),y=end(a,x,r),z=end(b,right.indexOf(r.to),r);
+        const d="M0 "+y+"H50 C370 "+y+" 430 "+z+" 750 "+z+"H800";
+        return '<g data-strand="'+i+'"><path d="'+d+'" stroke="var(--surface)" stroke-width="'+pitch+
+          '"/><path d="'+d+'" stroke="'+dye(x)+'" stroke-width="'+pitch*.83+'"/>'+
+          '<path d="'+d+'" stroke="var(--ink)" class="wf-trace" stroke-width="2"/></g>';
+      });
+      return '<div class="wf-flow" style="--lanes:'+n+'">'+ports(left,"from")+
+        '<svg viewBox="0 0 800 '+n*40+'" preserveAspectRatio="none" fill="none" aria-hidden="true">'+
+        strands.join("")+'</svg>'+ports(right,"to")+'</div><div class="wf-index">'+rows.map((r,i)=>
+          '<button '+attrs(r)+' data-flow="'+i+'"><i class="wf-thread" style="--yarn:'+dye(left.indexOf(r.from))+
+          '"></i>'+text(r.label)+'<small>'+text(r.from)+' → '+text(r.to)+'</small></button>').join("")+'</div>';
+    }
+    if(id==="weft-deps") {
+      const tasks=new Map(rows.map(r=>[r.id,r]));
+      const visited=new Set(),pending=new Set();
+      function visit(r) {
+        if(visited.has(r))return;
+        requireField(!pending.has(r)&&Array.isArray(r.deps)&&new Set(r.deps).size===r.deps.length &&
+          r.deps.every(d=>tasks.has(d)),"依赖必须可见且唯一，不能包含循环");
+        pending.add(r);
+        r.deps.forEach(d=>visit(tasks.get(d)));
+        pending.delete(r);visited.add(r);
+      }
+      rows.forEach(visit);
+      return '<div class="wf-graph">'+rows.map(r=>
+        '<button '+attrs(r)+'><span>'+r.deps.map(k=>text(tasks.get(k).label)).join("、")+
+        '</span>'+icon("ArrowRight",15)+'<b>'+text(r.label)+'</b></button>').join("")+'</div>';
+    }
+    throw TypeError("此组件需要阶段记录或项目日历");
+  }
+  function bindStrands(root){
+    const nodes=root.querySelectorAll("[data-strand]");
+    for(const n of nodes) n.onclick=()=>root.querySelector('[data-flow="'+n.dataset.strand+'"]')?.click();
+    return ()=>nodes.forEach(n=>n.onclick=null);
+  }
   const data = props.data;
   const emit = (type,detail) => {
     if (typeof originalEmit === "function") originalEmit(type,detail);

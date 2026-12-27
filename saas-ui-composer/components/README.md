@@ -1,5 +1,7 @@
 # Orbit 组件参考原件
 
+[按关系选型与跨业务接入](transfer185.md) · [跨业务卡片与图册](portable-visuals.md) · [对象详情、操作区与集合](portable-detail.md) · [同排面板与布局验收](../references/page-quality.md)
+
 [组件参考](../assets/orbit.html?tool=library)负责展示。这里的 ES 模块使用同一份组件模板、图形、样式和交互。在另一个网站上运行只需本目录或按需导出的文件，无须加载 Orbit 页面、访问网络或安装前端框架。
 
 ## 在项目中使用
@@ -88,3 +90,7 @@ const stage = renderBusiness("ui-status", {
 | 图标浏览和导出 | `icons` 使用参考页的 Phosphor 图形，切换四种字重后点击图标，宿主接收 `download {name, type, content}`。 |
 
 完整索引见[原件清单](manifest.json)。同一组件只维护一份原始实现，源码仓库的 `scripts/build-sample.cjs` 同时生成离线体验页与 `original/` 中的组件模块。修改组件时回到对应的参考页源文件，手写的独立挂载适配在 `original/runtime.mjs`。
+
+[五种独立业务流程](workflows.md)支持公开数据、权限与回执接口。原件覆盖不到的内容参照[项目定制](../references/content-and-portfolio.md)。双读数排行按件数排序时用 `sort:1,followSort:true`，件数加粗，金额保留为辅助读数，金额占比需单独标明。
+
+窄屏下需要逐条核对记录时，给 `ui-table` 传入 `mobileLabels:true, mobileLayout:"records"`。每列保留表头，可用 `mobileLabel` 缩短标签，长字段可设置 `mobileSpan:"full"` 独占一行。缺少标签或表头承担排序操作时保留普通表格。`dc-money` 在卡片数量较多且金额能放下时可用 `compactPairs:true`，在手机上按两列紧凑排列。测试时需同时核对最长金额、币种、聚焦轮廓和点击范围。

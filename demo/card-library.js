@@ -38,6 +38,134 @@ const orbitCardLibrary = (() => {
     ["dc-summary", "AI 摘要卡", "丝带 流线 交接 队列 洞察 处理", "MessageSquare"],
   ].map(([id, title, keywords, icon]) => ({ id, title, keywords, icon }));
 
+  // Explicit content binds business-neutral data before any demo fixtures exist.
+  if (Object.hasOwn(props, "content"))
+    return portableView(props,renderMetric,bindMetrics);
+  // Reuse each surface and its measuring logic, without initializing the
+  // fleet, service desk or example payment ledger.
+  function businessMetric(id,c,{text,key,records,command,visible}){
+    if(!key(c.label))throw TypeError("请提供标题");
+    const open=r=>r.action?.readOnly===true && c.navigate!==false ? command(r) : null;
+    const stage=body=>`<div class="dc-stage" style="overflow-wrap:anywhere">${body}</div>`;
+    const tile=body=>stage(`<div class="dc-overview" style="grid-template-columns:minmax(0,1fr)">${body}</div>`);
+    const empty=stage('<div class="dc-tile" role="status">暂无数据</div>');
+    const unit=text(c.unit);
+    if(id==="dc-capacity"){
+      if(!validNumber(c.value)||!validNumber(c.capacity)||!c.capacity||c.value>c.capacity)
+        throw RangeError("容量必须大于零且不能小于用量");
+      return tile(capacityCard({used:c.value,capacity:c.capacity,label:c.label,unit:c.unit??""},true));
+    }
+    if(id==="dc-flag"){
+      if(!Number.isSafeInteger(c.value)||c.value<0||!key(c.id))throw TypeError("计数需要稳定键和非负整数");
+      const a=open(c);
+      return tile(`<button ${a?.attrs??'type="button" tabindex="-1" style="cursor:default"'} class="dc-tile" id="dc-flag" ${c.value===0?"data-clear":""}>
+        <span class="dc-line"><i>${metricIcon("timer")}</i>${a?`<span>${a.label} ${ph("arrow-right",14)}</span>`:""}</span>
+        <span>${text(c.label)}</span><strong>${String(c.value).padStart(2,"0")}</strong><small>${text(c.note)}</small></button>`);
+    }
+    if(id==="dc-volume"||id==="dc-wait"){
+      const s=c.series;
+      if(!Array.isArray(s)||s.length>31||!s.every(p=>key(p?.label)&&validNumber(p.value)&&visible(p)))
+        throw TypeError("请提供最多31个按序可见的非负读数");
+      if(!s.length)return empty;
+      const points=s.map(p=>p.value), max=Math.max(...points);
+      if(id==="dc-volume"){
+        if(c.additive===false)throw TypeError("不可加总的指标不能显示累计量");
+        const sum=points.reduce((a,b)=>a+b,0);
+        if(!Number.isFinite(sum))throw RangeError("累计量超出范围");
+        return tile(`<section class="dc-tile" id="dc-volume" tabindex="-1" aria-label="${text(c.label)}">
+          <div class="dc-line"><i>${metricIcon("chart-bar")}</i><small>${text(s[0].label)} – ${text(s.at(-1).label)}</small></div>
+          <span>${text(c.label)}</span><strong>${sum.toLocaleString("zh-CN",{maximumFractionDigits:12})}<em>${unit}</em></strong>
+          <small>峰值 ${max} ${unit} · ${text(s[points.indexOf(max)].label)}</small>${s.length>1?spark(points.map(v=>[v,0]),true):""}</section>`);
+      }
+      const last=s.at(-1);
+      return stage(`<section id="dc-wait" class="dc-tile" aria-label="${text(c.label)}">
+      <div class="dc-line"><h3>${text(c.label)}</h3><small>峰值 ${max} ${unit}</small></div>
+      <div class="dc-clock"><strong>${last.value}</strong><span>${unit}<small>${text(last.label)}</small></span></div>
+      <div class="dc-dots" style="grid-template-columns:repeat(${s.length},minmax(28px,1fr));overflow-x:auto" role="group" aria-label="${text(c.label)}">
+      ${s.map((r,i)=>`<button type="button" data-reading="${i}" aria-pressed="${r===last}" aria-label="${text(r.label)} · ${r.value} ${unit}">
+        <span aria-hidden="true">${Array.from({length:max?Math.ceil(r.value/max*12):0},(_,k)=>`<i style="--tone:${(1-k/16).toFixed(2)}"></i>`).join("")}</span>
+        <small>${text(r.label)}</small></button>`).join("")}</div></section>`);
+    }
+    if(!Array.isArray(c.rows))throw TypeError("缺少记录");
+    const entries=records(c.rows.map(r=>({...r,label:r?.title??r?.label})));
+    if(!entries.length)return empty;
+    if(id==="dc-money"){
+      if(!entries.every(r=>validNumber(r.value)))throw TypeError("需要非负分组数据");
+      return stage(`<div id="dc-money" role="group" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr))" aria-label="${text(c.label)}">${money(entries,open,unit)}</div>`);
+    }
+    if(id!=="dc-summary")throw TypeError("未知的指标原件");
+    const current=entries.find(r=>r.id===c.selectedId)??entries.find(r=>!r.disabled&&!r.busy)??entries[0];
+    const lines=entries.map(r=>{
+      const a=open(r), sub=[r.owner,r.status].filter(v=>v!=null).join(" · ");
+      return `<button ${a?.attrs??'type="button"'+(r.disabled||r.busy?" disabled":"")} data-overview="${text(r.description)}" aria-pressed="${current===r}" aria-controls="dc-reason">
+       <i aria-hidden="true"></i><span><b>${text(r.label)}</b><small>${text(sub)}</small></span><span class="dc-age">${text(r.time)}</span></button>`;
+    }).join("");
+    return stage(`<section id="dc-summary" aria-label="${text(c.label)}"><div class="dc-line"><h3>${ph("stack",21)}${text(c.label)}</h3><small>${text(c.subtitle)}</small></div>
+      <div class="dc-hero"><strong>${String(entries.length).padStart(2,"0")}</strong><span>${unit||"条记录"}</span></div>
+      ${ribbon()}<div class="dc-queue" role="group" aria-label="${text(c.label)}">${lines}</div><p id="dc-reason">${text(current.description)}</p></section>`);
+  }
+  function bindMetrics(root){
+    const nodes=[...root.querySelectorAll("button[data-reading],button[data-overview]")];
+    function select({currentTarget:el}){
+      if(el.disabled||props.disabled||props.busy||props.content.busy||props.content.disabled)return;
+      nodes.forEach(b=>b.setAttribute("aria-pressed",String(b===el)));
+      if(el.hasAttribute("data-reading")){
+        const r=props.content.series[Number(el.dataset.reading)];
+        root.querySelector(".dc-clock strong").textContent=r.value;
+        root.querySelector(".dc-clock small").textContent=r.label;
+      }else root.querySelector("#dc-reason").textContent=el.dataset.overview;
+    }
+    nodes.forEach(b=>b.addEventListener("click",select));
+    return ()=>nodes.forEach(b=>b.removeEventListener("click",select));
+  }
+  function renderMetric(id,c,tools) {
+    if(id.startsWith("dc-"))return businessMetric(id,c,tools);
+    const {text,key,command}=tools;
+    if (!patterns.some(([kind]) => id === "card-" + kind))
+      throw TypeError("此卡片未定义 content 接口");
+    if (!key(c.label) || !key(c.value) || (c.id != null && !key(c.id)))
+      throw TypeError("指标需要 label、value 和可选的有效 id");
+    const action = command(c);
+    const cutout = id === "card-cutout", glow = id === "card-glow";
+    const caption = c.note == null ? "" : `<span class="dsx-caption">${text(c.note)}</span>`;
+    let suffix = text(c.unit), meter = "", plot = "", power = 0.8;
+    if (c.capacity != null) {
+      if (!(cutout || glow) || !validNumber(c.capacity) || c.capacity === 0 ||
+          !validNumber(c.value) || c.value > c.capacity)
+        throw RangeError("刻度仅用于异形与光晕卡，须满足 0 ≤ value ≤ capacity 且 capacity > 0");
+      power = c.value / c.capacity;
+      suffix = `/ ${text(c.capacity)} ${suffix}`;
+      const ticks = Number.isInteger(c.capacity) ? Math.min(c.capacity, 24) : 24;
+      meter = `<span class="dsx-meter" aria-hidden="true">${Array.from({length:ticks}, (_,i) =>
+        `<i${i < Math.round(power * ticks) ? " data-free" : ""}></i>`).join("")}</span>`;
+    }
+    if (id === "card-gradient" || id === "card-integrated") {
+      if (!Array.isArray(c.series) || !c.series.length || c.series.length > 31 ||
+          !c.series.every(p => key(p?.label) && validNumber(p.value)))
+        throw TypeError("趋势需要 1 至 31 个含 label 和非负 value 的观测点");
+      const points = c.series.map(p => p.value);
+      const peak = Math.max(...points) || 1;
+      const summary = text(c.series.map(p => p.label + " " + p.value).join("、"));
+      plot = id === "card-gradient"
+        ? `<div class="dsx-bars" role="img" aria-label="${summary}">${points.map(v =>
+          `<i style="height:${v / peak * 100}%"></i>`).join("")}</div>`
+        : `<div class="dsx-plot" role="img" aria-label="${summary}">${curveSvg(points, i => 100 - points[i] / peak * 82)}</div>`;
+    } else if (c.series != null) throw TypeError("序列仅适用于渐变卡和融合卡");
+    const button = action
+      ? `<button ${action.attrs} class="dsx-command">${action.label} ${cutout ? "" : ph("arrow-right",16)}</button>`
+      : "";
+    const corner = cutout
+      ? `<span class="dc-skin" aria-hidden="true"><i></i></span><span class="dsx-car">${button}</span><span aria-hidden="true" class="dc-entry">${ph(action ? "arrow-up-right" : "chart-bar",22)}</span>`
+      : button;
+    return `<div class="dc-stage"><div class="dsx-grid dsx-content">
+      <article id="${id}" aria-label="${text(c.label)}"><div class="dsx-face" style="--power:${power}">
+        ${id === "card-texture" ? bankPattern() : ""}
+        <div class="dsx-head">${text(c.label)}</div>
+        <div class="dsx-value"><strong>${text(c.value)}</strong>${suffix ? `<span>${suffix}</span>` : ""}</div>
+        ${caption}${meter}${corner}${plot}
+      </div></article></div></div>`;
+  }
+
   // Completed 1-hour intervals. The weighted average is computed from sessions, not samples.
   // Daily counts are a separate contract. Never infer a time unit from the array length.
   const daily = props.daily != null;
@@ -95,8 +223,7 @@ const orbitCardLibrary = (() => {
       })
     );
   }
-  function money() {
-    const entries = ledger();
+  function money(entries=ledger(),open,unit) {
     const disabled = !keyed(entries);
     return entries
       .map(({ id, label, count, value, previous, note }, i) => {
@@ -109,19 +236,21 @@ const orbitCardLibrary = (() => {
             ? "—"
             : `${ph(diff < 0 ? "arrow-down-right" : "arrow-up-right", 15)}${Math.abs(diff).toFixed(1)}%`;
         const selected = props.selectedId == null ? "" : ` aria-pressed="${id === props.selectedId}"`;
-        return `<button type="button" data-dc-type="${safe(id)}" data-entry="${i}" title="查看${safe(label)}明细" class="dc-account"${selected}${disabled ? " disabled" : ""}>
+        const attrs=open ? open(entries[i])?.attrs ?? 'type="button" tabindex="-1" style="cursor:default"' : 'type="button"';
+        return `<button ${attrs} data-dc-type="${safe(id)}" data-entry="${i}" title="查看${safe(label)}明细" class="dc-account"${selected}${disabled ? " disabled" : ""}>
         <span class="dc-skin" aria-hidden="true"><i></i></span><span class="dc-entry">${ph("arrow-up-right", 22)}</span>
         <span class="dc-name">${safe(label)}${validNumber(count) ? `<small>${count} 笔</small>` : ""}</span>
-        <strong>${Number.isFinite(value) ? currency(value) : "—"}</strong>
-        ${diff !== null || !props.items ? `<span class="dc-change"><b>${delta}</b><span>较上期</span></span>` : note ? `<span class="dc-change">${safe(note)}</span>` : ""}
+        <strong>${Number.isFinite(value) ? open ? value.toLocaleString("zh-CN",{maximumFractionDigits:12})+" "+unit : currency(value) : "—"}</strong>
+        ${diff !== null || !open && !props.items ? `<span class="dc-change"><b>${delta}</b><span>较上期</span></span>` : note ? `<span class="dc-change">${safe(note)}</span>` : ""}
       </button>`;
       })
       .join("");
   }
-  function spark() {
-    const step = 140 / Math.max(1, hours.length - 1);
-    const scale = Math.min(daily ? Infinity : 0.36, 60 / Math.max(1, ...hours.map(([v]) => v)));
-    const points = hours.map(([v], i) => [i * step, 62 - v * scale]);
+  function spark(source, normalized) {
+    const pointsIn = source ?? hours;
+    const step = 140 / Math.max(1, pointsIn.length - 1);
+    const scale = Math.min((normalized ?? daily) ? Infinity : 0.36, 60 / Math.max(1, ...pointsIn.map(([v]) => v)));
+    const points = pointsIn.map(([v], i) => [i * step, 62 - v * scale]);
     const path =
       points.length === 1
         ? `M0 ${points[0][1]}H140`
@@ -256,26 +385,29 @@ const orbitCardLibrary = (() => {
           `<path d="M${42 + i * 4} -2 C${310 - i * 3} ${45 + i}, ${185 + i} ${175 - i * 2}, ${6 + i * 3.6} 211"/>`,
       ).join("")}</svg>`;
   }
-  function arrivalChart() {
+  function curveSvg(points, y, sample = false) {
     // Smooth each interval with horizontal tangents, passing through every sample.
-    const step = 360 / inbound.length;
+    const step = 360 / points.length;
     const x = (i) => step * (i + 0.5);
-    const y = props.values
-      ? (i) => 100 - inbound[i] * (82 / Math.max(1, ...inbound))
-      : (i) => 100 - (inbound[i] - 100) * 0.45;
-    let curve = `M-30 104 Q0 ${y(0)} ${x(0)} ${y(0)}`;
-    for (let i = 1; i < inbound.length; i++) {
+    let curve = `M-30 ${sample ? 104 : y(0)} Q0 ${y(0)} ${x(0)} ${y(0)}`;
+    for (let i = 1; i < points.length; i++) {
       const m = x(i) - step / 2;
       curve += ` C${m} ${y(i - 1)} ${m} ${y(i)} ${x(i)} ${y(i)}`;
     }
-    curve += ` Q360 ${y(inbound.length - 1)} 385 59`;
-    const interval = Math.max(3, Math.ceil(inbound.length / 4));
-    return `<div class="dsx-plot" role="group" aria-label="${safe(props.label ?? "入库时段")}">
-      <svg viewBox="0 0 360 130" preserveAspectRatio="none" class="dsx-chart" aria-hidden="true">
+    curve += ` Q360 ${y(points.length - 1)} 385 ${sample ? 59 : y(points.length - 1)}`;
+    return `<svg viewBox="0 0 360 130" preserveAspectRatio="none" class="dsx-chart" aria-hidden="true">
         <defs><linearGradient id="dsx-area" x2="0" y2="1"><stop stop-color="currentColor" stop-opacity=".4"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs>
         <path d="${curve} V140H-30Z" fill="url(#dsx-area)"/>
         <path d="${curve}" fill="none" stroke="currentColor" stroke-width="2.3" vector-effect="non-scaling-stroke"/>
-      </svg>
+      </svg>`;
+  }
+  function arrivalChart() {
+    const y = props.values
+      ? (i) => 100 - inbound[i] * (82 / Math.max(1, ...inbound))
+      : (i) => 100 - (inbound[i] - 100) * 0.45;
+    const interval = Math.max(3, Math.ceil(inbound.length / 4));
+    return `<div class="dsx-plot" role="group" aria-label="${safe(props.label ?? "入库时段")}">
+      ${curveSvg(inbound, y, true)}
       ${inbound.map((v, i) => `<button type="button" data-hour-index="${i}" style="--point:${(y(i) * 100) / 130}%" aria-pressed="${i === busiest}" aria-label="${stamp(i)} ${safe(props.label ?? "入库")} ${v} ${safe(unit)}" tabindex="${i === busiest ? 0 : -1}"><span>${i % interval === Math.floor(interval / 2) && (inbound.length - i) * 2 >= interval ? stamp(i) : ""}</span></button>`).join("")}
     </div>`;
   }
@@ -532,10 +664,10 @@ const orbitCardLibrary = (() => {
             <span>${safe(props.label ?? "超时待接手")}</span><strong>${padded(props.count ?? cases.length)}</strong><small>${safe(props.note ?? "已等待 15 分钟以上")}</small>
           </button>`;
   }
-  function capacityCard() {
-    const used = props.used ?? 41,
-      limit = props.capacity ?? 50;
-    const label = safe(props.label ?? "坐席占用率"),
+  function capacityCard(input=props,portable=false) {
+    const used = input.used ?? 41,
+      limit = input.capacity ?? 50;
+    const label = safe(input.label ?? "坐席占用率"),
       ratio = used / limit;
     const segments = Array.from({ length: 25 }, (_, i) => {
       const fill = Math.round(Math.min(1, Math.max(0, ratio * 25 - i)) * 100);
@@ -547,8 +679,8 @@ const orbitCardLibrary = (() => {
             : `linear-gradient(to right, var(--dc-spark) ${fill}%, var(--line) ${fill}%)`;
       return `<i style="background:${surface}"></i>`;
     }).join("");
-    return `<section class="dc-tile" id="dc-capacity" tabindex="-1" aria-label="${safe(props.label ?? "坐席使用情况")}">
-            <div class="dc-line"><i>${metricIcon("users-three")}</i><small>${used} / ${limit} ${safe(props.unit ?? "人")}</small></div>
+    return `<section class="dc-tile" id="dc-capacity" tabindex="-1" aria-label="${safe(input.label ?? "坐席使用情况")}">
+            <div class="dc-line"><i>${metricIcon(portable?"stack":"users-three")}</i><small>${used} / ${limit} ${safe(input.unit ?? "人")}</small></div>
             <span>${label}</span><strong>${Math.round(ratio * 100)}<em>%</em></strong>
             <div class="dc-gauge" role="meter" aria-label="${label}" aria-valuemin="0" aria-valuemax="${limit}" aria-valuenow="${used}">${segments}</div>
           </section>`;

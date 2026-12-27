@@ -1,0 +1,24 @@
+/* The original list panel can now hold any number of independent groups. */
+.lib-pairs.lib-content {
+  grid-template-columns: repeat(auto-fit,minmax(min(100%,340px),1fr));
+  overflow-wrap: anywhere;
+}
+.lib-content .lib-between { margin-bottom: 8px; }
+.lib-content .lib-entry {
+  white-space: normal;
+  font-size: 13px;
+  text-align: start;
+  flex-wrap: wrap;
+}
+.lib-content .lib-entry > span:nth-child(2) { flex-basis: min(44%,160px); }
+.lib-content .lib-entry > span:nth-child(2) > * { white-space: normal; }
+.lib-content .lib-readout {
+  display: grid;
+  text-align: end;
+  gap: 3px;
+  margin-left: auto;
+  max-width: 100%;
+  font-variant-numeric: tabular-nums;
+}
+.lib-content .lib-entry button { white-space: normal; max-width: 100%; }
+.lib-content .lib-entry small { color: var(--muted); }

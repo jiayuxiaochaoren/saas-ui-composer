@@ -1,3 +1,41 @@
+// The two portable control labs share key checks and a single-flight save.
+// Do not commit local state on a request alone or after update/destroy.
+const orbitLabInput = (() => {
+  const named = s => typeof s === "string" && !!s.trim();
+  const visible = r => !!r && r.visible !== false && r.authorized !== false;
+  function records(rows) {
+    return Array.isArray(rows) && [...rows].every(r => visible(r) && named(r.label) &&
+      (named(r.id) || Number.isFinite(r.id)) && (r.note == null || named(r.note))) &&
+      new Set(rows.map(r => String(r.id))).size === rows.length;
+  }
+  function writer(props) {
+    const controller = new AbortController();
+    const {signal} = controller;
+    const enabled = props.authorized === true && !props.readOnly && !props.disabled && typeof props.save === "function";
+    let pending = false;
+    return {
+      enabled,
+      get pending() { return pending; },
+      async send(payload, paint, finish) {
+        if (!enabled || pending || signal.aborted) return;
+        pending = true;
+        paint();
+        let ok = false;
+        try {
+          const receipt = await props.save({...payload,signal});
+          ok = receipt?.ok === true;
+        } catch {
+          // An unconfirmed request must leave the last acknowledged state intact.
+        }
+        pending = false;
+        if (!signal.aborted) finish(ok);
+      },
+      dispose: () => controller.abort()
+    };
+  }
+  return {named,visible,records,writer};
+})();
+
 // Fictional floor, local settings only. Reuse the same room state across plan and controls.
 const orbitSpaceLab = (() => {
   const presets = [
@@ -92,8 +130,118 @@ const orbitSpaceLab = (() => {
       </div>
     </section>`;
   }
+  function mountZones(root, props, emit) {
+    const {named, visible, records, writer} = orbitLabInput;
+    const {rows, label, picture} = props.data;
+    if (props.authorized === false || !visible(props.data)) {
+      root.replaceChildren();
+      return;
+    }
+    if (!named(label) || !records(rows)) throw TypeError("请提供分区名称与可见、唯一的分区记录");
+    if (!rows.length) {
+      root.textContent = props.emptyLabel || "暂无分区";
+      return;
+    }
+    const coordinate = n => Number.isFinite(n) && n >= 0 && n <= 100;
+    if (rows.some(r => typeof r.enabled !== "boolean" ||
+      (picture && (!coordinate(r.x) || !coordinate(r.y))))) throw TypeError("分区需提供开关状态，配图时需提供百分比坐标");
+    if (picture != null && (!named(picture.src) || !named(picture.alt) ||
+      !/^(https?:|blob:)$/.test(new URL(picture.src, "https://local.invalid/").protocol)))
+      throw TypeError("请提供有效的分区图与替代文本");
+    root.setAttribute("aria-label",label);
+    const save = writer(props);
+    const num = i => String(i+1).padStart(2,"0");
+    const state = rows.map(r => ({...r}));
+    let selected = Math.max(0,state.findIndex(r => r.id === props.selected));
+    const map = picture ? `<div class="sl-stage"><div class="sl-plan">
+      <img alt="${esc(picture.alt)}" draggable="false">
+      ${state.map((r,i)=>`<button type="button" class="sl-marker" data-sl-pin="${i}" aria-controls="sl-device-panel"
+         style="left:${r.x}%;top:${r.y}%"><span>${num(i)}</span></button>`).join("")}
+    </div></div>` : "";
+    root.innerHTML = `<div class="sl-console sl-zones"><div class="sl-grid">
+      <section class="sl-board">
+        <div class="sl-row sl-floor-head"><h3>${icon("Layers3",20)}${esc(label)}</h3>
+          <div class="sl-summary"><span>已开启 <b></b></span></div>
+        </div>
+        ${map}
+        <div class="sl-rooms" role="group" aria-label="选择区域">
+          ${state.map((r,i)=>`<button type="button" class="sl-room" data-sl-room="${i}" aria-controls="sl-device-panel">
+            <span class="sl-room-id" aria-hidden="true">${num(i)}</span><b>${esc(r.label)}</b>
+            <span class="sl-room-stats"></span><span class="sl-selected">${icon("Check",16)}</span>
+          </button>`).join("")}
+        </div>
+      </section>
+      <section class="sl-inspector" id="sl-device-panel" aria-label="选中区域">
+        <h3 class="sl-name"></h3><small class="sl-sensor"></small>
+        <label class="sl-row sl-lighting"><span></span><input class="ui-switch" type="checkbox" role="switch"></label>
+        <div class="sl-row sl-feedback"><span role="status"></span></div>
+      </section>
+    </div></div>`;
+    const el = s => root.querySelector(s);
+    const toggle = el(".ui-switch");
+    const buttons = root.querySelectorAll("[data-sl-room],[data-sl-pin]");
+    const index = b => Number(b.dataset.slRoom ?? b.dataset.slPin);
+    const writable = row => save.enabled && row.editable === true;
+    const status = r => r.enabled ? "已开启" : "已关闭";
+    const img = el(".sl-plan img");
+    if (img) {
+      // Keep the lightweight switches adjacent to the selectors when the plan
+      // occupies the left panel. A missing image falls back to the two panels.
+      const list = el(".sl-rooms");
+      el(".sl-inspector").prepend(list);
+      img.onerror = () => {
+        el(".sl-stage")?.remove();
+        el(".sl-board").append(list);
+      };
+      img.src = picture.src;
+    }
+    function paint(feedback) {
+      el(".sl-summary b").textContent = state.filter(r => r.enabled).length + " / " + state.length;
+      buttons.forEach(b => {
+        const i = index(b), r = state[i];
+        b.setAttribute("aria-pressed",i === selected);
+        b.setAttribute("aria-label",r.label + "，" + status(r));
+        b.disabled = save.pending;
+        const text = b.querySelector(".sl-room-stats");
+        if (text) text.textContent = status(r);
+      });
+      const row = state[selected];
+      el(".sl-name").textContent = row.label;
+      el(".sl-sensor").textContent = row.note || "";
+      el(".sl-lighting span").textContent = status(row);
+      toggle.checked = row.enabled;
+      toggle.disabled = save.pending || !writable(row);
+      toggle.setAttribute("aria-label",row.label);
+      el("[role=status]").textContent = feedback || (writable(row) ? "" : "只读");
+    }
+    buttons.forEach(button => button.onclick = () => {
+      if (save.pending) return;
+      selected = index(button);
+      paint();
+      emit("select",{id:state[selected].id});
+    });
+    toggle.onchange = () => {
+      const row = state[selected], enabled = toggle.checked;
+      toggle.checked = row.enabled;
+      if (!writable(row) || row.enabled === enabled) return;
+      const request = {action:"toggle",id:row.id,enabled};
+      save.send(request, () => paint("等待确认"), ok => {
+        if (ok) row.enabled = enabled;
+        paint(ok ? "已确认" : "未确认，保留原状态");
+        emit(ok ? "change" : "error",request);
+      });
+    };
+    paint();
+    return () => {
+      save.dispose();
+      buttons.forEach(b => b.onclick = null);
+      toggle.onchange = null;
+      if (img) img.onerror = null;
+    };
+  }
   function mount(root, props = {}, emit = () => {}) {
     const source = props.data;
+    if (source?.kind === "zones") return mountZones(root,props,emit);
     // Anchors and lighting masks belong to the three zones in this exact illustration.
     if (source && (!Array.isArray(source.rooms) || source.rooms.length!==zones.length ||
       !source.rooms.every(r=>r?.id!=null && r.name && Number.isFinite(r.actual) &&

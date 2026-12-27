@@ -12,37 +12,43 @@ const orbitPrecisionKit = (() => {
   const number = (v, fallback) => Number.isFinite(v) ? v : fallback;
   const limit = (v, min, max) => Math.min(max, Math.max(min, v));
   const round = n => Number(n.toFixed(10));
-  const money = (n) => "¥" + n.toLocaleString("zh-CN"),
+  const supplied = ["value","label","min","max","step","unit","unitPrice","totalLabel",
+    "gapSteps","bins","countUnit","symbol","currency"].some(k=>Object.hasOwn(props,k));
+  // Only the no-input catalog example is priced in yuan. Quantities and
+  // intervals can be unitless. A supplied unit price need not imply currency.
+  const money = (n) => (supplied ? String(props.symbol ?? (props.currency ? props.currency+" " : "")) : "¥") + n.toLocaleString("zh-CN",{maximumFractionDigits:10}),
     repeat = (n, f) => Array.from({ length: n }, (_, i) => f(i)).join("");
   const star = `<svg width="31" height="31" viewBox="0 0 32 32" aria-hidden="true"><path d="M14.15 4.5 Q16 .6 17.85 4.5 L21 10.7 L27.5 11.6 Q31.5 12.2 28.5 15.1 L23.9 19.7 L25 26.2 Q25.65 30.5 22.1 28.5 L16 25.25 L9.9 28.5 Q6.35 30.5 7 26.2 L8.1 19.7 L3.5 15.1 Q.5 12.2 4.5 11.6 L11 10.7Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>`;
-  const prices = Array.isArray(props.bins) ? props.bins.map(n => Math.max(0, number(n, 0))) : [2, 4, 5, 6, 4, 9, 11, 14, 10, 8, 6, 9, 13, 9, 5, 6, 9, 8, 6, 4, 5, 3, 3, 2],
+  const prices = Array.isArray(props.bins) ? props.bins.map(n => Math.max(0, number(n, 0))) : supplied ? [] : [2, 4, 5, 6, 4, 9, 11, 14, 10, 8, 6, 9, 13, 9, 5, 6, 9, 8, 6, 4, 5, 3, 3, 2],
     labels = ["很不满意", "不满意", "一般", "满意", "非常满意"];
   const peak = prices.reduce((a, b) => Math.max(a,b), 1);
+  const customShortcut = ["value","label","reserved","defaultKeys"].some(k => Object.hasOwn(props,k));
   const items = [
     {
       id: "pk-quantity",
-      title: "席位步进器",
+      title: supplied ? "数量步进器" : "席位步进器",
       keywords: "计数器 长按 加减 数量 价格 试算 stepper",
       icon: "Users",
-      render: () =>
+      render: () => supplied ?
+        `<div class="pk-line"><span>数量</span><span></span></div><div class="pk-qty"><button type="button" aria-label="减少数量">−</button><input aria-label="数量" type="number" inputmode="decimal"><button type="button" aria-label="增加数量">+</button></div><div class="pk-line"><span>合计</span><output></output></div>` :
         `<div class="pk-line"><span>团队版 · 月付</span><span>¥89 / 席</span></div><div class="pk-qty"><button type="button" aria-label="减少席位">−</button><input aria-label="席位数" type="number" min="1" max="100" inputmode="numeric" value="12"><button type="button" aria-label="增加席位">+</button></div><div class="pk-line"><span>每月合计</span><output></output></div>`,
     },
     {
       id: "pk-price",
-      title: "双端价格区间",
+      title: supplied ? "数值区间" : "双端价格区间",
       keywords: "价格范围 筛选 双滑块 分布区间 价格过滤 range slider",
       icon: "SlidersHorizontal",
       render: () => `<div class="pk-line"><output></output><span class="pk-hits"></span></div>
 <div class="pk-distribution" aria-hidden="true">${prices.map((x) => `<i style="height:${(x / peak) * 100}%"></i>`).join("")}</div>
-<div class="pk-track"><div class="pk-rail"></div>${["最低价格", "最高价格"].map((s) => `<button type="button" role="slider" aria-label="${s}"></button>`).join("")}</div>
-<div class="pk-line"><span>¥0</span><button class="plain pk-all" type="button">全部价格</button><span>¥2,400</span></div>`,
+<div class="pk-track"><div class="pk-rail"></div>${(supplied?["下限","上限"]:["最低价格","最高价格"]).map((s) => `<button type="button" role="slider" aria-label="${s}"></button>`).join("")}</div>
+<div class="pk-line"><span></span><button class="plain pk-all" type="button">${supplied?"全部范围":"全部价格"}</button><span></span></div>`,
     },
     {
       id: "pk-aspect",
-      title: "导出比例锁",
+      title: Object.hasOwn(props,"content") ? "尺寸联动" : "导出比例锁",
       keywords: "锁定 宽高 联动 数字 尺寸 像素 aspect lock",
       icon: "Expand",
-      render: () => `<div class="pk-art"><span><b></b></span></div><div class="pk-pixels">
+      render: () => Object.hasOwn(props,"content") ? dimensions() : `<div class="pk-art"><span><b></b></span></div><div class="pk-pixels">
 <label>宽<input type="number" min="1" max="8192" aria-label="宽度像素" inputmode="numeric" value="1920"></label>
 <button type="button" aria-label="锁定宽高比" title="锁定宽高比"></button>
 <label>高<input type="number" min="1" max="8192" aria-label="高度像素" inputmode="numeric" value="1080"></label></div>
@@ -50,10 +56,10 @@ const orbitPrecisionKit = (() => {
     },
     {
       id: "pk-storage",
-      title: "容量换算",
+      title: Object.hasOwn(props,"content") ? "容量读数" : "容量换算",
       keywords: "单位 存储 流量 换算 容量 配额 二进制 unit toggle",
       icon: "Database",
-      render: () => `<div class="pk-line"><span>已用空间</span><span>总计 8 GiB</span></div>
+      render: () => Object.hasOwn(props,"content") ? capacityReading() : `<div class="pk-line"><span>已用空间</span><span>总计 8 GiB</span></div>
 <div class="pk-meter"><output></output><div role="group" aria-label="显示单位">${["MiB", "GiB"].map((x) => `<button type="button">${x}</button>`).join("")}</div></div>
 <div class="pk-segments" aria-hidden="true">${repeat(32, () => "<i></i>")}</div>
 <div class="pk-line"><span class="pk-remaining"></span><button type="button" class="plain pk-toggle"></button></div>`,
@@ -83,12 +89,12 @@ const orbitPrecisionKit = (() => {
       keywords: "键盘 快捷键 快捷方式 冲突检测 hotkey shortcut key",
       icon: "CornerDownRight",
       render:
-        () => `<div class="pk-line"><span>新建回款单</span><button class="plain pk-default" type="button">还原默认</button></div>
+        () => `<div class="pk-line"><span>${esc(props.label || (customShortcut ? "设置快捷键" : "新建回款单"))}</span><button class="plain pk-default" type="button">还原默认</button></div>
 <button class="pk-recorder" type="button" aria-describedby="pk-shortcut-hint"></button><div class="pk-line" role="status" id="pk-shortcut-hint"></div>`,
     },
     {
       id: "pk-rating",
-      title: "服务评分",
+      title: props.levels || props.label ? "分级评分" : "服务评分",
       keywords: "评价 满意度 反馈 星级 星星 评分 满意打分 stars rating",
       icon: "MessageCircle",
       render:
@@ -101,20 +107,20 @@ const orbitPrecisionKit = (() => {
     const input = root.querySelector("input"),
       buttons = root.querySelectorAll(".pk-qty button"),
       output = root.querySelector("output");
-    const min = number(props.min, 1);
+    const min = number(props.min, supplied ? 0 : 1);
     const stepSize = props.step > 0 ? number(props.step, 1) : 1;
-    const count = Math.max(0, Math.floor(round((number(props.max, 100) - min) / stepSize)));
+    const count = Math.max(0, Math.floor(round((number(props.max, Math.max(100,number(props.value,0))) - min) / stepSize)));
     const snap = n => round(min + limit(Math.round((n - min) / stepSize), 0, count) * stepSize);
     const max = snap(min + count * stepSize);
-    const unitPrice = number(props.unitPrice, props.label || props.unit ? null : 89);
-    const unit = props.unit ?? "席";
+    const unitPrice = number(props.unitPrice, supplied ? null : 89);
+    const unit = props.unit ?? (supplied ? "" : "席");
     input.min = min;
     input.max = max;
     input.step = stepSize;
-    input.value = snap(number(props.value, props.min === undefined ? 12 : min));
+    input.value = snap(number(props.value, supplied ? min : 12));
     const captions = root.querySelectorAll(".pk-line span");
     if (props.label) captions[0].textContent = props.label;
-    captions[1].textContent = unitPrice == null ? unit : money(unitPrice) + " / " + unit;
+    captions[1].textContent = unitPrice == null ? unit : unit ? money(unitPrice)+" / "+unit : "单价 "+money(unitPrice);
     if (props.totalLabel || unitPrice == null) captions[2].textContent = props.totalLabel || "已选数量";
     if (props.unit || props.label) {
       input.setAttribute("aria-label", props.label || unit);
@@ -131,7 +137,7 @@ const orbitPrecisionKit = (() => {
       const changed = valid && n !== last;
       if (valid) last = n;
       const total = unitPrice == null ? null : round(last * unitPrice);
-      output.textContent = valid ? total == null ? n + " " + unit : money(total) : `请输入 ${min}–${max}`;
+      output.textContent = valid ? total == null ? (n + " " + unit).trim() : money(total) : `请输入 ${min}–${max}`;
       buttons[0].disabled = last === min;
       buttons[1].disabled = last === max;
       if (changed) emit("change", {value: last, total});
@@ -186,19 +192,25 @@ const orbitPrecisionKit = (() => {
     return stop;
   }
   function range(root) {
+    if(supplied && !Number.isFinite(props.max) && !Number.isFinite(props.value?.[1])){
+      root.querySelector("output").textContent="请提供区间上限";
+      root.querySelectorAll("button").forEach(b=>b.disabled=true);
+      root.querySelector(".pk-distribution").hidden=true;
+      return;
+    }
     const track = root.querySelector(".pk-track"),
       knobs = track.querySelectorAll("button"),
-      min = number(props.min, 0),
-      max = Math.max(min, number(props.max, 2400)),
-      delta = props.step > 0 ? number(props.step, 100) : props.max == null ? 100 : 1,
+      min = number(props.min, Math.min(0,number(props.value?.[0],0))),
+      max = Math.max(min, number(props.max, supplied ? props.value?.[1] : 2400)),
+      delta = props.step > 0 ? number(props.step, 1) : supplied ? 1 : 100,
       ticks = Math.max(1, Math.ceil(round((max - min) / delta))),
-      gap = limit(Math.round(number(props.gapSteps, props.value || props.bins || props.max != null ? 1 : 2)), 1, ticks),
+      gap = limit(Math.round(number(props.gapSteps, supplied ? 1 : 2)), 1, ticks),
       tick = v => v === max ? ticks : Math.round((v - min) / delta),
       value = i => Math.min(max, round(min + i * delta)),
-      lower = limit(tick(number(props.value?.[0], props.min != null || props.max != null ? min : 400)), 0, ticks - gap),
-      upper = limit(tick(number(props.value?.[1], props.min != null || props.max != null ? max : 1700)), lower + gap, ticks),
+      lower = limit(tick(number(props.value?.[0], supplied ? min : 400)), 0, ticks - gap),
+      upper = limit(tick(number(props.value?.[1], supplied ? max : 1700)), lower + gap, ticks),
       positions = [lower, upper],
-      amount = i => props.unit ? value(i).toLocaleString("zh-CN") + " " + props.unit : money(value(i));
+      amount = i => money(value(i))+(props.unit?" "+props.unit:"");
     const bounds = root.querySelectorAll(".pk-line:last-child span");
     bounds[0].textContent = amount(0);
     bounds[1].textContent = amount(ticks);
@@ -206,8 +218,7 @@ const orbitPrecisionKit = (() => {
       root.querySelector(".pk-all").textContent = "全部范围";
       knobs.forEach((el,i) => el.setAttribute("aria-label", (props.label || "范围") + (i ? "上限" : "下限")));
     }
-    const business = props.value || props.max != null || props.min != null || props.unit || props.label;
-    const bins = !props.bins && business ? [] : prices;
+    const bins = prices;
     if (!bins.length) root.querySelector(".pk-distribution").hidden = true;
     const change = () => emit("change", {value: positions.map(value)});
     function render() {
@@ -215,7 +226,7 @@ const orbitPrecisionKit = (() => {
       root.querySelector("output").textContent = `${amount(lo)} – ${amount(hi)}`;
       const a = lo * bins.length / ticks, b = hi * bins.length / ticks;
       root.querySelector(".pk-hits").textContent = bins.length && Number.isInteger(a) && Number.isInteger(b)
-        ? bins.slice(a, b).reduce((sum, n) => sum + n, 0) + " " + (props.countUnit ?? "件商品") : "";
+        ? bins.slice(a, b).reduce((sum, n) => sum + n, 0) + " " + (props.countUnit ?? (supplied ? "条" : "件商品")) : "";
       root
         .querySelectorAll(".pk-distribution i")
         .forEach((bar, i) => bar.classList.toggle("pk-in", i >= a && i < b));
@@ -226,7 +237,7 @@ const orbitPrecisionKit = (() => {
         btn.setAttribute("aria-valuemin", value(i ? gap : 0));
         btn.setAttribute("aria-valuemax", value(i ? ticks : ticks - gap));
         btn.setAttribute("aria-valuenow", v);
-        btn.setAttribute("aria-valuetext", v + " " + (props.unit || "元"));
+        btn.setAttribute("aria-valuetext", supplied ? amount(positions[i]) : v+" 元");
       });
     }
     function move(i, v) {
@@ -297,26 +308,62 @@ const orbitPrecisionKit = (() => {
     render();
   }
 
+  function measurement() {
+    const c=props.content;
+    if(!c || typeof c!=="object") throw TypeError("需要计量配置");
+    if([props,c].some(x=>x.visible===false || x.authorized===false)) return null;
+    if([c.label,c.unit].some(s=>typeof s!=="string" || !s.trim()))
+      throw TypeError("请提供名称和单位");
+    return c;
+  }
+  function dimensions() {
+    const c=measurement();
+    if(!c)return "";
+    const {axes,min,max,step=1,ratio}=c;
+    const pair=v=>Array.isArray(v)&&v.length===2;
+    if(!pair(axes) || axes[0]===axes[1] || axes.some(s=>typeof s!=="string" || !s.trim()) ||
+        ![min,max,step].every(n=>Number.isFinite(n)&&n>0) || min>max || round(step)===0 ||
+        !pair(props.value) || !props.value.every(v=>inScale(v,c)) ||
+        (ratio!=null && (!pair(ratio) || !ratio.every(n=>Number.isFinite(n)&&n>0) ||
+          props.locked===false || round(props.value[0]/props.value[1])!==round(ratio[0]/ratio[1]))))
+      throw TypeError("需要两个合法尺寸、同一量程和匹配的联动比例");
+    const field=i=>`<label>${esc(axes[i])}<input type="number" min="${min}" max="${max}" step="${step}"
+      style="padding-inline-start:${10+14*[...axes[i]].length}px"
+      aria-label="${esc(axes[i]+" · "+c.unit)}" inputmode="decimal" value="${props.value[i]}"></label>`;
+    return `<div class="pk-line"><span>${esc(c.label)}</span><span>${esc(c.unit)}</span></div>
+      <div class="pk-art"><span><b></b></span></div><div class="pk-pixels">${field(0)}
+      <button type="button" aria-label="${ratio?"比例固定":"锁定比例"}" ${ratio?"disabled":""}></button>${field(1)}</div>
+      <div class="pk-line"><span class="pk-linked" role="status"></span><button type="button" class="plain pk-reset">还原尺寸</button></div>`;
+  }
+  function inScale(v,{min,max,step=1}) {
+    return Number.isFinite(v) && v>=min && v<=max && Number.isInteger(round((v-min)/step));
+  }
   function aspect(root) {
+    const c=props.content;
+    if(c && !measurement())return;
+    const writable=()=>![props,c].some(x=>x&&(x.disabled || x.readOnly || x.busy || x.authorized===false || x.visible===false));
     const inputs = [...root.querySelectorAll(".pk-pixels input")],
       lock = root.querySelector(".pk-pixels button"),
       art = root.querySelector(".pk-art b"),
       indicator = root.querySelector(".pk-linked");
-    const initial = Array.isArray(props.value) && props.value.length === 2 &&
+    const initial = c ? props.value.slice() : Array.isArray(props.value) && props.value.length === 2 &&
       props.value.every(n => Number.isInteger(n) && n > 0 && n <= 8192) ? props.value.slice() : [1920, 1080];
     const gcd = (a, b) => (b ? gcd(b, a % b) : a);
+    function proportion([a,b]) {
+      if(!Number.isSafeInteger(a)||!Number.isSafeInteger(b))return `${a} ∶ ${b}`;
+      const d=gcd(a,b);
+      return `${a/d} ∶ ${b/d}`;
+    }
     let ratio, ratioLabel, previous;
     function restore() {
       previous = initial.slice();
-      const d = gcd(...initial);
       ratio = props.locked === false ? 0 : initial[0] / initial[1];
-      ratioLabel = `${initial[0]/d} ∶ ${initial[1]/d}`;
+      ratioLabel = proportion(c?.ratio??initial);
       inputs.forEach((input,i) => { input.value = initial[i]; });
       draw();
     }
     function draw() {
       const [w, h] = previous,
-        d = gcd(w, h),
         r = w / h;
       art.style.width = 100 * Math.min(1, r / (16 / 9)) + "%";
       art.style.height = 100 * Math.min(1, 16 / 9 / r) + "%";
@@ -324,16 +371,17 @@ const orbitPrecisionKit = (() => {
         lock.setAttribute("aria-pressed", !!ratio);
         lock.innerHTML = Scene.icon(ratio ? "lock-key" : "lock-key-open", 17);
       }
-      if (!ratio) ratioLabel = `${w / d} ∶ ${h / d}`;
+      if (!ratio) ratioLabel = proportion(previous);
       indicator.textContent = `${ratio ? "锁定" : "自由"} · ${ratioLabel}`;
     }
     function update(i) {
+      if(!writable())return;
       const values = inputs.map((el) => el.valueAsNumber);
-      if (ratio) values[1 - i] = Math.round(i ? values[i] * ratio : values[i] / ratio);
-      const valid = values.every((n) => Number.isInteger(n) && n > 0 && n <= 8192);
+      if (ratio) values[1 - i] = (c?round:Math.round)(i ? values[i] * ratio : values[i] / ratio);
+      const valid = values.every(n=>c?inScale(n,c):Number.isInteger(n) && n > 0 && n <= 8192);
       inputs[i].setAttribute("aria-invalid", !valid);
       if (!valid) {
-        indicator.textContent = "宽高需为 1–8192 像素";
+        indicator.textContent = c ? `两项均需在 ${c.min}–${c.max} ${c.unit} 内，步长 ${c.step??1}` : "宽高需为 1–8192 像素";
         return;
       }
       previous = values;
@@ -353,17 +401,37 @@ const orbitPrecisionKit = (() => {
       };
     });
     lock.onclick = () => {
+      if(!writable() || c?.ratio)return;
       ratio = ratio ? 0 : previous[0] / previous[1];
       draw();
       emit("change", {value:previous.slice(), locked:!!ratio});
     };
     root.querySelector(".pk-reset").onclick = () => {
+      if(!writable())return;
       restore();
       emit("change", { value: previous.slice(), locked: !!ratio });
     };
     restore();
+    if(!writable())root.querySelectorAll("input,button").forEach(el=>el.disabled=true);
+  }
+  function capacityReading() {
+    const c=measurement();
+    if(!c)return "";
+    const used=c.value??props.value, total=c.capacity??c.max;
+    if(!Number.isFinite(used)||!Number.isFinite(total)||used<0||total<=0||used>total||
+       c.sameUnit===false || (c.capacity!=null&&c.max!=null&&c.capacity!==c.max))
+      throw TypeError("需要同单位、未超过正容量的非负读数");
+    const unit=esc(c.unit), format=n=>n.toLocaleString("zh-CN",{maximumFractionDigits:10});
+    return `<div class="pk-line"><span>${esc(c.label)}</span><span>总计 ${format(total)} ${unit}</span></div>
+      <div class="pk-meter"><output>${format(used)} ${unit}</output><span>${Math.round(used/total*1000)/10}%</span></div>
+      <div class="pk-segments" aria-hidden="true">${repeat(32,i=>`<i style="--pk-fill:${limit(used/total*32-i,0,1)}"></i>`)}</div>
+      <div class="pk-line"><span class="pk-remaining">可用 ${format(total-used)} ${unit}</span></div>`;
   }
   function storage(root) {
+    if(props.content){
+      root.closest(".lib-group").dataset.viewCommands="0";
+      return;
+    }
     const buttons = root.querySelectorAll(".pk-meter button"),
       toggle = root.querySelector(".pk-toggle");
     const capacity = Math.max(1, number(props.max, 8192));
@@ -418,7 +486,9 @@ const orbitPrecisionKit = (() => {
     field.previousElementSibling.textContent = symbol;
     const captions = root.querySelectorAll("label span");
     if (props.label) captions[0].textContent = props.label;
-    captions[1].textContent = "税率 " + rate + "%";
+    const splitTax = !business || props.taxRate != null;
+    if(!splitTax && !props.label) captions[0].textContent = "金额";
+    captions[1].textContent = splitTax ? "税率 " + rate + "%" : "";
     let cents = number(props.value, business ? null : 1272000), previous = cents;
     field.value = cents == null ? "" : fmt(cents);
     function check() {
@@ -449,6 +519,7 @@ const orbitPrecisionKit = (() => {
         return false;
       }
       cents = parsed;
+      if(!splitTax){ split.textContent = ""; return true; }
       const tax = Math.round((cents * rate) / (100 + rate));
       split.innerHTML = `<div class="pk-line"><span>未税金额</span><b>${esc(symbol)}${fmt(cents - tax)}</b></div><div class="pk-line"><span>税额</span><b>${esc(symbol)}${fmt(tax)}</b></div>`;
       return true;
@@ -536,13 +607,31 @@ const orbitPrecisionKit = (() => {
   function shortcut(root) {
     const rec = root.querySelector(".pk-recorder"),
       hint = root.querySelector("#pk-shortcut-hint"),
-      initial = ["Alt", "Shift", "N"];
-    let keys = Array.isArray(props.value) ? props.value.slice() : initial,
+      reset = root.querySelector(".pk-default");
+    const modifiers = ["Ctrl", "⌘", "Alt", "Shift"];
+    function combination(input) {
+      if (!Array.isArray(input)) throw TypeError("请提供按键数组");
+      const mods = input.slice(0,-1), key = input.at(-1);
+      if (!mods.some(m => modifiers.slice(0,3).includes(m)) ||
+        new Set(mods).size !== mods.length || ![...mods].every(m => modifiers.includes(m)) ||
+        typeof key !== "string" || !/^[a-z0-9]$/i.test(key))
+        throw TypeError("快捷键需要 Ctrl、⌘ 或 Alt 与一个字母或数字");
+      return [...modifiers.filter(m => mods.includes(m)), key.toUpperCase()];
+    }
+    const reserved = props.reserved ?? [];
+    if (!Array.isArray(reserved)) throw TypeError("请提供已占用的快捷键数组");
+    const conflicts = new Set([...reserved].map(keys => combination(keys).join("+")));
+    const blocked = keys => conflicts.has(keys.join("+")) ||
+      (keys.includes("Ctrl") || keys.includes("⌘")) && "WTRNLQPSFZACXV".includes(keys.at(-1));
+    const initial = customShortcut ? props.defaultKeys == null ? null : combination(props.defaultKeys) : ["Alt", "Shift", "N"];
+    if (initial && blocked(initial)) throw TypeError("默认快捷键已占用");
+    reset.hidden = !initial;
+    let keys = props.value == null ? initial ?? [] : combination(props.value),
       recording = false;
     function show(msg) {
       rec.setAttribute("aria-pressed", recording);
-      rec.innerHTML = recording ? "按下组合键…" : keys.map((k) => `<kbd>${esc(k)}</kbd>`).join("");
-      hint.textContent = msg || (recording ? "按 Esc 取消录制" : "点击录制，仅演示组合键设置");
+      rec.innerHTML = recording ? "按下组合键…" : keys.map((k) => `<kbd>${esc(k)}</kbd>`).join("") || "未设置";
+      hint.textContent = msg || (recording ? "按 Esc 取消录制" : customShortcut ? "点击录制快捷键" : "点击录制，仅演示组合键设置");
     }
     rec.onclick = () => {
       rec.focus({ preventScroll: true });
@@ -576,15 +665,14 @@ const orbitPrecisionKit = (() => {
         (/^[a-z0-9]$/i.test(e.key) ? e.key.toUpperCase() : null);
       if (!key || !mods.length || mods.join() === "Shift")
         return show("请加 Ctrl、⌘ 或 Alt 和字母或数字");
-      if ((e.ctrlKey || e.metaKey) && key === "K") return show("与查找组件冲突，请换一组");
-      if ((e.ctrlKey || e.metaKey) && "WTRNLQPSFZACXV".includes(key))
-        return show("常用快捷键已占用，请换一组");
+      if (!customShortcut && (e.ctrlKey || e.metaKey) && key === "K") return show("与查找组件冲突，请换一组");
+      if (blocked([...mods, key])) return show("快捷键冲突，请换一组");
       keys = [...mods, key];
       recording = false;
-      show("已录制，仅本示例可见");
+      show(customShortcut ? "已录制" : "已录制，仅本示例可见");
       emit("change", {value:keys.slice()});
     };
-    root.querySelector(".pk-default").onclick = () => {
+    if (initial) reset.onclick = () => {
       keys = initial;
       recording = false;
       show();
@@ -595,11 +683,15 @@ const orbitPrecisionKit = (() => {
   function rating(root) {
     const stars = [...root.querySelectorAll(".pk-stars button")],
       clear = root.querySelector(".pk-clear");
-    let n = limit(Math.round(number(props.value,4)),0,5);
+    const levels=props.levels ?? labels;
+    if(!Array.isArray(levels)||levels.length!==5||levels.some(x=>typeof x!=="string"||!x.trim())) throw TypeError("需提供五档评价说明");
+    let n = limit(Math.round(number(props.value,props.label||props.levels?0:4)),0,5);
+    if(props.levels||props.label) root.querySelector(".pk-stars").setAttribute("aria-label",props.label||"分级评分");
+    if(props.levels) stars.forEach((s,i)=>s.setAttribute("aria-label",levels[i]));
     if (props.label) root.querySelector(".pk-line span").textContent = props.label;
     function display(x) {
       root.querySelector("output").textContent = x ? `${x} / 5` : "未评分";
-      root.querySelector(".pk-label").textContent = labels[x - 1] || "请选择星级";
+      root.querySelector(".pk-label").textContent = levels[x - 1] || "请选择星级";
       stars.forEach((btn, i) => btn.classList.toggle("pk-filled", x > i));
     }
     function commit(x) {

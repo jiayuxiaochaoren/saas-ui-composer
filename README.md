@@ -6,11 +6,11 @@ A Codex skill for designing and refining SaaS dashboards and internal tools, wit
 
 [下载已发布版本](https://github.com/jiayuxiaochaoren/saas-ui-composer/releases/latest/download/saas-ui-composer.zip) · [安装](#安装) · [一句话改版](#一句话改版) · [组件用法](saas-ui-composer/components/README.md) · [离线模板](#离线模板) · [MIT](LICENSE)
 
-## v1.8.0 更新
+## v1.8.5 更新
 
-- [按业务选择组件](saas-ui-composer/references/business-evidence.md)时，可以从现有路由、表单字段和权限提取需求，查看各候选的匹配理由和缺失条件。
-- [表单和表格](saas-ui-composer/components/portable-business.md)可直接嵌入原生字段、多维数量组和业务操作组，保留已有提交、校验与事件处理。
-- [对比两版页面](saas-ui-composer/references/quality-review.md)时，分别统计完整挂载、同源嵌入、结构与嵌套复用。验收还会检查选中和悬停时的文字留白、焦点裁切与跨卡片对齐。
+- [跨业务选型](saas-ui-composer/components/transfer185.md)覆盖全部 99 个可自动匹配的组件。用 `node saas-ui-composer/scripts/library.js portability` 查看各自需要的数据、支持的动作、原场景限制和可迁移用途。按字段在业务中的含义匹配，保留权限、计量单位和提交约束。
+- [五种业务流程](saas-ui-composer/components/workflows.md)支持单据录入、主从核对、连续办理、规格分配和关联追溯。配合[日期、时间和选择控件](saas-ui-composer/components/form-editors.md)，可以沿用已有表单的字段、校验和提交逻辑。
+- [候选试接](saas-ui-composer/references/selection184.md)分别记录推荐、试接和成品实际使用情况。[页面验收](saas-ui-composer/references/page-quality.md)检查对齐、图册、控件边界和真实交互结果。没有完整匹配时，保留业务内容与操作，定制区域单列。
 
 ## 在线体验
 
@@ -71,7 +71,7 @@ test ! -e "$HOME/.codex/skills/saas-ui-composer" && cp -R saas-ui-composer "$HOM
 
 ## 独立组件库
 
-Orbit 用来查看和体验组件。业务项目可以直接引入同一份样式、图形和交互代码，无需加载 Orbit。目录收录 **104 个可复用组件和 15 项交互参考**。其中 94 个组件可参与自动匹配，具体候选取决于页面的字段、操作和权限。
+Orbit 用来查看和体验组件。业务项目可以直接引入同一份样式、图形和交互代码，无需加载 Orbit。目录收录 **109 个可复用组件和 15 项交互参考**。其中 99 个组件可参与自动匹配，具体候选取决于页面的字段、操作和权限。
 
 例如，SONO 的商品排行和 CRM 的客户排行共用 `ui-ranking`，点击后分别查看商品订单和客户合同。两套示例按组件编号去重后共用 **13 种组件**。CRM 的签约额与回款额需要同时对照，因此保留双线图。
 
