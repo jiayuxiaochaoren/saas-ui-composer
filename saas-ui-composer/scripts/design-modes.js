@@ -18,7 +18,7 @@
   const valid = k => typeof k === "string" && Object.hasOwn(labels,k);
   function resolve({requested = "modern", pageType = "workspace", constrained = false,
     excluded = false, allowed = true, evidence = true, source = "default"} = {}) {
-    if (!valid(requested)) throw Error("designMode 可选 "+keys.join(", "));
+    if (!valid(requested)) throw Error("designMode 可选 "+keys.join(", ")+"。vision.mode 表示创作倾向，明暗由 theme 或 palette 决定");
     if (typeof pageType!=="string" || !Object.hasOwn(pageTypes,pageType)) throw Error("未知 pageType "+pageType);
     let ceiling = "explore", reason = "";
     if (["ledger","settings","log","review","form"].includes(pageType)) {

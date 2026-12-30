@@ -1,12 +1,14 @@
 # Orbit 组件参考原件
 
+见[独立设计](../references/independent.md)。
+
 [按关系选型与跨业务接入](transfer185.md) · [跨业务卡片与图册](portable-visuals.md) · [对象详情、操作区与集合](portable-detail.md) · [同排面板与布局验收](../references/page-quality.md)
 
 [组件参考](../assets/orbit.html?tool=library)负责展示。这里的 ES 模块使用同一份组件模板、图形、样式和交互。在另一个网站上运行只需本目录或按需导出的文件，无须加载 Orbit 页面、访问网络或安装前端框架。
 
 ## 在项目中使用
 
-跨页改版先做[逐页选型和实测](../references/delivery-audit.md)。确认、快速编辑、全局搜索、详情、复杂编辑和批量处理可直接引用 [business-dialog.mjs](business-dialog.mjs)，按[业务弹框](../references/business-dialog.md)接入。这个容器独立于清单导出，单独复制到工程，内层挂载的原件按实际位置统计。
+按业务需要[选用原件](../references/region-reuse.md)。确认、快速编辑、全局搜索、详情、复杂编辑和批量处理可直接引用 [business-dialog.mjs](business-dialog.mjs)，按[业务弹框](../references/business-dialog.md)接入。这个容器独立于清单导出，单独复制到工程，内层挂载的原件按实际位置统计。
 
 在目标项目目录执行。已有页面先查看项目现有封装和 `orbit-ui.json`。可先按需求查找，也可以直接指定原版 ID。
 
@@ -15,7 +17,6 @@ LIB="$HOME/.codex/skills/saas-ui-composer/scripts/library.js"
 node "$LIB" list
 node "$LIB" capabilities
 node "$LIB" inspect pk-price
-node "$LIB" plan --brief brief.json
 node "$LIB" add pk-price ck-period list-pagination --out ./src/orbit-ui
 ```
 
@@ -48,7 +49,7 @@ pager.destroy()
 
 - `mount(id, host, props)` 与 `exportName(host, props)` 使用同一个实现。`host` 为专用空容器。再次挂载会先销毁旧实例。`update(patch)` 合并参数，重建实例内部视图，需保留的选中键和值由宿主传回。及时调用 `destroy()` 释放计时器和监听。
 - 样式随组件加载，在 Shadow DOM 内隔离。默认沿用宿主色值，缺失时按明暗回退到白透黑或黑透白。显式指定 `theme: "ink"`、`"glass"` 或 `"commerce"` 可对照原主题。`tokens` 的键不带 `--`。传 `surfaceWidth` 可按参考页内容区的宽度复现控件外距。普通网格控件支持 `title`、`showTitle: false`。保留组件原有的留白、边框、阴影和图形，避免给成品卡片再加一层卡片。
-- `onEvent(type, detail)` 和冒泡的 `orbit:<type>` 事件任选一个。`disabled` 锁定整个挂载区域。`readOnly` 对详情弹窗保留打开和关闭，其他组件会锁住交互。只读页面仍需查询或下钻时保留浏览，按服务端权限屏蔽写操作。确认、提交、回滚、路由与远端数据由宿主负责。
+- `onEvent(type, detail)` 和冒泡的 `orbit:<type>` 事件任选一个。`disabled` 锁定整个挂载区域。`readOnly` 保留详情开关、普通表格与阶段看板的记录选择等已声明的浏览操作。各原件支持范围见接口说明和[只读导航](../references/navigation186.md)。只读页面仍需查询或下钻时保留浏览，按服务端权限屏蔽写操作。确认、提交、回滚、路由与远端数据由宿主负责。
 - 不传数据时可看到原始演示。业务使用应明确传真实值或空态，避免把模拟记录当成正式数据。`inspect` 的 `usage: reference` 表示原样保留了固定流程或文案，仅供体验，编排时不会自动接入。这类条目包括报价操作与标签、登录、文件导入、批量处理、任务进度演示、验证码和反馈状态。`actions`、`access` 等是整组体验。模板与布局导航仍在 Orbit。
 
 ## 挂载环境与原件保真
@@ -59,6 +60,8 @@ pager.destroy()
 | `placement: "inline"` | 和列表共用一个表面时，分页保留一条顶线。普通网格控件收起外壳，金额组与父面拉开明度。分页默认内嵌，其他原件默认独立。 |
 | `mode: "light"` 或 `"dark"` | 按明暗指定预设。未指定时沿用宿主色值及 `data-mode`。指定 `theme` 时由主题决定明暗，最终可用 `tokens` 映射项目色板。 |
 | `density: "normal"` 或 `"compact"` | 紧凑金额组收窄内距与字号，并同步调整凹角及箭头尺寸。分页沿用 `compact` 的响应式折行，显式 `compact` 参数优先。 |
+
+进一步适配字号、间距、圆角和图高见 [appearance](appearance.md)。
 
 按需要组合参数，容器变化时用 `update` 更新。卡片的凹角、阴影、箭头、纹理与操作共用原件结构。保留原件样式表，通过尺寸、颜色令牌与事件适配，禁止给按钮填矩形背景、移位箭头或向 Shadow DOM 注入样式表。在业务页用 [inspectOriginals](../scripts/original-probe.js) 核对实际样式表，另查凹角、纹理及分页的绘制和交互。检查常态、悬停、键盘焦点、选中状态。结构接入不包含这套样式。
 

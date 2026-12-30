@@ -1,6 +1,6 @@
 # 场景色板与可读性
 
-先确定用户明确指定的颜色约束。新产品和明确重新设计的产品优先选内置主题。已有项目平时延续原设计。下表提供十一套场景主题与四套经典配色。完整变量在 [themes.js](../scripts/themes.js) 中，打开 [外观设置](../assets/orbit.html?tool=appearance) 可导出正在使用的 CSS 变量。
+沿用明确的品牌与环境要求。自由设计以入口工作方式决定明暗、材质和字阶。分开安排主操作、选态、图表参照和风险色，先检查最容易读错的一组。颜色、名称和装饰各自选择。仅能由行业联想解释的装饰应省略。选用或自配色板时保持同一语义一致。
 
 | 业务参考 | theme | 明暗 | 原始色 | 用法 |
 | --- | --- | --- | --- | --- |
@@ -58,7 +58,7 @@
 
 ## 中性色层级
 
-现代精致按[三套审美基准](design-modes.md#现代精致的审美基准)检查层级和材质。更换色板只改变取色与对应明暗处理，保留原任务、布局和控件行为。
+现代精致按[成品检查](page-review.md)核对层级和材质。更换色板只改变取色与对应明暗处理，保留原任务、布局和控件行为。
 
 先固定数据、交互和密度，分别设计浅色与深色。浅色主题先按白透黑的明度关系排版。让画布略深于卡面，保留主题本身的冷暖倾向，暂时收起装饰和品牌色，检查能否找到工作区、选中对象和主操作。深色逐层提亮可操作表面，靠明度差和局部亮边保留轮廓。分别从真实背景校正次要文字、禁用图标和焦点。
 
@@ -99,72 +99,7 @@ CSS 控件使用 `var()` 和 `currentColor`，内联 SVG 覆盖 `fill`、`stroke
 
 按 `design.color.series` 将样式绑定到稳定的业务键。参照[财务总览](../assets/orbit.html?tool=lab&scene=finance&pair=mono)，收支用实线与虚线，支出环图中相近的灰阶用斜纹与点纹，图例复用同一标记。新增系列从当前主题派生，换肤时同步更新纹理前景与底色。筛掉一类再按金额排序，核对保留项在图形、图例和明细中仍对应同一科目。
 
-### 实测生成的页面
-
-在目标项目把选择器换成真实控件。用 Playwright 的 `page.evaluate` 执行[主题检查脚本](../scripts/theme-audit.js)。`token` 核对实际颜色与主题容器的变量，`change` 用于预期改变的合成属性。若两套主题共享某个颜色，不要求该颜色变化。选择器应指向当前可见且已稳定的控件。
-
-```js
-const audit = require("./scripts/theme-audit.js");
-const checks = [
-  { selector: ".volume", property: "background-color", token: "--primary" },
-  { selector: ".volume", pseudo: "::before", property: "background-color", token: "--on-primary" },
-  { selector: ".level stop:first-child", property: "stop-color", token: "--accent" },
-  { selector: ".summary", property: "background-image", change: true }
-];
-const first = await page.evaluate(audit, { checks });
-await page.getByRole("button", { name: "招聘台" }).click();
-// 等待本项目的主题更新完成，再取样。
-const next = await page.evaluate(audit, { checks, previous: first.paint });
-const issues = first.issues.concat(next.issues);
-if (issues.length) throw Error(issues.join("\\n"));
-```
-
-主题挂在子树时传 `root` 选择器。脚本核对计算样式。另查截图里的文字对比、遮挡、画布和渐变叠色，验证键盘、减少动效及强制颜色。写入失败、已选择和空结果分别验收，不能用一次默认截图代替。
-
-## 卡片换肤验收
-
-1. 先区分业务优先级和事件状态。强调面和文字成对取色，常规操作用 `primary` 与 `on-primary`。告警、等待和成功用小面积状态色，保留图标和文字。处理完的队列降低强调，撤销后恢复。以[客服值班](../assets/orbit.html?tool=cards&item=dc-flag)为例，待接手卡用 `accent` 和 `on-accent`，接手按钮用主操作色，等待与已接手分别有状态点和文字。
-2. 摘要面从 `surface` 混入少量强调色，选中、悬停、键盘焦点各有可辨识的边界。折线、容量条、点阵及摘要流线跟随主题。检查 SVG 的 `stop-color`、描边、伪元素纹理、窄屏覆盖规则和动态创建的图形。同步验收纹理最深和最亮处，给长标签留出不受纹理影响的空间。
-3. 保留同一条已处理记录和另一条选中记录，依次切换同明度的两种色板、相反明度的色板，再切回原配色。用实际渲染核对背景、文字、色标和按钮，不能只检查根节点变量。换肤不重建队列、不重播入场、不改变当前选择。再测清空后切换与撤销，以及手机端、键盘和强制颜色模式。
-
-## 主题实验室
-
-打开 [Orbit 主题实验室](../assets/orbit.html?tool=lab)。离线使用时保留同目录的模板。浏览器直接打开本地文件时可能限制跨页读取，真实页面的文字抽检优先通过本地 HTTP 运行。在技能目录运行 `python3 -m http.server 4631 --bind 127.0.0.1 --directory assets`，打开 [本机明暗对照](http://127.0.0.1:4631/orbit.html?tool=lab&scene=components)。端口占用时换一个空闲端口，同时更换链接中的端口。
-
-1. 两侧使用同一模板、同一页面、相同记录与屏宽，先固定风格和撞色，只换主题。再固定主题，只换风格。最后逐项调整撞色方式、强调面积或饱和度。对照时让两侧停在同一对象与状态。
-2. 带着候选方案换业务场景。可在[产线监控](../assets/orbit.html?tool=lab&scene=production&theme=production&compare=fleet)比较生产与船舶两种暗色，在[跟进日程](../assets/orbit.html?tool=lab&scene=schedule&theme=flight&compare=ink)比较航空调度与白透黑。也可以用[同一账本](../assets/orbit.html?tool=lab&scene=finance&theme=flight&compare=ink)核对主卡内小字和环图纹理，或用[两套浅色控件](../assets/orbit.html?tool=lab&scene=components&theme=violet&compare=teal)核对底槽、手柄和禁用状态。回到目标项目复测长名称、窄屏、异常与权限差异。
-3. 在「静态首屏」开启灰度、无动效和无悬停，对照[四个问题](#静态首屏验收)逐项确认。待页面稳定后重新抽检文字。「文字对比度」只抽检可测的纯色底文字，「图表辨识」用三系列样本比较配色。渐变、图上标注、选中叠色以及实际图表在灰阶下的辨识度另看渲染。未测到的状态留作待验。
-4. 为采用的方案命名并在本机保存，导出单套 CSS 变量与 JSON 配置。浏览器禁用存储时直接导出。迁移时把变量绑定到宿主组件，并按配置实现分区和动效。导出文件不包含业务布局和操作代码。
-
-### 电商六种风格对照
-
-1. 打开[电商仪表盘 · 六种风格](../assets/orbit.html?tool=lab&scene=commerce&pair=style)。两侧固定同一色板、明暗、撞色、统计周期和指标。留一侧作基准，另一侧逐个切换风格。先看分段控件和卡片分组，再看同一天的数值、线形与标签。
-2. 两侧都切换到近 14 天，打开「对比上期」，切换折线和柱图。核对两侧同一天的原值和对照值，确认线型、纹理和文字足以分清系列。选择同一天查看订单，再打开同一笔订单，核对筛选范围、单号、金额与操作权限。
-3. 带着当前选择换风格，检查切换前后指标和筛选一致。缩窄窗口，用键盘聚焦邻项并返回，再用触屏操作。确认悬停不遮挡读数，选中标志与焦点各自可见，长值、浮层和工具栏都不压住操作。
-
-### 出海方案对照
-
-1. 打开[语言对照](../assets/orbit.html?tool=lab&scene=launch)。两侧默认使用同一主题和站点总览 A，左侧为 A5 专业生产力，右侧为 A6 精品品牌。用「视觉语言」选[其余方向](layout-diversity.md#视觉语言)，观察首要数字、站点阶段和逐日读数。单独预览时也可切换「方案 A」与「方案 B」。
-2. 打开[版式对照](../assets/orbit.html?tool=lab&scene=launch&pair=layout)。两侧默认使用专业生产力，比较站点总览 A 和经营分析 B。用「出海版式」换成项目运营 C 或数据探索 D。按「版式对照」会把左侧的视觉语言、主题、风格和撞色设置复制到右侧，按「语言对照」则统一左侧的版式和用色，保留两套不同的视觉语言。
-3. 实验室的两个预览独立操作。分别选同一期间、站点与指标，核对摘要、逐日数据与进入项目的路径。需要共用筛选和待办结果时，打开[工作台内并排对照](../assets/launch.html?view=A5&compare=A6)。回到实验室开启「静态首屏」时先把指针移出业务区域，复核当前指标、异常和下一步。
 
 ## 静态首屏验收
 
-在[主题实验室](../assets/orbit.html?tool=lab)先试，再在交付页面复测。**关闭颜色、关闭动效、不移动鼠标**三项同时生效。使用灰度显示，启用减少动态效果，停用剩余动画并让图表和数值显示最终结果。指针停在内容外，从新打开的首屏开始，避免焦点、悬停或提示框提前暴露答案。只看截图逐项回答。
-
-| 要辨认什么 | 首屏应看得见的证据 |
-| --- | --- |
-| 页面如何分区，数据属于谁 | 范围标题、主从分组、当前筛选与关键统计口径 |
-| 当前对象是谁 | 常显选中标记，详情复述对象标识。尚未选择时有明确提示 |
-| 异常在哪里 | 文字、图标或形状提示受影响的对象与原因。另用含异常的样本复测，数据未知与正常分开 |
-| 下一步做什么 | 动作与目标在同一组，受限时说明原因和可行的下一步，只读页面保留查阅或返回入口 |
-
-任一项只能靠颜色、移动或悬停说明时，调整层级、标签、位置或形状后重测。记录模板、页面、视口、当前范围、四项证据和未测项。`design.acceptance` 提供检查要求，是否通过以实际截图和交互为准。
-
-恢复显示后逐一验证常态、悬停、键盘聚焦、选中、禁用、异常。再验证按下、加载、空结果、失败重试和强制颜色模式。用同一组数据切换同明度与相反明度配色，复查文字、图形、系列标签和选中对象。
-
-## 编排与迁移
-
-浏览器读取 `OrbitThemes.themes`，Node 端使用 `const themeKit = require("./scripts/themes.js")`。主题实验室和编排器导出的 CSS 共用 `pageTokens`（浏览器的 `OrbitThemes.pageTokens`，Node 的 `themeKit.pageTokens`）。用 `design.color.page` 核对本页相对项目色板的变化。使用 `css(design.system, design)` 导出当前页变量，单独传 `design.system` 可导出项目基色。系列较多时，额外填充可以直接使用 `background: var(--series-stripes)` 和 `background: var(--series-dots)`。已有项目沿用宿主变量，按 `design.color.bindings` 把变量落到实际组件。跨页传递原先确认的 `design.system`，避免把概览的强调面积和饱和度带入列表。用户明示主题优先，编排器预览与工作台可分别换肤。
-
-参考 [Square UI 日历主题](https://github.com/zerostaticthemes/square-ui/blob/master/templates-baseui/calendar/app/globals.css) 的分层以及 [Dashboard Design 色彩](https://github.com/abdiraimov-otabek/dashboard-design-skill/blob/main/skills/dashboard-design/references/tokens.md) 的数据系列与文字校验方法。具体颜色采用本项目的色板。
+根据[成品检查](page-review.md)核对视觉主次与可读性。用[设计接口](design.md)让配色和控件在同一上下文中生效。

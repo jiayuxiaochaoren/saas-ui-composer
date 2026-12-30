@@ -6,6 +6,8 @@
   const portability = node ? require("./portability-audit.js") : globalThis.OrbitPortabilityAudit;
   const catalog = node ? require("../components/manifest.json") : globalThis.OrbitUI.catalog;
   const discovery = node ? require("./discovery.js") : globalThis.OrbitDiscovery;
+  const independent = node ? require("./independent.js") : globalThis.OrbitIndependent;
+  const similarity = node ? require("./layout-similarity.js") : globalThis.OrbitLayoutSimilarity;
   const matching = node ? require("./matching.js") : globalThis.OrbitMatching;
   const discover = (...args)=>discovery.discover(...args);
   const byId=new Map(catalog.map(c=>[c.id,c]));
@@ -28,7 +30,7 @@
     "ui-field":"保留 name、原生约束和提交单位，使用 bindBusinessForm 核验联动与草稿。",
     "ui-matrix":"dimensions 取真实稳定维度与数量，编辑时用 bindBusinessForm 验证合计与原生提交。",
     "ui-actions":"只传已授权的动作。使用 bindBusinessActions 对接实际业务回执和失败恢复。",
-    "ui-table":"优先用 mount 或 embedBusiness 接入原件，按数据选择表格、图册、队列、拣配或时间线。rows 只含获准列，rowKey 取稳定标识。短摘要设置 brief，完整列表跟随同一分页状态。",
+    "ui-table":"优先用 mount 或 embedBusiness 接入原件，按数据选择表格、图册、队列、拣配或时间线。rows 只含获准列，rowKey 取稳定标识。短摘要设置 brief，完整列表跟随同一分页状态。appearance.controlHeight 仅 32–52 px，内容高时由单元格自然撑开。",
     "ui-detail":"支持关联记录、维度与多动作，可仅渲染原生对话框内容。打开和关闭都保留所选对象与返回焦点。只读时隐藏主动作，提交前核对权限。",
     "list-pagination":"total 取筛选后的总数，服务端分页使用 controlled，未知总量沿用游标。",
     "dc-money":"按分组键传入同币种金额，可附笔数、上期值和 items[].note。用 selectedId 指明当前分组，select 联动同一批明细。",
@@ -610,6 +612,59 @@
     if (source || located || products) add("feedback","feedback",present(record),"按查询、导出或操作的真实结果提示。");
     return regions;
   }
+  // A projection is a field boundary, not a hint to read every column. This
+  // pass uses discovery before the legacy renderer or the catalogue can
+  // promote a table to the principal task. It never changes the first pass.
+  function pageStudy(brief,facts,{permission=brief.access,fixed=false}={}) {
+    if(!independent||brief.component||brief.evidence?.surface==="form"||
+       !(brief.evidence||brief.selectionMode==="business"))return;
+    const e=brief.evidence||{};
+    facts ||= discover(brief,null,{permission});
+    const permitted=s=>!s||!(s.visible===false||s.authorized===false||s.readable===false||s.disabled||
+      s.requiresMask||s.masked||s.sensitive||s.private||s.hidden||s.permission==="none"||s.access==="none");
+    const available=r=>permitted(r)&&permitted(discovery.slotFor(e,r.key));
+    const gaps=independent.gaps(facts,e,permission);
+    const projections=[...facts.requests,...gaps].filter(r=>available(r)&&
+      (["relation","presentation","unmapped"].includes(r.capability)));
+    // Explicit task requirements and inferred uncovered relations take
+    // precedence over the list. Do not widen a refused explicit projection.
+    let request=projections.find(r=>r.source==="inferred"||r.source==="need")||
+      projections.find(r=>r.capability!=="unmapped")||projections[0];
+    if(!request&&(e.presentations?.length||e.needs?.length||Object.keys(e.relations||{}).length||gaps.length))return;
+    const context={device:brief.device,frequency:brief.frequency,
+      density:brief.volume==="large"||brief.frequency==="high"||brief.device==="mobile"?"compact":"normal"};
+    if(!request){
+      const controls=new Set(["action","request","loading","query","message"]);
+      const schema=e.schema??e.columns??{};
+      const columns=new Map(Array.isArray(schema)?schema.map(d=>[d?.key??d?.name,d]):Object.entries(schema));
+      const bindings=Object.fromEntries(Object.entries(brief.fields).filter(([k,label])=>
+        !controls.has(k)&&permitted(columns.get(facts.metadata[k]?.key??k))&&
+        !(brief.scope==="self"&&label===brief.fields.owner)));
+      const target=facts.requests.find(r=>r.task===brief.scene?.action&&r.task&&available(r))||
+        facts.requests.find(r=>r.key==="table"&&available(r));
+      if(!target&&!permitted(e.slots?.table))return;
+      const definitions=Array.isArray(e.actions)?e.actions:Object.entries(e.actions||{}).map(([key,a])=>({...a,key}));
+      const granted=facts.requests.find(r=>r.capability==="actions"&&available(r))?.actions||[];
+      const rowActions=granted.filter(a=>{
+        const d=definitions.find(v=>v?.key===a.key);
+        const ownership=target?target.rowActions?.some(v=>v.key===a.key):
+          !d?.slots&&(!e.slots?.table?.actions||Array.isArray(e.slots.table.actions)&&e.slots.table.actions.includes(a.key));
+        return ownership&&permitted(d)&&["row","record"].includes(d?.target)&&
+          (a.readOnly||permission!=="read"&&d.authorized===true&&a.receipt);
+      });
+      request={key:target?.key||"table",source:"page",bindings,rowActions,write:rowActions.some(a=>!a.readOnly)};
+    }
+    const slot=discovery.slotFor(e,request.key);
+    const source={...request,scope:request.scope||brief.scene?.scope||"filtered"};
+    if(Number.isFinite(slot?.width)&&slot.width>0)source.width=slot.width;
+    const plan=independent.plan({key:source.key,request:source,bindings:source.bindings,context},
+      {goal:brief.goal,metadata:facts.metadata,permission,rows:e.rows,decision:slot?.decision,fixed,
+        single:brief.compareLayouts===false});
+    if(plan.layoutStudy){
+      const blocked=source.source==="page"&&!permitted(e.slots?.["need-"+plan.layoutStudy.model.relation.kind]);
+      if(!blocked)return {...plan.layoutStudy,origin:source.key,ownership:brief.scope};
+    }
+  }
   function select(plan) {
     const {brief,design,permission}=plan;
     const fields=Object.fromEntries(Object.entries(brief.fields).filter(([,v])=>v && !(brief.scope==="self" && v===brief.fields.owner)));
@@ -640,7 +695,7 @@
       const mode=design.scene?.metricsMode||"auto";
       const byKey=new Map(requests.map(r=>[r.key,r]));
       for(const key of facts.suppress||[]) if (!byKey.get(key)?.kind) byKey.delete(key);
-      for(const r of facts.requests) {
+      for(const r of [...facts.requests,...(independent?.gaps(facts,brief.evidence,permission)||[])]) {
         if (r.statistic && (mode==="off" || mode==="replace")) {
           if(mode==="off") warnings.push(r.key+" · 发现统计依据，但已关闭统计推荐。");
           continue;
@@ -763,13 +818,27 @@
     // Preserve authorized work even where the catalog can only supply children.
     // Never put raw values or executable handlers into a first-pass brief.
     const contentPlan=automatic.filter(s=>s.request?.visible!==false &&
-      !s.candidates?.some(c=>!c.partial) && !s.plans?.some(p=>p.fit==="full")).map(s=>({
+      !s.candidates?.some(c=>!c.partial) && !s.plans?.some(p=>p.fit==="full")).map(s=>{
+      const designPlan=independent?.plan(s,{goal:brief.goal,metadata,system:design.system,permission,
+        decision:discovery?.slotFor(brief.evidence,s.key)?.decision,rows:brief.evidence?.rows,
+        fixed:!!(design.revision&&!design.revision.deep),single:brief.compareLayouts===false,study:!!business});
+      if(designPlan&&s.request?.source==="inferred"){
+        const table=automatic.find(t=>t.key==="table"&&t.id&&t.request?.visible!==false&&
+          t.request?.authorized!==false&&t.bindings[designPlan.rowRole]===s.bindings[designPlan.rowRole]);
+        if(table){
+          designPlan.decision.parts.push(table.id);
+          designPlan.decision.reasons.push("保留已选明细位置 table 作为同对象复核入口，不重复挂载或计数。");
+        }
+      }
+      return {
       key:s.key,mode:s.candidates?.length?"compose":"custom",
       roles:Object.keys(s.bindings||{}),parts:(s.candidates||[]).map(c=>c.id),
-      actions:s.request?.authorized===true && permission!=="read" ? s.request.actionKeys||[] : [],
+      actions:designPlan?.review.actions||[],
       reason:s.singleReason||s.reason||"需要项目实现",
-      guide:"references/content-and-portfolio.md",starter:"components/content-view.mjs"
-    }));
+      guide:"references/independent.md",starter:"components/independent.mjs",
+      ...(designPlan?{design:designPlan}:{})
+      };
+    });
     const selection=reviewSelection(automatic,regions,brief.decisions);
     const selected=new Map();
     for (const {key,id,bindings,reason} of regions) {
@@ -874,11 +943,15 @@
       "dc-flag":"预警卡","card-gradient":"周期卡","card-integrated":"时段卡",
       "weft-board":"阶段看板","ops-map":"分布图","res-map":"分布图"
     };
-    const byStyle=new Map(),warnings=[],findings=[];
+    const byStyle=new Map(),warnings=[],findings=[],custom=[];
     for(const page of pages) {
       const index=new Map((page.automatic||[]).map(s=>[s.key,s]));
       const decisions=page.decisions||{};
       for (const region of page.regions||[]) {
+        if(region.status==="project"&&(region.composition||region.atoms)){
+          custom.push({project:page.project,route:page.id,region:region.key,task:region.task,
+            composition:region.composition,atoms:region.atoms,state:region.state,width:region.width,metrics:region.metrics});
+        }
         const id=region.status==="project"?null:region.id;
         const family=families[id];
         if (!family) continue;
@@ -906,6 +979,11 @@
       warnings.push(message);
       findings.push({family,within,across:routes.size>1,entries});
     }
+    if(custom.length&&similarity){
+      const layouts=similarity.portfolio(custom);
+      warnings.push(...layouts.warnings);
+      return {warnings,findings,layouts};
+    }
     return {warnings,findings};
   }
   // Presentation can be shared without importing the source card's domain,
@@ -927,7 +1005,7 @@
     return options.map(([style,reason])=>({style,reason,layer:"presentation",
       requires:style==="cutout"?["onOpen"]:style==="trend"?["series"]:[]}));
   }
-  const api={portability,visualTreatments,fieldRoles:discovery?.fieldRoles,trial:matching?.trial,funnel,breakdown,select,catalog,capabilities,inspect,observe,audit,recommend,reviewSelection,discover,match,profiles,reviewPortfolio};
+  const api={designAlternative:independent?.plan,pageStudy,portability,visualTreatments,fieldRoles:discovery?.fieldRoles,trial:matching?.trial,funnel,breakdown,select,catalog,capabilities,inspect,observe,audit,recommend,reviewSelection,discover,match,profiles,reviewPortfolio};
   if (!node) { globalThis.OrbitLibrary=api; return; }
   const fs=require("node:fs"), path=require("node:path");
   const source=path.join(__dirname,"../components");
@@ -948,7 +1026,7 @@
         'export function mountWorkflow(id,host,props){ if(!components[id]?.meta?.workflow) throw RangeError("请先导出对应流程 "+id); return mount(id,host,props); }']:[]),
       ...groups.map(group=>'import * as pack_'+group+' from "./original/'+group+'.mjs";'),
       ...(groups.includes("business") ? ['export { mountSurface, renderBusiness, renderWorkflow, bindBusinessForm, bindBusinessActions } from "./original/business.mjs";'] : []),
-      'export const {mount, components, catalog'+(groups.includes("business")?', embedBusiness':'')+'} = createLibrary('+JSON.stringify(items)+',{'+(workflow?"workflowPack,":"")+groups.map(g=>g+":pack_"+g).join(",")+'});',
+      'export const {mount, components, catalog, identify'+(groups.includes("business")?', embedBusiness':'')+'} = createLibrary('+JSON.stringify(items)+',{'+(workflow?"workflowPack,":"")+groups.map(g=>g+":pack_"+g).join(",")+'});',
       ...items.map(c=>'export const '+c.exportName+' = components["'+c.id+'"];'),""
     ].join("\n");
   }

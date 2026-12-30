@@ -1,4 +1,4 @@
 interface:
   display_name: "SaaS UI Composer"
-  short_description: "从首屏诊断到多方案选优，重构 SaaS 后台并验证改版效果"
+  short_description: "按业务设计一套可用界面，沿用项目规范，复用组件或独立创作"
   default_prompt: "用 $saas-ui-composer 优化一下当前工作台。"

@@ -591,15 +591,21 @@ const orbitWeftKit = (() => {
   // on the host, including branches and returns to an earlier stage.
   function stageBoard({stages:columns,items:rows}) {
     const key = id => Number.isFinite(id) || (typeof id==="string" && id.trim().length>0);
+    const visible = v => v && v.visible!==false && v.authorized!==false && v.readable!==false && !v.hidden;
+    const locked = row => !!(props.disabled || data.disabled || row.disabled);
+    const writable = row => !props.readOnly && !data.readOnly && !row.readOnly;
+    const allowed = (row,a) => writable(row) && visible(a) && !a.readOnly;
     const unique = list => Array.isArray(list) && list.every(x=>key(x?.id)) &&
       new Set(list.map(x=>String(x.id))).size===list.length;
     const text = v => typeof v==="string" && v.trim().length>0;
+    if(!visible(props) || !visible(data) || !Array.isArray(rows))return null;
+    rows=rows.filter(visible);
     if (!unique(columns) || !columns.length || !columns.every(c=>text(c.label)) || !unique(rows))
       return null;
     const lanes = new Map(columns.map(c=>[c.id,[]]));
     for (const [index,row] of rows.entries()) {
       if (!lanes.has(row.stage) || !text(row.title)) return null;
-      const actions = row.actions ?? [];
+      const actions = writable(row) ? row.actions ?? [] : [];
       if (!unique(actions) || !actions.every(a=>text(a.label) && (a.to===undefined || lanes.has(a.to))))
         return null;
       lanes.get(row.stage).push(index);
@@ -608,10 +614,10 @@ const orbitWeftKit = (() => {
       const row=rows[i], id=esc(String(row.id)), name=esc(row.title);
       const picture=typeof props.picture==="function" ? props.picture(row.id) : "";
       const subtitle=row.subtitle==null ? "" : `<small>${esc(String(row.subtitle))}</small>`;
-      const actions=props.readOnly ? "" : (row.actions ?? []).map((a,j)=>
-        `<button type="button" data-action="${j}" aria-label="${esc(a.label)} · ${id}" ${a.disabled?"disabled":""}>${esc(a.label)}</button>`).join("");
+      const actions=!writable(row) ? "" : (row.actions ?? []).map((a,j)=>!allowed(row,a) ? "" :
+        `<button type="button" data-action="${j}" aria-label="${esc(a.label)} · ${id}" ${locked(row)||a.disabled?"disabled":""}>${esc(a.label)}</button>`).join("");
       return `<div class="wf-ticket" data-ticket="${i}">
-        <button type="button" data-select aria-pressed="${props.selected===row.id}">${picture}
+        <button type="button" data-select aria-pressed="${props.selected===row.id}"${locked(row)?" disabled":""}>${picture}
           <span><small>${id}</small><b>${name}</b>${subtitle}</span></button>
         ${actions ? `<div class="wf-actions">${actions}</div>` : ""}</div>`;
     }
@@ -627,16 +633,16 @@ const orbitWeftKit = (() => {
     function bind(root) {
       function click(event) {
         const button=event.target.closest(".wf-ticket button");
-        if (!button || button.disabled || props.readOnly) return;
+        if (!button || button.disabled) return;
         const row=rows[Number(button.closest("[data-ticket]").dataset.ticket)];
-        if (!row) return;
+        if (!visible(row) || locked(row)) return;
         const {id,stage}=row;
         if (button.hasAttribute("data-select")) {
           root.querySelectorAll("[data-select]").forEach(el=>el.setAttribute("aria-pressed",String(el===button)));
           emit("select",{id,stage});
         } else {
           const action=row.actions?.[Number(button.dataset.action)];
-          if (action && !action.disabled)
+          if (allowed(row,action) && !action.disabled)
             emit("request",{id,stage,action:action.id,...(action.to===undefined ? {} : {to:action.to})});
         }
       }

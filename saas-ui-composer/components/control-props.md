@@ -57,6 +57,8 @@ function showRecords(rows) {
 
 ## 自定义列与详情
 
+- `mobileLabels:true, mobileLayout:"adaptive"` 在组件净宽大于 840px 时显示表格，561–840px 时每行按空间排列多列带标签字段，至多 560px 时转双列记录。`mobileLayout:"records"` 仅在最后一档重排。每列需有非空标签。使用 `kind:"entity", props:r=>({name:r.name,description:r.code})` 组合标识，`kind:"amount", key:"cost", format:{minimumFractionDigits:2}` 统一金额精度，`action:"open", text:r=>r.next` 逐行显示可用动作。
+- 外部有可见的排序控件时传 `sortMode:"external", sort:{key:"cost",direction:"desc"}`。原件标注当前排序，隐藏表头排序按钮，允许按宽度重排。宿主按完整结果排序后再分页，向实例回写 `update({rows,sort})`，切换条件时重置页码。若保留表头排序，维持表格和局部横滚以保证排序可达。
 - `rowKey` 默认取 `id`，也可传字段名或 `row => row.code`。使用稳定键，不能依赖排序后的行号。`brief: true` 只显示前六行，适合摘要。空态标题用 `empty` 修改，按需传 `emptyAction`。
 - 每列用 `label` 作表头、`key` 读取字段、`text(row,index)` 格式化纯文字。`className` 同时作用于单元格和表头，`headerClass` 可单独覆盖表头样式，空表头用 `ariaLabel` 补名称。给标识列传 `action` 即生成键盘可达的按钮。
 - `titleStatus` 和 `item.status` 都使用 `ui-status` 的参数。`item` 可传 `name`、`description` 和 `status`。`fields` 按 `[[名称,值],…]` 顺序显示，最后一项加重。缺值显示破折号。

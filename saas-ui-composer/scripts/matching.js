@@ -577,9 +577,12 @@
     if (!chartUnit && !(id==="fk-privacy" && h.unit && measured(h,"metric")) && amount.has(id) && (b.metric || b.amount || b.quantity || b.value) && !m.money &&
         !(["mask","amount-summary","daily-amount","group-amounts","month-amount"].includes(task) && !m.rate && !m.quantity))
       return "缺少金额口径，不能用件数、比率或单价作为总额。";
-    if (id === "ui-donut" && (h.exclusive === false || h.total === 0 ||
+    // Only a complete partition of the same whole can use supplied shares as
+    // slice weights. An arbitrary rate, average or partial result cannot.
+    const shares=id==="ui-donut"&&h.shareSource==="raw"&&h.complete===true&&h.exclusive===true&&h.sameScope!==false;
+    if (id === "ui-donut" && (h.exclusive === false || h.total === 0 || !shares&&
         !(m.money || m.quantity || h.additive === true))) return "没有非零、可加总的互斥分组依据。";
-    if ((m.rate || h.additive === false) &&
+    if (!shares&&(m.rate || h.additive === false) &&
         ["dc-money","ui-donut","live-income","dc-volume","card-gradient"].includes(id))
       return "该指标不可加总，不能计算贡献或汇总金额。";
     if (id === "live-calendar" && !(h.calendarMonth || b.month || task === "month-amount"))

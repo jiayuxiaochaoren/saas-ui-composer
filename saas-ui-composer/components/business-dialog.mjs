@@ -87,6 +87,17 @@ function install(doc) {
 function submitting(dialog) {
   return !!dialog.querySelector('form[aria-busy="true"]');
 }
+
+// A bubbling change from a blurring field can replace the submit button's
+// text between pointer down and up. React only to the driving field's input.
+export function bindDialogField(form, name, update) {
+  const session = sessions.get(form.closest("dialog"));
+  if (!session) throw new TypeError("请先打开业务弹框");
+  form.addEventListener("input", ({target}) => {
+    if (target.form === form && target.name === name) update(target);
+  }, {signal:session.controller.signal});
+}
+
 export function requestDialogClose(dialog) {
   if (!dialog.open) return true;
   if (submitting(dialog)) return false;
@@ -144,8 +155,35 @@ export function openBusinessDialog(dialog, {
   ${errorId ? '<div role="alert" data-bd-error></div>' : ""}
   ${footerHTML ? '<div data-bd-actions>' + footerHTML + '</div>' : ""}`;
   dialog.querySelector("h2").textContent = title;
-  if (errorId) dialog.querySelector("[data-bd-error]").id = errorId;
-  dialog.querySelector("[data-bd-close]").onclick = () => requestDialogClose(dialog);
+  if (errorId) {
+    const error = dialog.querySelector("[data-bd-error]");
+    error.id = errorId;
+    // Only clear feedback about the previous submission. An application can
+    // keep a permission or server notice until retry with data-bd-persistent.
+    const clear = event => {
+      if (!event.target.closest("form") || submitting(dialog) || !error.textContent) return;
+      if (event.type !== "submit" && error.hasAttribute("data-bd-persistent")) return;
+      error.textContent = "";
+    };
+    for (const type of ["input","change","submit"])
+      dialog.addEventListener(type, clear, {...options,capture:true});
+  }
+  const dismiss = () => {
+    if (!dialog.open || session.closing || submitting(dialog)) return;
+    if (!session.dirty) {
+      const exit = doc.defaultView.OrbitMotion?.exit?.(dialog);
+      if (exit) {
+        session.closing = true;
+        exit.then(() => {
+          session.closing = false;
+          if (sessions.get(dialog) === session) requestDialogClose(dialog);
+        });
+        return;
+      }
+    }
+    requestDialogClose(dialog);
+  };
+  dialog.querySelector("[data-bd-close]").onclick = dismiss;
   if (guardDraft) {
     const mark = () => { session.dirty = true; };
     dialog.addEventListener("input", mark, options);
@@ -153,7 +191,7 @@ export function openBusinessDialog(dialog, {
   }
   dialog.addEventListener("cancel", event => {
     event.preventDefault();
-    requestDialogClose(dialog);
+    dismiss();
   }, options);
   dialog.addEventListener("close", () => {
     if (dialog.open) return; // A native close event can arrive after a synchronous reopen.

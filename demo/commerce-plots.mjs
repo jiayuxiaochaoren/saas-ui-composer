@@ -21,6 +21,17 @@ const more = (label, view, {button, esc, icon}) =>
   label ? button("view", view, esc(label) + " " + icon("arrow-up-right", 16)) : "";
 
 let serial = 0;
+// Only a committed selection owns this readout. Keep it separate from the
+// hover tooltip, and never substitute the range total for an absent reading.
+function selectedPoint(p, i, esc) {
+  if(i < 0) return "";
+  const m = p.metrics[p.index] ?? p.metrics[0], day = p.days[i];
+  const amount = v => valid(v) ? esc((m.format || number)(v)) : "—";
+  const pair = (label, value) => `<span>${esc(label)} <strong>${amount(value)}</strong></span>`;
+  const compare = p.compare !== false && m.previous?.length === p.days.length && m.previous.some(valid);
+  return pair(day.label, m.values?.[i]) +
+    (compare ? pair(day.previousLabel || p.labels?.previous || "上期", m.previous[i]) : "");
+}
 function chart(p, ui) {
   const {esc, icon, button} = ui;
   const {days = [], metrics = [], bars = false, labels = {}, title = "销售趋势"} = p;
@@ -34,28 +45,46 @@ function chart(p, ui) {
     return value && value !== `var(--${key})` ? `--${key}:${value}` : "";
   }).filter(Boolean);
   const colors = overrides.length ? ` style="${overrides.join(";")}"` : "";
-  const start = `<section class="panel trend" aria-label="${esc(title)}"${colors}>${heading}`;
-  if (!metric || !n || !days.every(keyed)) return start + empty(p, esc) + "</section>";
+  const start = selection => `<section class="panel trend" aria-label="${esc(title)}"${colors}${selection}>${heading}`;
+  if (!metric || !n || !days.every(keyed)) return start("") + empty(p, esc) + "</section>";
+  const keys = days.map(d => String(d.id));
+  if (new Set(keys).size !== n) throw TypeError("趋势时间点需要唯一且稳定的键");
 
   const sample = value => valid(value) ? value : null;
   const now = days.map((_, i) => sample(metric.values?.[i]));
   const before = days.map((_, i) => sample(metric.previous?.[i]));
-  const comparable = metric.previous?.length === n && before.some(valid);
+  const hasPrevious = m => m.previous?.length === n && m.previous.some(valid);
+  const comparable = hasPrevious(metric);
   const compare = comparable && p.compare !== false;
   const format = (m, v) => valid(v) ? (m.format || number)(v) : "—";
   const indicators = metrics.map((m, i) => {
     const pct = m.delta;
-    const change = compare && Number.isFinite(pct)
-      ? `<em class="${pct < 0 ? "neg" : "pos"}">${icon(pct < 0 ? "trend-down" : "trend-up", 15, "bold")}${Math.abs(pct).toFixed(1)}%</em>`
-      : "";
+    let change = "";
+    if (p.compare !== false && hasPrevious(m) && Number.isFinite(pct)) {
+      // The sign describes the movement. Only the metric owner knows if it is desirable.
+      const effect = m.direction === "lower" ? -pct : m.direction === "neutral" ? 0 : pct;
+      const tone = effect === 0 ? "neutral" : effect < 0 ? "neg" : "pos";
+      const arrow = pct === 0 ? "" : icon(pct < 0 ? "trend-down" : "trend-up", 15, "bold");
+      const direction = pct === 0 ? "持平" : pct < 0 ? "下降" : "上升";
+      const text = Math.abs(pct).toFixed(1) + "%";
+      change = `<em class="${tone}" aria-label="${direction} ${text}">${arrow}${text}</em>`;
+    }
     const summary = typeof m.value === "string" ? m.value : format(m, m.value);
+    if (metrics.length === 1) return `<span>${esc(m.title)}</span><strong>${esc(summary)}</strong>${change}`;
     return button("metric", i, `<span>${esc(m.title)}${change}</span><strong>${esc(summary)}</strong>`, pressed(index === i));
   }).join("");
   // The source app uses three columns. Standalone charts size by their own
   // container and can reflow a four-indicator series to two balanced rows.
   const columns = ` style="--measure-count:${metrics.length > 4 ? (metrics.length % 3 === 0 ? 3 : 2) : metrics.length}"`;
-  const measures = `<div class="measures"${columns}>${indicators}</div>`;
-  if (!now.some(valid)) return start + measures + empty(p, esc) + "</section>";
+  const own = ["top","bottom"].includes(p.selectedReadout);
+  const measures = metrics.length === 1 && (own || p.selectedReadout === "host") ? "" :
+    `<div class="measures"${metrics.length === 1 ? " data-single" : columns}>${indicators}</div>`;
+  if (!now.some(valid)) return start("") + measures + empty(p, esc) + "</section>";
+  // An omitted key retains the original last-day readout. Null means the whole
+  // range. Never substitute another day for a key lost during filtering.
+  const selected = p.selectedId === undefined ? n - 1 : p.selectedId === null ? -1 : keys.indexOf(String(p.selectedId));
+  const selection = selected < 0 ? "" : ` data-o-selected-id="${esc(keys[selected])}"`;
+  const summary = own ? `<output class="selected-point" data-side="${p.selectedReadout}" aria-live="polite">${selectedPoint(p, selected, esc)}</output>` : "";
 
   // Keep zero days on the baseline. Break both the line and its area at missing readings.
   const peak = Math.max(...now, ...(compare ? before : []));
@@ -67,15 +96,15 @@ function chart(p, ui) {
     if (y === null) return "";
     const cmd = list[i - 1] == null
       ? fill ? `M${X(i)},200 L` : "M"
-      : `C${X(i - 0.55)},${Y(list[i - 1])} ${X(i - 0.45)},${Y(y)} `;
+      : p.curve === "linear" ? "L" : `C${X(i - 0.55)},${Y(list[i - 1])} ${X(i - 0.45)},${Y(y)} `;
     return cmd + X(i) + "," + Y(y) + (fill && list[i + 1] == null ? ` L${X(i)},200Z` : "");
   }).join(" ");
   const glow = p.id != null && /^[\w-]+$/.test(p.id) ? "orbit-glow-" + p.id : "orbit-glow" + ++serial;
   const lines = bars
     ? now.map((v, i) => v === null ? "" :
         `<rect x="${X(i) - 300 / n}" y="${Y(v)}" width="${600 / n}" height="${200 - Y(v)}" rx="3" fill="var(--accent)"/>`).join("")
-    : `<linearGradient id="${glow}" x2="0" y2="1"><stop stop-color="var(--accent)" stop-opacity=".32"/><stop offset="1" stop-color="var(--accent)" stop-opacity="0"/></linearGradient>
-       <path d="${path(now, true)}" fill="url(#${glow})"/><path d="${path(now)}" stroke="var(--accent)" stroke-width="2.6" vector-effect="non-scaling-stroke"/>`;
+    : (p.area === false ? "" : `<linearGradient id="${glow}" x2="0" y2="1"><stop stop-color="var(--accent)" stop-opacity=".32"/><stop offset="1" stop-color="var(--accent)" stop-opacity="0"/></linearGradient>
+       <path d="${path(now, true)}" fill="url(#${glow})"/>`) + `<path d="${path(now)}" stroke="var(--accent)" stroke-width="2.6" vector-effect="non-scaling-stroke"/>`;
   const prior = compare
     ? `<path d="${path(before)}" stroke="${priorColor}" stroke-dasharray="5 5" stroke-width="2" vector-effect="non-scaling-stroke"/>`
     : "";
@@ -90,14 +119,17 @@ function chart(p, ui) {
     const detail = label + " " + value + (compare ? `，${esc(labels.previous ?? "上期")} ${prevLabel} ${prev}` : "");
     const tip = `<span class="day-tip"><b><time>${label}</time> ${value}</b>${compare ? `<span><time>${prevLabel}</time> ${prev}</span>` : ""}</span>`;
     return button("day", day.id, (v === null ? "" : `<i style="top:${Y(v) / 2}%"></i>`) + tip,
-      `aria-label="${detail}，${esc(labels.point ?? "查看当日订单")}" tabindex="${i === n - 1 ? 0 : -1}"`);
+      `aria-label="${detail}，${esc(labels.point ?? "查看当日订单")}" tabindex="${i === (selected < 0 ? n - 1 : selected) ? 0 : -1}"${i === selected ? ' aria-current="true"' : ""}`);
   }).join("");
   const datelines = days.map((d, i) =>
     (i % Math.max(1, Math.floor(n / 6)) === 0 && i < n - 1 - Math.floor(n / 12)) || i === n - 1
       ? `<span style="left:${X(i) / 10}%">${esc(d.label)}</span>` : "").join("");
-  const compareButton = comparable
-    ? button("compare", 0, esc(labels.compare ?? "对比上期"), `class="series" ${pressed(compare)}`) : "";
-  const modes = ui.render("ui-segment", {
+  const toolbar = p.showToolbar !== false;
+  const current = p.showLegend === false ? "" : `<span class="series">${esc(labels.current ?? "本期")}</span>`;
+  const previous = !comparable ? "" : toolbar
+    ? button("compare", 0, esc(labels.compare ?? "对比上期"), `class="series" ${pressed(compare)}`)
+    : compare && current ? `<span class="series prior">${esc(labels.previous ?? "上期")}</span>` : "";
+  const modes = !toolbar ? "" : ui.render("ui-segment", {
     action: "bars", label: labels.mode ?? "图表类型", value: bars ? 1 : 0, region: "chart-mode",
     items: [
       {value: 0, label: labels.line ?? "折线图", icon: "chart-line-up"},
@@ -106,16 +138,15 @@ function chart(p, ui) {
   });
   const plotLabel = labels.plot ?? `${metric.plotTitle ?? metric.title}趋势，方向键切换日期，回车查看订单`;
   const mix = typeof p.contribution === "function" ? p.contribution() : "";
-  return `${start}${measures}
-    <div class="plot-head"><span class="series">${esc(labels.current ?? "本期")}</span>
-      ${compareButton}${modes}
-    </div>
+  const tools = current + previous + modes;
+  return `${start(selection)}${measures}${p.selectedReadout === "top" ? summary : ""}
+    ${tools ? `<div class="plot-head">${tools}</div>` : ""}
     <div class="plot" role="group" aria-label="${esc(plotLabel)}">
       <div class="ticks">${ticks}</div>
       <svg aria-hidden="true" viewBox="0 0 1000 200" fill="none" preserveAspectRatio="none">${lines}${prior}</svg>
       <div class="datelines">${datelines}</div><div class="points">${points}</div>
     </div>
-    ${mix ? `<div class="contribution">${mix}</div>` : ""}
+    ${p.selectedReadout === "bottom" ? summary : ""}${mix ? `<div class="contribution">${mix}</div>` : ""}
   </section>`;
 }
 
@@ -178,8 +209,12 @@ function ranking(p, ui) {
   const measure = row => Object.hasOwn(row,field) && valid(row[field]) ? row[field] : null;
   const ranked = items.filter(keyed).sort((a, b) => (measure(b) ?? -1) - (measure(a) ?? -1));
   const panel = (compact ? "shelf panel" : "panel ranking" + (full ? " catalog" : "")) + (metric ? " measure-rank" : "");
-  const start = `<section class="${panel}"><div class="headline"><h2>${esc(title)}`;
-  if (!ranked.length) return start + "</h2></div>" + empty(p, esc) + "</section>";
+  const start = `<section class="${panel}" aria-label="${esc(title)}">`;
+  const heading = (guide = "", actions = "") => {
+    const name = p.showTitle === false ? "" : `<h2>${esc(title)}${guide}</h2>`;
+    return name || actions ? `<div class="headline">${name}${actions}</div>` : "";
+  };
+  if (!ranked.length) return start + heading() + empty(p, esc) + "</section>";
   const read = metric ? measure : item => item.amount;
   const sum = ranked.reduce((n, item) => n + (valid(read(item)) ? read(item) : 0), 0);
   const total = metric ? (metric.total === undefined ? sum : metric.total) : (p.total === undefined ? sum : p.total);
@@ -192,7 +227,7 @@ function ranking(p, ui) {
     action: "sort", label: labels.sort ?? "商品排序", value: sort, region: "sort",
     items: [{value: 0, label: labels.amount ?? "销售额"}, {value: 1, label: labels.qty ?? "销量"}],
   });
-  const header = `${start}${guide}</h2>${actions}</div>`;
+  const header = start + heading(guide, actions);
   const mix = !metric && full && showShare && channels.length > 0 && ranked.every(item =>
     item.series?.length === channels.length && item.series.every(valid));
   const channelColors = channels.map((_, i) => tone(colors[i], i));
@@ -226,7 +261,7 @@ function ranking(p, ui) {
       return button("product", id,
         `<span class="sku-top">${art}<span><b>${sku}</b><small>${label}</small></span>
           <span class="rank">${ordinal}</span></span>
-         <span class="sku-stat"><strong>${value}</strong>${quantity}</span>${track}`,
+         <span class="sku-stat"><strong>${value}</strong>${quantity}${metric && showShare ? `<small>${shareLabel} ${ratio}</small>` : ""}</span>${track}`,
         `aria-label="${name}" title="${name}"`);
     }
     const color = full && item.color ? `<span> · ${esc(item.color)}</span>` : "";

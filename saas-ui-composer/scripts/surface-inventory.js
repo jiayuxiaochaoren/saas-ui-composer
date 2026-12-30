@@ -6,6 +6,8 @@ const clean=value=>JSON.parse(JSON.stringify(value));
 const key=value=>typeof value==="string" && /^[\w.-]+$/.test(value) && !["__proto__","prototype","constructor"].includes(value);
 const stamp=(id,state)=>id+"/"+state;
 const mode={list:"table",table:"table",gallery:"gallery",queue:"queue",board:"board",timeline:"history-list",picking:"picking",grouped:"grouped"};
+const viewSlot=(slots,k)=>Object.hasOwn(mode,k)?mode[k]:
+ [...slots.values()].find(s=>s.request?.intentKey===k&&["view","need"].includes(s.request.source))?.key;
 function inventory(routes,observations){
   const pages=[],slots=new Map(),issues=[],seen=new Set(),observed=new Set();
   if(!Array.isArray(routes)||!routes.length||!Array.isArray(observations))throw Error("需要业务简报及独立状态观测");
@@ -37,7 +39,7 @@ function inventory(routes,observations){
     expected.add(name);
     for(const v of p.brief.evidence?.views||[]){
       if(v?.visible===false||v?.authorized===false||v?.disabled||v?.permission==="none")continue;
-      const k=mode[v.key||v];
+      const k=viewSlot(slots.get(name),v.key||v);
       if(!slots.get(name).has(k))issues.push(name+" 声明的视图缺少可见依据 "+k);
       expected.add(name+"/"+k);
     }
@@ -50,7 +52,7 @@ function inventory(routes,observations){
     }
     observed.add(name);
     if(o.view){
-      const k=Object.hasOwn(mode,o.view)&&mode[o.view];
+      const k=viewSlot(row,o.view);
       if(!k||!row.has(k))issues.push(name+" 缺少已出现的视图 "+o.view);
       observed.add(name+"/"+k);
     }

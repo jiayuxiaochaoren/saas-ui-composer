@@ -23,7 +23,7 @@ module.exports = function route(script) {
     const installed = path.basename(root) === "saas-ui-composer" &&
       path.basename(path.dirname(root)) === "skills";
     const locked = hasLock(process.cwd());
-    if (!installed && !locked) return false;
+    if (!locked && (!installed || path.basename(script)==="design.js")) return false;
 
     const args = ["-B", path.join(__dirname, "versions.py"), "check", "--auto", "--project", process.cwd()];
     const check = spawnSync(process.platform === "win32" ? "python" : "python3", args, {

@@ -11,6 +11,7 @@ const flows = {
 };
 export const workflowIds = Object.freeze(Object.keys(flows));
 const instances = new WeakMap();
+let workflowSerial=0;
 const nativeCheck = Symbol.for("orbit.native.integrity");
 const originalCheck = Symbol.for("orbit.original.integrity");
 const visible = row => row.visible !== false && row.authorized !== false;
@@ -223,8 +224,13 @@ export function createWorkflows({embedBusiness,bindBusinessForm}) {
     const rules = () => Array.from(sheet.cssRules,r=>r.cssText).join("\n");
     const originalRules = rules();
     const props = {...initial}, children = [], cleanup = [];
+    const localInstance="workflow-"+(++workflowSerial);
+    let generation=0;
+    const owner=()=>globalThis.OrbitReuse197?.identity?.(element)??localInstance;
     let disposed=false, panel, body, notice, current, controller, busy=false, anchors;
-    const instance = {element,root,update,destroy,getState:()=>({...current?.state(),busy}),
+    const instance = {element,root,update,destroy,
+      getOwner:()=>({instance:owner(),generation}),
+      getState:()=>({...current?.state(),busy}),
       focusSelected(){
         if (disposed || busy || props.disabled) return false;
         const target=body.querySelector('[aria-current="true"]:enabled');
@@ -257,9 +263,9 @@ export function createWorkflows({embedBusiness,bindBusinessForm}) {
     }
     function update(patch={}) {
       if (disposed) return;
-      if ((id==="ui-master-detail"||id==="ui-work-queue") && current) {
+      if ((id==="ui-master-detail"||id==="ui-work-queue"||id==="ui-trace"&&props.sourceId!=null) && current) {
         const previous=current.state();
-        props.selectedId=previous.selectedId;
+        props.selectedId=Object.hasOwn(patch,"sourceId") ? patch.sourceId : previous.selectedId;
         if (id==="ui-master-detail") {
           props.query=previous.query;
           props.sort=previous.sort;
@@ -317,6 +323,7 @@ export function createWorkflows({embedBusiness,bindBusinessForm}) {
       }
       function paint() {
         if (signal.aborted) return;
+        generation++;
         // A synchronous reflow while embedded controls unmount must not collapse the page scroll range.
         const reserve=body.offsetHeight;
         if(reserve) body.style.minHeight=reserve+"px";
@@ -336,16 +343,23 @@ export function createWorkflows({embedBusiness,bindBusinessForm}) {
       async function submit(payload,accept,context={}) {
         if (!write || signal.aborted || busy) return false;
         const trigger=root.activeElement;
+        const origin=Object.freeze({...instance.getOwner(),action:payload.action??props.action,
+          ids:Object.freeze(Array.isArray(payload.ids)?[...payload.ids]:[payload.id??props.objectId].filter(v=>v!=null))});
         busy=true;
         body.inert=true;
         panel.setAttribute("aria-busy","true");
         message("正在提交…");
         let receipt;
         try {
-          receipt=await props.onSubmit(payload,{...context,signal});
-          if (signal.aborted) return false;
+          receipt=await props.onSubmit(payload,{...context,signal,origin});
+          if (signal.aborted || !host.contains(element)) return false;
           if (receipt===false) {message();return false;}
           if (receipt?.ok!==true) throw Error(receipt?.message||"尚未收到成功回执，请核对处理结果");
+          if (receipt.origin && typeof receipt.origin==="object" &&
+              (receipt.origin.instance!==origin.instance || receipt.origin.generation!==origin.generation ||
+              receipt.origin.action!=null && receipt.origin.action!==origin.action ||
+              receipt.origin.ids!=null && stamp(receipt.origin.ids)!==stamp(origin.ids)))
+            throw Error("回执与发起窗口不符，请核对处理结果");
           accept(receipt);
           message(receipt.message||"已提交");
         } catch (error) {
@@ -367,6 +381,14 @@ export function createWorkflows({embedBusiness,bindBusinessForm}) {
         return true;
       }
       const rows=bindRows(id,props);
+      if (!generation && !Object.hasOwn(props,"sourceId") && ["ui-trace","ui-master-detail"].includes(id)) {
+        const entry=globalThis.OrbitPage?.context?.(host.closest(".o-shell"));
+        const regionKey=host.closest("[data-o-region]")?.dataset.oRegion;
+        const object=host.closest("[data-o-object]")?.dataset.oObject;
+        if (entry?.sourceId!=null && entry.region && entry.region===regionKey &&
+            object && object===String(entry.objectId) && find(rows,entry.sourceId)) props.sourceId=entry.sourceId;
+      }
+      if (props.sourceId!=null && props.selectedId==null) props.selectedId=props.sourceId;
       current=flows[id][1]({props,body,rows,write,embed,paint,emit,message,submit,bindBusinessForm,
         dispose:fn=>cleanup.push(fn),active:()=>!signal.aborted&&!busy&&!disabled});
       paint();
@@ -427,6 +449,13 @@ function links(ctx,parent,row,data,navigate) {
 function detail(ctx,parent,row,navigate=ctx.props.onNavigate) {
   const {props,embed}=ctx, data=props.detail?.(row)??row;
   const panel=area(parent,"detail","wf-panel wf-stack");
+  if (props.sourceId!=null) {
+    panel.dataset.oSelectedId=row.id;
+    if (String(row.id)!==String(props.sourceId)) {
+      const reason=find(ctx.rows,props.sourceId)?"已切换关联记录":"来源记录已不在当前范围";
+      add(panel,"div","wf-muted",reason+"，当前查看 "+labelOf(row)).setAttribute("role","status");
+    }
+  }
   embed(panel,"ui-detail","detail",{
     value:row.id,title:data.title??labelOf(row),titleStatus:statusOf(data.titleStatus??data.status),
     item:Object.hasOwn(data,"item")?itemOf(data):itemOf(row),
@@ -586,6 +615,7 @@ function trace(ctx) {
     const events=data.events??current.events;
     if (events) {
       const panel=area(body,"history","wf-stack wf-block");
+      if (props.sourceId!=null) panel.dataset.oSelectedId=current.id;
       add(panel,"h3","wf-subtitle",props.historyLabel||"办理记录");
       const eventKey=props.adapter?.eventKey;
       const sequence=events.filter(visible).map(e=>eventKey?{...e,id:eventKey(e,current)}:e);
@@ -602,7 +632,7 @@ function trace(ctx) {
         }});
     }
   }
-  return {render,state:()=>({selectedId:current?.id,history:history.map(r=>r.id)})};
+  return {render,state:()=>({...(props.sourceId!=null?{sourceId:props.sourceId}:{}),selectedId:current?.id,history:history.map(r=>r.id)})};
 }
 
 function workQueue(ctx) {
@@ -710,7 +740,10 @@ function workQueue(ctx) {
       add(panel,"span",null,items.map(labelOf).join("、"));
       const buttons=add(panel,"div","wf-buttons");
       button(buttons,"取消",()=>{confirm=null;paint();body.querySelector('[aria-current=true]')?.focus();}).dataset.wfCancel="";
-      button(buttons,action.label,()=>run(action,items),"wf-main").dataset.wfConfirm="";
+      const approve=button(buttons,action.label,()=>{
+        if (body.contains(approve) && confirm?.items===items && confirm.action===action) run(action,items);
+      },"wf-main");
+      approve.dataset.wfConfirm="";
     } else if (checked.size) {
       const batch=area(aside,"batch","wf-stack wf-inset");
       add(batch,"strong",null,"已选择 "+checked.size+" 条");

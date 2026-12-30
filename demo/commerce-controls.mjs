@@ -1,5 +1,9 @@
 // Markup from SONO's controls, orders, table and receipt. The host owns query
 // state, page boundaries, permissions, modal focus and notification lifetime.
+function tableCanRead(item) {
+  return item && item.visible!==false && item.authorized!==false && item.readable!==false && !item.hidden;
+}
+
 export function control(id, p = {}, { esc, icon, button, render }) {
   const name = label => `aria-label="${esc(label)}" title="${esc(label)}"`;
   const disabled = flag => flag ? " disabled" : "";
@@ -111,6 +115,25 @@ export function control(id, p = {}, { esc, icon, button, render }) {
     case "ui-segment": {
       const { action = "select", label, items = [], value } = p;
       const group = label ? ` role="group" aria-label="${esc(label)}"` : "";
+      if (p.variant === "counts") {
+        // A missing count is not zero. Omit the entire scale if its denominator is unknown.
+        const options = items.filter(tableCanRead);
+        const known = n => Number.isSafeInteger(n) && n >= 0;
+        const total = options.reduce((sum, item) => known(item.count) ? sum + item.count : NaN, 0);
+        const scale = known(total) && total > 0;
+        const steps = scale && total <= 20 ? ` style="--steps:${total}"` : "";
+        const cards = options.map(item => {
+          const active = String(value) === String(item.value);
+          const count = known(item.count) ? item.count.toLocaleString("zh-CN") : "—";
+          const color = typeof item.color === "string" && /^(?:#[a-f\d]{3}(?:[a-f\d]{3})?|var\(--[\w-]+\))$/i.test(item.color)
+            ? item.color : "var(--accent)";
+          const symbol = item.icon && /^[a-z0-9-]+$/i.test(item.icon) ? icon(item.icon, 20) : "";
+          const attrs = `aria-pressed="${active}" style="--count-color:${color}"` + disabled(p.disabled || p.readOnly || item.disabled);
+          const track = scale ? `<span class="count-track" aria-hidden="true" style="--share:${item.count / total * 100}%"></span>` : "";
+          return button(action, item.value, `<span class="count-label">${symbol}${esc(item.label)}</span><strong data-o-value>${count}</strong>${track}`, attrs);
+        }).join("");
+        return `<div class="segment" data-variant="counts"${group}${steps}>${cards}</div>`;
+      }
       const buttons = items.map(item => {
         const pressed = String(value) === String(item.value);
         const symbol = item.icon && /^[a-z0-9-]+$/i.test(item.icon) ? icon(item.icon, 17) : "";
@@ -135,25 +158,38 @@ export function control(id, p = {}, { esc, icon, button, render }) {
     }
 
     case "ui-table": {
+      if(!tableCanRead(p))return "";
       if(p.view && p.view!=="table") return workflow(p,{esc,button,render,attr,act,disabled,primary});
-      const { rows = [], columns = [], rowKey = "id", label = "明细", empty = "暂无数据" } = p;
+      const { rowKey = "id", label = "明细", empty = "暂无数据" } = p;
+      const rows=(p.rows??[]).filter(tableCanRead),columns=(p.columns??[]).filter(tableCanRead);
+      const external=p.sortMode==="external";
+      const emptyButton=()=>p.readOnly?"":primary(p.emptyAction);
       if (!columns.length || (!rows.length && p.keepHeaders===false)) {
-        return `<div class="no-orders"><h2>${esc(empty)}</h2>${primary(p.emptyAction)}</div>`;
+        return `<div class="no-orders"><h2>${esc(empty)}</h2>${emptyButton()}</div>`;
       }
       const css = cls => cls ? ` class="${esc(cls)}"` : "";
       const headers = columns.map(col => {
         const aria = col.ariaLabel ? ` aria-label="${esc(col.ariaLabel)}"` : "";
-        const sortable=col.sortable && col.key!=null;
-        const active=sortable && p.sort?.key===col.key;
+        const sortable=col.sortable && col.key!=null && !external;
+        const active=(sortable || external && col.key!=null) && p.sort?.key===col.key;
         const order=active ? (p.sort.direction==="desc"?"descending":"ascending") : "none";
         const title=esc(col.label??"");
-        return `<th${css(col.headerClass ?? col.className)}${aria}${sortable?attr("aria-sort",order):""}>${sortable?button("sort",col.key,title+(!active?"":order==="ascending"?" ↑":" ↓"),disabled(p.disabled)):title}</th>`;
+        return `<th${css(col.headerClass ?? col.className)}${aria}${sortable||active?attr("aria-sort",order):""}>${sortable?button("sort",col.key,title+(!active?"":order==="ascending"?" ↑":" ↓"),disabled(p.disabled||p.readOnly)):title}</th>`;
       }).join("");
+      // Mixed string/number keys share the same DOM representation. Keep
+      // ambiguous records visible but never open a different matching row.
+      const counts=new Map();
+      const keys=rows.map(row=>{
+        const key=typeof rowKey==="function"?rowKey(row):row[rowKey];
+        if(!Number.isFinite(key) && !(typeof key==="string" && key.trim()))return null;
+        counts.set(String(key),(counts.get(String(key))||0)+1);
+        return key;
+      });
       const entries = p.brief ? rows.slice(0, 6) : rows;
       let group;
       const lines = entries.map((row, index) => {
-        const key = typeof rowKey === "function" ? rowKey(row) : row[rowKey];
-        const keyed = key != null && key !== "";
+        const key=keys[index],keyed=key!=null && counts.get(String(key))===1;
+        const locked=p.disabled||row.disabled, readOnly=p.readOnly||row.readOnly;
         const valueOf=v=>typeof v==="function"?v(row,index):v;
         const next=p.groupBy!=null?(typeof p.groupBy==="function"?p.groupBy(row):row[p.groupBy]):null;
         const groupTitle=next!=null && (index===0||group!==next)
@@ -169,24 +205,33 @@ export function control(id, p = {}, { esc, icon, button, render }) {
             const data=col.props ? valueOf(col.props) : val;
             if(col.kind==="status")html=render("ui-status",typeof data==="object" && data!=null?data:{label:data});
             else if(col.kind==="matrix")html=render("ui-matrix",{...data,editable:false});
-            else if(col.kind==="actions")html=keyed?render("ui-actions",{...data,value:key,disabled:p.disabled||data?.disabled,readOnly:p.readOnly||data?.readOnly}):"";
+            else if(col.kind==="actions")html=keyed?render("ui-actions",{...data,value:key,disabled:locked||data?.disabled,readOnly:readOnly||col.readOnly||data?.readOnly}):"";
             else if(col.kind==="entity")html=`<span class="orbit-entity">${col.pictureHTML?.(row,index,{esc})??""}<span>${esc(data?.name??val??"—")}${data?.description!=null?"<small>"+esc(data.description)+"</small>":""}</span></span>`;
             else if(col.kind==="amount" && typeof val==="number" && Number.isFinite(val))html=esc(val.toLocaleString(col.locale||"zh-CN",{...(col.currency?{style:"currency",currency:col.currency}:{}),...col.format}) + (col.unit?" "+col.unit:""));
             else html=esc(val??"—");
           }
-          if (keyed && col.action && col.kind!=="actions") html = button(col.action, key, html, act(col.act,row)+disabled(p.disabled || valueOf(col.disabled)));
+          // An arbitrary column action or delegated host command is not a
+          // read permission. Keep the typed row key on the select path.
+          const opens=col.readOnly===true || (col.readOnly!==false && ["open","detail","view","select"].includes(col.action));
+          if (keyed && col.action && col.kind!=="actions" && (!readOnly || opens)) {
+            const attrs=readOnly?' data-row-select=""':act(col.act,row);
+            html=button(col.action,key,html,attrs+disabled(locked || valueOf(col.disabled)));
+          }
           const mobile=p.mobileLabels ? attr("data-label",col.mobileLabel??col.label??col.ariaLabel??"")+(col.mobileSpan==="full"?attr("data-span","full"):"") : "";
           return `<td${css(col.className)}${mobile}>${html ?? ""}</td>`;
         }).join("");
-        const attrs=keyed ? attr("data-id",key)+(!p.disabled?act(p.rowAct,row):"") : "";
+        const attrs=keyed ? attr("data-id",key)+(!locked && !readOnly?act(p.rowAct,row):"") : "";
         return `${groupTitle}<tr${attrs}>${cells}</tr>`;
       }).join("");
-      const noRows=`<tr><td class="no-orders" colspan="${columns.length}">${esc(empty)}${primary(p.emptyAction)}</td></tr>`;
+      const noRows=`<tr><td class="no-orders" colspan="${columns.length}">${esc(empty)}${emptyButton()}</td></tr>`;
       // Reflow only a fully labelled, non-sortable table. Column actions
       // must remain available when the header is needed for sorting.
-      const reflow=p.mobileLayout==="records" && p.mobileLabels && !p.sort &&
-        columns.every(c=>!c.sortable && String(c.mobileLabel??c.label??c.ariaLabel??"").trim());
-      return `<table${reflow?' data-mobile="records"':""} aria-label="${esc(label)}"><thead><tr>${headers}</tr></thead><tbody>${lines||noRows}</tbody></table>`;
+      const adaptive=p.mobileLayout==="adaptive";
+      const reflow=(adaptive || p.mobileLayout==="records") && p.mobileLabels &&
+        (external || !p.sort && !columns.some(c=>c.sortable)) &&
+        columns.every(c=>String(c.mobileLabel??c.label??c.ariaLabel??"").trim());
+      const layout=reflow?' data-mobile="records"'+(adaptive?' data-adaptive':""):'';
+      return `<table${layout} aria-label="${esc(label)}"><thead><tr>${headers}</tr></thead><tbody>${lines||noRows}</tbody></table>`;
     }
 
     case "ui-detail": {
@@ -255,7 +300,7 @@ function workflow(p,{esc,button,render,attr,act,disabled,primary}) {
   const keys=new Set();
   const compact=p.layout==="compact" || p.density==="compact";
   const entries=rows.map((r,i)=>{
-    if(r.visible===false || r.authorized===false)return "";
+    if(!tableCanRead(r))return "";
     const key=typeof rowKey==="function"?rowKey(r):r[rowKey];
     if(key==null || key==="" || keys.has(String(key))) throw new TypeError("每条记录需要唯一且稳定的行键");
     keys.add(String(key));

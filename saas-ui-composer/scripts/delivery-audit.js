@@ -10,9 +10,12 @@ const fit = require("./fit-review.js");
 const balance = require("./layout-balance.js");
 const qualityReview = require("./quality-review.js");
 const gate = require("./selection-gate.js");
-const strictSelection=plan=>plan.review184!=null||["1.8.4","1.8.5"].includes(plan.reviewVersion)||
-  plan.selectionEvidence?.records?.some?.(r=>r.requirements);
+const strictSelection=plan=>plan.review184!=null||["1.8.4","1.8.5","1.8.6","1.8.7","1.8.8"].includes(plan.reviewVersion)||
+  array(plan.selectionEvidence?.records).some(r=>r?.requirements);
+const diagnostics = require("./audit-diagnostics.js");
+const array=x=>Array.isArray(x)?x:[];
 const taskReview = require("./task-review.js");
+const customReview = require("./custom-review.js");
 const adoptionReview = require("./portfolio.js");
 const visual = require("./visual-review.js");
 const { inspectPage, reviewPages, validateReview, planReview } = require("./page-review.js");
@@ -34,12 +37,25 @@ const manualKinds = Object.keys(candidates);
 
 // Route inventory is independent of the page plans. Never derive it from the
 // list of screens that happened to render successfully in a test run.
-function preflight(plan) {
+function preflight(plan){
+  const log=diagnostics.create();
+  let result;
+  try{result=validatePlan(plan)}
+  catch(e){result={ok:false,issues:["计划格式无效 · "+e.message]}}
+  log.add("preflight",result.issues,{status:result.ok?"PASS":"FAIL"});
+  return log.finish(result);
+}
+function validatePlan(plan) {
   const issues = [];
   if (!unique(plan?.routes) || !plan.routes.every(text))
     issues.push("需要独立的路由清单 routes，入口不能为空或重复");
   if (!Array.isArray(plan?.pages) || !plan.pages.length)
     return { ok: false, issues: [...issues, "未逐页选型"] };
+  if(plan.reviewVersion==="1.8.8"){
+    for(const flag of ["businessReview","contentReview","pageReview","visualReview","layoutReview"])
+      if(plan[flag]!==true)issues.push("完整验收必须开启 "+flag);
+    if(!array(plan.requiredScenes).length)issues.push("完整验收缺少 requiredScenes");
+  }
   const routes = new Set(Array.isArray(plan.routes) ? plan.routes : []);
   const keys = new Set();
   for (const p of plan.pages) {
@@ -51,6 +67,11 @@ function preflight(plan) {
     const fail = msg => issues.push(p.id + " · " + msg);
     if (!text(p.task)) fail("缺少本页任务");
     const widths = widthsOf(plan,p);
+    if(plan.reviewVersion==="1.8.8"){
+      for(const state of array(p.states))for(const width of array(widths))
+        if(!array(plan.requiredScenes).some(s=>s?.route===p.id&&s.state===state&&s.width===width))
+          fail("未覆盖必测任务场景 "+state+"/"+width);
+    }
     if (!unique(widths) || !widths.every(w => Number.isInteger(w) && w > 0)) fail("请列出实测宽度");
     if (!unique(p.states) || !p.states.every(text)) fail("请列出要回放的状态");
     if (plan.layoutReview && !p.review?.bands && !(text(p.review?.naturalReason) && p.review.naturalReason.trim().length>=6))
@@ -114,10 +135,11 @@ function preflight(plan) {
         if (r.covers != null && (!Array.isArray(r.covers) || r.covers.length))
           fail(r.key + " 禁止用 covers 代替逐件选型，布局只保留自身，子控件分别选择原件或逐一登记");
         if (r.kind != null) {
+          const attempts=r.adaptations?Object.values(r.adaptations):[r];
           if (!manualKinds.includes(r.kind)) fail(r.key + " 未知控件种类");
-          else if (candidates[r.kind].length && !candidates[r.kind].includes(r.candidate))
+          else if (candidates[r.kind].length && !attempts.some(a=>candidates[r.kind].includes(a?.candidate)))
             fail(r.key + " 需核对候选原件 " + candidates[r.kind].join("/"));
-          if (!text(r.attempt) || r.attempt.trim().length < 6 || r.attempt.trim()===r.reason?.trim())
+          if (!attempts.length||attempts.some(a=>!text(a?.attempt)||a.attempt.trim().length<6||a.attempt.trim()===r.reason?.trim()))
             fail(r.key + " 需另列尝试过的适配及无法满足的行为 attempt");
           if (typeof r.selector==="string" && /,|^\s*(?:input|select|table|button|span|div|form|dialog|progress|svg|canvas)\s*$/i.test(r.selector))
             fail(r.key + " 需要直接定位单个业务位置的选择器");
@@ -138,6 +160,8 @@ function preflight(plan) {
     }catch(e){issues.push("新版选型计划不完整 · "+e.message)}
   }
   taskReview.validateScenes(plan,issues);
+  if (customReview.enabled(plan)) issues.push(...customReview.validatePlan(plan));
+  if (visual.blind.enabled(plan)) issues.push(...visual.blind.validatePlan(plan));
   if (plan.visualReview && !plan.pages.some(p=>p?.interactions?.length))
     issues.push("视觉验收需至少一处实际交互回放 interactions");
   if (routes.size >= 6 || plan.pilots != null) {
@@ -149,7 +173,7 @@ function preflight(plan) {
 
 // Playwright page.evaluate(discover, ...). Look for native substitutes even
 // when neither the layout plan nor the DOM contains a data-region marker.
-function discover({ scope = "body", projects = [], expected } = {}) {
+const discover=require("./component-contract.js").browserProbe(function discover({ scope = "body", projects = [], expected } = {},contract) {
   const visible = el => {
     if (el.closest("[hidden],dialog:not([open])")) return false;
     if (el.checkVisibility && !el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) return false;
@@ -192,6 +216,8 @@ function discover({ scope = "body", projects = [], expected } = {}) {
   function scan(el) {
     if (seen.has(el)) return;
     seen.add(el);
+    if(el.dataset?.orbitItem&&visible(el)&&contract.identify(el).mode==="unknown")
+      issues.push("原件标记与实际结构或装载来源不符 "+el.dataset.orbitItem);
     const hint = el.dataset?.controlKind;
     const match = hint ? [hint] : rules.find(([, selector]) => el.matches(selector));
     const matches = projects.filter(p => el.matches(p.selector));
@@ -201,7 +227,7 @@ function discover({ scope = "body", projects = [], expected } = {}) {
         const [kind] = match;
         const rect = el.getBoundingClientRect();
         const icon = el.localName === "svg" && (rect.width < 64 || rect.height < 32);
-        const empty = ["status", "feedback"].includes(kind) && !el.textContent.trim();
+        const empty = ["status", "feedback"].includes(kind) && (!el.textContent.trim() || contract.clipped(el));
         const face = el.closest("[data-orbit-item]");
         const original = face?.dataset.orbitItem;
         const self = el.dataset.orbitItem;
@@ -213,22 +239,14 @@ function discover({ scope = "body", projects = [], expected } = {}) {
         const kitButton = kind==="action" && hostId && el.closest(".original-root .lib-group");
         const accountGroup = kind==="segment" && hostId==="dc-money" &&
           el.matches(".original-root .lib-group #dc-money") && el.querySelector(":scope > .dc-account");
-        const shapes = {
-          "ui-search":"label:has(> input[type=search])","ui-select":"select",
-          "ui-status":"span.stage","ui-segment":"div.segment","ui-filters":".order-filters",
-          "ui-trend":"section.trend","ui-ranking":"section","ui-table":"table,.no-orders,.orbit-workflow[data-view]",
-          "ui-detail":"dialog,.headline,section.orbit-detail","ui-feedback":"[role=status]","ui-progress":".completion",
-          "ui-field":"label.orbit-field:has(input)","ui-matrix":".orbit-matrix","ui-actions":"div.orbit-actions:has(button[data-shop])"
-        };
-        const plausible = !shapes[original] || face.matches(shapes[original]) ||
-          face.shadowRoot?.querySelector(shapes[original]);
-        if (self && !plausible) issues.push("原件标记与实际结构不符 " + self);
+        const plausible = original&&contract.identify(face).mode!=="unknown";
         const native = {search:"ui-search",select:"ui-select",status:"ui-status",dialog:"ui-detail",
           feedback:"ui-feedback",table:"ui-table",ranking:"ui-ranking",pagination:"list-pagination",
           segment:"ui-segment",filters:"ui-filters",progress:"ui-progress"};
         // Only exclude the component's own implementation. A custom cell in a
         // library table and a control inside a shadow host still get visited.
         const intrinsic = original && plausible && (original === native[kind] ||
+          (original==="ui-select"&&kind==="search"&&el.matches(".oe-editor[data-search] > .oe-pop > input[type=search]")) ||
           (kind==="feedback" && original==="ui-table" && el.matches(".orbit-workflow[data-view] > .no-orders[role=status]:only-child")) ||
           (kind==="field" && ["ui-field","ui-matrix"].includes(original)) ||
           (kind==="region" && self) || (kind==="select" && original==="list-pagination") ||
@@ -282,61 +300,93 @@ function discover({ scope = "body", projects = [], expected } = {}) {
   for (const root of roots) scan(root);
   return { routes, current: current && routeKey(current), width: innerWidth, height: innerHeight,
     retained: [...retained], manual: [...manual.values()], inventory:[...inventory.values()], issues };
-}
+});
 
 const digest = bytes => createHash("sha256").update(bytes).digest("hex");
-async function capture(page, { plan, route, state, view, screenshot, quality = 76, scope, issues = [] }) {
+async function capture(page, { plan, route, state, view, theme, screenshot, quality = 76, scope, issues = [] }) {
   const p = plan.pages.find(p => p.id === route);
   const row = { route, state, ...(view?{view}:{}), screenshot, issues: [...issues] };
+  if (theme) row.theme=theme;
   if (!p) return { ...row, issues: [...row.issues, "未登记的页面 " + route] };
-  // A failed browser probe remains a failed sample, never an empty successful one.
-  try {
-    const projects = p.regions.filter(r => r.status === "project" && (!r.state || r.state === state));
+  // A failed probe must not erase independent measurements or the screenshot.
+  const projects = array(p.regions).filter(r => r?.status === "project" && (!r.state || r.state === state));
+  const stages=row.captureStages=[];
+  async function probe(name,run) {
+    const before=row.issues.length;
+    try{
+      await run();
+      stages.push({name,status:row.issues.length===before?"PASS":"FAIL"});
+    }catch(e){
+      stages.push({name,status:"TOOL_ERROR"});
+      row.issues.push("浏览器未完成验收 · "+name+" · "+e.message);
+    }
+  }
+  await probe("discovery",async()=>{
     const scan = await page.evaluate(discover, { projects, scope, expected: p.selectors?.[state] });
     Object.assign(row, scan, { issues: [...row.issues, ...scan.issues] });
-    if(strictSelection(plan)){
-      const scene=plan.review184?.scenes?.find(s=>gate.sceneKey(s)===gate.sceneKey(row));
-      if(!scene)row.issues.push("未登记当前前景场景");
-      else {
-        row.foreground=await gate.captureForeground(page,scene);
-        row.issues.push(...row.foreground.issues);
-      }
+  });
+  if(!row.width&&page.viewportSize?.())Object.assign(row,page.viewportSize());
+  if(customReview.enabled(plan)){
+    row.custom=[];
+    for(const scene of array(plan.customScenes)){
+      if(!scene||customReview.context(scene)!==customReview.context(row))continue;
+      await probe("custom/"+scene.region,async()=>{
+        const invalid=customReview.validateScene(scene);
+        if(invalid.length){row.issues.push(...invalid);return}
+        const evidence=await customReview.capture(page,scene);
+        row.custom.push(evidence);
+        row.issues.push(...evidence.issues.map(msg=>scene.region+" · "+msg));
+      });
     }
-    const required=plan.requiredScenes?.find(s=>taskReview.matchesScene(row,s));
-    if (required?.spec) {
-      row.task=await page.evaluate(taskReview.inspectTask,{...required.spec,
-        projects:projects.map(({key,selector})=>({key,selector}))});
-      row.task.specHash=digest(JSON.stringify(required.spec));
-      row.issues.push(...row.task.issues);
+  }
+  if(strictSelection(plan))await probe("foreground",async()=>{
+    const scene=array(plan.review184?.scenes).find(s=>gate.sceneKey(s)===gate.sceneKey(row));
+    if(!scene)row.issues.push("未登记当前前景场景");
+    else {
+      const invalid=gate.validateScenes([scene]);
+      if(invalid.length){row.issues.push(...invalid);return}
+      row.foreground=await gate.captureForeground(page,scene);
+      row.issues.push(...row.foreground.issues);
     }
-    row.balanceIssues = await page.evaluate(balance.collect);
+  });
+  const required=array(plan.requiredScenes).find(s=>s&&taskReview.matchesScene(row,s));
+  if(required?.spec)await probe("tasks",async()=>{
+    row.task=await page.evaluate(taskReview.inspectTask,{...required.spec,
+      projects:projects.map(({key,selector})=>({key,selector}))});
+    row.task.specHash=digest(JSON.stringify(required.spec));
+    row.issues.push(...row.task.issues);
+  });
+  await probe("balance",async()=>{
+    row.balanceIssues=await page.evaluate(balance.collect);
     row.issues.push(...row.balanceIssues);
-    row.observations = await page.evaluate(library.observe);
-    row.visual = await visual.inspect(page,required?.experience || p.experience?.[state]);
+  });
+  await probe("originals",async()=>{row.observations=await page.evaluate(library.observe)});
+  await probe("visual",async()=>{
+    row.visual=await visual.inspect(page,required?.experience || p.experience?.[state]);
     row.issues.push(...row.visual.issues);
-    if (p.review && state === (p.review.state ?? p.states[0]))
-      row.structure = await page.evaluate(inspectPage,p.review);
-    const bands=p.review && state===(p.review.state??p.states[0]) && p.review.bands;
-    const metrics = await page.evaluate(geometry, {autoBoundaries:true,...(bands?{bands}:{})});
-    if (bands) {
+  });
+  const structure=p.review&&state===(p.review.state??p.states?.[0]);
+  if(structure)await probe("structure",async()=>{row.structure=await page.evaluate(inspectPage,p.review)});
+  await probe("geometry",async()=>{
+    const bands=structure&&p.review.bands;
+    const metrics=await page.evaluate(geometry,{autoBoundaries:true,...(bands?{bands}:{})});
+    if(bands){
       row.layout={bands:metrics.bands,bandChecks:metrics.bandChecks,layoutIssues:metrics.layoutIssues};
       row.issues.push(...geometry.reviewBands(bands,row.layout));
     }
-    row.boundaryChecks = metrics.boundaryChecks;
-    row.insetRows = metrics.insetRows || [];
-    row.boundaryIssues = metrics.boundaryIssues;
-    if (Array.isArray(row.boundaryIssues)) row.issues.push(...row.boundaryIssues);
+    row.boundaryChecks=metrics.boundaryChecks;
+    row.insetRows=metrics.insetRows||[];
+    row.boundaryIssues=metrics.boundaryIssues;
+    if(Array.isArray(row.boundaryIssues))row.issues.push(...row.boundaryIssues);
     else row.issues.push("未取得边界检查结果");
-    if (!row.boundaryChecks?.containers) row.issues.push("未覆盖实际内容边界");
-    if (metrics.pageOverflow > 1) row.issues.push("页面横向溢出 " + metrics.pageOverflow + "px");
-    if (screenshot) {
-      const type = /\.jpe?g$/i.test(screenshot) ? "jpeg" : "png";
-      const bytes = await page.screenshot({ path:screenshot, type, ...(type === "jpeg" ? { quality } : {}) });
-      row.sha256 = digest(bytes);
-    }
-  } catch (error) {
-    row.issues.push("浏览器未完成验收 · " + error.message);
-  }
+    if(!row.boundaryChecks?.containers)row.issues.push("未覆盖实际内容边界");
+    if(metrics.pageOverflow>1)row.issues.push("页面横向溢出 "+metrics.pageOverflow+"px");
+  });
+  if(screenshot)await probe("screenshot",async()=>{
+    const type=/\.jpe?g$/i.test(screenshot)?"jpeg":"png";
+    const bytes=await page.screenshot({path:screenshot,type,...(type==="jpeg"?{quality}:{})});
+    row.sha256=digest(bytes);
+  });
   return row;
 }
 
@@ -418,66 +468,102 @@ function checkWidth(p, width, samples, base, strict) {
 }
 
 function audit(plan, rows, { phase = "final", base = process.cwd() } = {}) {
-  const { issues, portfolio } = preflight(plan);
-  const pages = [];
-  if (!Array.isArray(rows)) issues.push("需提供浏览器记录数组");
-  if (!["pilot","final"].includes(phase)) issues.push("未知验收阶段");
-  if (phase === "pilot" && !plan?.pilots?.length) issues.push("未指定试点页面");
-  if (issues.length) return { ok:false, phase, issues, pages };
-  const planned = new Map(plan.pages.map(p => [p.id,p]));
-  const files = new Set();
-  for (const row of rows) {
-    const p = planned.get(row?.route);
-    if (!p || !p.states.includes(row.state) || !widthsOf(plan,p).includes(row.width)) {
-      issues.push("未登记的实测入口、状态或宽度 · " + [row?.route,row?.state,row?.width].join("/"));
-      if (Array.isArray(row?.issues)) issues.push(...row.issues);
+  const log=diagnostics.create();
+  const { issues, portfolio }=preflight(plan),pages=[];
+  if(!Array.isArray(rows))issues.push("需提供浏览器记录数组");
+  if(!["pilot","final"].includes(phase))issues.push("未知验收阶段");
+  if(phase==="pilot"&&!array(plan?.pilots).length)issues.push("未指定试点页面");
+  log.add("preflight",issues,{status:issues.length?"FAIL":"PASS"});
+  // Report all runnable stages even when a preceding contract failed.
+  // Preserve the original plan for checks that compare it with evidence.
+  plan=plan||{};
+  rows=array(rows);
+  const planned=new Map(array(plan.pages).filter(p=>text(p?.id)).map(p=>[p.id,p]));
+  const scope=[...planned.values()].filter(p=>phase!=="pilot"||array(plan.pilots).includes(p.id));
+  const routes=scope.map(p=>p.id),included=new Set(routes);
+  const samples=rows.filter(r=>included.has(r?.route));
+  function stage(name,run,{missing,status}={}){
+    const first=issues.length;
+    try{
+      run();
+      const messages=issues.slice(first);
+      if(missing){
+        if(!messages.length)issues.push(missing);
+        log.add(name,[],{executed:false,reason:missing});
+      }else log.add(name,messages,{status:status?.()});
+    }catch(e){
+      const message=name+" · 工具执行异常 · "+e.message;
+      issues.push(message);
+      log.add(name,[message],{status:"TOOL_ERROR"});
+    }
+  }
+  stage("inventory",()=>{
+    const files = new Set();
+    for (const row of rows) {
+      const p = planned.get(row?.route);
+      if (!p || !array(p.states).includes(row.state) || !array(widthsOf(plan,p)).includes(row.width)) {
+        issues.push("未登记的实测入口、状态或宽度 · " + [row?.route,row?.state,row?.width].join("/"));
+        if (Array.isArray(row?.issues)) issues.push(...row.issues);
+        continue;
+      }
+      for (const shot of [row,...array(row.interactions)]) if (text(shot.screenshot)) {
+        const file = path.resolve(base,shot.screenshot);
+        if (files.has(file)) issues.push("重复的截图路径 · " + shot.screenshot);
+        files.add(file);
+      }
+      if (Array.isArray(row.routes)) for (const id of row.routes) {
+        if (!planned.has(id)) issues.push("导航发现未登记入口 · " + id);
+      }
+      if (row.current && row.current !== row.route) issues.push("导航选中与验收页不符 · " + row.current + "/" + row.route);
+    }
+  });
+  if(!scope.length){
+    issues.push("没有可核对的验收页面");
+    log.add("delivery",[],{executed:false,reason:"没有可核对的验收页面"});
+  }
+  for (const p of scope) {
+    const samples=rows.filter(r=>r?.route===p.id);
+    const name="delivery/"+p.id;
+    if(!array(p.states).length||!array(p.regions).length||p.regions.some(r=>!r?.key)||!array(widthsOf(plan,p)).length){
+      const reason=p.id+" · 页面计划不完整，无法核对实测";
+      issues.push(reason);
+      log.add(name,[],{executed:false,reason});
       continue;
     }
-    for (const shot of [row,...(row.interactions || [])]) if (text(shot.screenshot)) {
-      const file = path.resolve(base,shot.screenshot);
-      if (files.has(file)) issues.push("重复的截图路径 · " + shot.screenshot);
-      files.add(file);
-    }
-    if (Array.isArray(row.routes)) for (const id of row.routes) {
-      if (!planned.has(id)) issues.push("导航发现未登记入口 · " + id);
-    }
-    if (row.current && row.current !== row.route) issues.push("导航选中与验收页不符 · " + row.current + "/" + row.route);
-  }
-  for (const p of plan.pages) {
-    if (phase === "pilot" && !plan.pilots.includes(p.id)) continue;
-    const samples = rows.filter(r => r?.route === p.id);
-    const widths = widthsOf(plan,p).map(w => checkWidth(p,w,samples.filter(r => r.width === w),base,plan.visualReview));
-    const pageIssues = widths.flatMap(w => w.issues.map(msg => w.width + "px · " + msg));
-    if(p.review?.bands){
-      const states=samples.filter(s=>s.state===(p.review.state??p.states[0]));
-      for(const s of states) {
-        const messages=geometry.reviewBands(p.review.bands,s.layout);
-        pageIssues.push(...messages.map(m=>s.width+"px · "+m));
+    stage(name,()=>{
+      const widths = widthsOf(plan,p).map(w => checkWidth(p,w,samples.filter(r => r.width === w),base,plan.visualReview));
+      const pageIssues = widths.flatMap(w => w.issues.map(msg => w.width + "px · " + msg));
+      if(p.review?.bands){
+        const states=samples.filter(s=>s.state===(p.review.state??p.states[0]));
+        for(const s of states) {
+          const messages=geometry.reviewBands(p.review.bands,s.layout);
+          pageIssues.push(...messages.map(m=>s.width+"px · "+m));
+        }
+        for(const key of Object.keys(p.review.bands)) if(!states.some(s=>s.layout?.bandChecks?.[key]?.status==="passed"))
+          pageIssues.push(key+" · 没有通过实测的对齐样本");
       }
-      for(const key of Object.keys(p.review.bands)) if(!states.some(s=>s.layout?.bandChecks?.[key]?.status==="passed"))
-        pageIssues.push(key+" · 没有通过实测的对齐样本");
-    }
-    // Count a region once, and only as reused if it passed at every width.
-    const counts = { reused:0, omitted:0, adapt:0, project:0, missing:0 };
-    const regions = p.regions.map((r,i) => {
-      const records = widths.map(w => w.regions[i]);
-      const result = records.find(record => !["project","reused"].includes(record.status)) || records[0];
-      counts[result.status]++;
-      return { ...result, ...(r.status === "project" ? { source:r.source, selector:r.selector,
-        kind:r.kind || "layout", candidate:r.candidate, attempt:r.attempt, trials:r.trials } : {}) };
-    });
-    const ids = [...new Set(regions.filter(r => r.status === "reused").map(r => r.id))];
-    const selection = p.automatic && library.reviewSelection(p.automatic,p.regions,p.decisions);
-    const unselected = selection?.unselected || (Array.isArray(p.suggested) ?
-      p.suggested.filter(id => !p.regions.some(r => r.id === id)) : []);
-    const warnings=[...new Set(samples.flatMap(row=>row.visual?.warnings || []))];
-    const reuse=visual.summarizeReuse([{id:p.id,regions}],samples);
-    pages.push({ id:p.id, task:p.task, ok:!pageIssues.length, ids, counts, regions,
-      selection, unselected, reuse, warnings, issues:pageIssues, widths });
-    issues.push(...pageIssues.map(msg => p.id + " · " + msg));
+      // Count a region once, and only as reused if it passed at every width.
+      const counts = { reused:0, omitted:0, adapt:0, project:0, missing:0 };
+      const regions = p.regions.map((r,i) => {
+        const records = widths.map(w => w.regions[i]);
+        const result = records.find(record => !["project","reused"].includes(record.status)) || records[0];
+        counts[result.status]++;
+        return { ...result, ...(r.status === "project" ? { source:r.source, selector:r.selector,
+          kind:r.kind || "layout", candidate:r.candidate, attempt:r.attempt, trials:r.trials, adaptations:r.adaptations } : {}) };
+      });
+      const ids = [...new Set(regions.filter(r => r.status === "reused").map(r => r.id))];
+      const selection = p.automatic && library.reviewSelection(p.automatic,p.regions,p.decisions);
+      const unselected = selection?.unselected || (Array.isArray(p.suggested) ?
+        p.suggested.filter(id => !p.regions.some(r => r.id === id)) : []);
+      const warnings=[...new Set(samples.flatMap(row=>row.visual?.warnings || []))];
+      const reuse=visual.summarizeReuse([{id:p.id,regions}],samples);
+      pages.push({ id:p.id, task:p.task, ok:!pageIssues.length, ids, counts, regions,
+        selection, unselected, reuse, warnings, issues:pageIssues, widths });
+      issues.push(...pageIssues.map(msg => p.id + " · " + msg));
+    },{missing:!samples.length&&p.id+" · 缺少浏览器实测"});
   }
-  if (withReview(plan)) {
-    const templates = pages.map(({id}) => planned.get(id));
+  if(plan.pageReview||scope.some(p=>p.review))stage("structure",()=>{
+    const templates=scope.filter(p=>p.review&&array(widthsOf(plan,p)).length&&array(p.states).length);
     const specs = templates.map(p => ({ ...planReview(p),id:p.id }));
     // Include missing measurements explicitly, even when other widths were captured.
     const snapshots = templates.flatMap(p => widthsOf(plan,p).flatMap(width => {
@@ -492,14 +578,21 @@ function audit(plan, rows, { phase = "final", base = process.cwd() } = {}) {
       for (const v of page.review) page.issues.push(...v.issues.map(msg => v.width + "px · " + msg));
       page.ok = !page.issues.length;
     }
+  },{missing:!samples.some(s=>s.structure)&&"未采集页面结构"});
+  if(plan.visualReview){
+    const registered=scope.some(p=>p.interactions?.length);
+    const interactions=samples.flatMap(row=>array(row.interactions));
+    if(!registered)issues.push("当前验收阶段缺少交互回放");
+    if(!interactions.length){
+      issues.push("未采集交互回放");
+      log.add("interactions",[],{executed:false,reason:"未采集交互回放"});
+    }else log.add("interactions",interactions.flatMap(i=>array(i?.issues)));
   }
-  if (plan.visualReview && !pages.some(page=>planned.get(page.id).interactions?.length))
-    issues.push("当前验收阶段缺少交互回放");
   let tasks;
-  if (plan.requiredScenes) {
-    const required=plan.requiredScenes.filter(s=>pages.some(p=>p.id===s.route));
+  if(plan.reviewVersion==="1.8.8"||array(plan.requiredScenes).some(s=>included.has(s?.route)))stage("tasks",()=>{
+    const required=array(plan.requiredScenes).filter(s=>included.has(s?.route));
     const samples=rows.filter(r=>r && required.some(s=>taskReview.matchesScene(r,s)));
-    tasks=required.length ? taskReview.reviewTasks(samples,required) : {ok:true,issues:[],untested:[],details:[]};
+    tasks=taskReview.reviewTasks(samples,required);
     for (const r of samples) {
       const {spec}=required.find(s=>taskReview.matchesScene(r,s));
       if (spec && r.task?.specHash!==digest(JSON.stringify(spec))) {
@@ -516,45 +609,81 @@ function audit(plan, rows, { phase = "final", base = process.cwd() } = {}) {
       issues.push(note);
       if (p) { p.issues.push(note); p.ok=false; }
     }
+  },{missing:!samples.some(row=>row.task)&&"未采集任务断言"});
+  let custom;
+  if(customReview.enabled(plan)){
+    const scenes=array(plan.customScenes).filter(s=>included.has(s?.route));
+    if(scenes.length||samples.some(row=>row.custom?.length)||scope.some(p=>array(p.regions).some(r=>r?.status==="project")))
+      stage("custom",()=>{
+      custom=customReview.reviewRows(scenes,samples);
+      issues.push(...custom.issues);
+      for(const page of pages){
+        const relevant=custom.issues.filter(msg=>msg.startsWith(page.id+"/"));
+        if(relevant.length){page.issues.push(...relevant);page.ok=false}
+      }
+    },{missing:!samples.some(row=>row.custom?.length)&&"未采集定制内容"});
   }
-  const reuse=visual.summarizeReuse(pages,rows);
-  const funnel=fit.summarize(pages.map(p=>({...p,automatic:planned.get(p.id).automatic})),reuse.positions);
-  const adoption=adoptionReview.review(pages.map(p=>({...planned.get(p.id),selection:p.selection})),
-    {positions:reuse.positions,feedbackTarget:plan.feedbackTarget,scope:phase});
-  if(plan.contentReview===true){
-    for(const {route,key} of adoption.missing){
-      const msg=route+" · "+key+" 的业务缺口缺少可定位的项目实现";
-      issues.push(msg);
-      const entry=pages.find(p=>p.id===route);
-      if(entry){entry.ok=false;entry.issues.push(msg);}
+  let design;
+  if(visual.blind.enabled(plan))stage("design",()=>{
+    design=visual.blind.auditPlan(plan,rows,{base,routes});
+    issues.push(...design.issues);
+    for(const page of pages){
+      const relevant=design.issues.filter(msg=>msg.startsWith(page.id+"/"));
+      if(relevant.length){page.issues.push(...relevant);page.ok=false}
+      page.warnings.push(...design.warnings.filter(msg=>msg.startsWith(page.id+"/")));
     }
-    for(const key of adoption.conflicts) issues.push("业务位置标记冲突 "+key);
-  }
+  },{status:()=>design.status==="pending"&&!design.results.some(r=>!r.ok&&r.status!=="pending")?"REVIEW":undefined});
+  let reuse={positions:[]},funnel,adoption,quality;
+  stage("reuse",()=>{reuse=visual.summarizeReuse(pages,rows)},
+    {missing:!samples.length&&"缺少复用实测"});
+  stage("funnel",()=>{funnel=fit.summarize(pages.map(p=>({...p,automatic:planned.get(p.id).automatic})),reuse.positions)});
+  stage("adoption",()=>{
+    adoption=adoptionReview.review(pages.map(p=>({...planned.get(p.id),selection:p.selection})),
+      {positions:reuse.positions,feedbackTarget:plan.feedbackTarget,scope:phase});
+    if(plan.contentReview===true||["1.8.6","1.8.7","1.8.8"].includes(plan.reviewVersion)){
+      for(const {route,key} of adoption.missing){
+        const msg=route+" · "+key+" 的业务缺口缺少可定位的项目实现";
+        issues.push(msg);
+        const entry=pages.find(p=>p.id===route);
+        if(entry){entry.ok=false;entry.issues.push(msg);}
+      }
+      for(const key of adoption.conflicts) issues.push("业务位置标记冲突 "+key);
+    }
+  });
   let selection;
-  const foreground=rows.map(row=>row?.foreground&&gate.sceneKey(row)===gate.sceneKey(row.foreground)?row.foreground:null);
-  if(phase==='pilot'&&strictSelection(plan)){
-    const required=plan.review184.scenes.filter(s=>plan.pilots.includes(s.route));
-    selection={foreground:gate.reviewForeground(required,foreground.filter((r,i)=>plan.pilots.includes(rows[i]?.route)))};
-    issues.push(...selection.foreground.issues);
+  if(strictSelection(plan)){
+    const required=array(plan.review184?.scenes).filter(s=>included.has(s?.route));
+    const evidence=samples.filter(r=>r.foreground&&gate.sceneKey(r)===gate.sceneKey(r.foreground)).map(r=>r.foreground);
+    stage("foreground",()=>{
+      selection={foreground:gate.reviewForeground(required,evidence)};
+      issues.push(...selection.foreground.issues);
+    },{missing:!evidence.length&&"未采集匹配的前景"});
   }
-  if(phase==='final' && (strictSelection(plan) || plan.businessReview || plan.selectionReview || plan.pages.some(p=>p.brief?.selectionMode==='business'))){
+  if(phase==="final"&&(strictSelection(plan)||plan.businessReview||plan.selectionReview||scope.some(p=>p.brief?.selectionMode==="business"))){
     const proof=plan.selectionEvidence||{};
-    const positions=reuse.positions.map(p=>({...p,region:p.key,visible:p.instances>0}));
-    // A custom result needs a matching visible observation, never an ID borrowed elsewhere.
-    for(const row of rows)for(const o of row.observations||[]){
-      if(o.id==='custom' && o.visible===true && o.contentVerified===true)
-        positions.push({route:row.route,region:o.region,id:'custom',mode:'custom',visible:true,contentVerified:true});
-    }
-    selection=gate.audit({pages:plan.pages,records:proof.records,trials:proof.trials,base,positions,
-      review184:plan.review184,foreground});
-    issues.push(...selection.issues);
-    const experience=require('./page-quality.js').reviewPages({...plan.pageEvidence,baseDir:base});
-    selection.pageQuality=experience;
-    if(!experience.passed)issues.push(...experience.issues);
+    stage("selection",()=>{
+      const foreground=rows.map(row=>row?.foreground&&gate.sceneKey(row)===gate.sceneKey(row.foreground)?row.foreground:null);
+      const positions=reuse.positions.map(p=>({...p,region:p.key,visible:p.instances>0}));
+      for(const row of rows)for(const o of array(row?.observations)){
+        if(o?.id==="custom"&&o.visible===true&&o.contentVerified===true)
+          positions.push({route:row.route,region:o.region,id:"custom",mode:"custom",visible:true,contentVerified:true});
+      }
+      const checked=gate.audit({pages:plan.pages,records:proof.records,trials:proof.trials,base,positions,
+        review184:plan.review184,foreground});
+      selection={...selection,...checked};
+      issues.push(...checked.issues);
+    },{missing:!Array.isArray(proof.records)&&"未提供选型记录"});
+    stage("pageQuality",()=>{
+      const experience=require("./page-quality.js").reviewPages({...plan.pageEvidence,baseDir:base});
+      selection={...selection,pageQuality:experience};
+      if(!experience.passed)issues.push(...experience.issues);
+    },{missing:!array(plan.pageEvidence?.samples).length&&"未提供整页体验实测",
+      status:()=>array(plan.pageEvidence?.reviews).some(r=>r?.verdict&&r.verdict!=="pass")?"FAIL":undefined});
   }
-  return { ok:!issues.length, phase, issues:[...new Set(issues)], pages,selection,
-    portfolio,adoption,tasks,reuse,funnel,quality:qualityReview.summarize(plan,pages,reuse.positions,rows),warnings:[...portfolio.warnings,...pages.flatMap(p=>p.warnings.map(w=>p.id+" · "+w))],
-    ids:[...new Set(pages.flatMap(p => p.ids))], reused:pages.reduce((sum,p) => sum + p.counts.reused,0) };
+  stage("quality",()=>{quality=qualityReview.summarize({...plan,pages:scope},pages,reuse.positions,samples)});
+  return log.finish({ ok:!issues.length, phase, issues:[...new Set(issues)], pages,selection,...(custom?{custom}:{}),...(design?{design}:{}),
+    portfolio,adoption,tasks,reuse,funnel,quality,warnings:[...array(portfolio?.warnings),...pages.flatMap(p=>p.warnings.map(w=>p.id+" · "+w))],
+    ids:[...new Set(pages.flatMap(p => p.ids))], reused:pages.reduce((sum,p) => sum + p.counts.reused,0) });
 }
 
 module.exports = { candidates, preflight, discover, capture, audit, inspectPage, reviewPages, measureTrial:fit.measureTrial,

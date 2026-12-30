@@ -114,7 +114,13 @@ function inspectOriginals() {
       if(!["flex","grid"].includes(style.display) || ![...source.children].some(visible))
         fail("筛选控件未按行或网格显示");
     }
-    if(id==="ui-segment" && one("button")) {
+    if(id==="ui-segment" && source.dataset.variant==="counts") {
+      checks.push("segment-counts");
+      const cards=all(":scope > button");
+      if(!cards.length || cards.some(b=>!surface(b) || !bordered(b) || !displayed(b.querySelector(".count-label")) ||
+         !displayed(b.querySelector("strong")) || !["true","false"].includes(b.getAttribute("aria-pressed"))) ||
+         all("button[aria-pressed=true]").length>1) fail("计数分段的卡面、标签、读数或选中状态异常");
+    } else if(id==="ui-segment" && one("button")) {
       checks.push("segment-track");
       if(!surface(source) || !parseFloat(style.borderRadius) ||
          all("button[aria-pressed=true]").some(b=>!surface(b)))
@@ -158,9 +164,11 @@ function inspectOriginals() {
          !visible(d.querySelector("dd")))) fail("详情标题或键值对缺失");
     }
     if(id==="ui-trend" && one(".measures")) {
-      checks.push("metric-selection");
+      const single=one(".measures[data-single]");
+      checks.push(single?"metric-single":"metric-selection");
       const current=all(".measures > button[aria-pressed=true]");
-      if(current.length!==1 || !surface(current[0]) ||
+      if(single?(!displayed(single.querySelector("strong"))||!displayed(single.querySelector("span"))||!!single.querySelector("button")):
+        current.length!==1 || !surface(current[0]) ||
         all(".measures > button").some(b=>!displayed(b.querySelector("strong")) || !displayed(b.querySelector("span"))))
         fail("趋势选中面、指标或数值不可见");
       if(one(".plot")) {

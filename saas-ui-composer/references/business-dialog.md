@@ -1,56 +1,62 @@
 # 业务弹框
 
-先识别用户需要阅读、确认、输入或比较什么，选取最小够用的容器。需要多次跨页查阅、长时间编辑或分享链接的任务优先用独立页面。各档宽度是桌面起点，窄屏自动保留两侧各 12px 安全距离。
+按任务选最小够用的原生弹框。长时间编辑、跨页查阅或分享链接用独立页。窄屏两侧各留 12px。
 
-| 任务 | kind | 默认宽度 | 内容与交互 |
+| 任务 | kind | 桌面宽度 | 交互 |
 | --- | --- | ---: | --- |
-| 确认 | confirm | 416px | 明确对象与后果，首次聚焦可撤回的选项。删除和重置用明确动词。 |
-| 快速编辑 | quick | 528px | 少量相关字段单列，第一项可编辑字段获得焦点，校验就近提示。 |
-| 全局搜索 | search | 776px | 搜索与范围切换在上，分组结果独立滚动，宽屏可带预览，窄屏直接进入详情。 |
-| 详情 | detail | 784px | 对象标识、状态、属性、关联记录分组。双列键值在窄屏收为单列。 |
-| 复杂编辑 | edit | 896px | 关联字段分列，尺码矩阵、金额预览整行展示，底部持续提供提交与取消。 |
-| 批量处理 | batch | 1120px | 展示选中数、可处理数、失败原因与重试。窄屏分步操作，宽表仅局部横滚。 |
+| 确认 | confirm | 416px | 明确对象与后果，先聚焦可撤回的选项。 |
+| 快速编辑 | quick | 528px | 字段单列，首个可编辑项聚焦，就近报错。 |
+| 搜索 | search | 776px | 范围置顶，结果独立滚动，窄屏直接进详情。 |
+| 详情 | detail | 784px | 按对象、状态和关联记录分组，窄屏单列。 |
+| 复杂编辑 | edit | 896px | 关联字段分列，矩阵与预览整行，操作常驻。 |
+| 批量处理 | batch | 1120px | 显示选中数、可处理数、失败原因和重试入口。 |
 
 ## 接入
 
-将 [business-dialog.mjs](../components/business-dialog.mjs) 复制到业务工程，保留一个已挂载的原生 `<dialog id="editor"></dialog>`。容器提供标题、关闭、滚动、焦点和可选草稿保护。表单、校验、提交和权限由业务负责。表格、搜索、分段选择等子区域另行从组件库挂载，清单区分容器、子组件和自定义内容。
+复制 [business-dialog.mjs](../components/business-dialog.mjs)，挂载 `<dialog id="editor"></dialog>`。表单、校验、权限和写入由业务负责。子组件另行挂载，清单分列。
 
 ```js
-import { openBusinessDialog, requestDialogClose } from "./business-dialog.mjs"
+import { openBusinessDialog, bindDialogField, requestDialogClose } from "./business-dialog.mjs"
 
-function editName(save) {
+function review(save, canSave) {
   const host = document.querySelector("#editor")
-  const opened = openBusinessDialog(host, {
-    kind: "quick",
-    title: "修改款名",
-    html: '<form id="rename"><label>款名<input name="name" required></label></form>',
-    footerHTML: '<button type="button" data-cancel>取消</button><button form="rename">保存</button>',
-    errorId: "rename-error",
-    initialFocus: '[name="name"]'
-  })
-  if (!opened) return
+  if (!openBusinessDialog(host, {
+    kind: "quick", title: "审核申请", errorId: "problem",
+    html: '<form id="review"><label><input type="checkbox" name="return">退回补充</label><label>说明<textarea name="note"></textarea></label></form>',
+    footerHTML: '<button type="button" data-cancel>取消</button><button form="review">通过</button>'
+  })) return
+  const form = host.querySelector("form")
+  const submit = host.querySelector("[form=review]")
+  submit.disabled = !canSave()
   host.querySelector("[data-cancel]").onclick = () => requestDialogClose(host)
-  host.querySelector("form").onsubmit = async event => {
+  bindDialogField(form, "return", field => {
+    form.elements.note.required = field.checked
+    submit.textContent = field.checked ? "退回" : "通过"
+  })
+  form.onsubmit = async event => {
     event.preventDefault()
-    const form = event.currentTarget
+    if (form.ariaBusy === "true" || !canSave()) return
+    form.ariaBusy = "true"
     try {
       await save(new FormData(form))
-      if (form.isConnected) host.close()
+      if (host.contains(form)) host.close()
     } catch {
-      if (form.isConnected) host.querySelector("#rename-error").textContent = "保存失败，请重试"
+      if (host.contains(form)) host.querySelector("#problem").textContent = "保存失败，请重试"
+    } finally {
+      form.removeAttribute("aria-busy")
     }
   }
 }
 ```
 
-- `title` 按纯文本插入。`html`、`footerHTML` 只传可信模板，用户输入用 DOM 属性设置或按上下文转义。`onClose` 适合销毁本次挂载的组件。异步保存期间防重复提交。
-- 原生模态限制焦点范围并在关闭时回到之前聚焦的对象。编辑默认监听 `input` 与 `change`。自定义控件若不冒泡，需在值变化时派发事件。批量编辑显式开启 `guardDraft: true`，即时生效的设置关闭保护。
-- 退出统一走 `requestDialogClose`，直接关闭返回 true，需确认时返回 false。Esc 和右上角关闭已接入。提交成功才直接 `host.close()`。防止全局快捷键、路由变更、版本切换或重渲染覆盖未提交的表单，容器无法拦截外部强制销毁。
-- 默认读取 `--paper`、`--ink`、`--bg`、`--line`、`--primary` 与 `--red`，可局部设置 `--bd-width`、`--bd-radius`、`--bd-backdrop`。标题与可选操作区保留在可视范围，正文独立滚动。
+- 只监听驱动联动的具名字段 `input`。全表 `change` 或失焦时重写按钮文字，即使文字相同，也可能让 WebKit 丢掉首次点击。只从原生 `submit` 写入，保存端复核权限。
+- `errorId` 对应上次提交的反馈。表单发出 `input`、`change` 或重试提交时会清除旧提示，保留输入及焦点。清空提示不代表验证通过，仍需重新校验。权限等提示需要保留至重试时，给错误容器加 `data-bd-persistent`。字段旁的独立错误由宿主更新。
+- 加载导出的 motion.js 后，原生弹框和 `data-o-surface="host"` 的弹框都会自动进场。抽屉用 `data-o-overlay="drawer"`。未修改的业务弹框通过 Esc 或关闭按钮淡出，关闭后交还焦点。自管抽屉可在隐藏前调用 `await OrbitMotion.exit(drawer)`。原生 `close()` 保持同步，不计作已播放退场。减少动态效果时跳过动画。
+- `title` 为纯文本，`html` 和 `footerHTML` 只接收可信模板，用户输入按上下文转义。用 `onDispose` 清理替换或关闭时的子组件。
+- quick、edit 默认保护草稿，批量编辑开启 `guardDraft: true`。自定义控件派发冒泡的 `input` 或 `change`。Esc、关闭按钮已接入 `requestDialogClose`。路由或快捷键收到 false 时保留表单，写入成功才直接关闭。
+- 沿用页面色彩变量。可局部设 `--bd-width`、`--bd-radius`、`--bd-backdrop`。
 
-## 浏览器复测
+## 实页验收
 
-1. 桌面、手机及横屏打开真实数据，核对弹框四边可见，滚动到底时标题和操作仍可达，长内容不会遮挡输入框或关闭按钮。
-2. 搜索用空值、长名称、无结果、单据编号测试。缩略图完全在行内，首行不侵入输入框与焦点环，分组总数与实际可达结果一致。方向键切换并滚动到选中项，Enter 打开同一对象，输入法组合期间不提交。
-3. 编辑后尝试取消、Esc、关闭按钮与搜索快捷键。继续编辑保留字段，确认放弃才关闭。校验失败保留输入并提示原因，提交成功核对关联页面。深浅色、触控与键盘均检查焦点和操作。
-4. 仓库内安装 Playwright 及对应浏览器后运行 `node tests/business-dialog.cjs` 验证六档宽度、滚动与草稿保护。实际项目仍需检查自己的表单与样式。
+- 桌面、手机、横屏滚到底，检查四边、标题、操作与焦点。搜索测空值、长名、无结果、编号、方向键、Enter、输入法和结果可达性。
+- Chromium 和 WebKit 填写后保持焦点，直接点击一次，核对一次提交与关联记录。再测空值重试、连点、拒绝写入、Esc 保留和确认放弃。仓库可运行 `node tests/business-dialog.cjs` 检查尺寸和草稿。

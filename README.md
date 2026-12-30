@@ -1,105 +1,100 @@
 # SaaS UI Composer
 
-给 Codex 使用的 SaaS 与后台界面设计工具。它从角色、数据和操作流程出发，规划页面，优先复用项目已有组件。随附 **Orbit 体验中心、独立组件库和 12 套离线业务模板**。
+English · [简体中文](README.zh-CN.md) · **v1.10.12** · [Install](#install) · [Download](https://github.com/jiayuxiaochaoren/saas-ui-composer/releases/latest) · [Component catalog](https://jiayuxiaochaoren.github.io/saas-ui-composer/#catalog) · [MIT](LICENSE)
 
-A Codex skill for designing and refining SaaS dashboards and internal tools, with standalone UI components and interactive examples in Chinese.
+A Codex skill for designing, building, and reviewing SaaS dashboards and internal tools. Describe who uses the page, what they need to decide, and what they can change. Codex can reuse your design system, build a custom view, and check the workflow against actual records.
 
-[下载已发布版本](https://github.com/jiayuxiaochaoren/saas-ui-composer/releases/latest/download/saas-ui-composer.zip) · [安装](#安装) · [一句话改版](#一句话改版) · [组件用法](saas-ui-composer/components/README.md) · [离线模板](#离线模板) · [MIT](LICENSE)
+**Try the same ranking component in two different products.** Both demos use sample data and a Chinese interface.
 
-## v1.8.5 更新
-
-- [跨业务选型](saas-ui-composer/components/transfer185.md)覆盖全部 99 个可自动匹配的组件。用 `node saas-ui-composer/scripts/library.js portability` 查看各自需要的数据、支持的动作、原场景限制和可迁移用途。按字段在业务中的含义匹配，保留权限、计量单位和提交约束。
-- [五种业务流程](saas-ui-composer/components/workflows.md)支持单据录入、主从核对、连续办理、规格分配和关联追溯。配合[日期、时间和选择控件](saas-ui-composer/components/form-editors.md)，可以沿用已有表单的字段、校验和提交逻辑。
-- [候选试接](saas-ui-composer/references/selection184.md)分别记录推荐、试接和成品实际使用情况。[页面验收](saas-ui-composer/references/page-quality.md)检查对齐、图册、控件边界和真实交互结果。没有完整匹配时，保留业务内容与操作，定制区域单列。
-
-## 在线体验
-
-[Orbit 订阅工作台](https://jiayuxiaochaoren.github.io/saas-ui-composer/) · [组件参考](https://jiayuxiaochaoren.github.io/saas-ui-composer/#catalog) · [主题配色](https://jiayuxiaochaoren.github.io/saas-ui-composer/?tool=appearance) · [自定义编排](https://jiayuxiaochaoren.github.io/saas-ui-composer/?tool=planner) · [行川物流调度](https://jiayuxiaochaoren.github.io/saas-ui-composer/dispatch.html)
-
-| [SONO 电商仪表盘](https://jiayuxiaochaoren.github.io/saas-ui-composer/sono/?edition=library) | [弦光 CRM](https://jiayuxiaochaoren.github.io/saas-ui-composer/xg/?edition=library) |
+| [SONO · Store analytics](https://jiayuxiaochaoren.github.io/saas-ui-composer/sono/?edition=library) | [XG CRM · Sales dashboard](https://jiayuxiaochaoren.github.io/saas-ui-composer/xg/?edition=library) |
 | --- | --- |
-| [![SONO 店铺概览，实付总额、销售趋势与订单履约](previews/sono-library.png)](previews/sono-library.png) | [![弦光销售工作台，本月签约、今日跟进与商机阶段](previews/xg-library.png)](previews/xg-library.png) |
-| 切换原版、重排版和组件版。从销售趋势选一天，查订单并模拟发货。[查看源码](examples/sono/) | 切换原版和组件版。从客户档案跟进商机，到[销售分析](https://jiayuxiaochaoren.github.io/saas-ui-composer/xg/?edition=library#reports)按客户查合同。[查看源码](examples/xg/) |
+| [![SONO dashboard with a sales trend and a row of best-selling products](previews/sono-library.png)](https://jiayuxiaochaoren.github.io/saas-ui-composer/sono/?edition=library) | [![XG CRM dashboard with a sales target, follow-ups and pipeline stages](previews/xg-library.png)](https://jiayuxiaochaoren.github.io/saas-ui-composer/xg/?edition=library) |
+| Select a product under **热销商品** to see its orders. [Source](examples/sono/app.mjs) | In [Sales analysis](https://jiayuxiaochaoren.github.io/saas-ui-composer/xg/?edition=library#reports), choose a customer under **本月签约客户** to see their contracts. [Source](examples/xg/crm-reports.js) |
 
-两套示例可独立运行。切换版本时保留当前业务记录和筛选条件。打开「组件清单」可以查看当前页面实际使用的组件。演示均使用模拟数据，无需登录。在线入口和下载包随版本发布，未上线的示例可按源码目录中的说明在本机运行。
+Open **组件清单** (component list) on a ranking page to find `ui-ranking`. Switch between **原版** (original) and **组件版** (component version) to compare the same records.
 
-<details>
-<summary>更多交互示例</summary>
+## Install
 
-- [续费跟进](https://jiayuxiaochaoren.github.io/saas-ui-composer/#renewal)中选一位客户，填写联系记录，观察队列与进度的变化。
-- 从[派车工作台](https://jiayuxiaochaoren.github.io/saas-ui-composer/dispatch.html#dispatch)指派车辆，发车后进入[在途追踪](https://jiayuxiaochaoren.github.io/saas-ui-composer/dispatch.html#tracking)。在[双向线路卡](https://jiayuxiaochaoren.github.io/saas-ui-composer/dispatch.html#routes)和[线路地图](https://jiayuxiaochaoren.github.io/saas-ui-composer/dispatch.html#routes?view=map)之间切换，核对同一路线的运单。
-- 在[运输线路编排器](https://jiayuxiaochaoren.github.io/saas-ui-composer/?tool=planner&scene=routes)里去掉站点坐标，观察地图选型如何变化。
-- 试用[业务控件](https://jiayuxiaochaoren.github.io/saas-ui-composer/?tool=business)、[展示卡片](https://jiayuxiaochaoren.github.io/saas-ui-composer/?tool=cards)、[批量处理](https://jiayuxiaochaoren.github.io/saas-ui-composer/?tool=batch)和[文件导入](https://jiayuxiaochaoren.github.io/saas-ui-composer/?tool=imports)。
+Paste this into Codex.
 
-[![Orbit 黑透白主题，业务卡片与展示卡片](previews/catalog.png)](https://jiayuxiaochaoren.github.io/saas-ui-composer/#catalog)
+> Install saas-ui-composer from the latest stable release of https://github.com/jiayuxiaochaoren/saas-ui-composer. Verify the ZIP size and SHA-256 against saas-ui-composer.json from that release. Keep any existing installation intact. Report the installed version and path.
 
-</details>
+For a manual install, check the size and SHA-256 of [the release ZIP](https://github.com/jiayuxiaochaoren/saas-ui-composer/releases/latest/download/saas-ui-composer.zip) against its [manifest](https://github.com/jiayuxiaochaoren/saas-ui-composer/releases/latest/download/saas-ui-composer.json). Extract the ZIP and place the entire `saas-ui-composer/` folder under `~/.codex/skills/` or your project's `.agents/skills/`. Check that `SKILL.md` sits directly inside it, then start a new Codex session.
 
-## 安装
+## Try it in your project
 
-**一句话安装**　复制给 Codex
+**Redesign an existing page**
 
-> 请从 https://github.com/jiayuxiaochaoren/saas-ui-composer 的最新正式 Release 下载 saas-ui-composer.zip，核对同版清单的 SHA-256 后安装到我的个人技能目录，遇到已有安装先保留，完成后告诉我版本和安装位置。
+> Use $saas-ui-composer to improve our refund queue. Agents compare each request with its receipt. Only supervisors can approve. Preserve the existing filters, API calls, and permissions. Check that returning from a request restores the selected row and keyboard focus.
 
-**一句话更新**　复制给 Codex
+**Build a custom view**
 
-> 请检查本机 saas-ui-composer 与 https://github.com/jiayuxiaochaoren/saas-ui-composer 最新正式版，先告诉我安装位置、项目锁和版本差异，等我确认具体版本后再备份升级并验证，旧版没有管理脚本时按仓库的迁移说明操作。
+> Use $saas-ui-composer to design a read-only maintenance schedule. Put each machine on a shared timeline so operators can spot overlapping jobs. Show the selected job beside the timeline on desktop and give it a detail view with a way back on mobile. Reuse our date picker.
 
-从 v1.5.0 起，使用时每天自动检查一次，确认后才升级。旧版用户需先执行一次上面的更新提示。也可以说「锁定当前项目的 UI Skill 版本」或「查看可回滚的备份」。[版本管理与旧版迁移](saas-ui-composer/references/versions.md)
+## Use the CLI
 
-手动安装请解压发行包，将整个 `saas-ui-composer` 文件夹放到个人目录 `~/.codex/skills/` 或项目的 `.agents/skills/` 下。确认文件夹内直接包含 `SKILL.md`，然后打开新的 Codex 会话。版本管理需要 Python 3.9 或更高版本，命令行编排和组件导出使用 Node.js。
+Design and component commands use Node.js. The examples use a personal installation. For a project install, set `S` to your project’s skill directory.
 
-<details>
-<summary>从仓库源码安装</summary>
+### Compile a page
 
-```sh
-git clone https://github.com/jiayuxiaochaoren/saas-ui-composer.git
-cd saas-ui-composer
-mkdir -p "$HOME/.codex/skills"
-test ! -e "$HOME/.codex/skills/saas-ui-composer" && cp -R saas-ui-composer "$HOME/.codex/skills/"
+Save this as `brief.json`. Setting `rows` to `host` lets your app arrange the regions. Omit `vision` to use the suggested layout.
+
+```json
+{
+  "goal": "Review refund requests by status and owner.",
+  "access": "read",
+  "scopes": {
+    "Refunds": {
+      "id": "refunds",
+      "primary": true,
+      "needs": ["table"],
+      "fields": { "record": "Request ID", "stage": "Status", "owner": "Owner" }
+    }
+  },
+  "vision": { "rows": "host" }
+}
 ```
 
-已有同名目录时跳过复制。独立示例的源码位于仓库的 [examples](examples/) 目录，安装包包含技能、组件库和离线页面。
-
-</details>
-
-## 一句话改版
-
-> 用 $saas-ui-composer 改造订单售后页。客服逐单核对退款凭证，主管看超时分布。保留现有权限、查询参数、导出和品牌色，优先复用项目已有组件。
-
-整页优化默认采用**现代精致**模式。需要限制改动范围时，加上「只调整间距」「保留布局，提升质感」或「先给我三版预览，暂时不改代码」。[改版幅度](saas-ui-composer/references/redesign.md)决定可以改哪些区域，[设计模式](saas-ui-composer/references/design-modes.md)决定页面的视觉表现。
-
-## 独立组件库
-
-Orbit 用来查看和体验组件。业务项目可以直接引入同一份样式、图形和交互代码，无需加载 Orbit。目录收录 **109 个可复用组件和 15 项交互参考**。其中 99 个组件可参与自动匹配，具体候选取决于页面的字段、操作和权限。
-
-例如，SONO 的商品排行和 CRM 的客户排行共用 `ui-ranking`，点击后分别查看商品订单和客户合同。两套示例按组件编号去重后共用 **13 种组件**。CRM 的签约额与回款额需要同时对照，因此保留双线图。
-
-在目标项目中按需导入筛选、表格与分页组件。以下命令使用个人目录中的安装版本。
-
 ```sh
-LIB="$HOME/.codex/skills/saas-ui-composer/scripts/library.js"
-node "$LIB" inspect ui-table
-node "$LIB" add ui-filters ui-table list-pagination --out ./src/orbit-ui
+S="${CODEX_HOME:-$HOME/.codex}/skills/saas-ui-composer"
+node "$S/scripts/design.js" brief.json --guide
+node "$S/scripts/design.js" brief.json --out ./orbit
 ```
 
-[接入示例](saas-ui-composer/components/README.md) · [按区域选择组件](saas-ui-composer/references/region-reuse.md) · [表格与详情](saas-ui-composer/components/control-props.md) · [趋势与排行](saas-ui-composer/components/plot-props.md) · [页面布局](saas-ui-composer/references/page-layout.md)
+`--guide` checks the brief without writing files. Use a fresh directory for `--out`. It exports CSS, browser scripts, matched controls when available, and `decision.json`. Your app supplies the markup, routing, data, and server-side permission checks.
 
-## 离线模板
+[Design options](saas-ui-composer/references/design.md) · [Multi-page apps](saas-ui-composer/references/product.md) · [Custom views](saas-ui-composer/references/independent.md) · [Browser checks](saas-ui-composer/references/page-review.md)
 
-解压后用浏览器打开 `saas-ui-composer/assets/orbit.html`。保留同目录的 HTML 文件即可在模板间切换。打开 `modes.html` 可用同一批数据对比经典稳健、现代精致、品牌特色和创意探索四种模式。
+### Export individual components
 
-| 场景 | 可尝试的操作 |
-| --- | --- |
-| [电商](saas-ui-composer/assets/commerce.html) · [财务与资产](saas-ui-composer/assets/finance.html) · [CRM](saas-ui-composer/assets/crm.html) | 从趋势查订单、核对资金流水、跟进合同回款 |
-| [物流调度](saas-ui-composer/assets/dispatch.html) · [生产监控](saas-ui-composer/assets/production.html) · [医疗管理](saas-ui-composer/assets/medical.html) | 按运力派车、处置设备告警、切换病区分配床位 |
-| [AI Agent](saas-ui-composer/assets/agent.html) · [项目协作](saas-ui-composer/assets/project.html) · [出海工作台](saas-ui-composer/assets/launch.html) | 查看工具调用、检查任务依赖与负载、对比首屏方案 |
-| [招聘台](saas-ui-composer/assets/hiring.html) · [智能家居](saas-ui-composer/assets/home.html) · [视频解说](saas-ui-composer/assets/studio.html) | 推进候选人、调整房间场景、编辑分镜字幕 |
+```sh
+S="${CODEX_HOME:-$HOME/.codex}/skills/saas-ui-composer"
+node "$S/scripts/library.js" inspect ui-table
+node "$S/scripts/library.js" add ui-filters ui-table list-pagination --out ./src/orbit-ui
+```
 
-在离线 Orbit 的主题实验室里选电商仪表盘，可固定数据和配色，对比极简专业、柔和悬浮、精密工业、沉浸暗色、编辑工作站和空间控制六种视觉风格。[模板说明](saas-ui-composer/references/templates.md) · [主题配色](saas-ui-composer/references/themes.md)
+Import `mount` from the generated `index.mjs` in your browser app. Pass authorized rows and stable record IDs. Your app handles submissions and confirms the result. See the [table example](saas-ui-composer/components/control-props.md) and [component guide](saas-ui-composer/components/README.md).
 
-## 许可与致谢
+For offline demos, open `assets/orbit.html` inside the installed skill. The demos and detailed reference guides are in Chinese.
 
-原创代码、文档与插画采用 [MIT 许可](LICENSE)。图标许可见 [Phosphor](demo/PHOSPHOR-LICENSE.txt) 和 [Lucide](demo/LUCIDE-LICENSE.txt)。
+### Check a working page
 
-设计研究参考了 [Dashboard Design Skill](https://github.com/abdiraimov-otabek/dashboard-design-skill)、[Square UI](https://github.com/zerostaticthemes/square-ui) 和 [DawnUI](https://github.com/csuyincs-creator/dawnui/blob/adbee9041d7f74d7f44da250656eef1cdcaa86be/LICENSE.md)。上游作品沿用各自许可，详见[场景索引](saas-ui-composer/references/square-atlas.md)与[交互索引](saas-ui-composer/references/dawn-patterns.md)。
+For a local write workflow, ask Codex to follow one record through confirmation, submission, the visible receipt, and a reload. The [browser review guide](saas-ui-composer/references/page-review.md) explains how to capture the first draft and repeat the same checks after a fix. This step uses Playwright, Chromium, and a trusted local script that describes the actions and expected results. Keep the original run. A missing observation stays open for review. Review folders may include copies of local app files and test data. Keep them private.
+
+## Update
+
+Version management uses Python 3.9+. Run these commands from your project to see which version is active and preview the latest release.
+
+```sh
+S="${CODEX_HOME:-$HOME/.codex}/skills/saas-ui-composer"
+python3 -B "$S/scripts/versions.py" status
+python3 -B "$S/scripts/versions.py" update
+```
+
+To approve an upgrade, append `--confirm vX.Y.Z` to the `update` command, replacing `vX.Y.Z` with the exact tag you reviewed. The manager backs up the current installation first. Set `SAAS_UI_COMPOSER_OFFLINE=1` to disable release checks. See [project pins, migration, and rollback](saas-ui-composer/references/versions.md).
+
+## License and credits
+
+Original code, documentation, and illustrations are available under the [MIT License](LICENSE). Icon licenses for [Phosphor](demo/PHOSPHOR-LICENSE.txt) and [Lucide](demo/LUCIDE-LICENSE.txt) apply separately.
+
+Design references include [Dashboard Design Skill](https://github.com/abdiraimov-otabek/dashboard-design-skill), [Square UI](https://github.com/zerostaticthemes/square-ui), and [DawnUI](https://github.com/csuyincs-creator/dawnui/blob/adbee9041d7f74d7f44da250656eef1cdcaa86be/LICENSE.md). Each retains its own license.

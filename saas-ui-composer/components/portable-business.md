@@ -38,7 +38,7 @@ function leave(){
 
 ## 同一集合的四种视图
 
-按任务选择一种视图。下例各行从已获授权的业务记录映射，保留图片、时间、单据键、状态和授权操作。缺少可用量时只展示普通数量组。四种方案统一计为 `ui-table`，嵌入的状态、数量组和操作可通过 `statusRegion`、`matrixRegion`、`actionsRegion` 单独验收。
+普通表格用 appearance.controlHeight 指定 32–52 像素的基础高度。图片、多行和较大操作由内容自然撑高。按任务选择一种视图。下例各行从已获授权的业务记录映射，保留图片、时间、单据键、状态和授权操作。缺少可用量时只展示普通数量组。四种方案统一计为 `ui-table`，嵌入的状态、数量组和操作可通过 `statusRegion`、`matrixRegion`、`actionsRegion` 单独验收。
 
 ```js
 const views = {
@@ -88,6 +88,8 @@ const html = renderBusiness("ui-table", {
 ```
 
 行身份与单据目标可分开，同单多次操作必须用事件键区分。`rowAct` 与列 `act` 写入 `data-act`，`action` 写入按钮 `data-shop`，`mobileLabels` 为每个单元格补 `data-label`。支持 `columns[].text(row)`、`renderHTML(row,index,{esc,icon,render})`。若沿用旧版数组行，可用 `rowKey:r=>r[0]`、`rowAct:r=>r[0]` 和 `columns:head.map((label,i)=>({label,renderHTML:r=>r[i+1]}))`，仅适用于已转义的单元格，保留首列键盘入口。避免把行内操作绑定到整行。空态默认保留表头，`keepHeaders:false` 关闭。已有分组按相邻行 `groupBy` 写分组头。`sort:{key,direction:"asc"|"desc"}` 标注排序状态，点击可排序列发 `sort` 请求。宿主对全量授权数据排序后再分页。移动布局使用 td 的 `data-label`，保留无障碍表头。
+
+普通表格只读时保留列上的查看入口，触发 `select` 并回传原始行键。只读操作组的导航使用 `navigate`。区分查看、提交和禁用的示例见[只读导航](../references/navigation186.md)。
 
 ## 表单及维度组
 

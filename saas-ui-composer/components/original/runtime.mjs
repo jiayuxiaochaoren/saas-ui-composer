@@ -135,6 +135,15 @@ function pager(section,render,props,emit) {
   function paint(page,size,focus) {
     state=render({total:props.total??186,sizes,size,page,label:props.label,compact:props.compact??(props.density==="compact")});
     section.innerHTML=state.html;
+    if(props.fixedSize&&sizes.length===1){
+      const choice=section.querySelector("select[data-page-size]");
+      if(choice){
+        const text=section.ownerDocument.createElement("span");
+        text.className="op-range";
+        text.textContent=choice.selectedOptions[0].textContent;
+        choice.replaceWith(text);
+      }
+    }
     if(focus) (section.querySelector(focus)||section.querySelector('[aria-current="page"]'))?.focus({preventScroll:true});
   }
   function request(page,size,focus){
@@ -171,15 +180,63 @@ function renderItem(section,meta,kit,env) {
   const item=kit.items.find(item=>item.id===id);
   const cell=env.orbitKitCell({...item,title:props.title??item.title});
   section.innerHTML=`<div class="kit-grid" style="grid-template-columns:minmax(0,1fr)">${cell}</div>`;
-  if(props.showTitle===false) {
+  const compactPeriod=id==="ck-period" && props.density==="compact";
+  if(props.showTitle===false || (compactPeriod && props.showTitle!==true)) {
     const h=section.querySelector("h3");
     h.classList.add("sr-only");
     section.querySelector("article").classList.add("original-bare");
   }
+  if(compactPeriod) {
+    // Move the actual shortcuts. The choice kit still owns range validation,
+    // disabled dates, commits, cancellation and calendar keyboard navigation.
+    const dialog=section.querySelector(".ck-dialog");
+    const presets=section.querySelector(".ck-three");
+    dialog.querySelector(".ck-grid").before(presets);
+    presets.addEventListener("click",event=>{
+      if(dialog.open && event.target.closest("[data-ck-last]:enabled")) dialog.close();
+    });
+    section.querySelector(".ck-period-open").disabled=section.inert;
+  }
   return kit.bindItem ? kit.bindItem(section,id) : kit.bind(section);
+}
+// Only named font stacks and finite pixel sizes enter the shared stylesheet.
+// Validate before teardown so a rejected update keeps the current controls live.
+const appearanceSizes={valueSize:[12,40],spacing:[4,20],radius:[0,20],controlHeight:[32,52],plotHeight:[132,480],
+  panelInset:[0,48],rowInset:[12,40]};
+for(const range of Object.values(appearanceSizes))Object.freeze(range);
+Object.freeze(appearanceSizes);
+function checkedAppearance(input,host,id) {
+  try { return appearanceValues(input); }
+  catch(error){
+    const region=host.closest("[data-o-region]")?.dataset.oRegion;
+    const where=[id,region&&"region="+region,host.id&&"#"+host.id].filter(Boolean).join(" ");
+    error.message=where+" · "+error.message;
+    const win=host.ownerDocument.defaultView;
+    win.dispatchEvent(new win.CustomEvent("orbit:contract-error",{detail:{id,region,message:error.message}}));
+    throw error;
+  }
+}
+function appearanceValues(input) {
+  if(input==null) return [];
+  if(typeof input!=="object" || Array.isArray(input)) throw TypeError("appearance 需要参数对象");
+  return Object.entries(input).map(([key,value])=>{
+    if(key==="fontFamily") {
+      if(typeof value!=="string" || value.length>200 || !value.split(",").every(name=>
+        /^(?:[\p{L}\p{N}_ -]+|"[\p{L}\p{N}_ -]+"|'[\p{L}\p{N}_ -]+')$/u.test(name.trim())))
+        throw TypeError("appearance.fontFamily 只接受逗号分隔的字体名称");
+      return [key,value];
+    }
+    if(!Object.hasOwn(appearanceSizes,key)) throw RangeError("未知 appearance 参数 "+key);
+    const [min,max]=appearanceSizes[key];
+    if(!Number.isFinite(value) || value<min || value>max)
+      throw RangeError("appearance."+key+" 需要 "+min+"–"+max+" 之间的像素数值"+
+        (typeof value==="number"?"，收到 "+value:"")+(key==="controlHeight"?"。较高内容由表格行自然撑开":""));
+    return [key,value+"px"];
+  });
 }
 function mountInto(host,meta,packs,initial={},native=false) {
   if(host?.nodeType!==1) throw TypeError("组件需要一个专用的挂载元素");
+  checkedAppearance(initial.appearance,host,meta.id);
   instances.get(host)?.destroy();
   const doc=host.ownerDocument, w=doc.defaultView;
   const element=doc.createElement("div");
@@ -191,6 +248,12 @@ function mountInto(host,meta,packs,initial={},native=false) {
   const pack=packs[meta.group];
   const props={...initial};
   let disposed=false,release,checkStyles,nativeStyle;
+  // A zero-result pager deliberately has no controls. Bind this fact to the
+  // last successfully rendered section, never to caller-supplied markup.
+  let pagerSection;
+  if(meta.id==="list-pagination") Object.defineProperty(element,Symbol.for("orbit.pagination.empty"),{
+    value:node=>!disposed&&node&&node===pagerSection ? props.total===0 : null
+  });
   const prefix=nativeScope+"-"+(++nativeSerial)+"-";
   let rendered;
   function recordNative() {
@@ -225,8 +288,18 @@ function mountInto(host,meta,packs,initial={},native=false) {
   }
   function update(patch={}) {
     if (disposed) return;
+    const appearance=checkedAppearance(Object.hasOwn(patch,"appearance")?patch.appearance:props.appearance,host,meta.id);
     const placement=patch.placement??props.placement??(meta.id==="list-pagination"?"inline":"standalone");
     if(!["inline","standalone"].includes(placement)) throw RangeError("placement 仅支持 inline、standalone");
+    const fill=Object.hasOwn(patch,"fillHeight")?patch.fillHeight:props.fillHeight;
+    const distribution=Object.hasOwn(patch,"distribution")?patch.distribution:props.distribution;
+    if(fill!==undefined&&typeof fill!=="boolean") throw TypeError("fillHeight 需要布尔值");
+    if(distribution!==undefined&&!["start","center","space-between","space-evenly"].includes(distribution))
+      throw RangeError("distribution 仅支持 start、center、space-between、space-evenly");
+    const segmentFocus=meta.id==="ui-segment" && element.matches(":focus-within");
+    const countFocus=segmentFocus && root.querySelector('.segment[data-variant="counts"] button:focus')?.dataset.value;
+    const pointFocus=meta.id==="ui-trend" && root.querySelector(".points button:focus");
+    const periodFocus=meta.id==="ck-period" && element.matches(":focus-within");
     release?.();
     Object.assign(props,patch);
     if(native) Object.assign(props,{_orbitPrefix:prefix,_orbitRendered:recordNative});
@@ -241,7 +314,11 @@ function mountInto(host,meta,packs,initial={},native=false) {
     const localControl=(meta.id==="motion-space" && props.data?.kind==="zones") ||
       (meta.id==="motion-cash" && props.data?.kind==="allocation") ||
       (meta.id==="ops-map" && !!props.data);
-    const canNavigate=localChart || localControl || ["ui-detail","ui-actions"].includes(meta.id) ||
+    // The ordinary ledger and the data-backed stage board have a keyed
+    // selection event. Demo/project boards have a different command model.
+    const rowSelection=meta.id==="ui-table" && (!props.view || props.view==="table") ||
+      meta.id==="weft-board" && Array.isArray(props.data?.stages) && Array.isArray(props.data?.items);
+    const canNavigate=rowSelection || localChart || localControl || ["ui-detail","ui-actions"].includes(meta.id) ||
       (props.content && ["widgets","res-cards","card-solid","card-cutout","card-glow",
         "card-gradient","card-texture","card-integrated","live-timeline","live-event","live-deal",
         "live-income","live-calendar","dc-volume","dc-flag","dc-capacity","dc-money","dc-summary",
@@ -250,7 +327,7 @@ function mountInto(host,meta,packs,initial={},native=false) {
         "weft-swatches","weft-flow","weft-gantt","weft-deps","weft-load","weft-ridge","res-map","res-timeline","ops-routes","prism-receipt","prism-review","prism-recover","prism-artifact"].includes(meta.id)) ||
       (meta.id==="ui-table" && ["gallery","queue","picking","timeline"].includes(props.view));
     const emit=(type,detail={})=>{
-      const readEvent=(meta.id==="ui-detail" && type==="close") ||
+      const readEvent=(rowSelection && type==="select") || (meta.id==="ui-detail" && type==="close") ||
         (canNavigate && type==="navigate") || (localChart && ["select","change"].includes(type)) ||
         (localControl && meta.id==="ops-map" && ["select","open"].includes(type));
       if (!active||props.disabled||(props.readOnly&&!readEvent)) return;
@@ -261,10 +338,18 @@ function mountInto(host,meta,packs,initial={},native=false) {
     root.innerHTML=`<div class="original-root"><div class="original-body" data-orbit data-view="catalog"><div class="original-content"><div ${part}="catalog"><section class="lib-group" ${part}="jump-${meta.group}"></section></div></div></div></div>`;
     const frame=root.firstElementChild, section=frame.querySelector("section");
     const theme=Object.hasOwn(palettes,props.theme)?props.theme:null;
-    const mode=theme?palettes[theme].mode:props.mode||host.closest("[data-mode]")?.dataset.mode||palettes[host.closest("[data-palette]")?.dataset.palette]?.mode||"light";
+    const inherited=w.getComputedStyle(host);
+    const local=inherited.getPropertyValue("--o-local-mode").trim();
+    const mode=theme?palettes[theme].mode:props.mode||(["light","dark"].includes(local)&&local)||host.closest("[data-mode]")?.dataset.mode||palettes[host.closest("[data-palette]")?.dataset.palette]?.mode||"light";
     const inheritedPalette=host.closest("[data-palette]")?.dataset.palette;
     const palette=theme||(palettes[inheritedPalette]?.mode===mode && inheritedPalette)||(mode==="dark"?"glass":"ink");
     Object.assign(frame.dataset,{mode,palette,placement,density:props.density||"normal"});
+    if(meta.id==="ui-segment" && props.variant!=="counts") frame.dataset.plainSegment="";
+    if(fill!==undefined) frame.style.setProperty("--business-fill-height",fill?"100%":"auto");
+    if(distribution||fill) {
+      frame.dataset.distribution=distribution||"space-evenly";
+      frame.style.setProperty("--business-distribution",frame.dataset.distribution);
+    }
     if (meta.id==="list-pagination" && placement==="inline") {
       const css=w.getComputedStyle(host);
       const line=parseFloat(css.borderTopWidth)>0 && !/^(transparent|rgba\(.+, 0\))$/.test(css.borderTopColor);
@@ -272,13 +357,16 @@ function mountInto(host,meta,packs,initial={},native=false) {
         frame.dataset.divider="host";
     }
     const preset=Object.hasOwn(palettes,palette)?palettes[palette]:palettes[mode==="dark"?"glass":"ink"];
-    const inherited=w.getComputedStyle(host);
     for(const [k,v] of Object.entries(preset.tokens))
       if(theme||props.mode||!inherited.getPropertyValue("--"+k).trim()) frame.style.setProperty("--"+k,v);
     for(const [k,v] of Object.entries(props.tokens||{})) if(/^[a-z][a-z0-9-]*$/.test(k)) frame.style.setProperty("--"+k,v);
+    if(appearance.length) {
+      frame.dataset.appearance=appearance.map(([key])=>key).join(" ");
+      for(const [key,value] of appearance) frame.style.setProperty("--orbit-"+key,value);
+    }
     if(Number.isFinite(props.surfaceWidth)) frame.style.setProperty("--original-unit",props.surfaceWidth*.015+"px");
-    // A read-only detail still needs to open and close. Its primary write action
-    // is removed inside the renderer.
+    // Read-only renderers remove write controls. The event gate above still
+    // blocks all requests, including clicks triggered programmatically.
     section.inert=!!(props.disabled||(props.readOnly&&!canNavigate));
     if(props.disabled) section.setAttribute("aria-disabled","true");
     const css=[styles,pack.styles,materials,hostStyles];
@@ -310,10 +398,20 @@ function mountInto(host,meta,packs,initial={},native=false) {
       const target=event.target.closest("a[href],[data-receipt]");
       if(!target) return;
       event.preventDefault();
+      if(rowSelection && props.readOnly) return;
       if(target.dataset.receipt) emit("select",{id:target.dataset.receipt});
       else emit("open",{label:target.textContent.trim()});
     });
     cleanup(renderItem(section,meta,pack.create(env),env));
+    if(meta.id==="list-pagination")pagerSection=section;
+    if(segmentFocus) {
+      const selected=section.querySelector('.segment button[aria-pressed="true"]:enabled');
+      const previous=!selected && countFocus!=null && [...section.querySelectorAll('.segment[data-variant="counts"] button:enabled')]
+        .find(b=>b.dataset.value===countFocus);
+      (selected || previous || null)?.focus({preventScroll:true});
+    }
+    if(pointFocus) section.querySelector('.points button[tabindex="0"]:enabled')?.focus({preventScroll:true});
+    if(periodFocus) section.querySelector(".ck-period-open:enabled")?.focus({preventScroll:true});
     if(native) recordNative();
     if(meta.id==="dc-money" && props.items) {
       frame.dataset.ledger=String(props.items.length);
@@ -325,10 +423,16 @@ function mountInto(host,meta,packs,initial={},native=false) {
   try {update();} catch(e) {destroy();throw e;}
   return instance;
 }
+const toolbarFields="#scene:is([data-kind=ui-search],[data-kind=ui-select],[data-kind=ui-filters]) :is(.order-filters label>input,.order-filters>button,select:not([multiple]),.oe-choice .oe-trigger)";
 const hostStyles=`
 .original-root,.original-body,.original-content,#catalog,.lib-group {min-width:0}
 .original-body {min-height:0;margin:0;background:transparent;color:var(--ink);font:inherit}
 .original-content {container:surface / inline-size}
+/* A flex/grid toolbar measures its children before assigning width. Both query
+   containers hide intrinsic label widths. Count cards still query the column. */
+[data-plain-segment] .original-content,
+[data-plain-segment] #scene[data-kind=ui-segment] {container-type:normal}
+[data-plain-segment] #scene .segment button {max-width:100%;white-space:normal;overflow-wrap:anywhere}
 .original-root,.original-body,.original-content,#catalog,#catalog>.lib-group,#catalog>.lib-group>.kit-grid {height:100%}
 #jump-featured > :is(.live-income,#live-deal,.lib-panel),#jump-featured #live-deal>.lib-opportunity,
 #jump-cards>.dc-stage:has(>.dc-overview),#jump-cards>.dc-stage>.dc-overview {height:100%}
@@ -336,6 +440,50 @@ const hostStyles=`
 #catalog .original-bare {padding:0;border:0;box-shadow:none;background:none}
 .original-bare > h3.sr-only {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 #catalog>.lib-group[aria-disabled=true] {opacity:.52}
+/* Opt in per parameter. Keep the original mobile table cards, page wrapping,
+   focus states, plot hit targets and comparison layers. */
+[data-appearance~=fontFamily] :is(#scene[data-kind],.orbit-pager,#ck-period),
+[data-appearance~=fontFamily] :is(#scene[data-kind],.orbit-pager,#ck-period) :is(input,select,button) {
+  font-family:var(--orbit-fontFamily);
+}
+[data-placement=inline] #scene:is([data-kind=ui-trend],[data-kind=ui-ranking]) .ui-frame>.panel {
+  --business-pad-inline:0px;padding:0;background:none;box-shadow:none;border:0;
+}
+[data-appearance~=valueSize] #scene[data-kind=ui-trend] .measures strong {font-size:var(--orbit-valueSize)}
+[data-appearance~=valueSize] #scene[data-kind=ui-ranking] .panel :is(.pvalue b,.sku-stat strong),
+[data-appearance~=valueSize] #ck-period .ck-period-open b,
+[data-appearance~=valueSize] ${toolbarFields},
+[data-appearance~=valueSize] #scene[data-kind=ui-table] .ui-frame tbody td,
+[data-appearance~=valueSize] .orbit-pager :is(.op-range,.op-pages button,select[data-page-size]) {
+  font-size:min(var(--orbit-valueSize),18px);
+}
+[data-appearance~=spacing] #scene[data-kind=ui-ranking] .panel .ranked>button {
+  padding-block:var(--orbit-spacing);column-gap:var(--orbit-spacing);
+}
+[data-appearance~=spacing] #scene[data-kind] .order-filters {gap:var(--orbit-spacing)}
+[data-appearance~=spacing] #ck-period .ck-period-open {padding-inline:var(--orbit-spacing)}
+[data-appearance~=spacing] #scene[data-kind=ui-trend] .measures {gap:var(--orbit-spacing)}
+[data-appearance~=spacing] #scene[data-kind=ui-trend] .measures button,
+[data-appearance~=spacing] #scene[data-kind=ui-table] .ui-frame :is(td,th),
+[data-appearance~=spacing] .orbit-pager .op-bar {padding:var(--orbit-spacing)}
+[data-appearance~=spacing] .orbit-pager .op-bar {gap:var(--orbit-spacing)}
+[data-appearance~=radius] #ck-period .ck-period-open,
+[data-appearance~=panelInset][data-appearance~=radius] #scene[data-kind=ui-donut] .panel,
+[data-appearance~=radius] #scene[data-kind=ui-ranking] :is(.panel,.shelf-row button),
+[data-appearance~=radius] ${toolbarFields},
+[data-appearance~=radius] #scene[data-kind] :is(.trend,.measures button,.segment,.segment button),
+[data-appearance~=radius] .orbit-pager :is(.op-pages button,select[data-page-size]) {border-radius:var(--orbit-radius)}
+[data-appearance~=radius] #scene[data-kind=ui-table] table th:first-child {border-radius:var(--orbit-radius) 0 0 var(--orbit-radius)}
+[data-appearance~=radius] #scene[data-kind=ui-table] table th:last-child {border-radius:0 var(--orbit-radius) var(--orbit-radius) 0}
+[data-appearance~=controlHeight] #scene[data-kind=ui-table] .ui-frame td {height:var(--orbit-controlHeight)}
+[data-appearance~=controlHeight] #scene:is([data-kind=ui-select],[data-kind=ui-filters]) .oe-choice {--oe-height:var(--orbit-controlHeight)}
+[data-appearance~=controlHeight] ${toolbarFields},
+[data-appearance~=controlHeight] #ck-period .ck-period-open {min-height:var(--orbit-controlHeight);padding-block:0}
+[data-appearance~=controlHeight] #scene[data-kind] .segment button {min-height:var(--orbit-controlHeight)}
+[data-appearance~=controlHeight] .orbit-pager {--op-height:var(--orbit-controlHeight)}
+[data-appearance~=plotHeight] #scene[data-kind=ui-trend] .trend .plot {
+  flex:none;height:var(--orbit-plotHeight);min-height:var(--orbit-plotHeight);
+}
 /* The carrier owns the outer border. Only a table footer has a divider. */
 [data-divider=host] #jump-fields .orbit-pager{border-top:0!important}
 [data-placement=standalone] #jump-fields .orbit-pager {
@@ -344,6 +492,20 @@ const hostStyles=`
 [data-placement=inline] #catalog .kit-grid>article:not(.original-bare) {
   background:none;border:0;box-shadow:none;padding:0;
 }
+/* Only the trigger occupies toolbar space. Keep both endpoints legible when
+   a cross-year date range must wrap inside a narrow filter column. */
+[data-density=compact] #ck-period .kit-body {min-height:0;width:100%}
+[data-density=compact] #ck-period .kit-body>:is(.ck-row,.ck-stripe) {display:none}
+[data-density=compact] #ck-period .ck-period-open {
+  min-height:var(--orbit-controlHeight,38px);padding-block:0;
+  border-color:var(--line);background-color:var(--control);
+}
+[data-density=compact] #ck-period .ck-period-open b {white-space:normal;line-height:1.3}
+[data-density=compact] #ck-period .ck-period-open:hover:enabled {border-color:var(--ck-edge)}
+[data-density=compact] #ck-period .ck-dialog .ck-three:not(:empty) {
+  margin-top:12px;grid-template-columns:repeat(auto-fit,minmax(76px,1fr));
+}
+[data-density=compact] #ck-period .ck-dialog .ck-three button {white-space:normal;overflow-wrap:anywhere}
 .original-root[data-density=compact] .dc-stage {--dc-pad:15px;--dc-gap:12px;--dc-radius:16px}
 /* Reserve one corner even when no previous-period line is available. */
 [data-ledger] #dc-money .dc-account {
@@ -393,9 +555,25 @@ const hostStyles=`
 `;
 export function createLibrary(catalog,packs) {
   const components=Object.create(null);
+  const owners=new WeakMap();
   const workflow=packs.workflowPack?.createWorkflows({embedBusiness,bindBusinessForm:packs.business.bindBusinessForm});
+  function start(meta,host,props,native=false) {
+    // Workflows have their own child lifecycle. Also register their host so
+    // switching between workflows and ordinary components disposes both ways.
+    if(meta.workflow) instances.get(host)?.destroy();
+    const instance=meta.workflow?workflow(meta.id,host,props):mountInto(host,meta,packs,props,native);
+    const {element,destroy}=instance;
+    owners.set(element,meta.id);
+    if(meta.workflow) instances.set(host,instance);
+    instance.destroy=()=>{
+      owners.delete(element);
+      if(meta.workflow && instances.get(host)===instance) instances.delete(host);
+      destroy();
+    };
+    return instance;
+  }
   for(const meta of catalog) {
-    const component=meta.workflow ? (host,props)=>workflow(meta.id,host,props) : (host,props)=>mountInto(host,meta,packs,props);
+    const component=(host,props)=>start(meta,host,props);
     component.meta=Object.freeze(meta);
     components[meta.id]=component;
   }
@@ -406,7 +584,8 @@ export function createLibrary(catalog,packs) {
   function embedBusiness(id,host,props) {
     const meta=components[id]?.meta;
     if(meta?.group!=="business" || meta.workflow) throw RangeError("请先导出对应的业务原件，完整流程使用 mount "+id);
-    return mountInto(host,meta,packs,props,true);
+    return start(meta,host,props,true);
   }
-  return {mount,embedBusiness,components:Object.freeze(components),catalog:Object.freeze(catalog)};
+  const library={mount,embedBusiness,appearanceSizes,components:Object.freeze(components),catalog:Object.freeze(catalog)};
+  return Object.defineProperty(library,"identify",{enumerable:true,value:element=>owners.get(element)});
 }

@@ -213,6 +213,11 @@ function listen(section, id, input, emit) {
     const focus=[...section.querySelectorAll("button")].find(b=>b.dataset.shop===key&&b.dataset.value===value);
     focus?.focus({preventScroll:true});
   }
+  function dayTabStop(point) {
+    const current=point.parentElement.querySelector('[tabindex="0"]');
+    if(current && current!==point)current.tabIndex=-1;
+    point.tabIndex=0;
+  }
   on("input",({target:t})=>{
     if(t.type==="search") emit("change",id==="ui-search"?{value:t.value}:{key:t.id,value:t.value});
     else if(t.matches("input[data-kind]")){
@@ -237,15 +242,21 @@ function listen(section, id, input, emit) {
     if(!explicit && e.target.closest("a,button,input,select,textarea,label,[contenteditable]"))return;
     // Clicking whitespace must never run an action from a multi-action cell.
     const b=explicit||row?.querySelector("button[data-shop]:not(.orbit-actions *)");
-    if(!b||b.disabled)return;
+    if(!b||b.disabled||p.disabled)return;
     const {shop:action,value}=b.dataset;
-    if(b.hasAttribute("data-navigation"))emit("navigate",{action,value});
-    else if(id==="ui-table"){
-      const item=row&&p.rows.find(r=>String(keyOf(r))===row.dataset.id);
-      if(item && b.closest(".orbit-actions"))emit("request",{action,value,id:keyOf(item)});
+    if(id==="ui-table"){
+      const item=row&&p.rows.find(r=>tableCanRead(r)&&String(keyOf(r))===row.dataset.id);
+      if(row && (!item || item.disabled))return;
+      if(b.hasAttribute("data-navigation"))emit("navigate",{action,value});
+      else if(p.readOnly||item?.readOnly){
+        if(item && b.hasAttribute("data-row-select") && !b.closest(".orbit-actions"))
+          emit("select",{id:keyOf(item),action});
+      }
+      else if(item && b.closest(".orbit-actions"))emit("request",{action,value,id:keyOf(item)});
       else if(item)emit("select",{id:keyOf(item),action});
       else emit("request",{action,value});
-    }else if(id==="ui-actions"||b.closest(".orbit-actions")){
+    }else if(b.hasAttribute("data-navigation"))emit("navigate",{action,value});
+    else if(id==="ui-actions"||b.closest(".orbit-actions")){
       if(!p.readOnly)emit("request",{action,value});
     }else if(id==="ui-detail"){
       if(action==="show")selector("dialog").showModal();
@@ -255,8 +266,12 @@ function listen(section, id, input, emit) {
       }
       else if(!p.readOnly)emit("request",{action,value:p.primary?.value??value});
     }else if(id==="ui-segment"){
-      b.parentElement.querySelectorAll("button").forEach(t=>t.setAttribute("aria-pressed",String(t===b)));
-      emit("change",{value:valueOf(p.items,value)});
+      if(p.readOnly)return;
+      const clear=p.allowClear===true && b.getAttribute("aria-pressed")==="true";
+      const next=clear?"":valueOf(p.items,value);
+      b.parentElement.querySelectorAll("button").forEach(t=>t.setAttribute("aria-pressed",String(!clear&&t===b)));
+      if(p.variant==="counts")input.value=next;
+      emit("change",{value:next});
     }else if(id==="ui-filters"){
       if(action==="clear") b.remove();
       else if(action==="reset"){
@@ -276,21 +291,61 @@ function listen(section, id, input, emit) {
     else {
       const items=action==="day"?p.days:p.items;
       const match=items?.find(item=>String(item.id)===value);
+      if(id==="ui-trend" && action==="day" && match && !p.controlled && !p.readOnly) {
+        // input is the instance's private copy. Keep the key across both local
+        // chart-mode redraws and unrelated update(patch) calls from the host.
+        p.selectedId=input.selectedId=match.id;
+        const trend=b.closest(".trend");
+        trend.dataset.oSelectedId=value;
+        trend.querySelector('.points [aria-current]')?.removeAttribute("aria-current");
+        b.setAttribute("aria-current","true");
+        dayTabStop(b);
+        const summary=trend.querySelector(".selected-point");
+        if(summary)summary.innerHTML=selectedPoint(p,items.indexOf(match),ui.esc);
+      }
       emit("select",{action,id:match?.id??value});
     }
   });
+  if (id==="ui-segment" && p.variant==="counts") {
+    on("keydown",e=>{
+      const buttons=[...section.querySelectorAll(".segment button:enabled")];
+      const i=buttons.indexOf(e.target), n=buttons.length;
+      if (i<0 || e.altKey || e.ctrlKey || e.metaKey) return;
+      const step=e.target.matches(":dir(rtl)")?-1:1;
+      const index={Home:0,End:n-1,ArrowLeft:(i+n-step)%n,ArrowRight:(i+n+step)%n}[e.key];
+      if (index!=null) { e.preventDefault();buttons[index].focus(); }
+    });
+  }
   if (id==="ui-trend") {
     const show=e=>{
       const t=e.target.closest("[data-shop=day]");
-      if(t)placeHint({trigger:t,tip:t.querySelector(".day-tip"),plot:t.closest(".points"),marks:t.querySelectorAll("i")});
+      if(!t || (e.type==="pointermove" && t.hasAttribute("data-preview")))return;
+      const plot=t.closest(".points"), active=plot.querySelector("[data-preview]");
+      // Re-rendering under a stationary mouse fires pointerover. Only actual
+      // movement should take the readout away from the keyboard.
+      if(e.type==="focusin"&&!t.matches(":focus-visible"))return;
+      active?.removeAttribute("data-preview");
+      t.setAttribute("data-preview","");
+      if(e.type==="focusin")dayTabStop(t);
+      placeHint({trigger:t,tip:t.querySelector(".day-tip"),plot,marks:t.querySelectorAll("i")});
     };
-    on("pointerover",show); on("focusin",show);
+    on("pointermove",show); on("focusin",show);
+    on("pointerout",e=>{
+      const point=e.target.closest("[data-shop=day][data-preview]");
+      if(point&&!point.contains(e.relatedTarget)&&!point.matches(":focus-visible"))point.removeAttribute("data-preview");
+    });
+    on("focusout",e=>{
+      const points=e.target.closest(".points");
+      e.target.closest("[data-shop=day]")?.removeAttribute("data-preview");
+      if(points && !points.contains(e.relatedTarget))
+        dayTabStop(points.querySelector("[aria-current]") || points.lastElementChild);
+    });
     on("keydown",e=>{
       const t=e.target.closest("[data-shop=day]");
       if(!t)return;
       const dest={ArrowLeft:t.previousElementSibling,ArrowRight:t.nextElementSibling,
         Home:t.parentNode.firstElementChild,End:t.parentNode.lastElementChild}[e.key];
-      if(dest){e.preventDefault();t.tabIndex=-1;dest.tabIndex=0;dest.focus();}
+      if(dest){e.preventDefault();dest.focus();}
     });
   }
   return ()=>{controller.abort();clearTimeout(timer);selector("dialog[open]")?.close();};

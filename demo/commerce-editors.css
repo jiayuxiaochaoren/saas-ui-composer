@@ -14,7 +14,7 @@
 #scene[data-kind] .oe-range {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(162px,100%),1fr));gap:12px}
 #scene[data-kind] .oe-editor button {font:inherit;color:inherit;border:0;background:none;padding:0;min-height:0;min-width:0;border-radius:7px;box-shadow:none}
 #scene[data-kind] .oe-editor :is(.oe-shell,.oe-trigger) {
-  display:flex;align-items:center;gap:8px;width:100%;min-width:0;min-height:var(--oe-height);padding:0 11px;
+  display:flex;align-items:center;gap:8px;width:100%;min-width:0;min-height:var(--oe-height);padding:0 12px;
   background:var(--editor-surface,var(--surface));border:1px solid var(--oe-line);border-radius:9px;
   color:var(--oe-ink);text-align:start;transition:border-color .14s,box-shadow .14s
 }

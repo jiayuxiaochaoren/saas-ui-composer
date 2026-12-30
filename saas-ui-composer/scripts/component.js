@@ -575,12 +575,16 @@
     }[kind] || "fluid";
     return { key, ...fits[key] };
   }
-  function css(system, visual) {
-    validate({ system });
+  function pageColors(system, visual) {
     const { tokens: base, mode } = themeKit.project(system);
     const emphasis = visual?.emphasis?.key;
     const tokens = !visual || visual.color?.inherited || !Object.hasOwn(emphases, emphasis)
       ? base : themeKit.pageTokens(base, emphases[emphasis]);
+    return {tokens,mode};
+  }
+  function css(system, visual) {
+    validate({ system });
+    const {tokens,mode}=pageColors(system,visual);
     const variables = Object.entries(sizes)
       .filter(([k]) => Object.hasOwn(system, k))
       .map(([k, key]) => `  --${key}: ${system[k]}px;`);
@@ -600,14 +604,17 @@
       const emphasis = visual.emphasis.key;
       const frequency = visual.interaction.frequency;
       const profile = visualPlan({ style, emphasis, frequency });
+      // The caller resolved emphasis with the actual region. A second inference
+      // without its fields must not silently downgrade an explicit choice.
+      const resolved = Object.hasOwn(emphases,emphasis) ? emphases[emphasis] : profile.emphasis;
       variables.push(
         "  --panel-shadow: " + (visual.style.inherited && !visual.style.explicit ? "var(--shadow)" : profile.style.shadow) + ";",
         "  --panel-border-opacity: " + profile.style.border + ";",
         "  --panel-border: color-mix(in srgb, var(--line) " + Math.round(profile.style.border*100) + "%, var(--surface));",
         "  --panel-radius: var(--radius);",
         "  --control-radius: var(--radius-sm);",
-        "  --emphasis-area: " + profile.emphasis.area + "%;",
-        "  --emphasis-saturation: " + profile.emphasis.saturation + "%;",
+        "  --emphasis-area: " + resolved.area + "%;",
+        "  --emphasis-saturation: " + resolved.saturation + "%;",
         "  --feedback-limit: " + profile.interaction.durationMs + "ms;",
       );
       // Re-resolve exported values from trusted profiles, never from CSS in a brief.
@@ -1242,7 +1249,7 @@
       baseline: `${system.name} · 间距基数 ${system.space}px · 控件高 ${system.controlHeight}px · 控件圆角 ${system.controlRadius}px · 面板圆角 ${system.panelRadius}px · ${system.icons}`,
     };
   }
-  const api = { derive, validate, colorRoles, css, kinds, studio, styles, styleCraft, emphases, visualPlan, expressions, expressionTokens, chartTokens };
+  const api = { derive, validate, colorRoles, pageColors, css, kinds, studio, styles, styleCraft, emphases, visualPlan, expressions, expressionTokens, chartTokens };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else globalThis.OrbitComponents = api;
 })();

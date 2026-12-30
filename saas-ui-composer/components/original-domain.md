@@ -102,7 +102,7 @@ const board = mount("weft-board", host, {
 })
 ```
 
-`select` 返回 `{id, stage}`。每条记录只传当前可见操作，可加 `disabled: true`。操作按钮仅发出 `request {id, stage, action, to?}`，不会按列顺序推断下一步。由宿主核对权限、确认并保存，成功后 `board.update({data, selected: id})`。只浏览和打开详情时省略 `actions`，整个区域不可交互时传 `readOnly: true`。可用 `picture(id)` 返回宿主生成的可信图片 HTML，用 `emptyLabel` 设置空列提示。重复键、未知阶段或无效目标会阻止整板渲染，避免漏行。明确传入 `data: null` 或空数组时不会注入示例任务。
+`select` 返回 `{id, stage}`。每条记录只传当前可见操作，可加 `disabled: true`。操作按钮仅发出 `request {id, stage, action, to?}`，不会按列顺序推断下一步。由宿主核对权限、确认并保存，成功后 `board.update({data, selected: id})`。只浏览和打开详情时传 `readOnly: true`，仍可选择记录，隐藏全部流转操作。整板禁止交互用 `disabled: true`。可用 `picture(id)` 返回宿主生成的可信图片 HTML，用 `emptyLabel` 设置空列提示。重复键、未知阶段或无效目标会阻止整板渲染，避免漏行。明确传入 `data: null` 或空数组时不会注入示例任务。
 
 ## 项目协作
 

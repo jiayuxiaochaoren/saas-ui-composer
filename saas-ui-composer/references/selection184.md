@@ -1,6 +1,11 @@
 # 业务选型、试接与前景验收
 
-新计划写 `reviewVersion: "1.8.5"` 和 `review184: { environments, scenes }`，同时保留[交付计划](delivery-audit.md)的首轮、页面任务、交互、视觉与回归断言。旧计划只能按旧口径回放。不要把旧版的组件试接数当成实测有效方案数。
+v1.8.8 先按[统一流程](workflow188.md)确定任务、结构差异、证据和结论。以下旧数据结构只用于相应阶段的兼容字段。
+
+
+见[定制选型与验收](independent.md)。
+
+新计划写 `reviewVersion: "1.8.8"` 和 `review184: { environments, scenes }`，同时保留[交付计划](delivery-audit.md)的首轮、页面任务、交互、视觉与回归断言。旧计划只能按旧口径回放。不要把旧版的组件试接数当成实测有效方案数。
 
 ## 先冻结对象与状态
 

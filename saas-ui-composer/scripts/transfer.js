@@ -105,7 +105,7 @@ function resolve(task,b,h,relation){
       h.stages.length>1&&h.stages.every(text)&&new Set(h.stages).size===h.stages.length&&total===1)
      offer("phases",{...nav,stages:h.stages,value,unit});
    if(exactly([key,"title","stage"],"description"))offer("flagged",nav);
-   if(exactly([key,"time","group","title",value])&&quantitative && aggregate&&text(unit)&&
+   if(exactly([key,"time","group","title",value])&&quantitative && aggregate&&text(unit)&&h.exclusive!==false&&
       grain==="day"&&h.previousComplete===true&&[7,14,30].includes(h.span)&&text(h.asOf))
      offer("comparison",{...nav,value,unit,span:h.span,asOf:h.asOf});
  }

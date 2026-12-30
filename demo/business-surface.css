@@ -7,6 +7,22 @@
   font-variant-numeric:tabular-nums; text-align:left; width:100%;
 }
 #scene .ui-frame {min-width:0}
+[data-density=compact] #scene[data-kind] {
+  --business-pad-block:12px;--business-pad-inline:12px;--business-head-height:26px;--gap:10px;
+}
+[data-appearance~=panelInset] #scene[data-kind] {
+  --business-pad-block:var(--orbit-panelInset);--business-pad-inline:var(--orbit-panelInset);
+}
+[data-distribution] #scene[data-kind] .ui-frame>.panel {
+  justify-content:var(--business-distribution);
+}
+[data-distribution] #scene[data-kind] .panel>:is(.breakdown,.ranked) {
+  align-content:var(--business-distribution);
+}
+[data-distribution] #scene[data-kind] .panel>.breakdown {
+  align-items:center;justify-content:var(--business-distribution);
+}
+[data-distribution] #scene[data-kind] .breakdown>.by-channel {width:100%}
 /* Only stretch a pair of charts when its owner supplies the grid row height.
    Let the chart and the legend absorb that space instead of painting the host. */
 #scene:is([data-kind=ui-trend],[data-kind=ui-donut]),
@@ -44,6 +60,65 @@
 #scene[data-kind] .segment button {border-radius:7px}
 #scene[data-kind] .segment [aria-pressed=true] {background:var(--raised);color:var(--ink);box-shadow:var(--control-shadow)}
 #scene[data-kind] .segment button[aria-pressed=false],#scene[data-kind] .series {color:var(--muted)}
+/* Mutually exclusive counts share one denominator. For small populations one
+   illuminated tick is one record. Larger populations use a continuous scale. */
+#scene[data-kind] .segment[data-variant=counts] {
+  width:100%;padding:0;align-items:stretch;gap:clamp(6px,1.1cqi,16px);
+  background:none;box-shadow:none;
+}
+#scene[data-kind] .segment[data-variant=counts] button[data-shop] {
+  flex:1 1 150px;min-width:0;display:grid;grid-template-columns:minmax(0,1fr) fit-content(48%);
+  gap:clamp(10px,1.25cqi,18px) 6px;padding:clamp(13px,1.5cqi,20px);text-align:start;
+  font-size:14px;line-height:1.35;font-weight:550;color:var(--ink);overflow-wrap:anywhere;
+  background:var(--surface);border:1px solid var(--line);border-radius:var(--orbit-radius,14px);box-shadow:none;
+}
+#scene[data-kind] .segment[data-variant=counts] button:enabled:hover {
+  background:color-mix(in srgb,var(--count-color) 6%,var(--surface));
+  border-color:color-mix(in srgb,var(--count-color) 42%,var(--line));
+}
+#scene[data-kind] .segment[data-variant=counts] button[aria-pressed=true] {
+  background:color-mix(in srgb,var(--count-color) 14%,var(--surface));
+  border-color:color-mix(in srgb,var(--count-color) 78%,var(--ink));
+}
+#scene[data-kind] .segment[data-variant=counts] button:focus-visible {outline:2px solid var(--ink);outline-offset:-4px}
+#scene[data-kind] .count-label {display:flex;align-items:center;gap:clamp(6px,.85cqi,12px)}
+#scene[data-kind] .count-label svg {
+  width:34px;height:34px;padding:6px;border-radius:10px;
+  color:color-mix(in srgb,var(--count-color) 84%,var(--ink));
+  background:color-mix(in srgb,var(--count-color) 12%,transparent);
+}
+#scene[data-kind] .count-label + strong {
+  font:inherit;font-size:clamp(22px,2.4cqi,32px);font-weight:620;line-height:1.1;letter-spacing:-.035em;
+  text-align:end;font-variant-numeric:tabular-nums;
+}
+#scene[data-kind] .count-track {
+  grid-column:1/-1;align-self:end;height:5px;border-radius:2px;
+  background:color-mix(in srgb,var(--ink) 10%,transparent);
+}
+#scene[data-kind] .count-track::before {
+  content:"";display:block;width:var(--share);height:100%;background:var(--count-color);border-radius:inherit;
+}
+@container (width >= 800px) {
+  #scene[data-kind] .count-track {
+    mask:linear-gradient(to right,#000 calc(100% - 2px),transparent 0) left / calc(100% / var(--steps)) 100% repeat-x;
+  }
+}
+@container (width < 800px) {
+  #scene[data-kind] .segment[data-variant=counts] button[data-shop] {
+    flex-basis:82px;gap:8px;padding:10px;font-size:13px;grid-template-columns:fit-content(50%) minmax(0,1fr);
+  }
+  #scene[data-kind] .count-label {grid-column:1/-1;gap:4px}
+  #scene[data-kind] .count-label svg {width:18px;height:18px;background:none;padding:0}
+  #scene[data-kind] .count-track {grid-column:2;align-self:center;height:4px}
+}
+@media (forced-colors:active) {
+  #scene[data-kind] .segment[data-variant=counts] button[aria-pressed=true] {border-color:Highlight;outline:1px solid Highlight}
+}
+@container (width < 440px) {
+  #scene[data-kind] .segment[data-variant=counts] button[data-shop] {
+    flex-basis:max(78px,33.33% - 5px);padding:8px;font-size:12px;gap:6px;
+  }
+}
 #scene[data-kind] button.series::before {border-color:var(--compare)}
 #scene[data-kind] .order-filters label {width:auto;flex:1 1 180px;min-width:0}
 #scene[data-kind] .order-filters input {min-width:0;color:var(--ink)}
@@ -73,6 +148,14 @@
 #scene[data-kind=ui-trend] .measures button em {position:static;font-size:11px;white-space:nowrap}
 #scene[data-kind=ui-trend] .measures button[aria-pressed=true] {background:color-mix(in srgb,var(--accent) 9%,var(--paper))}
 #scene[data-kind=ui-trend] .measures button:hover:not([aria-pressed=true]) {background:color-mix(in srgb,var(--accent) 6%,var(--paper))}
+#scene[data-kind=ui-trend] .measures[data-single] {
+  display:flex;align-items:baseline;flex-wrap:wrap;margin:0;overflow-wrap:anywhere
+}
+#scene[data-kind=ui-trend] .measures[data-single] > span {color:var(--muted);font-size:13px}
+#scene[data-kind=ui-trend] .measures[data-single] em {position:static;white-space:nowrap}
+#scene[data-kind=ui-trend] .measures .neutral {color:var(--muted)}
+#scene[data-kind=ui-trend] .measures .neg {color:var(--danger-ink,var(--orange))}
+#scene[data-kind=ui-trend] .measures .pos {color:var(--success-ink,var(--accent))}
 #scene[data-kind] :is(.ranked,.measures,.by-channel) button:focus-visible {outline:2px solid var(--accent);outline-offset:1px}
 @container (max-width:699px) {
  #scene[data-kind=ui-trend] .measures:has(> :nth-child(4)) {grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -91,6 +174,34 @@
 }
 /* Standalone charts share a sheet with compact progress ticks. Keep axes clear. */
 #scene[data-kind] .trend .plot {overflow:visible}
+#scene[data-kind=ui-trend] .measures + .plot {margin-top:22px}
+#scene[data-kind=ui-trend] .selected-point {
+  display:flex;gap:6px 20px;flex-wrap:wrap;align-items:baseline;overflow-wrap:anywhere;
+  font-size:13px;color:var(--muted);line-height:1.45;font-variant-numeric:tabular-nums
+}
+#scene[data-kind=ui-trend] .selected-point:empty {display:none}
+#scene[data-kind=ui-trend] .selected-point strong {font-weight:600;color:var(--ink)}
+#scene[data-kind=ui-trend] .selected-point span:first-child strong {font-size:var(--orbit-valueSize,21px)}
+#scene[data-kind=ui-trend] .selected-point[data-side=bottom] {margin-top:38px}
+#scene[data-kind=ui-trend] .selected-point + .plot {margin-top:22px}
+#scene[data-kind=ui-trend] .series.prior::before {border-top:2px dashed var(--compare)}
+/* A preview is temporary. The committed day owns the idle marker, including
+   after a pointer click where the button is focused without :focus-visible. */
+/* Hover may have been caused by navigation under a stationary cursor. */
+#scene[data-kind=ui-trend] .points button:not([data-preview],:focus-visible) :is(i,.day-tip),
+#scene[data-kind=ui-trend] .points button:not([data-preview],:focus-visible)::before {display:none}
+#scene[data-kind=ui-trend] .points:not(:has([data-preview]:hover,:focus-visible)) [aria-current] i {display:block}
+#scene[data-kind=ui-trend] .points i {
+  border-color:var(--paper);box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 18%,transparent)
+}
+#scene[data-kind=ui-trend] .points button::before {border-color:var(--muted)}
+#scene[data-kind=ui-trend] .points [aria-current]:not(:has(i))::before {display:block;content:""}
+#scene[data-kind=ui-trend] .points:has([data-preview]:is(:hover,:focus-visible)) button:not([data-preview]) :is(i,.day-tip),
+#scene[data-kind=ui-trend] .points:has([data-preview]:is(:hover,:focus-visible)) button:not([data-preview])::before {display:none}
+#scene[data-kind=ui-trend] .day-tip {
+  color:var(--ink);background:var(--raised);border-color:var(--line);box-shadow:var(--control-shadow)
+}
+#scene[data-kind=ui-trend] .day-tip span {color:var(--muted)}
 @container surface (min-width:600px) {
   #scene[data-kind=ui-trend] .trend .plot {min-height:var(--business-plot-min,clamp(192px,15vw,335px))}
 }
@@ -107,14 +218,14 @@
 #scene[data-kind] .s1 {color:var(--chart-2-ink,var(--ink));background:color-mix(in srgb,var(--chart-2) 12%,transparent)}
 #scene[data-kind] .s2 {color:var(--success-ink,var(--ink));background:var(--success-soft,var(--soft))}
 #scene[data-kind] .ranked button:is(:hover,:focus-visible),#scene[data-kind] .by-channel button:is(:hover,:focus-visible){background:var(--soft)}
-#scene[data-kind] .by-channel button {gap:10px}
+#scene[data-kind] .by-channel button {gap:10px;padding-inline:var(--orbit-rowInset,12px)}
 #scene[data-kind] .ranked button:not(:has(.product-image)) {grid-template-columns:24px minmax(0,1fr) auto auto}
-#scene[data-kind] .ranked > button {box-shadow:none;border-radius:0;padding-inline:8px}
+#scene[data-kind] .ranked > button {box-shadow:none;border-radius:0;padding-inline:var(--orbit-rowInset,12px)}
 #scene[data-kind] .ranked > button + button {border-top:1px solid var(--line)}
 /* Measured rankings may contain one field, nine records or no image. */
 #scene[data-kind] .measure-rank .ranked button {
   display:flex;gap:clamp(6px,1.5cqi,20px);min-width:0;white-space:normal;
-  padding:10px 8px;align-items:center;
+  padding-block:10px;align-items:center;
 }
 #scene[data-kind] .measure-rank img {width:clamp(34px,6cqi,54px);height:auto;object-fit:contain;flex:none}
 #scene[data-kind] .measure-rank .pname {width:auto;flex:1;min-width:0}
@@ -131,12 +242,33 @@
 #scene[data-kind] .measure-rank .sku-top {display:flex;min-width:0}
 #scene[data-kind] .measure-rank .sku-top span {min-width:0;overflow-wrap:anywhere}
 #scene[data-kind] .measure-rank .sku-top .rank {display:block;flex:none}
-#scene[data-kind] .measure-rank .sku-stat {align-items:flex-start;overflow-wrap:anywhere}
-@container (max-width:540px) {
-  #scene[data-kind] .measure-rank .ranked button :is(.product-share,.ph) {display:none}
-}
+#scene[data-kind] .measure-rank .sku-stat {flex-wrap:wrap;align-items:baseline;overflow-wrap:anywhere}
+#scene[data-kind=ui-ranking] .ranking > .ranked:first-child {margin-top:0}
+[data-placement=inline] #scene[data-kind=ui-ranking] .ranked > button {margin-inline:0;width:100%}
+#scene[data-kind=ui-ranking] .ranked :is(.product-share,.channel-share) {display:grid}
+#scene[data-kind=ui-ranking] .product-share .strip {background:var(--line)}
+#scene[data-kind=ui-ranking] .legend {display:flex;flex-wrap:wrap}
+/* Give the complete scale its own line when the value and name need space. */
 @container(max-width:750px) {
- #scene[data-kind] .ranked button:not(:has(.product-image)) :is(.product-share,.channel-share,.units) {display:none}
+ #scene[data-kind=ui-ranking] .catalog .ranked button {
+   flex-wrap:wrap;gap:8px;white-space:normal;min-width:0
+ }
+ #scene[data-kind=ui-ranking] .catalog .pname {flex:1;min-width:0}
+ #scene[data-kind=ui-ranking] .catalog .pvalue {max-width:40%;white-space:normal}
+ #scene[data-kind=ui-ranking] .catalog .ranked button :is(.product-share,.channel-share) {
+   order:1;flex:0 0 100%;grid-template-columns:minmax(0,1fr) fit-content(66%);align-items:center;gap:10px
+ }
+ #scene[data-kind=ui-ranking] .product-share small {min-width:0;overflow-wrap:anywhere;white-space:normal;text-align:end}
+ #scene[data-kind=ui-ranking] .catalog .ranked button :is(.unit,.units) {display:none}
+}
+@container (390px <= width <= 750px) {
+ #scene[data-kind=ui-ranking] .measure-rank .ranked button:not(:has(img,.product-image)) .product-share {
+   flex-basis:30%;grid-template-columns:minmax(0,1fr);gap:5px;padding-inline-start:8px
+ }
+ #scene[data-kind=ui-ranking] .measure-rank .ranked button:not(:has(img,.product-image)) > .ph {display:none}
+}
+@container (max-width:540px) {
+ #scene[data-kind=ui-ranking] .catalog .ranked button > .ph {display:none}
 }
 #scene[data-kind] .donut {width:min(54%,190px)}
 #scene[data-kind] .trend-title {margin-bottom:15px}
@@ -150,7 +282,7 @@
 #scene[data-kind=ui-table] tr {display:table-row}
 #scene[data-kind=ui-table] .ui-frame :is(th,td) {display:table-cell; width:auto; padding:10px; text-align:start; position:static}
 #scene[data-kind=ui-table] .ui-frame th {color:var(--muted)}
-#scene[data-kind=ui-table] .ui-frame td {color:var(--ink); height:56px}
+#scene[data-kind=ui-table] .ui-frame td {color:var(--ink); height:var(--orbit-controlHeight,48px)}
 #scene[data-kind=ui-table] tbody tr:not(:last-child) td {border-bottom:1px solid var(--line)}
 #scene[data-kind=ui-table] tbody tr:is(:hover,:focus-within) {background:var(--soft)}
 #scene[data-kind=ui-table] tbody tr:not(:has(button:enabled)) {cursor:default}
@@ -163,7 +295,7 @@
  #scene[data-kind] .headline {flex-wrap:wrap;gap:8px}
  #scene[data-kind] .breakdown {display:grid;grid-template-columns:minmax(0,1fr);min-width:0;width:100%;padding-inline:0}
  #scene[data-kind] .by-channel {min-width:0;width:100%;margin-inline:0}
- #scene[data-kind] .by-channel button {font-size:13px;white-space:normal;overflow-wrap:anywhere;gap:6px;padding-inline:8px;line-height:1.45;height:auto}
+ #scene[data-kind] .by-channel button {font-size:13px;white-space:normal;overflow-wrap:anywhere;gap:6px;line-height:1.45;height:auto}
  #scene[data-kind] .by-channel button :is(b,span,svg,i){flex-shrink:0;white-space:nowrap}
  #scene[data-kind] .ranked button:not(:has(.product-image)) {grid-template-columns:20px 1fr auto}
  #scene[data-kind] .ranked button:not(:has(.product-image)) :is(.unit,.ph) {display:none}
@@ -188,7 +320,7 @@
 
 /* A table and a ranked list can share a dashboard row. Fill only by opt-in. */
 #scene[data-kind=ui-ranking],#scene[data-kind=ui-ranking] > .ui-frame,
-#scene[data-kind=ui-ranking] .ranking,#scene[data-kind=ui-table],
+#scene[data-kind=ui-ranking] > .ui-frame > .panel,#scene[data-kind=ui-table],
 #scene[data-kind=ui-table] > .ui-frame,#scene[data-kind=ui-table] .ui-frame > table {
   height:var(--business-fill-height,auto)
 }
@@ -225,6 +357,35 @@
  #scene[data-kind=ui-table] .ui-frame table[data-mobile=records] tbody td[data-span=full]::before {line-height:18px}
 }
 
+/* Between a wide table and two-column mobile records, use as many labelled
+   cells as the container actually fits. Never clone actions or hide a field. */
+@container surface (560px < width <= 840px) {
+ #scene[data-kind=ui-table] .ui-frame table[data-adaptive] {
+   display:block;white-space:normal;position:relative;min-width:0
+ }
+ #scene[data-kind=ui-table] table[data-adaptive] thead {
+   position:absolute;inline-size:1px;block-size:1px;clip-path:inset(50%);overflow:hidden
+ }
+ #scene[data-kind=ui-table] table[data-adaptive] tbody {display:block}
+ #scene[data-kind=ui-table] .ui-frame table[data-adaptive] tbody tr {
+   display:grid;grid-template-columns:repeat(auto-fit,minmax(126px,1fr));gap:12px;
+   padding:14px 8px;margin:0;align-items:start
+ }
+ #scene[data-kind=ui-table] table[data-adaptive] tbody tr+tr {border-top:1px solid var(--line)}
+ #scene[data-kind=ui-table] .ui-frame table[data-adaptive] tbody tr td {
+   display:grid;grid-template-columns:minmax(0,1fr);gap:3px;justify-items:start;
+   height:auto;border:0;padding:0;white-space:normal;overflow-wrap:anywhere;min-width:0
+ }
+ #scene[data-kind=ui-table] table[data-adaptive] td[data-label]::before {
+   display:block;content:attr(data-label);font-size:12px;line-height:18px;color:var(--muted)
+ }
+ #scene[data-kind=ui-table] table[data-adaptive] tbody td :is(button,span) {
+   max-width:100%;min-width:0;white-space:normal;overflow-wrap:anywhere;text-align:start
+ }
+ #scene[data-kind=ui-table] table[data-adaptive] tbody td button {min-height:34px;height:auto}
+ #scene[data-kind=ui-table] table[data-adaptive] tbody tr :is(th,.no-orders,td:has(.orbit-cells),td:has(.orbit-actions)) {grid-column:1/-1}
+}
+
 /* Fit four dimensions in complete rows using the actual fieldset width. */
 #scene[data-kind] .orbit-matrix:has(.orbit-cells > :nth-child(4):last-child) {
   container: dimensions / inline-size;
@@ -242,4 +403,18 @@
 #scene[data-kind] .orbit-detail > dl dt {color:var(--muted);font-size:12px}
 #scene[data-kind] .orbit-detail > dl dd {
   margin:0;text-align:start;color:var(--ink);font-weight:540;overflow-wrap:anywhere;
+}
+
+/* Keep feedback across shadow-root redraws as well as in-place selections. */
+@media (prefers-reduced-motion:no-preference) {
+  #scene[data-kind] :is(.segment button,button[aria-pressed],[role=tab]) {
+    transition:background-color .16s,color .16s,box-shadow .16s,scale .11s;
+  }
+  #scene[data-kind] button:enabled:active {scale:.98}
+  #scene[data-kind] .segment button[aria-pressed=true] {animation:orbit-segment-in .16s ease-out}
+}
+@keyframes orbit-segment-in {from{opacity:.62}to{opacity:1}}
+
+@media (prefers-reduced-motion:reduce) {
+  #scene[data-kind] :is(.segment button,button[aria-pressed],[role=tab]) {transition:none}
 }

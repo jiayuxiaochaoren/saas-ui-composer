@@ -1,110 +1,29 @@
-# 按区域选型与核对实际复用
+# 按区域复用能力
 
-先列出一个角色在当前入口能看什么、能操作什么。分别记录查询范围、主要判断、来源记录、单条详情和操作回执。切换入口时重新检查这些区域。仅改一个控件时沿用简报的 `component`。
+构图由作者决定。按本区字段、权限、单位、事件、选中键和净宽复用成熟行为。先试整件、嵌入和宿主扩展，再独立实现确有缺口的部分。不要为凑组件补字段、重复呈现或改变任务。
 
-## 从数据关系查找原件
+看 page.flow.operations。按编号查找或查询是 search，按条件收窄集合是 filters，查看对象的历次事件是 trace-records。事件追溯需要本区对象、事件和时间，关联追溯需要可访问的关联键。操作写在所属 scope.task，明确禁止优先，不从构图补权限或跨区借字段。
 
-### 首轮候选与最终选择
+从 v1.10.10 起，candidates 与 reuse 用 strategy 说明复用方式。whole 整件复用，appearance 调整外观或内嵌，behavior 保留子件行为并由宿主组织主体，custom 自绘。四种分别对应下文的 whole、inline、parts、custom。requiredBehaviors 列出适配后仍需实测的行为。
 
-v1.7.2 整页编排使用 `selectionMode: "business"` 和[业务证据](business-evidence.md)。`node scripts/library.js profiles` 显示每个原件的用途、字段组合、可自动匹配范围及限制。`library.match({capability, bindings, ...}, {permission})` 按真实需求跨类型筛选，`score` 为相对适配度，`reasons` 解释加减分，`partial` 仅能覆盖部分结构。按 `design.library.exclusions` 复核未通过的同任务候选。旧 `recommend` 及 `selectionMode: "legacy"` 用于复核旧方案。指定单件原件沿用精确入口。
+- 核对 binding.workflow。table 逐列浏览，object 查看一个对象，work-queue 逐项核对，master-detail 联动所选详情。binding.original 可供行为参考。已有自绘主从或对象画廊沿用 flow.behaviors，联动本身不要求增加表格。整行选择和键盘切换沿用同一稳定键，选择与操作分开，翻页、筛空与窄屏返回时核对详情和焦点。只读时省略写入及 onSubmit。
+- 排名与构成用 binding.identity 追到原对象或分组。多个维度有歧义时，scope.activeDimension 指定源字段角色。真实 id 必须稳定、唯一，名称仅供显示。binding.metrics 保留原字段角色、名称和各自单位。scope.activeMetric 可指定当前指标，未指定时依次看适用的 decisive、任务中唯一点名的指标或唯一可用指标。activeMetric 为 null 时先让宿主提供当前选择，不能按字段顺序默认，也不能把数量和金额相加。切换时按[图表接口](../components/plot-props.md)同步排序、读数、单位、格式和分母。
+- binding.share.source 为 raw 时保留原占比。另有原值时以原值绘图，对照原占比与分母。只有占比时须确认 complete 和 exclusive 均为 true，核实同一范围、同一单位且合计为 1 或 100%，显式传 format。computed 只用同范围非负、互斥可加总的数据。分母为零隐藏占比，非加性排行传 additive:false。
 
-首轮改名用 `from`，原位置改选需是同位置的可用候选，文字说明不能绕过条件。成品额外出现的原件优先把漏掉的业务事实加回简报再运行。只在交互后出现的位置也可单列，例如 `{key:"detailState", id:"ui-status", state:"detail", need:{capability:"status",bindings:{stage:"质检状态"}}, decision:"详情展开后显示所选工单质检状态"}`。新增位置不计入首轮命中。项目自有区域仍需实测选择器和适配记录。
+1. page.candidates 保留适配前的区域、能力、原件、来源、模式和取舍。page.reuse 为适配后应挂载的顶层组合，内部依赖无需另挂。portable 沿用[受限只读投影](../components/transfer185.md)。
+2. 用 OrbitUI.appearanceSizes 查尺寸边界。ui-table 的 controlHeight 为 32–52，内容可撑高，不能把整行实测高度作为控件参数。越界时按挂载点和字段修正，不能吃掉错误或截断内容。vision.adapt 可选 whole、inline、custom 或 parts。差异只在排印或位置时用[外观参数](../components/appearance.md)和外置控件。例如 [ui-trend](../components/plot-props.md) 可设 curve、area 和 selectedReadout，选 host 时由宿主给出常驻读数。[ui-table](../components/control-props.md) 可用实体双行、动态操作、mobileLabels 与 adaptive 布局。sortMode 选 external 时由宿主先排序后分页。
 
-1. 先用业务任务、数据和权限运行 `compose(brief)`。保存 `design.library.automatic`。每个位置独立列出 `candidates`，按匹配顺序查看原件 ID、`layout` 和适配条件 `fit`。同一位置有多种表达时比较 2–4 个可用原件。仅有一个合适原件时直接验证，缺少字段或权限时保留原因。原件的操作、统计范围与输入要求仍需按数据实测。
-2. 用 `regions` 登记完整的最终位置。给定业务简报，显式位置和预选均不改变首轮。原能力下可用 `choice` 选择其他候选 ID，受位置字段、权限、布局约束。候选外的选择返回 `adapt`，不会导入。若实际任务不同，按真实能力登记另一个位置。禁止拿最终组件清单反推首轮。
-3. 按位置核对 `design.library.selection.rows`。改名时用最终区域的 `from` 指向首轮键。同一 ID 在其他位置出现，不能抵消本处的遗漏。改选和移除在 `decisions[首轮键]` 说明具体差异，改选也可在显式区域填写 `reason`。同一原件的未选备选无须逐项填理由。核对 `selection.issues`，保留 `automatic`、最终 `regions` 和 `decisions` 交给[逐页验收](delivery-audit.md)。
+   只有放弃已匹配整件才需写 gap。why 说明内嵌或外置为何不够用，gap.field 指本区字段角色，check 描述可在同一份成品中验证的条件。kind 可取 data、interaction、space、permission、expression。space 另给实测净宽 available 和所需宽度 required，单位 px。不要写敏感样本。脚本检查契约，走查时仍须核实缺口和替代实现。
 
-例如保留其他位置，单独决定渠道贡献区域的读法。沿用原名可省略 `from`。
+   `{"key":"analysis","capability":"trend","mode":"parts","parts":["ui-segment"],"why":"单点联动无法表达用户拖选的连续区间","gap":{"kind":"interaction","field":"time","check":"拖动起点和终点，确认两端均保留且明细覆盖整个选区"}}`
 
-```js
-const {automatic} = compose(brief).design.library
-const regions = automatic.map(({key, capability, bindings}) => ({
-  key, capability, fields: Object.keys(bindings)
-}))
-const channel = regions.find(r => r.key === "breakdown")
-if (channel) Object.assign(channel, {
-  from: "breakdown", key: "channels", choice: "ui-ranking",
-  reason: "运营需逐项比较接近的渠道金额并回查来源。"
-})
-const {library} = compose({...brief, regions}).design
-console.log(library.selection, library.items)
-```
+   custom 与 parts 在主体标 `data-o-custom="能力名"`。parts 列出同区实际保留的顶层原件 id，主体没有匹配整件也可组合。主体已有候选且只剩一个可用子件时可省略列表。
+3. 在实际 data-o-region 内设专用挂载容器。用 OrbitMount(id,host,props) 接入区域默认值或用 [mount 与 embedBusiness](../components/README.md)。更新用 update，卸载用 destroy。按[外观参数](../components/appearance.md)适配，不要注入内部样式。表格和查询见[交互接口](../components/control-props.md)。已知总量使用 list-pagination，total 传筛选后数量，page 从 1 开始，size 为页容量，change 返回 start 与不含右端的 end。换条件重置回首页，服务端按回执更新。只有游标时沿用宿主。
+同区表格、队列、追溯互斥时，在当前 data-o-region 或所在层标 data-o-state="table"、"queue" 或 "trace"，随视图更新。业务办理状态优先。单页结果在区域上标 data-o-total 和 data-o-size 表示筛后总量与页容量。检查 reuse.required 与 inactive 的原因，各状态都要实点。
 
-手工编写交付计划时调用 `library.reviewSelection(automatic, regions, decisions)`。例如 `decisions = {breakdown:{key:"channels", reason:"运营需逐项比较接近的渠道金额并回查来源。"}, summary:"趋势已显示同一总额，收起重复摘要。"}`。单独的 `audit` 核实最终挂载并附带选型结果，交付时分别检查挂载和选型是否通过。
+4. 读 OrbitCheck().reuse。按路由、区域、原件和字段对比 candidates、planned、mounted，实挂实例另计。mounted、issues、missing 只看当前页面或弹层。visible 表示有可见尺寸，integrity 标出身份和完整性，合法空分页标 empty。ESM 工程可将库命名空间设为 globalThis.OrbitUI。
 
-### 嵌套选型
+   v1.10.12 的 ownership 与 trace.ownership 共用实测记录。owner 区分 whole、appearance、behavior、custom、candidate、inactive 和 missing。instances 只列完整可见的原件。parts 列实际子件，hosts 列本区自绘节点编号、净宽、内容和动作。只加自绘标记仍会漏挂，放弃原件须能回查候选的原因与缺口。首屏看 regions 中的 firstAction 和 items.actionable。手写主从沿同一行键、aria-controls 和详情选中键核对，再实点返回查焦点。
 
-将每个位置的能力和实际数据字段传入 `compose` 的 `regions`。遇到业务专用布局可将父级设为 `unmapped`，每个 `children` 独立匹配，父级缺项不会阻止后续选型。返回的 `design.library.regions` 是按位置展开的清单，子项保留 `parent`。位置键在本页唯一。多个位置可引用同一原件。
-
-```js
-regions: [{
-  key:"supplier", capability:"unmapped", fields:[], reason:"按供方分组核对到货",
-  children:[
-    {key:"query",capability:"search",fields:[]},
-    {key:"state",capability:"select",fields:[]},
-    {key:"rowStatus",capability:"status",fields:["stage"]}
-  ]
-}]
-```
-
-按[交付检查](delivery-audit.md)把布局与每个控件分别落为可验证的位置。未匹配时先查字段和适配能力，不能把整个树标记为保留。组件库复用范围限于真实可挂载能力。保留项目已有的专用动作、权限和数据来源。
-
-在技能目录执行以下命令。最后两个命令的文件路径换成本页简报与实测记录。
-
-```sh
-node scripts/library.js capabilities
-node scripts/library.js capabilities hourly
-node scripts/library.js inspect card-integrated
-node scripts/library.js plan --brief brief.json
-node scripts/library.js audit --brief brief.json --actual actual.json
-```
-
-- 索引中 `capability` 标识一种能力。`relation` 说明数据关系及口径限制，`layout` 表示承载位置，`fields` 是原件使用的数据字段，`interaction` 说明操作和反馈。`requires` 列出简报中的字段组合，满足其中一组即可。空数组表示未预设简报字段限制，仍需按 `relation` 和 `guide` 核对实际输入。
-- `usage: reference` 只供体验。按 `inspect` 的 `guide` 查阅[查询、表格与详情](../components/control-props.md)、[趋势与排行](../components/plot-props.md)和[其他原件](../components/README.md)。检查时间粒度、负值、分母、稳定键和权限后再导入。
-- `design.library.regions` 保留每个位置的 `key`、`bindings`、`reason` 和选择结果。`planned` 是候选，`adapt` 提示核对权限、映射或布局，`missing` 说明暂无可直接采用的原件。`items` 按 ID 合并导入，同一原件可以出现在多个区域，各处绑定以 `regions` 为准。`design.reuse.items` 供对照原案例的操作和退路。
-
-## 跨业务复用
-
-| 区域需要 | 可选原件 | 移植前核对 |
-| --- | --- | --- |
-| 按预设期间查看订单、运单或赔付 | `ui-segment` | 只有允许自行选定起止日时才选 `ck-period`。切换后重查同范围明细。 |
-| 按日比较销售额、签收率 | `ui-trend` | 逐日传非负观测，缺测传空值，缺同口径上期则关闭对照。仅三组逐日金额且周期为 14 或 60 天时考虑 `chart-quality`。 |
-| 看渠道贡献或业务组排名 | `ui-donut`、`ui-ranking` | 占比需要互斥分组与非负可加总值。签收率按各组分子分母重算，排行传 `showShare: false`，单指标传 `showSort: false`。按项目替换格式、标签和跳转。 |
-| 逐时定位单据、到访或出入库数量 | `card-integrated` | 同一时区的连续小时桶，最多 24 个。仅有数量时不能用依赖平均等待分钟数的 `dc-wait`。逐时汇总与逐条点选分别验收。 |
-| 核对同币种金额 | `card-texture`、`live-income`、`dc-money` | 分别用于可遮盖的总额、单对象至多 31 天的日金额和可按组查询的明细入口。禁止跨币种直接合计。 |
-| 查询后打开单条对象再返回 | `ui-search`、`ui-select`、`ui-filters`、`ui-table`、`ui-status`、`ui-detail` | 同一筛选条可包含搜索和单选，分别登记位置。按行键打开详情，限制写动作并恢复查询焦点。长清单有可信总数再接 `list-pagination`，短摘要不加分页。 |
-| 核对进度和回执 | `ui-progress`、`ui-feedback` | 进度需要同范围分子分母或明确的完成状态和去重规则。操作反馈必须来自实际结果。 |
-
-布局已确定且自动推导无法表达时，可在[简报](brief.md)中提供完整的 `regions`，单独指定最终清单。每项用唯一 `key` 和索引中的 `capability`，`fields` 填简报角色键，可选 `layout`、`reason`。例如按小时查入库单再查原始记录。
-
-```json
-{
-  "role": "仓库主管",
-  "entity": "入库记录",
-  "intent": "lookup",
-  "goal": "选择到货小时，查看该时段的入库单",
-  "fields": {"record": "入库单号", "time": "入库时间"},
-  "regions": [
-    {"key": "arrival", "capability": "hourly", "layout": "chart", "fields": ["time", "record"]},
-    {"key": "receipts", "capability": "table", "fields": ["record", "time"]}
-  ]
-}
-```
-
-## 从真实渲染验收
-
-1. 在实际挂载容器标记 `data-region="arrival"`，让原件自行输出 `data-orbit-item`。原生渲染函数也可以传 `region`。嵌套组件如需单独核对，应有独立的区域键。避免给项目自绘组件贴上原件 ID。
-2. 浏览器测试可从 `scripts/library.js` 导入 `observe` 和 `audit`，或在离线编排器使用 `OrbitLibrary`。对同一入口分别在初始、筛选、打开详情和显示回执时调用 `await page.evaluate(observe)`。合并本页各次数组并传给 `audit(plan.design.library, observations)`。另一个入口、版本或测试宽度单独记录。采集包含开放的 Shadow DOM，剔除隐藏、无尺寸及空反馈节点。未标明位置时回退至最近的 `data-widget` 或原件 ID。重复行、同区域同 ID 的多次观察只计一次。
-3. 命令行接受实测数组或 `{"observations":[...]}`。上例两处都挂载后，`actual.json` 的记录形式如下。不要从计划、导入路径或 `orbit-ui.json` 反推实测值。
-
-```json
-[
-  {"region":"arrival", "id":"card-integrated"},
-  {"region":"receipts", "id":"ui-table"}
-]
-```
-
-4. 查看 `counts`、`issues` 和逐区结果。区域与原件 ID 同时匹配才是 `reused`。漏测或未挂载记为 `omitted`。错件、权限或字段不符记为 `adapt`。没有可用原件记为 `missing`。额外区域和同位置冲突列入 `unexpected`。仍有问题时命令输出报告并返回非零状态。
-5. 保留项目实现时追加有依据的记录，如 `{"region":"matrix","status":"project","reason":"逐格打开单笔订单，现有等待点阵仅能选时段。" }`。这类位置单列，不能计入原件复用。已有原件仍需要适配时用 `status: "adapt"` 并填写原因。无使用数量配额。
-
-区域匹配只证明观测到对应原件。再按[复用步骤](component-reuse.md)验证样式、字段、真实操作与返回，检查键盘、窄屏、空结果、权限变化和失败恢复。无脚本时按同样字段逐区登记，说明哪些位置尚未实测。
+   interactions 只记受信操作触发的原件事件。unattributed 单列当前已找不到同一可见实例的事件，重绘后的新实例不能沿用。逐项实测键盘、选中和操作回执，不能凭挂载、行为清单或事件判成功。
+5. suggestions 只报新增。按 route、key、操作、目标和状态复看。列表筛选的下拉与分段按同一操作核对，表单选值另计。歧义时在控件上用 data-o-operation="filters"、"select" 或 "segment" 标用途，data-o-target 标本区字段角色。核实后补简报，或用原命令加 `--observed observed.json` 回送已确认的建议到新路径。只复查变化，已说明缺口的自绘保留原判，漏挂仍看 missing。

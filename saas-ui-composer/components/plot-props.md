@@ -4,12 +4,36 @@
 
 | 原件 | 传入字段 | 行为 |
 | --- | --- | --- |
-| `ui-trend` | `days: [{id, label, previousLabel}]`、`metrics: [{title, value, delta, values, previous, format}]` | `index` 从 0 开始选择指标，`bars` 切到柱图，`compare` 显示上期。左右键、Home 和 End 移动读数，回车确认日期。 |
+| `ui-trend` | `days: [{id, label, previousLabel}]`、`metrics: [{title, value, delta, direction, values, previous, format}]`、`selectedId` | 一个指标显示静态读数。多个指标可用 `index` 从 0 开始切换。`bars` 切到柱图，`compare` 显示上期。 |
 | `ui-donut` | `items: [{id, label, value, color}]` | 按正值计算占比并降序排列，中心显示最大项。颜色随项传入，排序后仍保留原键。可用 `countLabel` 替换渠道数量说明。 |
 | `ui-progress` | `{label, used, total, unit, precision}` | `precision` 默认 1 位。缺少分子或有效分母时显示已知值并隐藏轨道。超过目标时显示真实百分比，轨道最多填满。 |
 | `ui-ranking` | `items: [{id, label, ...}]` 和 `metric: {field, label, unit?, format?, additive?, total?}` | 每行从 `field` 取非负数，同时用于降序、主读数和占比。`compact: true` 横排图卡，列表和横排都保留传入的全部记录。 |
 
-趋势中的 `value` 是当前汇总值，支持已格式化的文本。`delta` 是带正负号的百分数，5 表示增长 5%。`values` 和 `previous` 与日期逐项对齐，缺测用 `null` 留出断点。没有等长可用的上期序列就隐藏对比。每项 `format(n)` 返回读数文本。可用 `labels` 覆盖 `current, previous, compare, mode, line, bars, plot, point`。可选的 `moreLabel` 打开订单列表。
+趋势和排行放入已有面板时传 `placement: "inline"`，由宿主提供背景、外框和留白。宿主已有标题时加 `showTitle: false`。字号等见[外观参数](appearance.md)。排行有无图片均保留有效占比，窄栏会把占比移到读数下方。
+
+趋势中的 `value` 是汇总值，支持已格式化的文本。`delta` 是带正负号的百分数，5 表示增长 5%。每项 `direction` 表示怎样评价变化。数值越高越好用 `"higher"`（默认），越低越好用 `"lower"`，只说明变化用 `"neutral"`。箭头按数值升降，持平时不画箭头。`values` 和 `previous` 与日期逐项对齐，缺测用 `null` 留出断点。没有等长可用的上期序列就隐藏对比。每项 `format(n)` 返回读数文本。
+
+趋势可用 `labels` 覆盖 `current, previous, compare, mode, line, bars, plot, point`。`showToolbar: false` 移除图形切换和对比按钮，同时保留可见序列的文字图例。`showLegend: false` 移除静态图例。两项都关闭时，宿主负责解释序列，图中不留工具栏占位。`moreLabel` 用于标题旁的订单列表入口。
+
+原件可用 `curve:"linear"` 直线连接相邻实测点，默认 `"smooth"`。传 `area:false` 去掉面积。两条线共用曲线规则，缺测不跨接。单指标的 `selectedReadout:"top"` 或 `"bottom"` 在图上方或下方常显已确认点的日期、数值与可比较的前期读数，替换静态汇总。`"host"` 由宿主在图外显示读数。省略则沿用汇总。多指标始终保留切换。选中日期与系列口径写清楚，已显示的数字无需再在旁栏重复。
+
+联动明细时，`selectedId` 传 `days[].id`，同一组内转成字符串后须唯一。省略时初始指向末项，传 `null` 或当前范围外的键时清空选中。悬停、方向键、Home、End 只预览。点击、回车或空格确认后触发 `select`，退出预览后圆点回到已确认项。默认组件保留确认结果，宿主可随时 `update({selectedId})`。传 `controlled: true` 时由宿主确认后回写。
+
+```js
+const trend = mount("ui-trend", host, {
+  title: "等待时长", days, metrics, selectedId: initialDay, controlled: true,
+  labels: {plot: "等待时长，方向键预览，回车查看记录", point: "查看当天记录"},
+  onEvent(type, {action, id}) {
+    if (type === "select" && action === "day") showDay(id)
+  }
+})
+function showDay(id) {
+  trend.update({selectedId: id})
+  showRecords(id)
+}
+```
+
+核对首次挂载、键盘确认、移开并失焦、外部切换四种状态。趋势根节点的 `data-o-selected-id`、时间点 `[aria-current="true"]` 的 `data-value` 和明细区实际展示的键应一致。清空选择时前两个标记一起移除。缺测时间可查，但不补画数值圆点。
 
 独立挂载四个指标时，趋势卡以组件净宽排版。700px 起为一行四列，521 至 699px 为两行两列，520px 及以下为单列。宽度处于小数像素时，以 520px 和 699px 的上限判断。对齐检查按每个可见行分组。相邻图表可共用 `--business-pad-block` 和 `--business-head-height`，两者默认分别为 20px 和 32px。日期标签用短日期，长文案放在逐点提示里。
 

@@ -340,6 +340,24 @@ function revisionSummary(revision) {
   </section>`;
 }
 
+// The editor has authorized role labels, not row data. Preview the actual
+// proposed partitions without inventing readings or interactive commands.
+function proposedRegions(design,idea){
+  const {labels}=design.layoutStudy.model;
+  const {ink,muted,line,accent,tint,surface}=design.system;
+  const areas=new Map(idea.regions.map(r=>[r.key,r]));
+  return `<div aria-label="结构草图" style="display:grid;gap:5px;margin:10px 0">
+    ${idea.desktop.map((row,i)=>`<div style="display:grid;grid-template-columns:${idea.tracks[i].map(w=>"minmax(0,"+w+"fr)").join(" ")};gap:5px">
+      ${row.map(k=>{
+        const r=areas.get(k),lead=r.emphasis==="primary",step=idea.flow.indexOf(k)+1;
+        return `<div style="background:${lead?tint:surface};padding:10px;border:1px solid ${lead?accent:line};border-radius:6px;overflow-wrap:anywhere;color:${ink}">
+          <strong>${step} · ${esc(r.title)}</strong>
+          <div style="color:${muted};font-size:12px;margin-top:4px">${esc(r.fields.map(f=>labels[f]).join(" · "))}</div>
+        </div>`;
+      }).join("")}
+    </div>`).join("")}
+  </div>`;
+}
 function visualSummary(design) {
   const { expression, hierarchy, acceptance } = design;
   const {key, name, type, surface, source} = expression;
@@ -366,6 +384,12 @@ function visualSummary(design) {
       <span>排印示例</span><strong>1,286</strong><b>628</b>
     </div>
     <p>${esc(type)}${esc(surface)}</p>
+    ${design.visualDirection?`<p>${esc(design.visualDirection.reason)}</p>`:""}
+    ${design.layoutStudy?`<details class="visual-review"><summary>构图依据 · ${design.layoutStudy.shortlist.length} 种待试排</summary>
+      <p>${esc(design.layoutStudy.model.relation.check)}${esc(design.layoutStudy.limitation||"")}</p>
+      ${design.layoutStudy.shortlist.map(c=>`<p><strong>${esc(c.structure)}</strong> · ${esc(c.why)}</p>`).join("")}
+      ${design.layoutStudy.rejected.map(c=>`<p>${esc(c.reason)}</p>`).join("")}
+    </details>`:""}
     ${hierarchy ? `<div class="plan-lead"><strong>先看${esc(hierarchy.primary.title)}</strong> · ${esc(hierarchy.primary.action)}</div>`:""}
     ${Scene.online ? "" : workflow ? `<nav class="plan-modules" aria-label="业务交互参考">
       <a target="_blank" rel="noopener" href="${Scene.url("orbit")}?tool=${workflow.group}">${workflow.group === "prism" ? "AI Agent" : "项目协作"}组件 ${icon("ArrowUpRight",13)}</a>
@@ -383,7 +407,8 @@ function visualSummary(design) {
     ${Scene.online?"":`<nav class="plan-modules mode-preview"><a href="${Scene.url("modes")}?scene=${workflow?.group==="prism"?"agent":workflow?.group==="weft"?"project":"launch"}&amp;mode=${design.mode.requested}" target="_blank" rel="noopener">对照四种设计模式 ${icon("ArrowUpRight",14)}</a></nav>`}
     ${brandSummary(design)}
     ${alternatives.map(alt=>`<details class="visual-review layout-option">
-      <summary>备选 · ${esc(alt.focus)}</summary><p>${esc(alt.structure)}</p>
+      <summary>备选 · ${esc(alt.tracks?alt.structure:alt.focus)}</summary>
+      ${alt.tracks?proposedRegions(design,design.layoutStudy.shortlist.find(c=>c.key===alt.key)):`<p>${esc(alt.structure)}</p>`}
       <dl><div><dt>桌面布局</dt><dd class="plan-rows">${alt.desktop.map(row=>`<span>${row.map(title=>`<b>${esc(title)}</b>`).join("")}</span>`).join("")}</dd></div>
       <div><dt>窄屏顺序</dt><dd>${esc(alt.hierarchy.compact.join(" → "))}</dd></div>
       <div><dt>组件</dt><dd>${esc(alt.components.join("、"))}</dd></div>
@@ -628,6 +653,7 @@ function explainPlan(p, editable = false) {
       board: ["pipeline", "crmPipeline", "销售管道"],
       table: ["customers", "crmCustomers", "客户档案"],
       queue: ["customers", "crmCustomers", "客户档案"],
+      transition: p.brief.intent === "lookup" && ["customers", "crmCustomers", "客户档案"],
       calendar: ["tasks", "crmTasks", "跟进日程"],
       comparison: ["reports", "crmReports", "销售分析"],
       trend: ["reports", "crmReports", "销售分析"],
@@ -736,7 +762,9 @@ function explainPlan(p, editable = false) {
           : ["space", "allocation"].includes(p.layout)
             ? `<a class="example-shot" href="${Scene.url("orbit")}?tool=motion&case=${p.design.motion.scene}${paletteQuery}" target="_blank" rel="noopener"><img alt="${esc(p.title)} · 模拟数据" src="${orbitLabShots[p.layout]}"><span>交互示例 · ${esc(p.title)} ${icon("ArrowUpRight", 14)}</span></a>
               <small class="example-changes">使用独立模拟数据，示例操作不代表项目权限。</small>`
-            : wireframe(p.layout, projectColors)
+            : p.design.layoutStudy?.applied
+              ? proposedRegions(p.design,p.design.layoutStudy.shortlist[0])
+              : wireframe(p.layout, projectColors)
     }
     ${workflowPreview(p)}
     <p>${esc(reason)}</p>
@@ -994,6 +1022,7 @@ function refreshPlan() {
   delete data.customName;
   delete data.customKind;
   delete data.customAnchor;
+  if(!data.component)data.selectionMode=form.originalSeed.selectionMode||"business";
   data.fields = {};
   for (const k in fields) {
     const value = data["field-" + k].trim();

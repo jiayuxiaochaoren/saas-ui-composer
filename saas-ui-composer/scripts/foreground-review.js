@@ -6,6 +6,8 @@ const digest=x=>createHash("sha256").update(JSON.stringify(x)).digest("hex");
 const sceneKey=s=>JSON.stringify([s?.route,s?.state,s?.width,s?.view??null]);
 const active=v=>v?.visible!==false&&v?.authorized!==false&&v?.permission!=="none"&&!v?.disabled;
 const toSlot={list:"table",table:"table",gallery:"gallery",queue:"queue",board:"board",timeline:"history-list",picking:"picking",grouped:"grouped"};
+const viewSlot=(page,k)=>Object.hasOwn(toSlot,k)?toSlot[k]:page?.automatic?.find(s=>
+ s.request?.intentKey===k&&["view","need"].includes(s.request.source))?.key;
 const text=x=>typeof x==="string"&&!!x.trim();
 const layers=new Set(["page","dialog","drawer","popover"]);
 const isProbe=x=>text(x?.selector)&&text(String(x.value??""))&&
@@ -22,7 +24,13 @@ function validateScenes(scenes,pages=[],widths=[]){
   if(pages.length&&(!page||page.states&&!page.states.includes(s.state)||
     (page.widths||widths).length&&!(page.widths||widths).includes(s.width)))fail("未登记的前景场景");
   if(page?.layer&&page.layer!==s.layer||page?.state&&!page.states&&page.state!==s.state)fail("与独立状态的前景层声明不符");
-  if(s.view!=null&&(!Object.hasOwn(toSlot,s.view)||!text(s.viewSelector)))fail("切换视图需提供选中控件或当前视图选择器");
+  // Standalone capture has no page inventory. Only accept an unregistered
+  // view with a safe key and explicit custom target, then bind to the frozen
+  // slot in prepare() where page.automatic is available.
+  const local=!pages.length&&text(s.view)&&/^[\p{L}\p{N}_][\p{L}\p{N}_.:-]*$/u.test(s.view)&&
+    !s.view.split(/[.:]/).some(k=>["constructor","prototype","__proto__"].includes(k))&&
+    Array.isArray(s.targets)&&s.targets.some(t=>t?.id==="custom");
+  if(s.view!=null&&(!(viewSlot(page,s.view)||local)||!text(s.viewSelector)))fail("切换视图需提供选中控件或当前视图选择器");
   if((s.layer!=="page"||s.object||s.receipt||s.actions?.length)&&!isProbe(s.object))fail("需指定当前业务对象");
   if(s.receipt&&(!isProbe(s.receipt)||(s.receipt.action!=null&&(!text(s.receipt.action)||
     s.receipt.actionAttr!=null&&!/^data-[\w-]+$/.test(s.receipt.actionAttr)))))fail("回执需明确可见状态及来源动作");
@@ -50,7 +58,7 @@ function validateBindings(pages,rows,{scenes,widths=[]}){
   const slots=new Set(p.automatic.map(a=>a.key));
   for(const v of (p.brief.evidence?.views||[]).filter(active)){
    const name=v.key||v;
-   if(!slots.has(toSlot[name]))throw Error("声明的视图缺少可核对位置 "+p.id+"/"+name);
+   if(!slots.has(viewSlot(p,name)))throw Error("声明的视图缺少可核对位置 "+p.id+"/"+name);
   }
  }
  for(const row of rows){
@@ -64,11 +72,11 @@ function validateBindings(pages,rows,{scenes,widths=[]}){
   if(!available.length)fail("缺少前景区域计划");
   const required=dest.widths||widths;
   const allWidths=required.length?required:[...new Set(scenes.filter(s=>s.route===dest.id).map(s=>s.width))];
-  const views=(p.brief.evidence?.views||[]).filter(active).map(v=>v.key||v).filter(name=>toSlot[name]===row.key);
+  const views=(p.brief.evidence?.views||[]).filter(active).map(v=>v.key||v).filter(name=>viewSlot(p,name)===row.key);
   for(const width of allWidths){
    const at=available.filter(s=>s.width===width);
    if(!at.length)fail("缺少前景区域计划 "+width);
-   for(const view of views)if(!at.some(s=>toSlot[s.view]===toSlot[view]))fail("缺少切换视图 "+view+" "+width);
+   for(const view of views)if(!at.some(s=>viewSlot(p,s.view)===viewSlot(p,view)))fail("缺少切换视图 "+view+" "+width);
    const h=slot.request||{};
    if(h.capability==="feedback"&&!at.some(s=>s.receipt&&(!h.actionKey||s.receipt.action===h.actionKey)))
     fail("反馈缺少对应业务回执 "+width);
@@ -83,7 +91,7 @@ function validateBindings(pages,rows,{scenes,widths=[]}){
 }
 // Self-contained browser probe, including open shadow roots. Only compare named,
 // non-editable identity/status fields. Do not return entered text or form data.
-function inspectForeground(scene){
+const inspectForeground=require("./component-contract.js").browserProbe(function inspectForeground(scene,contract){
  const issues=[],positions=[],actions=[];
  const parent=n=>n?.parentElement||n?.getRootNode().host;
  const closest=(n,selector)=>{for(;n;n=parent(n))if(n.matches(selector))return n;};
@@ -96,11 +104,11 @@ function inspectForeground(scene){
   }
   return true;
  };
- function exposed(el){
+ function exposed(el,centerOnly=false){
   const r=el.getBoundingClientRect();
   const l=Math.max(r.left,0),t=Math.max(r.top,0),w=Math.min(r.right,innerWidth)-l,h=Math.min(r.bottom,innerHeight)-t;
   if(w<=0||h<=0)return false;
-  return [[.5,.5],[.2,.2],[.8,.8]].some(([x,y])=>{
+  return (centerOnly?[[.5,.5]]:[[.5,.5],[.2,.2],[.8,.8]]).some(([x,y])=>{
    for(let n=el;n;n=n.getRootNode().host){
     const hit=n.getRootNode().elementFromPoint(l+x*w,t+y*h);
     // Original read-only sections use inert to suppress writes. They can
@@ -120,9 +128,15 @@ function inspectForeground(scene){
   }
   return nodes.filter(rendered);
  }
- function one(root,selector){
+ function visibleReceipt(n){
+  const statuses=find(n,'[role=status],[role=alert],[aria-live]').filter(s=>s.innerText?.trim());
+  const content=statuses.length?statuses:[n];
+  return content.some(s=>s.innerText?.trim()&&contract.painted(s,()=>exposed(s)));
+ }
+ function one(root,selector,passive=false){
   const found=find(root,selector);
-  if(found.length!==1||!exposed(found[0]))throw Error(selector+" 未唯一命中可见前景");
+  if(found.length!==1||!(passive==="disabled"?contract.painted(found[0],()=>exposed(found[0])):
+    passive?visibleReceipt(found[0]):exposed(found[0])))throw Error(selector+" 未唯一命中可见前景");
   return found[0];
  }
  const layerTypes={
@@ -132,11 +146,11 @@ function inspectForeground(scene){
  };
  const clean=x=>String(x??"").replace(/\s+/g," ").trim();
  const read=(n,attr)=>attr?clean(n.getAttribute(attr)):clean(n.innerText);
- let object=false,receipt=false;
+ let object=false,receipt=false,receiptNode;
  try{
   if(innerWidth!==scene.width)throw Error("前景视口宽度不符");
   const root=one(document,scene.selector);
-  const layers=find(document,layerTypes.dialog+',[data-layer="drawer"],[data-drawer],[popover]:popover-open,[data-layer="popover"]').filter(exposed);
+  const layers=find(document,layerTypes.dialog+',[data-layer="drawer"],[data-drawer],[popover]:popover-open,[data-layer="popover"]').filter(n=>exposed(n));
   if(scene.layer==="page"?layers.length:!root.matches(layerTypes[scene.layer])||
     layers.some(n=>n!==root&&closest(n,scene.selector)===root))throw Error("当前活动层与前景计划不符");
   if(scene.viewSelector){
@@ -145,22 +159,23 @@ function inspectForeground(scene){
     throw Error("切换视图未选中");
   }
   function check(spec,kind){
-   const n=one(root,spec.selector);
+   const n=one(root,spec.selector,spec===scene.receipt);
    if(n.matches('input,textarea,select,[contenteditable]')||read(n,spec.attr)!==clean(spec.value))throw Error("前景"+kind+"不符");
    return true;
   }
   if(scene.object)object=check(scene.object,"业务对象");
   for(const a of scene.actions||[]){
-   const n=one(root,a.selector);
+   const n=one(root,a.selector,a.disabled?"disabled":false);
    if(!n.matches('button,input[type=submit],a[href],[role=button],[role=link],[role=menuitem]')||
     read(n,a.attr)!==clean(a.key)||!!closest(n,':disabled,[aria-disabled=true],[inert]')!==!!a.disabled||
-    (!a.disabled&&getComputedStyle(n).pointerEvents==="none"))throw Error("前景操作不符 "+a.key);
+    (!a.disabled&&(getComputedStyle(n).pointerEvents==="none"||!exposed(n,true))))throw Error("前景操作不符 "+a.key);
    if(a.objectAttr&&read(n,a.objectAttr)!==clean(scene.object.value))throw Error("操作指向其他对象");
    actions.push(a.key);
   }
   if(scene.receipt){
    receipt=check(scene.receipt,"回执");
-   const status=one(root,scene.receipt.selector);
+   const status=one(root,scene.receipt.selector,true);
+   receiptNode=status;
    if(scene.receipt.action&&read(status,scene.receipt.actionAttr||"data-action")!==scene.receipt.action)
     throw Error("回执来源动作不符");
    if(scene.receipt.objectAttr&&read(status,scene.receipt.objectAttr)!==clean(scene.object.value))
@@ -168,7 +183,8 @@ function inspectForeground(scene){
   }
   const seen=new Set();
   for(const target of scene.targets){
-   const {region,id}=target,node=one(root,target.selector);
+   const {region,id}=target,passive=id==="ui-feedback"||target.selector===scene.receipt?.selector;
+   const node=one(root,target.selector,passive);
    const position={region,id,visible:true};
    if(target.variant)one(node,target.variant);
    if(id==="custom"){
@@ -177,18 +193,20 @@ function inspectForeground(scene){
    }else{
     const selector='[data-orbit-item="'+CSS.escape(id)+'"]';
     const candidates=[...(node.matches(selector)?[node]:[]),...find(node,selector)];
-    const current=candidates.filter(n=>!n.shadowRoot?.querySelector(selector)&&exposed(n));
+    const current=candidates.filter(n=>!contract.identify(n).wrapper&&(passive?visibleReceipt(n):exposed(n)));
     if(!current.length)throw Error("前景缺少可见原件 "+region);
     for(const el of current){
+     if(id==="ui-feedback"){
+      const inside=(n,container)=>{for(;n;n=parent(n))if(n===container)return true;return false};
+      if(!inside(el,receiptNode)&&!inside(receiptNode,el))throw Error("回执与前景反馈区域不符 "+region);
+     }
      const owner=closest(el,"[data-region]");
      if(owner&&owner.dataset.region!==region)throw Error("前景区域归属不符 "+region);
      if(seen.has(el))throw Error("同一实例重复占用区域");
      seen.add(el);
-     const native=el.closest("[data-orbit-native]"),host=el.shadowRoot?el:el.getRootNode().host;
-     const ok=native?native[Symbol.for("orbit.native.integrity")]?.(new Map(),el)
-       :host?.[Symbol.for("orbit.original.integrity")]?.(new Map());
-     if(!ok)throw Error("前景原件完整性不符 "+region);
-     const bound=(native||host)?.[Symbol.for("orbit.content.integrity")]?.()===true;
+     const {mode,host,integrity}=contract.identify(el);
+     if(!integrity)throw Error("前景原件完整性不符 "+region);
+     const bound=host?.[Symbol.for("orbit.content.integrity")]?.()===true;
      if(bound)position.contentBound=true;
      if(id==="ui-table"){
       const view=el.matches(".orbit-workflow[data-view]")?el:el.querySelector(".orbit-workflow[data-view]");
@@ -196,7 +214,6 @@ function inspectForeground(scene){
       if(position.presentation&&position.presentation!==presentation)throw Error("同一区域混用不同视图");
       position.presentation=presentation;
      }
-     const mode=native?"native":host.dataset.orbitItem===id?"mount":"nested";
      if(position.mode&&position.mode!==mode)throw Error("同一前景区域混用接入方式");
      Object.assign(position,{mode,integrity:true});
     }
@@ -205,7 +222,7 @@ function inspectForeground(scene){
   }
  }catch(e){issues.push(e.message)}
  return {positions,object,receipt,actions,issues};
-}
+});
 async function captureForeground(page,scene){
  const problems=validateScenes([scene]);
  if(problems.length)throw Error(problems.join(" / "));

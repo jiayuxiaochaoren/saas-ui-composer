@@ -24,6 +24,10 @@
     ? require("./library.js") : globalThis.OrbitLibrary;
   const scenes = typeof module !== "undefined" && module.exports
     ? require("./scenes.js") : globalThis.OrbitScenes;
+  const direction = typeof module !== "undefined" && module.exports
+    ? require("./visual-direction.js") : globalThis.OrbitVisualDirection;
+  const similarity = typeof module !== "undefined" && module.exports
+    ? require("./layout-similarity.js") : globalThis.OrbitLayoutSimilarity;
   const intents = {
     analyze: "判断变化与来源",
     lookup: "检索与核对",
@@ -1030,7 +1034,7 @@
     }
   }
 
-  function normalize(input) {
+  function normalize(input, projection) {
     const record = (x) => !!x && typeof x === "object" && !Array.isArray(x);
     const valid = (x) => typeof x === "string" && x.trim().length > 0;
     if (!record(input)) throw Error("请传入一个业务场景对象");
@@ -1115,7 +1119,8 @@
       throw Error("selectionMode 仅支持 business 或 legacy");
     if ("evidence" in brief) {
       if (!record(brief.evidence) || brief.selectionMode==="legacy") throw Error("evidence 需要业务证据对象及新版选型");
-      const clean = library.discover(brief).fields;
+      projection.facts=library.discover(brief);
+      const clean = projection.facts.fields;
       brief.fields = Object.fromEntries(Object.entries(clean).filter(([key,value])=>Object.hasOwn(fields,key)&&valid(value)));
     }
     return brief;
@@ -1323,11 +1328,15 @@
       facility: "nordic", track: "instrument", jobs: "nordic", music: "editorial",
       queue: "productivity", form: "productivity", matrix: "productivity", assignment: "productivity",
     }[mode];
-    const choices = [specialized, "refined", "data", ...Object.keys(componentKit.expressions)];
+    const model=design.layoutStudy?.model;
+    const reading=model&&model.relation.complete&&!b.system?.designLock
+      ? direction.recommend(model).map(c=>c.key) : [];
+    const choices = [...reading,specialized, "refined", "data", ...Object.keys(componentKit.expressions)];
     const key = b.expression || prefs.preferredExpression || choices.find(k => k && k !== "brand" && !avoid.includes(k));
     if (!key) throw Error("仅剩精品品牌可用，请显式指定 brand 或调整 avoidExpressions");
     const source = b.expression ? "page" : prefs.preferredExpression ? "project" : "recommended";
     design.expression = { key, source, ...componentKit.expressions[key] };
+    if(model)design.visualDirection=direction.resolve(model,design);
     design.acceptance.quality = [
       "用同一批内容和浏览器缩放比例对照。缩小后指出最先注意到的区域，原尺寸复查字阶、分隔、图形重量及第一步。",
       "固定色板和控件，窄屏检查辅助数字、单位与长值，标题和图表不能压住操作。",
@@ -1565,7 +1574,7 @@
       primary.entry = b.goal;
     }
     const bindings = { object, axis, amount, due, group };
-    const alternatives = (b.compareLayouts ?? revision?.deep) ? [...candidates.values()].filter(c => c !== primary)
+    const alternatives = (b.compareLayouts ?? revision?.deep)&&!b.system?.designLock&&(!revision||revision.deep) ? [...candidates.values()].filter(c => c !== primary)
       .map(candidate => layoutAlternative(plan, candidate, bindings)) : [];
     design.composition = { primary, alternatives };
 
@@ -1615,6 +1624,7 @@
         || new Set(s.actions.map(a => a.trim())).size !== s.actions.length)
         throw Error(`第 ${i + 1} 个方案需要名称、焦点、结构、首步、色板、记录、共享状态与唯一操作标识`);
       const view = Object.fromEntries(labels.map(k => [k, s[k].trim()]));
+      view.sample=s;
       const current = {
         色板: serialize(s.palette), 业务数据: JSON.stringify(s.records.map(serialize).sort()),
         功能: JSON.stringify([...s.actions].sort()), 共享状态: serialize(s.state),
@@ -1624,7 +1634,9 @@
         if (current[key] !== base[key]) issues.push(`${view.name} 与 ${seen[0].name} 的${key}不一致`);
       for (const other of seen) {
         if (other.name === view.name) throw Error("方案名称需唯一");
-        if (other.structure === view.structure || (other.focus === view.focus && other.entry === view.entry))
+        const check=similarity?.compare(other.sample,s);
+        if (check?.comparable ? check.nearDuplicate :
+          other.structure === view.structure || (other.focus === view.focus && other.entry === view.entry))
           issues.push(`${other.name} 与 ${view.name} 可能同质化，请复核主体结构和首要任务路径`);
       }
       seen.push(view);
@@ -1671,8 +1683,92 @@
     return system;
   }
 
+  // The component pass still needs the original renderer family to find
+  // usable children. The task study controls the page the host implements.
+  function applyStudy(plan) {
+    const {design,brief:b}=plan;
+    const study=design.layoutStudy;
+    if(!study||!study.shortlist.length)return;
+    const {model,shortlist}=study;
+    const {relation,labels}=model;
+    const primary=shortlist[0];
+    const generic=plan.layout==="table"&&!plan.template&&!plan.admin.reference&&
+      !design.scene?.fallback&&!b.scene?.action&&(!design.scene?.parts||design.scene.action==="compare");
+    const source=design.library.automatic.find(r=>r.key===study.origin);
+    // Do not turn a secondary switchable view into a different page or
+    // replace an authoritative workflow with a generic custom layout.
+    const secondary=["view","task"].includes(model.source);
+    const promote=generic&&!secondary&&(model.source==="page"||source);
+    study.applied=!!promote;
+    function variant(c){
+      const regions=c.regions.map(r=>({
+        ...r,fields:r.fields.map(k=>labels[k]),action:r.key==="decision"?c.entry:c.linkage,
+        fallback:relation.fallback,components:[r.title],material:"flat"
+      }));
+      const name=k=>regions.find(r=>r.key===k).title;
+      const hierarchy={primary:regions.find(r=>r.emphasis==="primary"),regions,compact:c.compact.map(name)};
+      return {...c,hierarchy,components:regions.map(r=>r.title),desktop:c.desktop.map(row=>row.map(name)),chart:{kind:"none"}};
+    }
+    if(!promote){
+      const native={gallery:"identify",board:"transition",queue:"triage",grouped:"group",
+        picking:"dimension",history:"trace",ledger:"compare"}[design.scene?.layout];
+      if(!secondary&&native===relation.kind&&!b.scene?.action&&!design.scene?.fallback)
+        design.composition.alternatives=shortlist.slice(1).map(variant);
+      return;
+    }
+    const chosen=variant(primary);
+    design.composition={primary:chosen,alternatives:shortlist.slice(1).map(variant)};
+    design.hierarchy=chosen.hierarchy;
+    design.component.structure=primary.structure;
+    design.component.compact=primary.mobile;
+    const parts=chosen.components;
+    plan.admin.composition=parts;
+    plan.main=primary.structure;
+    plan.reason=relation.check+" "+primary.why;
+    plan.title=relation.title;
+    plan.mobile=primary.mobile+"。返回时恢复当前对象和焦点。";
+    plan.wide=primary.structure+"。"+primary.linkage;
+    const inherited=plan.components.filter(name=>!design.scene?.parts?.includes(name));
+    plan.components=[...new Set([...parts,...inherited])];
+    const structure=relation.kind+"-"+primary.key;
+    if(relation.kind!=="compare"||primary.key!=="inline"){
+      plan.rendererFamily=plan.layout;
+      plan.layout=relation.kind;
+      plan.pageLayout.rendererFamily=plan.pageLayout.mode;
+      plan.pageLayout.mode=relation.kind;
+    }
+    Object.assign(plan.pageLayout,{structure,relation:relation.title,alignment:relation.check});
+    plan.pageLayout.verify=relation.fallback+" "+primary.linkage+" "+plan.pageLayout.verify;
+    if(design.scene){
+      const scene=design.scene;
+      scene.rendererFamily=scene.layout;
+      scene.layout=structure;
+      scene.title=relation.title;
+      scene.reason=plan.reason;
+      scene.parts=parts;
+      scene.align=relation.check;
+      scene.wide=plan.wide;
+      scene.evidence=model.judgment;
+      scene.checks=[relation.fallback,primary.linkage];
+      scene.action=relation.kind;
+      scene.candidates=shortlist.map(c=>({action:relation.kind,layout:relation.kind+"-"+c.key,
+        supported:true,selected:c===primary,reason:c.why,evidence:model.judgment}));
+    }
+    design.acceptance.distinction=[
+      "去掉标题和品牌后，核对"+relation.title+"是否仍可识别。",relation.check,primary.linkage
+    ];
+  }
+  // Keep the original, versioned decision schema for structured 1.x integrations.
+  function design(brief, vision) {
+    const engine=typeof module!=="undefined"&&module.exports ? require("./design.js") : globalThis.OrbitDesign;
+    return engine.design(brief, vision);
+  }
   function compose(input) {
-    const brief = normalize(input);
+    const routes=typeof module!=="undefined"&&module.exports?require("./regional-match"):globalThis.OrbitRegional;
+    const schema=routes?.route(input);
+    if(schema?.design)return design(input,schema.vision?input.vision:undefined);
+    const projection={};
+    const brief = normalize(input,projection);
     const revision = (brief.designRequest || "revisionLevel" in brief || brief.projectMode === "redesign")
       ? revisionKit.resolveRevision(brief.designRequest || "重新设计", brief) : null;
     if (revision && (!brief.projectMode || !revision.deep)) brief.projectMode = "existing";
@@ -1684,6 +1780,8 @@
       delete brief.preferences;
     }
     const { entity, intent, fields: f, access, scope, volume, device } = brief;
+    const fixed=!!lock||!!(revision&&!revision.deep);
+    const taskStudy=library.pageStudy?.(brief,projection.facts,{fixed});
     const decision = patterns.decide(brief);
     const warnings = decision.warnings;
     // Keep specialised workflows, permissions and local edits authoritative.
@@ -2056,7 +2154,14 @@
       const direct = result.design.reuse.items.find(i=>i.example?.startsWith(groupExample + "&item="));
       if (direct) result.design.component.example=direct.example;
     }
+    if(taskStudy){
+      result.design.layoutStudy=read&&access!=="read"?
+        library.pageStudy(brief,null,{permission:"read",fixed}):taskStudy;
+    }
     arrangePage(result, group, revision);
+    if(revision)result.design.revision=revision;
+    result.design.library=library.select(result);
+    applyStudy(result);
     result.design.style.craft = componentKit.styleCraft(result);
     const policy = modes.forPlan(result);
     const graphic = policy.maxFeatureAreas || policy.functionalOnly ? planGraphic(result) : {
@@ -2066,7 +2171,11 @@
     const resolved = modes.forPlan(result,graphic.variants.length > 0);
     resolved.presentation = modes.presentation(resolved, result.pageLayout.mode, graphic);
     result.design.mode = resolved;
-    if (revision) result.design.revision = revisionKit.planRevision(result, revision);
+    if (revision) result.design.revision = result.design.layoutStudy?.applied ?
+      {...revision, directions:result.design.layoutStudy.shortlist.map(c=>({
+        focus:c.focus,structure:c.structure,entry:c.entry,craft:c.linkage
+      })),select:"固定任务和授权，对照原页复测定位、判断、动作与返回。"}:
+      revisionKit.planRevision(result, revision);
     resolved.benchmarks = modes.benchmarks(result);
     if (resolved.benchmarks.length) {
       result.design.acceptance.quality.push(
@@ -2091,7 +2200,6 @@
       "抽掉关键字段或收紧权限后撤去失效标记和入口。只读不写入，图形不触发提交。",
       "去掉装饰、颜色和动效后仍能读数、辨认状态和继续操作。检查命中区、焦点和提示不会遮住数据。",
     ] : [];
-    result.design.library = library.select(result);
     result.warnings.push(...(result.design.library.warnings||[]));
     // Page plans can be shared. Never serialize input sample records into them.
     if (brief.evidence) delete brief.evidence;
@@ -2175,6 +2283,12 @@
       "排版 · " + plan.pageLayout.alignment,
       "页面验收 · " + plan.pageLayout.verify,
       ...(composition ? [
+        ...(plan.design.layoutStudy ? [
+          "任务依据 · "+plan.design.layoutStudy.model.relation.check,
+          "结构试排 · "+plan.design.layoutStudy.ideas.length+" 种思路，"+
+            plan.design.layoutStudy.shortlist.length+" 种待渲染。"+(plan.design.layoutStudy.limitation||""),
+          "视觉依据 · "+plan.design.visualDirection.reason,
+        ]:[]),
         `首屏重心 · ${composition.primary.focus} · ${composition.primary.structure} · ${composition.primary.entry}`,
         ...composition.alternatives.flatMap(a => [
           `同色备选 · ${a.focus} · ${a.structure} · ${a.entry}`,
@@ -2303,7 +2417,7 @@
       "按实际路由、接口和业务规则调整。若需要实现，用真实渲染检查主流程、空态、失败恢复、超宽屏和窄屏。",
     ].join("\n");
   }
-  const api = { compose, describe, resolveRevision: revisionKit.resolveRevision, lockProject, reviewVariants, intents, fields, layouts, templates, workflowPresets, moduleNames, presets: patterns.presets, resourcePresets: patterns.resourcePresets };
+  const api = { compose, design, describe, resolveRevision: revisionKit.resolveRevision, lockProject, reviewVariants, intents, fields, layouts, templates, workflowPresets, moduleNames, presets: patterns.presets, resourcePresets: patterns.resourcePresets };
   if (typeof module !== "undefined" && module.exports) {
     module.exports = api;
     if (require.main === module) {
@@ -2318,6 +2432,10 @@
           "utf8",
         );
         const plan = compose(JSON.parse(data));
+        if (plan.css && plan.plan) {
+          console.log(args.includes("--css")?plan.css:JSON.stringify(plan.plan));
+          return;
+        }
         if (args.includes("--css") && plan.palette.provisional) console.error(plan.palette.usage);
         console.log(
           args.includes("--css")

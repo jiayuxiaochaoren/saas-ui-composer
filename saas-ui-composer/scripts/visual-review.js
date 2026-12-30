@@ -8,7 +8,7 @@ const modes = ["mount","native","structure","nested","unknown"];
 const basic = /^(?:ui-(?:search|select|filters|segment|status|feedback|progress|field)|list-pagination|ld-|tk-|ck-|pk-|fk-)/;
 
 // Standalone Playwright probe. Keep only positions, semantics and counts, never record text or inputs.
-function collectVisual() {
+const collectVisual=require("./component-contract.js").browserProbe(function collectVisual(_,contract) {
   const parent = el => el.parentElement || el.getRootNode().host;
   function nearest(el, selector) {
     for (let e=el; e; e=parent(e)) if (e.matches(selector)) return e;
@@ -21,14 +21,6 @@ function collectVisual() {
   };
   const entries = new Map(), byNode=new Map(), graphs = new Map(), cards = new Map();
   const issues = new Set(), warnings = new Set(), metrics = [];
-  const shapes = {
-    "ui-search":"label:has(> input[type=search])", "ui-select":"select,.oe-editor[data-oe=select]:has(> select)", "ui-status":"span.stage",
-    "ui-segment":"div.segment", "ui-filters":".order-filters", "ui-trend":"section.trend",
-    "ui-ranking":"section", "ui-table":"table,.no-orders,.orbit-workflow[data-view]", "ui-detail":"dialog,.headline,section.orbit-detail",
-    "ui-field":"label.orbit-field:has(input),.orbit-field.oe-editor:has(> .oe-shell > input[data-kind]),.oe-range:has(> .oe-editor + .oe-editor > .oe-shell > input[type=date])",
-    "ui-matrix":".orbit-matrix", "ui-actions":"div.orbit-actions:has(button[data-shop])",
-    "ui-feedback":"[role=status]", "ui-progress":".completion", "ui-donut":"section"
-  };
   const roots=[document], elements=[];
   for(const root of roots) for (const el of root.querySelectorAll("*")) {
     if(el.shadowRoot) roots.push(el.shadowRoot);
@@ -38,17 +30,10 @@ function collectVisual() {
     elements.push(el);
     if (!id || (id==="ui-feedback"&&!el.textContent.trim()) ||
         el.shadowRoot?.querySelector("[data-orbit-item]")?.dataset.orbitItem===id) continue;
-    const host=el.getRootNode().host, frame=el.shadowRoot || host?.shadowRoot;
-    const mount=!el.closest("[data-orbit-native]") && frame?.querySelector(".original-root .lib-group") ||
-      (el.shadowRoot?.querySelector("[data-workflow]") && typeof el[Symbol.for("orbit.original.integrity")]==="function");
+    const {mode}=contract.identify(el);
     const owner=nearest(el,"[data-region]");
     const region=(owner && (!owner.dataset.orbitItem||owner.dataset.orbitItem===id) && owner.dataset.region)
       || el.closest("[data-widget]")?.dataset.widget || id;
-    const native=el.closest("[data-orbit-native]");
-    const mode=mount ? (el.shadowRoot || host.dataset.orbitItem===id ? "mount" : "nested")
-      : native ? (typeof native[Symbol.for("orbit.native.integrity")]==="function" &&
-        shapes[id] && el.matches(shapes[id]) ? "native" : "unknown")
-      : shapes[id] && el.matches(shapes[id]) ? "structure" : "unknown";
     const key=JSON.stringify([region,id]);
     const prev=entries.get(key);
     if(prev && prev.mode!==mode) issues.add(region+" · 同一位置混用不同接入方式");
@@ -114,7 +99,7 @@ function collectVisual() {
   }
   return {positions:[...entries.values()],graphs:[...graphs.values()].map(({rect,...g})=>g),metrics,
     issues:[...issues],warnings:[...warnings]};
-}
+});
 
 async function inspect(page,spec) {
   const visual=await page.evaluate(collectVisual);
@@ -177,6 +162,35 @@ function stateOf(el,{state,selected,adjacent}) {
     id:owner?.dataset.orbitItem,region:slot?.dataset.region || owner?.dataset.orbitItem,
     style:[css.backgroundColor,css.color,css.boxShadow,css.outline,css.borderColor].join("|")};
 }
+// Trigger focus through actual sequential navigation. Direct focus() would
+// silently admit tabindex=-1 and controls outside a modal's focus trap.
+async function tabTo(page,loc){
+  const webkit=page.context().browser()?.browserType().name()==="webkit";
+  const tabKey=webkit&&process.platform==="darwin"?"Alt+Tab":"Tab";
+  const limit=await page.evaluate(()=>{
+    let count=3;
+    const roots=[document];
+    for(const root of roots)for(const n of root.querySelectorAll("*")){
+      if(n.shadowRoot)roots.push(n.shadowRoot);
+      if(n.tabIndex>=0)count++;
+    }
+    return count;
+  });
+  for(let step=0;step<limit;step++){
+    await page.keyboard.press(tabKey);
+    if(await loc.evaluate(n=>n===n.getRootNode().activeElement&&n.matches(":focus-visible"),null,{timeout:1500}))return tabKey;
+  }
+  throw Error("键盘 Tab 未到达目标");
+}
+function focusReturned(el){
+  const active=el.getRootNode().activeElement;
+  if(!active||active.matches(":disabled,[hidden],[aria-disabled=true]"))return false;
+  if(active===el)return true;
+  // On a date/time editor Escape deliberately returns to its own editable
+  // input. A sibling field, the other end of a range or the body is wrong.
+  return el.matches(".oe-editor > .oe-shell > .oe-clock")&&
+    active===el.parentElement.querySelector(":scope > input[data-kind]:is([type=date],[type=time],[type=datetime-local])");
+}
 async function replay(page,{row,plan,select,disable,expand}) {
   const p=plan.pages.find(p=>p.id===row.route);
   row.interactions=[];
@@ -199,10 +213,7 @@ async function replay(page,{row,plan,select,disable,expand}) {
         else {
           await page.mouse.move(0,0);
           if(state==="idle") await loc.blur({timeout:2500});
-          if(state==="focus") {
-            await page.keyboard.press("Tab");
-            await loc.focus({timeout:2500});
-          }
+          if(state==="focus")record.tabKey=await tabTo(page,loc);
           if(state==="disabled") {
             if(!disable) throw Error("需要显式提供可恢复的禁用操作 disable");
             await disable(loc,spec);
@@ -252,7 +263,17 @@ async function replay(page,{row,plan,select,disable,expand}) {
             !record.originals.some(o=>o.tested)) record.issues.push("交互后原件探针未命中");
         record.screenshot=row.screenshot.replace(/\.(?:jpe?g|png)$/i,"-"+encodeURIComponent(spec.key)+"-"+state+".png");
         if(record.screenshot===row.screenshot) throw Error("需独立的截图路径");
-        const bytes=await (state==="expanded"?page:snapshot).screenshot({path:record.screenshot,timeout:3000});
+        // Include the painted outline outside the border box in both images.
+        let clip;
+        if(["idle","focus","hover"].includes(state)){
+          const box=await loc.boundingBox(),viewport=page.viewportSize();
+          if(box&&viewport){
+            const x=Math.max(0,Math.floor(box.x)-6),y=Math.max(0,Math.floor(box.y)-6);
+            clip={x,y,width:Math.min(viewport.width,Math.ceil(box.x+box.width)+6)-x,
+              height:Math.min(viewport.height,Math.ceil(box.y+box.height)+6)-y};
+          }
+        }
+        const bytes=await (state==="expanded"||clip?page:snapshot).screenshot({path:record.screenshot,clip,timeout:3000});
         record.sha256=createHash("sha256").update(bytes).digest("hex");
       } catch(error) { record.issues.push(error.message); }
       finally {
@@ -260,7 +281,8 @@ async function replay(page,{row,plan,select,disable,expand}) {
           try{
             if(await loc.getAttribute("aria-expanded",{timeout:1500})==="true")await page.keyboard.press("Escape");
             await page.locator(spec.panel).first().waitFor({state:"hidden",timeout:1800});
-            if(!await loc.evaluate(n=>n===n.getRootNode().activeElement))record.issues.push("浮层收起后未回焦");
+            record.returned=await loc.evaluate(focusReturned);
+            if(!record.returned)record.issues.push("浮层收起后未回焦");
           }catch(e){record.issues.push(e.message)}
         }
       }
@@ -298,7 +320,7 @@ function checkVisual(p,row,required,checkImage) {
       if(reason) issues.push(spec.key+" · "+state+" · "+reason);
       if(r?.actual?.inspectInsets && (!r.insets?.length || r.insets.some(s=>s.issues?.length)))
         issues.push(spec.key+" · "+state+" · 内容内距证据缺失或异常");
-      if(state==="expanded" && !r?.experience?.passed) issues.push(spec.key+" · 缺少展开浮层证据");
+      if(state==="expanded" && (!r?.experience?.passed||r.returned===false)) issues.push(spec.key+" · 缺少展开浮层证据");
       if(state==="disabled" && !r?.actual?.disabled) issues.push(spec.key+" · 缺少禁用状态证据");
       if(state==="selected-hover" && !(r?.actual?.selected && r.actual.neighbor?.adjacent &&
         r.actual.neighbor.hover && r.actual.neighbor.hit && r.actual.neighbor.distinct && r.actual.neighbor.gap>=-0.5))
@@ -348,4 +370,4 @@ function summarizeReuse(pages,rows) {
     integrity:count("integrity",statuses),fidelity:count("fidelity",statuses),
     interaction:Object.fromEntries(statuses.map(s=>[s,positions.filter(p=>p.interactions.status===s).length]))};
 }
-module.exports={collectVisual,inspect,replay,validateInteractions,checkVisual,summarizeReuse};
+module.exports={tabTo,collectVisual,inspect,replay,validateInteractions,checkVisual,summarizeReuse,blind:require("./blind-review.js")};

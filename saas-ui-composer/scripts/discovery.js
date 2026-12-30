@@ -5,8 +5,10 @@
   const isObject = v => v && typeof v === "object" && !Array.isArray(v);
   const text = v => typeof v === "string" ? v.trim() : "";
   const safe = k => !!text(k) && !["__proto__", "constructor", "prototype"].includes(k);
+  const safeTask = k => safe(k) && /^[\p{L}\p{N}_][\p{L}\p{N}_.:-]*$/u.test(k) &&
+    k.split(/[.:]/).every(safe);
   const allowed = d => d.visible !== false && d.authorized !== false && d.readable !== false &&
-    !d.hidden && !d.private && !d.sensitive && !d.masked && d.access !== "none";
+    !d.hidden && !d.private && !d.sensitive && !d.masked && d.access !== "none" && d.permission !== "none";
   const distinct = a => a.length && a.every(Boolean) && new Set(a).size === a.length;
   const objectKeys = ["record", "order", "product", "customer", "resource", "candidate", "account", "project", "run", "station"];
   // The planner and the schema reader share these roles. Extra bindable roles
@@ -114,6 +116,15 @@
       for (const key of Object.keys(rows[0]))
         if (safe(key) && (roleOf({key}) || demandName.test(key))) schema.push({key,label:key});
     }
+    // A named, explicit projection can supply the role of a same-key schema
+    // column (e.g. title). Never infer such a role from sample values.
+    const declared=new Set();
+    if (e.schema!=null||e.columns!=null) {
+      const project=xs=>{if(Array.isArray(xs))for(const k of xs)if(safeTask(k)&&Object.hasOwn(fieldRoles,k))declared.add(k)};
+      if(Array.isArray(e.presentations))for(const d of e.presentations)if(isObject(d)&&allowed(d)&&!d.disabled)project(d.roles);
+      if(Array.isArray(e.relations))for(const d of e.relations)if(isObject(d)&&allowed(d)&&!d.disabled&&d.operation==="display")project(d.fields);
+      for(const d of schema)if(!d.role&&!roleOf(d)&&declared.has(d.key)&&!d.disabled&&!d.requiresMask)d.role=d.key;
+    }
     const base = brief.fields || {}, blocked = new Set();
     if (brief.scope === "self") blocked.add(base.owner || "owner");
     // A row total, demand by dimension and stock are separate measurements.
@@ -216,7 +227,11 @@
     if (brief.evidence != null && !isObject(brief.evidence)) throw Error("evidence 需要对象");
     const e = brief.evidence || {}, requests = [], warnings = [], suppress = new Set();
     const {fields:f, metadata:m, columns, visible, picking} = inspect(brief,e,warnings);
-    const result = () => ({fields:f,metadata:m,requests,warnings,suppress:[...suppress]});
+    const unhandled=[];
+    const result = () => ({fields:f,metadata:m,requests,warnings,suppress:[...suppress],
+      ...(Array.isArray(e.needs)&&e.needs.length?{visibleColumns:Object.fromEntries(
+        [...columns].map(([key,d])=>[key,{label:d.label,type:text(d.type),...hints(d)}]))}:{}),
+      ...(unhandled.length?{unhandled}:{})});
     if (brief.component) return result();
     const access = context.permission || brief.access || "read";
     const writable = ["write","review"].includes(access) && brief.access !== "read" && !scene?.fallback;
@@ -235,9 +250,16 @@
       timeline:"trace",picking:"pick",grouped:"group"};
     if(e.views!=null && !Array.isArray(e.views))throw Error("evidence.views 需要已核对的视图数组");
     if(!formOnly)for(const view of e.views||[]){
-      if(isObject(view) && (!allowed(view) || view.disabled || view.permission==="none"))continue;
+      if(isObject(view) && (!allowed(view) || view.disabled))continue;
       const name=text(isObject(view)?view.key:view);
-      if(!Object.hasOwn(modes,name))throw Error("未知视图 "+name);
+      if(!safeTask(name))throw Error("evidence.views 需要合法的视图键");
+      if(!Object.hasOwn(modes,name)){
+        if(!unhandled.some(v=>v.key===name)){
+          warnings.push("未识别的视图 "+name+"，未自动生成位置。");
+          unhandled.push({key:name,kind:"view"});
+        }
+        continue;
+      }
       tasks.add(modes[name]);
     }
     const scope = scene?.scope || brief.scene?.scope || "filtered";
@@ -252,31 +274,49 @@
       if (requests.some(r=>r.key===key)) throw Error("evidence 产生重复位置 " + key);
       requests.push({key, capability, bindings, reason, ...more});
     }
-    // Independent read-outs are explicit: an available metric is not itself
-    // a request for a card. Bind the whole declared set or none of it.
+    // Both display syntaxes describe the same read-only business request.
+    // Preserve their position keys without weakening the task or its scope.
+    function addPresentation(name,item,roles,origin={}){
+      const slot=slotFor(e,name);
+      if(!allowed(item) || slot && !allowed(slot))return;
+      const data=bind(...roles);
+      if(roles.some(k=>m[k]?.invalidEvent) || Object.keys(data).length!==roles.length || roles.some(k=>!Object.hasOwn(f,k))){
+        warnings.push(name+" · 缺少可见且独立的展示字段，保留已授权内容和缺失提示。");
+        return;
+      }
+      const events=(Array.isArray(slot?.events)?slot.events:[]).filter(v=>
+        !Array.isArray(e.events)||e.events.includes(v));
+      const stages=item.stages??e.stages;
+      const specs=hints(item);
+      // A positive hint on the region cannot override conflicting source data.
+      const value=roles.find(role=>["metric","quantity","value"].includes(role));
+      if(value && m[value]?.additive===false)specs.additive=false;
+      if(value && m[value]?.complete===false)specs.complete=false;
+      if(data.metric && m.metric?.metricType==="amount" && text(e.currency))specs.currency=text(e.currency);
+      if(data.stage && m.stage?.exclusive!=null)specs.exclusive=specs.exclusive!==false && m.stage.exclusive;
+      if(data.group && m.group?.exclusive===false)specs.exclusive=false;
+      const differentUnits=data.capacity && data.used && m.capacity?.unit && m.used?.unit && m.capacity.unit!==m.used.unit;
+      if(differentUnits || value && (m.unit?.mixed || m[value]?.sameUnit===false))specs.sameUnit=false;
+      if(item.mixedCurrency || item.sameCurrency===false || value && m.currency?.mixed)specs.mixedCurrency=true;
+      if(item.sameDimension===false)specs.sameDimension=false;
+      add(name,"presentation",data,"按独立只读区域的实际字段、单位与定位事件选择原件。",
+        {...origin,...specs,scope,readOnly:true,events,
+          ...(text(item.label) && item.label!==item.key?{displayLabel:text(item.label)}:{}),
+          ...(data.stage&&Array.isArray(stages)&&stages.every(text)?{stages}:{}),
+          ...(text(item.outcome)?{outcome:text(item.outcome)}:{}),
+          ...(item.month?{month:text(item.month)}:{}),
+          ...(item.previousComplete===true?{previousComplete:true,span:item.span,asOf:text(item.asOf)}:{}),
+          ...(item.receipt===true?{receipt:true}:{}),
+          write:!!(item.write || item.editable || item.onSubmit || slot?.write || slot?.editable || slot?.onSubmit),
+          comparison:!!(item.compare || item.comparison || slot?.compare || slot?.comparison),
+          requiresMask:!!(item.requiresMask || slot?.requiresMask)});
+    }
     if(e.presentations!=null && !Array.isArray(e.presentations))
       throw Error("evidence.presentations 需要独立展示区数组");
     for(const item of e.presentations||[]){
       if(!isObject(item) || !safe(item.key) || !Array.isArray(item.roles) ||
         !distinct(item.roles) || !item.roles.every(safe))throw Error("独立展示区需要唯一的位置键与角色集合");
-      const name="display-"+item.key, slot=slotFor(e,name);
-      if(!allowed(item) || item.permission==="none" || slot && (!allowed(slot) || slot.permission==="none"))continue;
-      const data=bind(...item.roles);
-      if(item.roles.some(k=>m[k]?.invalidEvent) || Object.keys(data).length!==item.roles.length || item.roles.some(k=>!Object.hasOwn(f,k))){
-        warnings.push(name+" · 缺少可见且独立的展示字段，保留已授权内容和缺失提示。");
-        continue;
-      }
-      const events=(Array.isArray(slot?.events)?slot.events:[]).filter(v=>
-        !Array.isArray(e.events)||e.events.includes(v));
-      add(name,"presentation",data,"按独立只读区域的实际字段、单位与定位事件选择原件。",
-        {...hints(item),scope,readOnly:true,events,
-          ...(text(item.label)?{displayLabel:text(item.label)}:{}),
-          ...(item.roles.includes("stage")&&Array.isArray(e.stages)&&e.stages.every(text)?{stages:e.stages}:{}),
-          ...(text(item.outcome)?{outcome:text(item.outcome)}:{}),
-          ...(item.month?{month:text(item.month)}:{}),
-          ...(item.previousComplete===true?{previousComplete:true,span:item.span,asOf:text(item.asOf)}:{}),
-          write:!!(item.write || item.editable || slot?.write),
-          comparison:!!(item.compare || item.comparison),requiresMask:!!item.requiresMask});
+      addPresentation("display-"+item.key,item,item.roles);
     }
     const stageHints = m.stage?.optionCount==null ? {} : {optionCount:m.stage.optionCount,stageCount:m.stage.optionCount};
     const bodies = {
@@ -292,8 +332,10 @@
     for (const task of tasks) {
       const body = Object.hasOwn(bodies,task) && bodies[task];
       if (!body) {
-        if (!["overview","compare","reconcile","analyze","group-trend"].includes(task) && task!==action)
+        if (!["overview","compare","reconcile","analyze","group-trend"].includes(task) && task!==action){
           warnings.push("未识别的次要任务，未自动生成位置。");
+          if(safeTask(task))unhandled.push({key:task,kind:"task"});
+        }
         continue;
       }
       if (!key || !distinct([f[key],f[body[1]]]) || task==="pick" && !picking) {
@@ -345,6 +387,11 @@
     for (const r of relations) {
       const fields=r.fields, operation=text(r.operation);
       const shape=text(r.shape)||(operation==="display"?"presentation":inferShape(fields,operation));
+      if(shape==="presentation" && operation==="display" && Array.isArray(fields) &&
+          distinct(fields) && fields.every(safe)){
+        addPresentation("relation-"+r.key,r,fields,{shape,operation,...(!text(r.shape)?{inferredShape:true}:{})});
+        continue;
+      }
       if (!Array.isArray(fields) || !fields.every(k=>safe(k) && Object.hasOwn(f,k)) ||
           !distinct(fields.map(k=>f[k])) || !shape || !operation) {
         warnings.push("关系位置缺少可见且独立的角色、数据形态或动作，未生成候选。");
@@ -372,7 +419,7 @@
             return {name:k,label:d.label,type:text(d.type)||"text",...hints(d),required:!!d.required};
           }):[];
       }
-      add("relation-"+r.key,shape==="presentation"&&operation==="display"?"presentation":"relation",refs,"按可见字段和关联操作比较可用的原件。",
+      add("relation-"+r.key,"relation",refs,"按可见字段和关联操作比较可用的原件。",
         {shape,operation,scope,...(!text(r.shape)?{inferredShape:true}:{}),...hints(r),...specs,...(refs.event && m.event?.invalidEvent?{invalidEvent:true}:{})});
     }
     if (tasks.has("reconcile")) {
@@ -518,14 +565,16 @@
       cascade:"cascade", boolean:"ack-switch", switch:"ack-switch", rename:"rename", shortcut:"shortcut",
       timeRange:"overnight", ratio:"aspect", booking:"booking", weekly:"weekly", reviewers:"reviewers",
     };
-    const inputsByKey = new Map();
+    const inputsByKey = new Map(), submitted = new Set(), endUses = new Map();
     if (writable) {
       const lines=new Set(requests.flatMap(r=>r.columns?.map(c=>c.name)||[]));
       const form = e.form ?? [...columns.values()].filter(d=>d.editable && !lines.has(d.key));
-      for (const spec of descriptors(form,"form")) {
+      const specs=descriptors(form,"form");
+      for (const spec of specs) submitted.add(spec.key);
+      for (const spec of specs) {
         const source = getField(spec.key);
         const d = {...source,...spec};
-        if (!visible(d) || source?.editable===false || d.readOnly || d.disabled) continue;
+        if (!visible(d) || source?.editable===false || d.editable===false || d.readOnly || d.disabled) continue;
         const label = spec.label===spec.key && source ? source.label : d.label;
         const role = roleOf(d);
         const type = d.type || (d.options ? "select" : role==="quantity" ? "quantity" :
@@ -547,9 +596,10 @@
           ...(capability==="text-input"||capability==="date-input"?{inputType:type||"text"}:{}),
           ...(capability==="multi-select"?{multiple:true}:{}),
           ...(d.searchable===true?{searchable:true}:{}),
-          ...(d.endName && safe(d.endName) && d.endName!==spec.key && visible({key:d.endName,label:d.endName})?
+          ...(d.endName && safeTask(d.endName) && d.endName!==spec.key && visible({key:d.endName,label:d.endName})?
             {endName:d.endName}:{}),
           ...(d.live?{live:true}:{}),...(d.taxSplit?{taxSplit:true}:{})}};
+        if(field.meta.endName)endUses.set(field.meta.endName,(endUses.get(field.meta.endName)||0)+1);
         inputsByKey.set(spec.key,field);
       }
     }
@@ -583,10 +633,16 @@
       if (editable) for (const ref of refs) consumed.add(ref);
     }
     for (const [name,field] of inputsByKey) if (!consumed.has(name)) {
-      if (inputsByKey.has(field.meta.endName)) {
+      const end=field.meta.endName;
+      const endpoint=columns.get(end);
+      if (submitted.has(end)||endUses.get(end)>1) {
         warnings.push("日期区间与其他控件的提交名重复，保留独立字段。");
         delete field.meta.endName;
       }
+      if (endpoint && (!visible(endpoint)||endpoint.readOnly||endpoint.editable===false||endpoint.disabled))
+        delete field.meta.endName;
+      if(field.capability==="date-range"&&!field.meta.endName)
+        warnings.push("日期区间「"+field.label+"」缺少独立且可写的 endName，不能推定第二个提交键。");
       add("form-"+name,field.capability,{value:field.label},"按「"+field.label+"」的值类型、单位和可编辑范围录入。",field.meta);
     }
     const actions=descriptors(e.actions,"actions").filter(d=>visible(d) && !d.disabled && (writable || d.readOnly===true));
@@ -644,6 +700,55 @@
       select.searchKey=search.key;
     }
     const rowActions=actions.filter(d=>d.target==="row" || d.target==="record");
+    // A table can expose records without exposing the relationship the user
+    // asked to inspect. Infer only from a declared, visible schema; never use
+    // arbitrary sample keys or expand an explicit projection.
+    function inferRelation(){
+      if(formOnly||!key||!(e.schema||e.columns)||e.needs?.length||e.presentations?.length||
+        e.relations?.length||unhandled.length||!goal)return;
+      const placement=/位置|空间|平面|坐标|边界|越界|相邻|排.{0,4}列|距离|spatial|boundar|coordinates?|adjacen/i.test(goal);
+      const conflict=/冲突|重叠|重复安排|同时.{0,12}(安排|执行|分配)|overlap|conflict|double.book/i.test(goal);
+      const occupancy=/占用|空闲|连续空|空档|可用时|空置|闲置|availability|vacan|occupan/i.test(goal);
+      const visibleAxes=[...columns].filter(([,d])=>!d.disabled&&!d.requiresMask);
+      const geometry=f.width&&f.height||visibleAxes.some(([k])=>/^(?:offset|pos|coord|origin|center|anchor)?[_-]?[xy]$/i.test(k));
+      const task=((placement||conflict)&&geometry||placement&&(f.position||f.geo||f.zone||/坐标|边界|越界/i.test(goal)))?"spatial":
+        conflict&&(f.start||f.end||f.resource||f.owner)?"conflict":
+        occupancy&&(f.start||f.end)&&(f.resource||f.owner||f.room||f.station||f.track)?"occupancy":
+        (/依赖|上下游|传播路径|连锁影响|dependency|downstream/i.test(goal)||f.dependency&&/前序|后续|受影响|联动|传播|追溯|successor|impact/i.test(goal))&&(f.related||f.dependency||f.target)?"dependency":null;
+      if(!task)return;
+      const name="need-"+task,slot=slotFor(e,name);
+      if(slot&&(!allowed(slot)||slot.disabled||slot.requiresMask))return;
+      const shape=task==="spatial";
+      const axes=shape?["position","zone","floor","room","geo","building","width","height","direction","distance","available","used","capacity"]:
+        task==="dependency"?["dependency","related","origin","destination","target","sourceResource"]:
+        ["resource","station","owner","room","track","start","end","duration","time","deadline"];
+      const projection=bind(key,"title","group","stage",...axes,
+        /订单|单据|order/i.test(goal)&&"order",/数量|份数|件数|间夜|批量|quantity/i.test(goal)&&"quantity");
+      for(const k of Object.keys(projection)){
+        const source=columns.get(m[k]?.key);
+        if(!source||source.disabled||source.requiresMask)delete projection[k];
+      }
+      if(!projection[key])return;
+      const extra={};
+      if(shape)for(const [k,d] of visibleAxes){
+        if(d.role||!safeTask(k)||d.disabled||d.requiresMask||Object.hasOwn(projection,k)||Object.hasOwn(m,k))continue;
+        // Geometric descriptors only. Classifiers neither grant visibility
+        // nor select arbitrary properties sharing a unit such as metres.
+        if(!/^(?:(?:offset|pos|coord|origin|center|anchor)?[_-]?[xy]|left|top|(?:[a-z]+)?(?:width|height|inset)|angle|rotation|turnDeg|row|col(?:umn)?)$/i.test(k)&&
+           !/坐标|左边距|上边距|边界距|边界宽|旋转角|转角|行号|列号/.test(d.label))continue;
+        if(Object.values(projection).includes(d.label))continue;
+        projection[k]=d.label;
+        extra[k]={label:d.label,type:text(d.type),...hints(d)};
+      }
+      const label={spatial:"空间位置与边界核对",conflict:"区间冲突核对",occupancy:"资源占用核对",dependency:"依赖关系核对"}[task];
+      const reason=label+"需要专用关系视图，明细列表只支持记录核对。请复核业务轴和缺失字段。";
+      warnings.push(name+" · "+reason);
+      const openers=rowActions.filter(a=>a.readOnly===true&&!a.disabled&&(!a.slots||Array.isArray(a.slots)&&a.slots.includes(name))&&
+        (slot?.actions==null||Array.isArray(slot.actions)&&slot.actions.includes(a.key)));
+      add(name,"unmapped",projection,reason,{source:"inferred",specialTask:task,displayLabel:label,extra,
+        actions:openers.map(actionFacts),readOnly:true,write:false,scope});
+    }
+    inferRelation();
     const table=e.slots?.table;
     const tableOwns=d=>table?.visible!==false && table?.authorized!==false &&
       (table?.actions==null || Array.isArray(table.actions) && table.actions.includes(d.key));
