@@ -21,6 +21,8 @@
 
 手动安装时，对照[发行清单](https://github.com/jiayuxiaochaoren/saas-ui-composer/releases/latest/download/saas-ui-composer.json)核验[安装包](https://github.com/jiayuxiaochaoren/saas-ui-composer/releases/latest/download/saas-ui-composer.zip)后解压。将整个 `saas-ui-composer/` 文件夹放到个人目录 `~/.codex/skills/` 或项目目录 `.agents/skills/` 下。确认该文件夹内直接包含 `SKILL.md`，然后打开新的 Codex 会话。
 
+**可选商业模板。** Codex Skill 采用 MIT 许可，可免费使用。PACE Pro 和 Side A Pro 是单独授权的商业前端模板，每套所选版本含 24 个中英文页面。可先查看[电商订单队列](https://saasuicomposer.com/showcase/pace-orders.html)或[版税账单核对](https://saasuicomposer.com/showcase/side-a-royalties.html)案例。
+
 ## 在项目里试用
 
 **改造已有页面**

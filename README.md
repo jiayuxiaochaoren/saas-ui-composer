@@ -21,6 +21,8 @@ Paste this into Codex.
 
 For a manual install, check the size and SHA-256 of [the release ZIP](https://github.com/jiayuxiaochaoren/saas-ui-composer/releases/latest/download/saas-ui-composer.zip) against its [manifest](https://github.com/jiayuxiaochaoren/saas-ui-composer/releases/latest/download/saas-ui-composer.json). Extract the ZIP and place the entire `saas-ui-composer/` folder under `~/.codex/skills/` or your project's `.agents/skills/`. Check that `SKILL.md` sits directly inside it, then start a new Codex session.
 
+**Optional commercial templates.** The Codex Skill is free under MIT. PACE Pro and Side A Pro are separately licensed frontend templates. Each includes 24 bilingual pages in the edition you choose. Explore the [ecommerce order queue](https://saasuicomposer.com/showcase/pace-orders.html) or the [royalty statement review](https://saasuicomposer.com/showcase/side-a-royalties.html).
+
 ## Try it in your project
 
 **Redesign an existing page**
